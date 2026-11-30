@@ -21,11 +21,11 @@
      price between them gold, brightest at the turn; the tile is graphite in both themes. Same colours as --logo-* (hex here) -->
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='s' gradientUnits='userSpaceOnUse' x1='0' y1='4' x2='0' y2='20'><stop offset='.2' stop-color='%23dc5465'/><stop offset='.34' stop-color='%23f3a44a'/><stop offset='.5' stop-color='%23f8d376'/><stop offset='.66' stop-color='%23f3a44a'/><stop offset='.8' stop-color='%2349b67f'/></linearGradient></defs><rect width='24' height='24' rx='5.25' fill='%231a1b1e'/><path d='M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2' transform='translate(12 12) scale(.84) translate(-12 -12)' fill='none' stroke='url(%23s)' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <script>try { const t = localStorage.getItem("sr_theme"), g = localStorage.getItem("sr_glass"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; if (/^[0-4]$/.test(g)) document.documentElement.dataset.glass = g; } catch {}</script>
-<!-- Manrope (text) and JetBrains Mono (numbers) are served from this site, not Google Fonts: a visitor's address goes to no one
+<!-- Onest (text) and JetBrains Mono (numbers) are served from this site, not Google Fonts: a visitor's address goes to no one
      else, and the fonts load where Google is slow or blocked. Variable files, only the subsets the text uses; the mono one only
-     Latin — digits, $, %, signs (fonts/LICENSE.txt: SIL OFL 1.1) -->
-<link rel="preload" href="/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+     Latin — digits, $, %, signs; Greek (σ, Σ, Δ) — Manrope's subset, Onest has none (fonts/LICENSE.txt: SIL OFL 1.1) -->
+<link rel="preload" href="/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/jbmono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- the styles: app.css (render-blocking here, so no unstyled flash; the inline script below waits for it before reading --bg) -->
 <link rel="stylesheet" href="app.css">
@@ -713,7 +713,7 @@
         <li>По другим вопросам о данных напишите владельцу в Telegram.</li>
       </ul>
       <h3>Лицензии</h3>
-      <p>Шрифты Manrope и JetBrains Mono распространяются по лицензии <a href="/fonts/LICENSE.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Рыночные данные предоставляет Binance; история свечей хранится копией его открытых данных в Cloudflare R2.</p>
+      <p>Шрифты Onest, JetBrains Mono и Manrope распространяются по лицензии <a href="/fonts/LICENSE.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Рыночные данные предоставляет Binance; история свечей хранится копией его открытых данных в Cloudflare R2.</p>
     </div>
   </section>
 

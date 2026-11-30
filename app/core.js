@@ -25,7 +25,7 @@ const save = (k, v) => { try { const s = JSON.stringify(v); if (localStorage.get
 const PC = {};
 function pal() {
   const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
-  for (const k of ['up','lo','mid','trade','price','acc','axis','label','grid','cross','rsi','mute','band','tip','volup','voldn','hi','lo2','base']) PC[k] = v('--c-' + k);
+  for (const k of ['up','lo','mid','trade','price','acc','axis','label','grid','cross','rsi','mute','band','tip','volup','voldn','hi','lo2','base','vp','vwap','draw']) PC[k] = v('--c-' + k);
   PC.canvas = v('--canvas');
 }
 const fp = p => { if (p == null || !isFinite(p)) return '—'; const a = Math.abs(p); return '$' + (a >= 1000 ? p.toFixed(0) : a >= 100 ? p.toFixed(2) : a >= 1 ? p.toFixed(3) : p.toPrecision(4)); };
@@ -38,7 +38,8 @@ const dur = ms => ms == null || !isFinite(ms) ? '—' : ms < 36e5 ? Math.round(m
 const base = s => s.replace(/USDT$/, '');
 const pair = s => s.replace(/USDT$/, '/USDT');
 const tfOf = ms => Object.keys(TFMS).find(k => TFMS[k] === ms);
-const money = v => v.toLocaleString('ru', {minimumFractionDigits:2, maximumFractionDigits:2});
+// «9 681.05»: thousands spaced as in Russian, cents after a point like usd() (owner, 30.11)
+const money = v => v.toLocaleString('ru', {minimumFractionDigits:2, maximumFractionDigits:2}).replace(',', '.');
 // a large sum with the currency set lighter than the value (DESIGN-RULES п. 67): «$» in .cur, after a sign if there is one
 const curH = s => String(s).replace(/^([+−-]?)\$/, '$1<span class="cur">$</span>');
 const plural = (n, f) => f[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2];

@@ -1,34 +1,50 @@
 /* Sigma Radar's styles (moved out of index.html's <style> in wave 0 of docs/PLAN-UNTANGLE-modules.md). Colours only through the
    tokens below (:root = dark, :root[data-theme=light]); canvas code reads them via pal() into PC. Rules: docs/DESIGN-RULES.md */
-@font-face{font-family:Manrope;font-style:normal;font-weight:400 800;font-display:swap;src:url(/fonts/manrope-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+/* v4: Onest for text (variable, Fontsource subsets); Onest has no Greek, so σ, Σ, Δ come from Manrope's Greek subset (the only
+   Manrope face left; manrope-cyrillic / -latin stay in fonts/ until 4.0 for a rollback) */
+@font-face{font-family:Onest;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/onest-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/onest-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Manrope;font-style:normal;font-weight:400 800;font-display:swap;src:url(/fonts/manrope-greek.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
-@font-face{font-family:Manrope;font-style:normal;font-weight:400 800;font-display:swap;src:url(/fonts/manrope-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 700;font-display:swap;src:url(/fonts/jbmono-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* ---------- design tokens ---------- */
 :root{
   /* graphite: the same lightness steps as the old navy surfaces, almost no hue (oklch chroma ~.005), so gold, red and green
      are the only colours on the page */
-  --bg:#0c0d0f;--s1:#131517;--s2:#1a1b1e;--s3:#222426;--line:#282a2d;--line2:#333539;
-  --text:#e8eaec;--mute:#979ca3;--faint:#83888f;   /* faint text: 4.8–5.5:1 on the page and cards (WCAG AA for small text) */
-  --acc:#f5b70a;--accbg:rgba(245,183,10,.12);--up:#f0525f;--lo:#22c55e;--blue:#5b8cff;--violet:#a78bfa;--mid:#64748b;
+  /* v4 values (canvas board «Лист значений», docs/PLAN-V4.md wave 1). The site's names stay; the canvas calls them otherwise:
+     --t1/--t2/--t3 = --text/--mute/--faint, --s1…--s3 the same, --ln/--ln2 = --line/--line2, --accT = --on-acc, --veil =
+     --backdrop, --sh = --shadow. Careful: the canvas's --up is GREEN (growth) and --dn red; the site's --up is the channel's top
+     (red) and --lo its bottom (green): canvas --up → --lo, --dn → --up, --upBg → --lo-tint, --dnBg → --up-tint, --dnT → --on-up */
+  --bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--line:rgba(255,255,255,.06);--line2:rgba(255,255,255,.11);
+  --text:#ECEDEF;--mute:#A3A7AE;--faint:#7D828A;   /* faint text: ≥ 4.5:1 on the page and cards; in windows lighter (below) */
+  --acc:#F2B33D;--accbg:rgba(242,179,61,.12);--up:#F06C7E;--lo:#3BD48A;--blue:#5b8cff;--violet:#a78bfa;--mid:#5B616B;
   --panel:var(--s1);--panel2:var(--s2);
-  --r:8px;--r-s:6px;--r-l:12px;--h:34px;   /* panels 8, controls 6, dialogs 12 (Lovable v3); tags and status pills stay round */
-  --sans:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:10px;--r-s:8px;--r-l:12px;--h:34px;   /* cards 10, fields and tiles 8, popovers 12; the rest of the scale below */
+  /* the v4 scales, filled in section by section in their waves (rounding rules: docs/DESIGN-RULES.md §14) */
+  --r-xs:2px;--r-sm:4px;--r-d:16px;--r-sheet:20px;--r-pill:999px;   /* bars; tags and swatches; dialogs; a bottom sheet's top; buttons and chips */
+  --sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:20px;--sp6:24px;--sp8:32px;--sp10:40px;--sp12:48px;--sp14:56px;--sp16:64px;
+  --hc-xs:28px;--hc-s:32px;--hc:36px;--hc-l:40px;--hc-touch:44px;--hc-xl:48px;--hc-row:56px;   /* element heights 28…56 */
+  /* font sizes with their line height; letter-spacing: none below 24, -.01em for 24–39, -.02em from 40; 11 only on charts */
+  --fs-11:11px;--lh-11:1.3;--fs-12:12px;--lh-12:1.45;--fs-13:13px;--lh-13:1.45;--fs-14:14px;--lh-14:1.5;--fs-15:15px;--lh-15:1.5;
+  --fs-16:16px;--lh-16:1.5;--fs-18:18px;--lh-18:1.35;--fs-20:20px;--lh-20:1.3;--fs-22:22px;--lh-22:1.25;--fs-24:24px;--lh-24:1.2;
+  --fs-28:28px;--lh-28:1.15;--fs-32:32px;--lh-32:1.15;--fs-40:40px;--lh-40:1.1;--fs-48:48px;--lh-48:1.1;--ls-m:-.01em;--ls-l:-.02em;
+  /* lines: icons 16–24 px 1.8, up to 14 px 2; chart grid and wicks 1, indicator lines and own levels 1.5; selected 1.5 gold */
+  --lw-icon:1.8;--lw-icon-s:2;--lw-sel:1.5px;
+  --sans:Onest,Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   /* motion (DESIGN-RULES §13): one curve — quick start, soft stop; three durations: small things, menus / sheets / pages,
      large blocks. Highlights (a new signal, a price change) hold longer and fade along the same curve */
   --ease:cubic-bezier(.2,.8,.2,1);--dur-1:160ms;--dur-2:240ms;--dur-3:500ms;
-  --shadow:0 10px 30px rgba(0,0,0,.35);
-  --on-acc:#1a1300;   /* text on gold: the same dark in both themes */
-  --acc-h:#ffc62e;--sig-up:#c9303d;--sig-lo:#15803d;--bad:#dc2626;--focus:rgba(91,140,255,.55);   /* primary hover, solid signal tags (white text ≥ 4.5:1), server cells, focus ring */
+  --shadow:0 16px 40px -12px rgba(0,0,0,.6);--shd:rgba(0,0,0,.85);
+  --on-acc:#1A1404;--on-up:#1A0508;   /* text on a gold fill, on a red one (dark here, white in the light theme) */
+  --acc-h:#F6C35F;--sig-up:#c9303d;--sig-lo:#15803d;--bad:#dc2626;--focus:#6E9BFF;   /* primary hover, solid signal tags (white text ≥ 4.5:1), server cells, keyboard focus */
   --blue-fill:#3f6fe0;   /* blue under white text (selected tabs, chips, counters): ≥ 4.5:1, --blue itself is 3.2:1 */
-  --lo-tint:color-mix(in srgb,var(--lo) 12%,transparent);--up-tint:color-mix(in srgb,var(--up) 12%,transparent);   /* soft fills of the theme's own --lo/--up */
+  --lo-tint:rgba(59,212,138,.11);--up-tint:rgba(240,108,126,.11);--warn-bg:rgba(242,179,61,.08);   /* soft fills of --lo / --up; a warning's fill */
   /* how strong the glass is: every light and every see-through below is multiplied by this one number, set per device in
      the profile (data-glass on <html>, the rules right after the light theme): 0 no glass, .35 quiet, .7 soft (default), 1 full, 1.5 bright */
   --g:.7;
-  --topbg:rgba(12,13,15,calc(1 - .18*var(--g)));--navbg:rgba(12,13,15,calc(1 - .06*var(--g)));--backdrop:rgba(4,5,6,.7);--ring:rgba(255,255,255,.05);
+  --topbg:rgba(10,11,13,calc(1 - .18*var(--g)));--navbg:rgba(10,11,13,calc(1 - .06*var(--g)));--backdrop:rgba(10,11,13,.84);--ring:rgba(255,255,255,.05);
   --hover:#414448;--row-line:#1c1d20;--sel:#272416;--canvas:#0e0f11;   /* selected row: a gold tint, as in the light theme */
   --intro:linear-gradient(135deg,#1c1912,#131517);--intro-line:#403723;
-  --glow:rgba(245,183,10,calc(.07*var(--g)));--logo-glow:0 0 0 1px rgba(245,183,10,calc(.4*var(--g))),0 8px 30px -10px rgba(245,183,10,calc(.5*var(--g)));   /* gold light behind the logo */
+  --glow:rgba(242,179,61,calc(.07*var(--g)));--logo-glow:0 0 0 1px rgba(242,179,61,calc(.4*var(--g))),0 8px 30px -10px rgba(242,179,61,calc(.5*var(--g)));   /* gold light behind the logo */
   /* the mark itself, the same in both themes (an app icon keeps its colours): ruby band, gold price with a bright turn,
      emerald band, on a graphite glass tile */
   --logo-tile:#1a1b1e;--logo-hi:#dc5465;--logo-gold:#f3a44a;--logo-shine:#f8d376;--logo-lo:#49b67f;
@@ -55,23 +71,26 @@
   /* its centre is set in px from the top-left and follows the logo when the header's 1500px column is centred, so the page's
      layer and the header's (same box origin) line up into one patch */
   --glow-bg:radial-gradient(60rem 30rem at max(7rem, calc(50% - 750px + 7rem)) -6rem, var(--glow), transparent 70%);
-  --tag-t:#d2d4d8;--up-t:#ff9aa3;--lo-t:#86efac;--acc-t:#fcd34d;
+  --tag-t:#d2d4d8;--up-t:#F06C7E;--lo-t:#3BD48A;--acc-t:#F2B33D;
   --bad-line:#6b2027;--bad-bg:#2a1216;--ok-line:#1d5b35;--warn-line:#5c4a12;
   /* chart colours (read by the canvas code through pal()) */
   --heat-0:#28469f;--heat-1:#00aaff;--heat-2:#ffdc00;--heat-3:#ff5a14;
-  --c-up:#ef4444;--c-lo:#22c55e;--c-mid:#64748b;--c-trade:#a78bfa;--c-price:#e5e7eb;--c-acc:#f5b70a;
-  --c-axis:#66696f;--c-label:#6e7278;--c-grid:#3d4046;--c-cross:#51545a;--c-rsi:#60a5fa;--c-mute:#979ca3;
-  --c-band:rgba(59,130,246,.07);--c-tip:rgba(19,21,23,.95);--c-volup:rgba(34,197,94,.45);--c-voldn:rgba(239,68,68,.45);
-  --c-hi:rgba(239,68,68,.06);--c-lo2:rgba(34,197,94,.06);--c-base:#414448;
+  --c-up:#F06C7E;--c-lo:#3BD48A;--c-mid:#5B616B;--c-trade:#a78bfa;--c-price:#ECEDEF;--c-acc:#F2B33D;
+  --c-axis:#66696f;--c-label:#7D828A;--c-grid:#3d4046;--c-cross:#51545a;--c-rsi:#8FA8FF;--c-mute:#A3A7AE;
+  --c-band:rgba(59,130,246,.07);--c-tip:rgba(17,18,21,.95);--c-volup:rgba(59,212,138,.45);--c-voldn:rgba(240,108,126,.45);
+  --c-hi:rgba(240,108,126,.06);--c-lo2:rgba(59,212,138,.06);--c-base:#414448;
+  --c-vp:#8FA8FF;--c-vwap:#56C7D6;--c-draw:#B79CFF;   /* v4 indicators: volume by price, VWAP, drawings (gold only for own levels, the signal, the book's price) */
   color-scheme:dark;
 }
 :root[data-theme=light]{
-  --bg:#f4f5f8;--s1:#ffffff;--s2:#f3f4f7;--s3:#e8ebf0;--line:#e3e6ec;--line2:#d2d8e1;
-  --text:#11161f;--mute:#5a6375;--faint:#687183;   /* 4.5–4.9:1 on white and the page (was #7c8596, ~3.4:1) */
-  --acc:#c28a00;--accbg:rgba(194,138,0,.12);--up:#d42a3a;--lo:#15803d;--blue-fill:#2f6bf0;--blue:#2f6bf0;--violet:#7c3aed;--mid:#64748b;
-  --shadow:0 10px 30px rgba(15,23,42,.12);
-  --focus:rgba(47,107,240,.55);
-  --topbg:rgba(244,245,248,calc(1 - .15*var(--g)));--navbg:rgba(255,255,255,calc(1 - .06*var(--g)));--backdrop:rgba(15,23,42,.35);--ring:rgba(15,23,42,.06);
+  --bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--line:rgba(10,11,13,.07);--line2:rgba(10,11,13,.13);
+  --text:#111214;--mute:#474C53;--faint:#61666E;   /* ≥ 4.5:1 on white, the page and --s3 */
+  --acc:#8A6100;--accbg:rgba(138,97,0,.12);--up:#B92F45;--lo:#0A7142;--blue-fill:#2f6bf0;--blue:#2f6bf0;--violet:#7c3aed;--mid:#9AA0A8;
+  --shadow:0 16px 40px -16px rgba(10,11,13,.18);--shd:rgba(10,11,13,.3);
+  --focus:#2F5FD0;   /* light blue on a light page is under 3:1 */
+  --on-acc:#FFFFFF;--on-up:#FFFFFF;--acc-h:#976A00;
+  --lo-tint:rgba(11,125,74,.08);--up-tint:rgba(185,47,69,.08);--warn-bg:rgba(138,97,0,.08);
+  --topbg:rgba(246,246,244,calc(1 - .15*var(--g)));--navbg:rgba(255,255,255,calc(1 - .06*var(--g)));--backdrop:rgba(246,246,244,.88);--ring:rgba(15,23,42,.06);
   --hover:#b9c1ce;--row-line:#edf0f4;--sel:#fff6dc;--canvas:#ffffff;
   --intro:linear-gradient(135deg,#fffaf0,#f6f8fc);--intro-line:#ecdcb4;
   --glow:rgba(245,183,10,calc(.1*var(--g)));--logo-glow:0 0 0 1px rgba(194,138,0,calc(.35*var(--g))),0 8px 24px -10px rgba(194,138,0,calc(.45*var(--g)));
@@ -84,26 +103,43 @@
   --panel-sheen:linear-gradient(160deg,rgba(241,198,113,calc(.06*var(--g))),transparent 40%,transparent 62%,rgba(133,188,188,calc(.09*var(--g))));
   --th-glass:rgba(255,255,255,calc(1 - .22*var(--g)));
   --ui-selected:var(--s1);--glass-sample:rgba(255,255,255,calc(1 - .5*var(--g)));
-  --tag-t:#334155;--up-t:#b4232f;--lo-t:#15803d;--acc-t:#8a6100;
+  --tag-t:#334155;--up-t:#B92F45;--lo-t:#0A7142;--acc-t:#8A6100;
   --bad-line:#f2b8be;--bad-bg:#fdecee;--ok-line:#a7dcb9;--warn-line:#ead198;
-  --c-up:#dc2626;--c-lo:#16a34a;--c-mid:#7b8798;--c-trade:#7c3aed;--c-price:#1f2937;--c-acc:#c28a00;
-  --c-axis:#7c8596;--c-label:#7c8596;--c-grid:#d2d8e1;--c-cross:#9aa4b2;--c-rsi:#2f6bf0;--c-mute:#5a6375;
-  --c-band:rgba(47,107,240,.06);--c-tip:rgba(255,255,255,.97);--c-volup:rgba(22,163,74,.4);--c-voldn:rgba(220,38,38,.4);
-  --c-hi:rgba(220,38,38,.05);--c-lo2:rgba(22,163,74,.05);--c-base:#c3cad5;
+  --c-up:#B92F45;--c-lo:#0A7142;--c-mid:#9AA0A8;--c-trade:#7c3aed;--c-price:#111214;--c-acc:#8A6100;
+  --c-axis:#61666E;--c-label:#61666E;--c-grid:#d2d8e1;--c-cross:#9aa4b2;--c-rsi:#3F58C4;--c-mute:#474C53;
+  --c-band:rgba(47,107,240,.06);--c-tip:rgba(255,255,255,.97);--c-volup:rgba(10,113,66,.4);--c-voldn:rgba(185,47,69,.4);
+  --c-hi:rgba(185,47,69,.05);--c-lo2:rgba(10,113,66,.05);--c-base:#c3cad5;
+  --c-vp:#3F58C4;--c-vwap:#0C7483;--c-draw:#6A4CC0;
   color-scheme:light;
 }
 /* the five strengths in the profile (2 is the default --g above). «Выкл» and «Тихо» follow Lovable's material hierarchy: data and
    forms are matte, plain lines instead of the glass rims, no sheen on panels, table heads simply cover the rows */
 :root[data-glass="0"]{--g:0}:root[data-glass="1"]{--g:.35}:root[data-glass="3"]{--g:1}:root[data-glass="4"]{--g:1.5}
+/* v4 glass, three steps (Выкл / Мягко / Стекло; the five stored steps map 0 → Выкл, 1–2 → Мягко, 3–4 → Стекло until wave 3 makes
+   the choice three-way). Values from the canvas board; used by the windows (wave 2) and the shell (wave 3) */
+:root{--gl-blur-win:20px;--gl-blur-head:14px;--gl-blur-phone:16px;--gl-blur-panel:0px;--gl-sat-win:180%;--gl-sat-head:160%;--gl-sat-phone:170%;--gl-sat-panel:100%;
+  --gl-win:rgba(22,23,28,.58);--gl-rim:inset 0 1px 0 rgba(255,255,255,.18)}
+:root[data-theme=light]{--gl-win:rgba(250,250,248,.52);--gl-rim:inset 0 1px 0 #fff}
+:root[data-glass="3"],:root[data-glass="4"]{--gl-blur-panel:24px;--gl-blur-win:28px;--gl-blur-phone:20px;--gl-sat-panel:140%;--gl-sat-win:160%;--gl-sat-phone:150%;
+  --gl-win:rgba(24,25,30,.72);--gl-rim:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.22)}
+:root[data-theme=light]:is([data-glass="3"],[data-glass="4"]){--gl-win:linear-gradient(rgba(250,250,248,.74),rgba(250,250,248,.42));--gl-rim:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 1px 0 #fff}
+:root[data-glass="0"]{--gl-blur-win:0px;--gl-blur-head:0px;--gl-blur-phone:0px;--gl-sat-win:100%;--gl-sat-head:100%;--gl-sat-phone:100%;--gl-win:var(--s3);--gl-rim:none}
+/* the logo is flat with the glass off: sheen, rim and glow only in «Мягко» and «Стекло» */
+:root[data-glass="0"]{--logo-sheen:transparent;--logo-rim:transparent;--logo-glow:none}
+/* text in windows (dark): --faint one step lighter, the windows sit on --s3-like fills */
+:root:not([data-theme=light]) :is(.dlgbox,.mbox,.cmdbox,.evp,.toast){--faint:#8B9098}
+/* text on glass (any step but «Выкл»): a step stronger so it keeps 4.5:1 over what shows through */
+:root:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#B4B8BE;--faint:#A3A7AE}
+:root[data-theme=light]:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
 :root[data-glass="0"],:root[data-glass="1"]{--glass-line:var(--line2);--glass-line2:var(--line2);--glass-top:var(--line);--glass-rim:var(--hover);--panel-sheen:none;--surface-light:none;--glass-reflection:none;--th-glass:var(--s1)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 /* type scale (DESIGN-RULES п. 64): sizes 11 / 12 / 13 / 14 / 16 / 18 / 20 / 24 / 32 (+ the 40 px balance), weights 400 / 500 / 600 — the browser's bold 700 too */
 b,strong,th,h1,h2,h3,h4,h5,summary b{font-weight:600}
 .num,td,.card .v,.kv b,.mono{font-variant-numeric:tabular-nums}
 /* numbers in JetBrains Mono: prices, percentages, counts. Its file has Latin only, so a word in a number cell («тренд», «5.2д»,
-   «Распродажа») falls back to Manrope letter by letter. The live charts (.bmain, .bside) keep their own styles */
+   «Распродажа») falls back to Onest letter by letter. The live charts (.bmain, .bside) keep their own styles */
 .num,.mono,td.n,.kv b,.sch b,.sca,.comp .cv,.tpath-l,.ttiles b,.hchg .chip,.ctitle>.pos,.ctitle>.neg,.chead .st b,.cnt,kbd{font-family:var(--mono)}
 /* large numbers (balance, the market cards, a coin's price, the backtest's result) — the text font with tabular figures and
    tight tracking, as fintech sets them; mono stays for columns of figures (tables, the book, the journal) — DESIGN-RULES п. 67 */

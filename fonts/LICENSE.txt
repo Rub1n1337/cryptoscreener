@@ -1,7 +1,8 @@
+onest-*.woff2: Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest) — subsets as published by Fontsource (@fontsource-variable/onest 5.3.1)
 manrope-*.woff2: Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope)
 jbmono-latin.woff2: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
-Both fonts (subsets as served by Google Fonts) are licensed under the same terms:
+All three fonts (Manrope and JetBrains Mono: subsets as served by Google Fonts) are licensed under the same terms:
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
