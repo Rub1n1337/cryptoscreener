@@ -156,7 +156,7 @@ const coinLink = () => { if (openCoinSheet) { openCoinSheet = false; setHash(); 
 document.querySelectorAll('.tab[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'learn') setLearnPath(''); go(b.dataset.t); });   // the tab opens the list of modules
 window.addEventListener('hashchange', () => {
   if (LOCKED) return go(location.hash === '#legal' ? 'legal' : 'gate', false);
-  if (location.hash.startsWith('#p=')) { const r = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); go('journal', false); if (r.p) showImport(r.p); else toast('Не получилось открыть профиль', r.error, 'warn'); return; }
+  if (location.hash.startsWith('#p=')) { const r = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); go('journal', false); if (r.p) showImport(r.p); else toast('Не получилось открыть профиль', r.error, 'warn'); return; }
   const prev = chartSym; const t = readHash(); go(t, false); if (chartSym !== prev) loadChart(chartSym); coinLink(); });
 document.addEventListener('keydown', e => {
   if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); go('market'); $('#fs').focus(); }
@@ -193,6 +193,10 @@ BOT.startForm();
 // ---------- events: everything the site told the user, in one list under the bell ----------
 // Toasts vanish after a few seconds; here the last 50 stay, with read state, and a click leads to the coin or the journal.
 let EV = load('sr_events', []), evRead = new Set(load('sr_evread', []));
+// the list and the read marks are shared by every open tab: read them again before each change, or one tab's write wipes
+// the other's events and marks (found 30.11 by the wave 8 audit)
+const evLoad = () => { EV = load('sr_events', []); evRead = new Set(load('sr_evread', [])); };
+const EV_SAME_MS = 5 * 60e3;   // the same event from another tab (both scan, both poll the shared bot) is kept once
 const evLink = title => {
   if (/^Мой бот/.test(title)) return 'j:mine';
   if (/^Общий бот/.test(title)) return 'j:shared';
@@ -200,6 +204,8 @@ const evLink = title => {
 };
 const evUnread = () => EV.filter(e => !evRead.has(e.id)).length;
 function addEvent(title, body, kind) {
+  evLoad();
+  if (EV.some(e => e.title === title && e.body === body && Date.now() - e.t < EV_SAME_MS)) return renderBell();
   EV = [{id:Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t:Date.now(), title, body, kind, link:evLink(title)}, ...EV].slice(0, 50);
   save('sr_events', EV); renderBell();
 }
@@ -233,6 +239,7 @@ $('#ntf').onclick = e => {
 $('#evp').onclick = async e => {
   e.stopPropagation();
   const id = e.target.closest('[data-ev]')?.dataset.ev; if (!id) return;
+  if (id !== 'ntf' && id !== 'snd') evLoad();
   if (id === 'all') EV.forEach(x => evRead.add(x.id));
   else if (id === 'ntf') await toggleNtf();
   else if (id === 'snd') $('#snd').click();
@@ -243,6 +250,11 @@ $('#evp').onclick = async e => {
 };
 document.addEventListener('click', e => { if (!e.target.closest('#evp')) evClose(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') evClose(); });
+// another tab added or read an event, or switched the sound: this one shows it at once (key null: the storage was cleared)
+window.addEventListener('storage', e => {
+  if (e.key === null || e.key === 'sr_sound') { sound = load('sr_sound', false); syncSound(); }
+  if (e.key === null || e.key === 'sr_events' || e.key === 'sr_evread' || e.key === 'sr_sound') { if (e.key !== 'sr_sound') evLoad(); renderBell(); }
+});
 renderBell();
 function notifyUser(title, body, kind = 'info', onClick) {
   addEvent(title, body, kind);
@@ -473,7 +485,7 @@ if (LOCKED) {   // signed out: only the sign-in screen and the legal page; nothi
   go(location.hash === '#legal' ? 'legal' : 'gate', false);
   $('#gateIn').onclick = openAuth;
 } else {
-if (location.hash.startsWith('#p=')) { sharedIn = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); }
+if (location.hash.startsWith('#p=')) { sharedIn = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); }   // remembered, like openJournal
 $('#mlive').innerHTML = liveTag(0, 3 * SCAN_MS); tickLive();
 const startPage = readHash();
 syncInputs(); renderGuard(); go(startPage, false); setHash(); loadChart(); coinLink(); scan(); fetchShared();
