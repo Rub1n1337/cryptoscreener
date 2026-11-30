@@ -212,5 +212,16 @@ function savedSort(k, head, def) {
   return Array.isArray(m) && [...document.querySelectorAll(head + ' th')].some(th => th.dataset.s === m[0]) ? [m[0], m[1] > 0 ? 1 : -1] : def;
 }
 
+// live freshness badge: a pulsing dot + "обновлено N с назад", ticking every second; amber when the data is stale
+const ago = ms => ms < 60e3 ? Math.max(0, Math.round(ms / 1000)) + ' с' : ms < 36e5 ? Math.round(ms / 6e4) + ' мин' : Math.round(ms / 36e5) + ' ч';
+const liveTag = (ts, staleMs, label = 'обновлено') => `<span class="live" data-ts="${ts || 0}" data-stale="${staleMs}" data-l="${label}"><i></i><span></span></span>`;
+function tickLive() {
+  document.querySelectorAll('.live[data-ts]').forEach(el => {
+    const ts = +el.dataset.ts, age = Date.now() - ts, st = !ts ? 'wait' : age > +el.dataset.stale ? 'stale' : '';
+    el.className = 'live ' + st;
+    el.lastChild.textContent = !ts ? 'ждём данные…' : `${el.dataset.l} ${ago(age)} назад${st ? ' · данные устарели' : ''}`;
+  });
+}
+
 export {$, firstShow, DEF, SCAN_MS, load, save, setOnSaved, PC, pal, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, layoutFix, coinQ, normQ, savedSort, keepFocus, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, layoutFix, coinQ, normQ, savedSort, keepFocus, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, start, startTips};
