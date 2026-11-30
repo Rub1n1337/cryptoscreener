@@ -16,7 +16,9 @@ for (const url of pages) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   let res = null;
   try {
-    await page.goto(url);
+    // 'commit', not 'load': the module's checks run before load fires, and math.html's bot replay takes longer than
+    // goto's 30 s; the 5-minute wait below covers the whole run
+    await page.goto(url, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__TEST, null, { timeout: 300_000, polling: 1000 });
     res = await page.evaluate(() => window.__TEST);
   } catch (e) { errors.push(String(e.message || e).split('\n')[0]); }
