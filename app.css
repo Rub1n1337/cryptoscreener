@@ -85,7 +85,7 @@
 :root[data-theme=light]{
   --bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--line:rgba(10,11,13,.07);--line2:rgba(10,11,13,.13);
   --text:#111214;--mute:#474C53;--faint:#61666E;   /* ≥ 4.5:1 on white, the page and --s3 */
-  --acc:#8A6100;--accbg:rgba(138,97,0,.12);--up:#B92F45;--lo:#0A7142;--blue-fill:#2f6bf0;--blue:#2f6bf0;--violet:#7c3aed;--mid:#9AA0A8;
+  --acc:#8A6100;--accbg:rgba(138,97,0,.12);--up:#B92F45;--lo:#0A7142;--blue-fill:#2F5FD0;--blue:#2F5FD0;--violet:#7c3aed;--mid:#9AA0A8;
   --shadow:0 16px 40px -16px rgba(10,11,13,.18);--shd:rgba(10,11,13,.3);
   --focus:#2F5FD0;   /* light blue on a light page is under 3:1 */
   --on-acc:#FFFFFF;--on-up:#FFFFFF;--acc-h:#976A00;
@@ -103,7 +103,7 @@
   --panel-sheen:linear-gradient(160deg,rgba(241,198,113,calc(.06*var(--g))),transparent 40%,transparent 62%,rgba(133,188,188,calc(.09*var(--g))));
   --th-glass:rgba(255,255,255,calc(1 - .22*var(--g)));
   --ui-selected:var(--s1);--glass-sample:rgba(255,255,255,calc(1 - .5*var(--g)));
-  --tag-t:#334155;--up-t:#B92F45;--lo-t:#0A7142;--acc-t:#8A6100;
+  --tag-t:#334155;--up-t:#B92F45;--lo-t:#0A7142;--acc-t:#745100;
   --bad-line:#f2b8be;--bad-bg:#fdecee;--ok-line:#a7dcb9;--warn-line:#ead198;
   --c-up:#B92F45;--c-lo:#0A7142;--c-mid:#9AA0A8;--c-trade:#7c3aed;--c-price:#111214;--c-acc:#8A6100;
   --c-axis:#61666E;--c-label:#61666E;--c-grid:#d2d8e1;--c-cross:#9aa4b2;--c-rsi:#3F58C4;--c-mute:#474C53;
@@ -126,8 +126,9 @@
 :root[data-glass="0"]{--gl-blur-win:0px;--gl-blur-head:0px;--gl-blur-phone:0px;--gl-sat-win:100%;--gl-sat-head:100%;--gl-sat-phone:100%;--gl-win:var(--s3);--gl-rim:none}
 /* the logo is flat with the glass off: sheen, rim and glow only in «Мягко» and «Стекло» */
 :root[data-glass="0"]{--logo-sheen:transparent;--logo-rim:transparent;--logo-glow:none}
-/* text in windows (dark): --faint one step lighter, the windows sit on --s3-like fills */
-:root:not([data-theme=light]) :is(.dlgbox,.mbox,.cmdbox,.evp,.toast){--faint:#8B9098}
+/* text in windows (dark): --faint one step lighter, the windows sit on --s3-like fills; the same on a selected or hovered table
+   row (gold --sel / --s2 under #7D828A is 4.0–4.2 : 1) */
+:root:not([data-theme=light]) :is(.dlgbox,.mbox,.cmdbox,.evp,.toast,tr.sel,tr.row:hover,.tab.on){--faint:#8B9098}
 /* text on glass (any step but «Выкл»): a step stronger so it keeps 4.5:1 over what shows through */
 :root:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#B4B8BE;--faint:#A3A7AE}
 :root[data-theme=light]:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
@@ -269,6 +270,8 @@ kbd{font:11px/1 var(--mono);color:var(--faint);border:1px solid var(--line2);bor
 /* the market radar in the first card (DESIGN-RULES п. 71): only where the card is wide enough, else the meter stays */
 .radar{display:none}
 @media(min-width:1100px){
+  /* the radar takes ~108 px of the first card: give it a wider column, or «Распродажа» (24 px, ~145 px) was cut at 1280 */
+  .cards:not(.auto){grid-template-columns:minmax(280px,1.4fr) repeat(4,minmax(0,1fr))}
   .cards>.card:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
   .cards>.card:first-child>:not(.radar){grid-column:1}
   .cards>.card:first-child .meter{display:none}
@@ -1111,7 +1114,7 @@ details.dis>summary .mute{font-weight:400;font-size:13px}
 details.dis>.dbody{padding:0 16px 16px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .step{background:var(--s2);border:1px solid var(--line);border-radius:var(--r);padding:16px}
-.step .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accbg);color:var(--acc);font-weight:600;font-size:13px;margin-bottom:10px}
+.step .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accbg);color:var(--acc-t);font-weight:600;font-size:13px;margin-bottom:10px}
 .step b{display:block;margin-bottom:4px;font-size:14px}.step p{margin:0;color:var(--mute);font-size:13px;line-height:1.5}
 .sdot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--lo)}.sdot.bad{background:var(--up)}.sdot.idle{background:var(--acc)}
 @media(max-width:900px){.steps{grid-template-columns:1fr 1fr}}

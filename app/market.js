@@ -458,7 +458,7 @@ function renderDetail() {
   const dist = [['до нижней', r.lo], ['до центра', r.mid], ['до верхней', r.up]].filter(([, v]) => isFinite(v) && r.price > 0)
     .map(([t, v]) => `<span><i>${t}</i><b class="mono">${away(v)}</b></span>`).join('');
   html += `<div class="scales${sig ? ' one' : ''}"><div class="sc" title="Где цена внутри своего обычного диапазона: 0% — у нижней границы, 100% — у верхней, за краями — вышла за границу. Ниже — сколько цене пройти до границ и до центра канала (цели отскока), минус — ниже цены">`
-    + `<div class="sch"><span>Положение в диапазоне</span><b style="color:${pbCol(r.pB)}">${pct}</b></div>${gaugeBar(r.pB, 'wide')}`
+    + `<div class="sch"><span>Положение в диапазоне</span><b style="color:${r.pB > 0.9 || r.pB < 0.1 ? pbCol(r.pB) : 'var(--text)'}">${pct}</b></div>${gaugeBar(r.pB, 'wide')}`
     + `<div class="sca" aria-hidden="true">${mark('14.3%', '0%')}${mark('50%', '50%')}${mark('85.7%', '100%')}</div>`
     + (dist ? `<div class="sdist">${dist}</div>` : '') + '</div>'
     + (isFinite(rv) ? `<div class="sc" title="Сила движения: ниже 30 — монету много продавали (перепроданность), выше 70 — много покупали (перекупленность)">`

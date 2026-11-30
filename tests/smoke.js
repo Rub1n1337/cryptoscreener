@@ -25,6 +25,25 @@ export async function run({ limit = 8 } = {}) {
     const a = getComputedStyle(el, '::after'), c = a.content;
     return /^".+"$/.test(c) && s.fontSize === '0px' && textW(a, c.slice(1, -1)) > el.clientWidth + 0.5;
   }).slice(0, limit).map(el => `${sel(el)} «${(el.textContent.trim() || getComputedStyle(el, '::after').content).slice(0, 24)}»`);
+  // text cut silently: its own box is fine, but a parent with overflow hidden / clip ends before the text does (no ellipsis, so
+  // the check above doesn't see it; «Распродажа» in the market card at 1280 was cut like this). Scrolling parents are fine
+  const clipOf = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (/auto|scroll/.test(o.overflowX)) return null; if (/hidden|clip/.test(o.overflowX)) return p; } return null; };
+  const rng = document.createRange();
+  for (const el of all) {
+    if (out.cut.length >= limit) break;
+    const tn = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()); if (!tn.length) continue;
+    const s = getComputedStyle(el); if (s.textOverflow === 'ellipsis' || s.fontSize === '0px' || el.closest('[aria-hidden=true],.sr-only')) continue;
+    // a word longer than its own box spills over its neighbour (the radar covered «Распродажа» so) — blocks only, inline boxes are their text
+    if (s.display !== 'inline' && s.overflowX === 'visible' && s.whiteSpace !== 'nowrap') {
+      const er = el.getBoundingClientRect(), eRight = er.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth);
+      const spill = tn.find(n => { rng.selectNodeContents(n); return [...rng.getClientRects()].some(r => r.width && r.right > eRight + 1); });
+      if (spill) { out.cut.push(`${sel(el)} «${spill.textContent.trim().slice(0, 24)}» spills out of its box`); continue; }
+    }
+    const p = clipOf(el); if (!p) continue;
+    const pr = p.getBoundingClientRect(); if (pr.width < 8 || getComputedStyle(p).textOverflow === 'ellipsis') continue;
+    const right = pr.right - parseFloat(getComputedStyle(p).borderRightWidth);
+    for (const n of tn) { rng.selectNodeContents(n); const r = rng.getBoundingClientRect(); if (r.width && r.right > right + 1 && r.left < right) { out.cut.push(`${sel(el)} «${n.textContent.trim().slice(0, 24)}» clipped by ${sel(p)}`); break; } }
+  }
   if (matchMedia('(pointer: coarse)').matches) out.small = all.filter(el => el.matches('button, a[href], select, input:not([type=hidden]), [role=button]'))
     .map(el => [el.matches('input') && el.closest('label') || el, el])   // a checkbox inside its label: the label is what is tapped
     .map(([t, el]) => [el, t.getBoundingClientRect()]).filter(([el, r]) => r.width && r.height < 36 && !el.closest('#cmdk'))
