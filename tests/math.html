@@ -52,6 +52,17 @@ const VARIANTS = {
   'RR 1:2, плечо 3×': {...BASE, rr:2, lev:3},
   'переключатель, robust, риск 2%': {...BASE, strategy:'switch', method:'robust', k:2.5, risk:0.02},
 };
+// more settings for the comparison with the previous copy (section 3): every strategy and the entry filters
+const MORE = {
+  'отскок по тренду, RR 1:1.5': {...BASE, strategy:'revert_trend', rr:1.5},
+  'пробой, тайм-стоп 24': {...BASE, strategy:'breakout', timeStop:24},
+  'только лонг, только флэт, 1 позиция': {...BASE, longOnly:true, regimeOnly:'flat', maxOpen:1},
+  'фильтры монеты: ER, ширина, T½': {...BASE, coinErMax:0.4, minWidth:2, maxHL:30, minScore:40},
+  'фиксированный риск, 5 позиций, без запаса': {...BASE, fixedRisk:true, maxOpen:5, minRoom:0},
+  'Фибоначчи': {...BASE, strategy:'fib'},
+  'SMC: ордер-блок': {...BASE, strategy:'smc_ob'},
+  'SMC: разрыв (FVG)': {...BASE, strategy:'smc_fvg'},
+};
 const bt = (Mod, S, start) => Mod.backtest(hist, S, {start, from});
 const riskOf = x => Math.abs(x.entry - x.sl) * x.qty;
 const timing = x => [x.sym, x.side, x.time, x.tclose, x.reason, x.entry, x.exit].join('|');
@@ -280,13 +291,64 @@ for (const [name, S] of Object.entries(VARIANTS)) {
   check('отрицательная асимметрия и толстые хвосты снижают уверенность', M.psr(fat) < M.psr(pos));
 }
 
+// ---------- 2b. the bot on the same candles: M.botTick step by step must trade like M.backtest ----------
+// A short copy of replay() in tests/backtest-audit.js (one step at each bar's close, every coin, no top list), on the
+// synthetic candles, so CI catches the server bot and the backtest drifting apart without R2 history.
+// The last 600 bars only: M.analyze per coin per bar is slow, and CI gives the page 5 minutes.
+function replay(S, start, from = T0 + (BARS - 600) * TFMS) {
+  const tfms = M.TFMS[S.tf], b = M.backtest(hist, S, {start, from});
+  const idx = {}; for (const [s, K] of Object.entries(hist)) idx[s] = new Map(K.map((k, i) => [k[0], i]));
+  const times = [...new Set(Object.values(hist).flatMap(K => K.map(k => k[0])))].filter(t => t >= from).sort((x, y) => x - y);
+  const kOf = (s, T) => {   // as the bot sees them at T + tfms: closed candles up to T, then the forming bar with its open only
+    const K = hist[s], i = idx[s].get(T); if (i == null) return null;
+    const out = K.slice(Math.max(0, i - 448), i + 1), nx = K[i + 1];
+    if (nx) out.push([nx[0], nx[1], nx[1], nx[1], nx[1], 0]);
+    return out;
+  };
+  let balance = start, open = []; const trades = [];
+  for (const T of times) {
+    const now = T + tfms, KC = {}, getK = s => KC[s] ??= kOf(s, T);
+    const rows = []; for (const s of Object.keys(hist)) { const K = getK(s); if (!K) continue; const r = M.analyze(s, K, S, now, true); if (r) rows.push(r); }
+    const klines = {}; for (const p of open) { const K = getK(p.sym); if (K) klines[p.sym] = K; }
+    const C = {}; for (const s of M.MAJORS) { const K = getK(s); if (K) C[s] = M.closedCloses(K, S.tf, now); }
+    const market = M.marketOn(s => C[s] || null, S.tf) ?? undefined;
+    const recentSyms = trades.filter(x => x.tclose > now - M.COOLDOWN * tfms).map(x => x.sym);
+    const res = M.botTick({rows, klines, open, recentSyms, balance, start, S, now, market});
+    trades.push(...res.closed); open = [...res.stillOpen, ...res.opened]; balance = res.balance;
+  }
+  // match by coin and judged bar: the backtest enters at that bar's close, the bot within the next bar
+  const kb = t => t.sym + '|' + (t.time - tfms + 1), kbot = t => t.sym + '|' + (Math.floor(t.time / tfms) * tfms - tfms);
+  const A = new Map(b.trades.filter(t => t.reason !== 'конец теста').map(t => [kb(t), t])), B = new Map([...trades, ...open].map(t => [kbot(t), t]));
+  const both = [...A.keys()].filter(x => B.has(x));
+  let sameExit = 0, gap = 0; const diff = [];
+  for (const x of both) {
+    const a = A.get(x), c = B.get(x); gap = Math.max(gap, Math.abs(c.entry / a.entry - 1));
+    // the time stop is strict (now − entry > ts bars): checked only at bar boundaries here, the bot meets it one bar later than
+    // the backtest (and that extra bar may hit the stop or the take first); the real bot steps every minute and closes
+    // within the same bar
+    const lag = Math.floor((c.tclose - 5001) / tfms) - Math.floor(a.tclose / tfms);
+    if (c.reason === a.reason && lag === 0 || a.reason === 'тайм-стоп' && lag === 1) sameExit++;
+    else diff.push([x, a.reason, a.tclose, c.reason ?? 'открыта', c.tclose ?? null]);
+  }
+  return {bt: A.size, bot: trades.length, both: both.length, onlyBt: A.size - both.length, onlyBot: trades.filter(t => !A.has(kbot(t))).length, sameExit, gap, diff};
+}
+const REPLAY = {}, t0 = performance.now();
+for (const name of ['отскок к центру, риск 1%', 'переключатель, robust, риск 2%', 'пробой, тайм-стоп 24', 'только лонг, только флэт, 1 позиция']) {
+  const r = REPLAY[name] = replay(VARIANTS[name] || MORE[name], 10000), info = JSON.stringify(r);
+  check(`бот как бэктест, ${name}: есть сделки`, r.both >= 5, info);
+  check(`бот как бэктест, ${name}: те же входы`, r.onlyBt === 0 && r.onlyBot === 0 && r.gap < 1e-9, info);
+  check(`бот как бэктест, ${name}: те же выходы`, r.sameExit === r.both, info);
+}
+REPLAY.ms = Math.round(performance.now() - t0);
+window.__REPLAY = REPLAY;
+
 // ---------- 3. against the previous copy: nothing else changed ----------
 const refPath = new URLSearchParams(location.search).get('ref');
 if (refPath) {
   try {
     const R = await import(new URL(refPath, location.href).href);
     check('отпечаток анализа не изменился (коллектор и бот договорятся)', M.fingerprint() === R.fingerprint());
-    for (const [name, S] of Object.entries(VARIANTS)) for (const start of [10000, 2500]) {
+    for (const [name, S] of Object.entries({...VARIANTS, ...MORE})) for (const start of [10000, 2500]) {
       const a = bt(M, S, start), b = bt(R, S, start);
       check(`прежняя версия, ${name}, старт ${start}: сделки совпадают байт в байт`, JSON.stringify(a.trades) === JSON.stringify(b.trades) && a.balance === b.balance, `$${a.balance.toFixed(2)}`);
     }
