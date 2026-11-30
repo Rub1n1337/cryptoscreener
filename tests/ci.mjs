@@ -26,6 +26,9 @@ for (const url of pages) {
     note(`### ✗ ${name}: ${res ? `${res.fail} of ${res.pass + res.fail} failed` : 'did not finish'}`);
     for (const f of res?.failed || []) note(`- FAIL ${f}`);
     for (const e of errors) note(`- error: ${e}`);
+    // an annotation too: the public API shows it (scripts/ci-result.sh) while the log and the summary need a login
+    const what = [...(res?.failed || []), ...errors].join(' | ').replace(/[\r\n%]/g, ' ').slice(0, 900);
+    console.log(`::error title=${name}::${res ? `${res.fail} of ${res.pass + res.fail} failed` : 'did not finish'}: ${what}`);
   } else note(`### ✓ ${name}: all ${res.pass} passed`);
   await page.close();
 }
