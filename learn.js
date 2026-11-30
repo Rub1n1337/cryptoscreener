@@ -1,10 +1,10 @@
-// «Учёба»: the texts of the lessons, loaded only when the section opens (loadLearn in index.html), so the site's first load
+// «Учёба»: the texts of the lessons, loaded only when the section opens (loadLearn in app/learn-ui.js), so the site's first load
 // doesn't carry them. Plan, principles and the content of every module: docs/PLAN-LEARN.md.
 //
 // Format: MODULES = [{id, title, lead, lessons:[{id, title, min, body, tryLead, try:[{label, note, primary, bt}], check}], soon}]
 // - body: HTML of this site only — <p>, <ul>/<ol>/<li>, <b>, <i>, <h3>, <table> in <div class="tablewrap">, <dfn data-term>,
 //   inline SVG schemes. No text from the network goes here.
-// - try: «Проверьте сами» buttons. bt = the backtest form (learnTry in index.html): set — the rules over PROFILE_DEF (risk as
+// - try: «Проверьте сами» buttons. bt = the backtest form (learnTry in app/learn-ui.js): set — the rules over PROFILE_DEF (risk as
 //   a share, rr 0 = to the channel's centre), top (20/50/100/200) and pit ('pit' honest | 'now' today's top), or coins (a list
 //   without USDT), days (7…365) or from/to ('YYYY-MM-DD', UTC), start ($), hold (0.2 / 0.3 / 0.5 — the held-out part).
 // - key: «Главное» — the lesson in 2–3 short lines shown before the text; only what the body itself says.
@@ -17,11 +17,11 @@
 // Every figure has its source in a comment next to it (docs/PLAN-LEARN.md, principle 2): a report with its date, or the code.
 // Figures that change with every run are not written into the text: the lesson says «запустите и посмотрите».
 
-// the rules of the preset «Переключатель · 4h» (= the shared bot's since 11.10.2026): PRESETS[0] in index.html
+// the rules of the preset «Переключатель · 4h» (= the shared bot's since 11.10.2026): PRESETS[0] in app/bot.js
 const SW4H = {tf:'4h', method:'log', N:210, k:3.5, minScore:60, maxHL:20, erMax:0.25, strategy:'switch', rr:2, risk:0.01, lev:3, timeStop:48, maxOpen:3};
 
 // Schemes: our own inline SVG, nothing taken from the papers. The viewBox is 300 wide and the figure at most 400 px (.lfig in
-// index.html, a card with 10 px padding), so a 13-unit label reads ≈ 10.7 px on a 320 px phone and ≈ 17 px on a computer. Colours
+// app.css, a card with 10 px padding), so a 13-unit label reads ≈ 10.7 px on a 320 px phone and ≈ 17 px on a computer. Colours
 // only through the classes .lfig styles with tokens: t2 bold text, tu/tl red/green text, sm2 small text, fu/fl/fa/fm/bg fills,
 // su/sl/sa/sm/ax/pr strokes, band/zone areas, dash. Check that no <text> leaves the viewBox (getBBox, docs/LESSONS.md).
 const fig = (label, cap, h, inner) => `<figure class="lfig"><svg viewBox="0 0 300 ${h}" role="img" aria-label="${label}">${inner}</svg><figcaption>${cap}</figcaption></figure>`;
@@ -122,7 +122,7 @@ const FIG_DD = fig('Кривая счёта: пик, падение до дна 
   + '<circle class="fa" cx="110" cy="25" r="4"/><circle class="fu" cx="200" cy="105" r="4"/>');
 
 // Sources: works from docs/LITERATURE.md (every one opened there; the DOI links resolved 12.11.2026). Only the reference and our own
-// one-line summary — no text or figures of the papers. Rendered as «Источники» under the lesson (learnSrc in index.html)
+// one-line summary — no text or figures of the papers. Rendered as «Источники» under the lesson (learnSrc in app/learn-ui.js)
 const W = {
   park: {a:'Park, Irwin', y:2007, t:'What Do We Know About the Profitability of Technical Analysis?', j:'Journal of Economic Surveys', url:'https://doi.org/10.1111/j.1467-6419.2007.00519.x',
     n:'Обзор 95 работ: во многих плохо учтены издержки и риск.'},
@@ -218,7 +218,7 @@ ${FIG_NET}
   <li>карточка <b>«Комиссия в R»</b> — какую долю риска сделки в среднем съела комиссия;</li>
   <li>если итог в минусе, а до комиссий был в плюсе, это прямо написано в блоке «Можно ли верить».</li>
 </ul>
-<!-- source: index.html renderBacktest (cards «Комиссии и заём» «до них», «Комиссия в R»), btVerdictShow («До комиссий она была в плюсе…») -->
+<!-- source: app/backtest.js renderBacktest (cards «Комиссии и заём» «до них», «Комиссия в R»), btVerdictShow («До комиссий она была в плюсе…») -->
 <p>Первая кнопка ниже — отскок от границы канала на часовых свечах за последний год. 12 ноября 2026 года он дал 329 сделок: до комиссий <b>+$1 895</b>, комиссии и заём <b>−$2 421</b>, итог −0.01R на сделку. Небольшое преимущество до издержек было — издержки его съели.</p>
 <p>Вторая — частые короткие сделки на 15-минутных свечах с узким каналом. Сравните карточку «Комиссия в R»: у сделок с близким стопом она заметно больше (в том же прогоне — 0.13R против 0.07R).</p>
 <!-- checked 12.11.2026 on 2.108, 8765 with R2: 1h log 210/3.5, revert, RR 1:2, honest top-20, 365 days — 329 trades, «до них» +$1 893.95,
@@ -247,7 +247,7 @@ ${FIG_SURV}
   <li><b>Пул периода.</b> В расчёт попадают все пары, которые хоть раз за период были в дневном топе по обороту, — и те, что потом выпали из топа или были сняты с Binance.</li>
   <li><b>Предупреждение.</b> Итог по сегодняшнему топу никогда не красится в зелёный: рядом объяснение и кнопка «Проверить честно».</li>
 </ul>
-<!-- source: index.html — #btPit (title: «на каждый момент» = the live bot's top by 24 h turnover), periodPool (every pair of the
+<!-- source: index.html #btPit and app/backtest.js — #btPit (title: «на каждый момент» = the live bot's top by 24 h turnover), periodPool (every pair of the
      period's daily top-K, delisted included; docs/LESSONS.md 2.79), btVerdictShow («Итог завышен: монеты взяты по сегодняшнему
      топу» + data-honest «Проверить честно — топ на каждый момент») -->
 <h3>Насколько это важно</h3>
@@ -281,7 +281,7 @@ ${FIG_FIT}
   <li>Если на отложенной части итог в минусе или меньше половины того, что было при подборе, бэктест пишет «Похоже на подгонку под историю».</li>
   <li>Ещё строже — <b>другой год целиком</b>: «Период» → «Свои даты…».</li>
 </ul>
-<!-- source: index.html — #btHold (20 / 30 default / 50 %, title «подбирайте настройки по первой части…»), btVerdictShow: overfit =
+<!-- source: index.html #btHold and app/backtest.js — #btHold (20 / 30 default / 50 %, title «подбирайте настройки по первой части…»), btVerdictShow: overfit =
      sf.expR > 0 && so.n > 0 && (so.expR <= 0 || so.expR < sf.expR / 2) → «Похоже на подгонку под историю»; #btDays «Свои даты…» -->
 <h3>Пример</h3>
 <p>В октябре 2026 мы проверили пять фильтров, которые предложили внешние разборы. Сетку вариантов каждая гипотеза задала заранее; лучший вариант выбирали на 2023–24, а потом без изменений гоняли на двух следующих годах. Не прошёл ни один. Всё, что оказалось в плюсе, было в плюсе только в одном году — 2025–26. Например, фильтр «монета давно в топе и без всплеска оборота» на 4h: −0.87R на сделку в году, где его выбрали, −1.08R в следующем и +1.36R ещё через год — на 11 сделках.</p>
@@ -349,11 +349,11 @@ ${FIG_OB}
 </tbody></table></div>
 <!-- computed here: outcomes +2 / −1 with p = 1/3: mean ≈ 0, E[x²] = 4/3 + 2/3 = 2, sd = √2 ≈ 1.41; 1.41/√30 = 0.26, /√100 = 0.14, /√1000 = 0.045 -->
 <p>То есть на 30 сделках +0.2R на сделку — ничего не значит: столько бывает у монетки. Поэтому бэктест при меньше чем 30 сделках прямо пишет, что для выводов их мало.</p>
-<!-- source: index.html btVerdictShow: st.n < 30 → «Сделок всего N — слишком мало для выводов» -->
+<!-- source: app/backtest.js btVerdictShow: st.n < 30 → «Сделок всего N — слишком мало для выводов» -->
 <h3>Сравнение со случайным входом</h3>
 <p>Проще всего проверить удачу так: оставить всё как в прогоне — те же монеты, период, число сделок, те же стопы и тейки, — а моменты, монеты и стороны входа выбрать случайно. И так 300 раз. Если стратегия выбирает входы лучше монетки, её результат должен быть лучше почти всех случайных прогонов.</p>
 <p>Бэктест делает это сам после каждого прогона и пишет: «Лучше N % случайных прогонов». Ниже 95 % — результат не отличить от случая. Случайные прогоны считаются с одним и тем же зерном, так что одинаковые настройки дают одинаковую строку.</p>
-<!-- source: supabase/functions/_shared/math.js randomSetup / randomRank, RANDOM_RUNS 300; index.html btRandom (seed 1), RAND_BAR 95,
+<!-- source: supabase/functions/_shared/math.js randomSetup / randomRank, RANDOM_RUNS 300; app/backtest.js btRandom (seed 1), RAND_BAR 95,
      btRandLine («Лучше N% случайных прогонов», «Результат не отличить от случая») -->
 ${FIG_RAND}
 <p>Обратите внимание: случайные входы тоже платят комиссии, поэтому в среднем они в минусе. Стратегия может проиграть меньше случайных — и всё равно быть убыточной. «Лучше случайного» — необходимое условие, а не достаточное.</p>
@@ -410,7 +410,7 @@ ${FIG_TRIES}
   <li>Попытки считает сам браузер: каждый новый набор настроек или новый период — ещё одна попытка.</li>
   <li>Ниже 95 % вывод не станет зелёным, даже если результат лучше случайного входа: «Лучше случайного входа, но может быть удачным подбором».</li>
 </ul>
-<!-- source: index.html btTry (sr_bttries, distinct settings + period, at most 500), btDsr / btDsrLine (≥ 30 trades, Sharpe > 0), btVerdictShow (beat && picked) -->
+<!-- source: app/backtest.js btTry (sr_bttries, distinct settings + period, at most 500), btDsr / btDsrLine (≥ 30 trades, Sharpe > 0), btVerdictShow (beat && picked) -->
 <p>Отсюда простое правило: решите заранее, что проверяете, и не перебирайте настройки, пока не «получится». Каждый перебор делает следующую находку менее убедительной.</p>`,
      src:[W.dsr, W.harvey, W.pbo], check:null},
 
@@ -602,7 +602,7 @@ ${FIG_SIZE}
 <!-- source: math.js planEntry: stake = S.fixedRisk && start > 0 ? start : balance; index.html #btComp (title) -->
 <h3>Где это на сайте</h3>
 <p>Откройте любую сделку в журнале или в списке сделок бэктеста. В карточке, в группе «Размер и риск», — размер позиции, риск (1R) в долларах и в процентах баланса, плечо и «Комиссия в R».</p>
-<!-- source: index.html, the trade card: group('Размер и риск', «Позиция», «Монет», «Риск (1R)» with «% баланса», «Плечо», «Комиссия в R») -->`,
+<!-- source: app/journal.js, the trade card: group('Размер и риск', «Позиция», «Монет», «Риск (1R)» with «% баланса», «Плечо», «Комиссия в R») -->`,
      tryLead:'Короткий прогон на честном топ-20; ваши профили и бот не меняются.',
      try:[
       {label:'Отскок на 1h за 30 дней', note:'откройте любую сделку в списке — группа «Размер и риск»', primary:true,
@@ -632,7 +632,7 @@ ${FIG_RR}
      clamp(…, 0.008, 0.025); the break-even at RR 2: stop 2.5 % 36.4 %, 0.8 % 42.9 % (computed here) -->
 <h3>Где это на сайте</h3>
 <p>В журнале рядом стоят «Winrate» и «Ср. результат», в бэктесте — «Winrate» и «Средний результат»: средний итог сделки в R после комиссий. Смотрите на оба сразу. Кнопки ниже запускают правила общего бота с тейком в 1.5 и в 3 стопа; сравните, как меняются оба числа.</p>
-<!-- source: index.html — the journal's cards «Winrate», «Ср. результат»; the backtest's «Средний результат» (hero) and card «Winrate»;
+<!-- source: app/journal.js and app/backtest.js — the journal's cards «Winrate», «Ср. результат»; the backtest's «Средний результат» (hero) and card «Winrate»;
      SW4H = PRESETS[0] (rr 2) -->`,
      tryLead:'Правила общего бота («Переключатель · 4h»), честный топ-50, 11.11.2025 – 10.11.2026; меняется только тейк. Ваши профили и бот не меняются.',
      try:[
@@ -769,7 +769,7 @@ ${FIG_LOOP}
 <!-- source: docs/LITERATURE.md topic 9, Thaler, Johnson (1990); Coval, Shumway (2005) -->
 <h3>Журнал на сайте</h3>
 <p>Журнал ботов заполняется сам: в карточке сделки — вход, выход, тейк, стоп, причина выхода, размер, риск (1R), плечо, комиссия и «Комиссия в R», а также почему бот вошёл. Вверху — «Сделок», «Winrate», «Ср. результат», «Profit factor», «Комиссии и заём» и «Просадка». Полей для своих заметок и эмоций в нём нет: для ручной торговли журнал ведут отдельно, по тем же полям.</p>
-<!-- source: index.html — the trade card: groups «Цены» (Вход, Выход, Тейк, Стоп), «Сделка» (Причина выхода), «Размер и риск» (Позиция, Риск (1R),
+<!-- source: app/journal.js — the trade card: groups «Цены» (Вход, Выход, Тейк, Стоп), «Сделка» (Причина выхода), «Размер и риск» (Позиция, Риск (1R),
      Плечо, Комиссия, Комиссия в R), «Почему бот вошёл»; the journal's cards Сделок / Winrate / Ср. результат / Profit factor / Комиссии и заём / Просадка -->
 <p><a href="#journal">Открыть журнал</a></p>`,
      src:[W.odean, W.thaler], check:null},
@@ -785,7 +785,7 @@ ${FIG_LOOP}
   <li><b>Мой бот</b> — ваш: торгует по вашим профилям на виртуальные деньги (по умолчанию $10 000), на сервере круглосуточно или в этой вкладке; его журнал видите только вы.</li>
   <li>Ордера на биржу сайт не отправляет: торговля бумажная.</li>
 </ul>
-<!-- source: index.html — help «Два бота»; the journal: «Ваш личный бот на виртуальные $… (D.start || 10000)… журнал видите только вы»;
+<!-- source: index.html — help «Два бота»; the journal (app/journal.js): «Ваш личный бот на виртуальные $… (D.start || 10000)… журнал видите только вы»;
      the footer «Сервис учебный: торговля бумажная, ордера на биржу не отправляют» -->
 <p><a href="#journal">Открыть журнал</a></p>
 <h3>Сколько ждать</h3>
@@ -793,7 +793,7 @@ ${FIG_LOOP}
 <!-- source: docs/RESEARCH-2026-10.md «Правила общего бота на честном топе, три года» (19.10.2026): 2025–26 — 219 trades; 219 / 12 ≈ 18; 100 / 18 ≈ 5.5 months -->
 <h3>Сравнить журнал с бэктестом</h3>
 <p>Через месяцы проверьте те же правила в бэктесте за тот же период: у профиля в журнале есть кнопка «В бэктест», у общего бота — «Проверить в бэктесте». Если журнал заметно хуже, ищите, чего бэктест не учитывает.</p>
-<!-- source: index.html — the profile row data-pb «В бэктест», #jSharedBt «Проверить в бэктесте» -->
+<!-- source: app/bot.js and app/journal.js — the profile row data-pb «В бэктест», #jSharedBt «Проверить в бэктесте» -->
 <p>Небольшие расхождения нормальны. Бот проверяет рынок каждую минуту, и если посреди свечи освободилось место для позиции или кончилась пауза по монете, он входит сразу. Бэктест входит только на закрытии свечи. В нашей проверке 11 ноября 2026 года такие входы составили 10–14 % у разных профилей.</p>
 <!-- source: docs/AUDIT-FABLE-C.md (11.11.2026), finding 2: entries inside a bar missing from the backtest — 19 of 140 (14 %), 10 of 104 (10 %), 11 of 91 (12 %) -->
 <h3>И только потом деньги</h3>
@@ -1498,7 +1498,7 @@ ${FIG_TRIP}
 <!-- arithmetic: 0.0025 / 0.01 = 0.25R, 0.0025 / 0.025 = 0.1R -->
 <h3>Где это на сайте</h3>
 <p>В карточке любой сделки — в журнале или в списке сделок бэктеста — под итогом написано «до комиссий» и сколько ушло на комиссию, а в группе «Размер и риск» — «Комиссия в R».</p>
-<!-- source: index.html, the trade card: «до комиссий … · комиссия …» under PnL, group «Размер и риск» tile «Комиссия в R» -->`,
+<!-- source: app/journal.js, the trade card: «до комиссий … · комиссия …» under PnL, group «Размер и риск» tile «Комиссия в R» -->`,
      tryLead:'Короткий прогон на честном топ-20; ваши профили и бот не меняются.',
      try:[
       {label:'Отскок на 1h за 30 дней', note:'откройте любую сделку в списке — «до комиссий» и «Комиссия в R»', primary:true,

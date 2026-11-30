@@ -7,7 +7,7 @@ argument-hint: "[area, e.g. «профиль и синхронизация»]"
 # Untangle one area
 
 Method from caldoai/skills `untangle-codebase` (MIT, © 2026 Maze), cut down for this codebase: a live single-page site
-(`index.html` ~5k lines, `beta.js`), shared strategy math (`supabase/functions/_shared/math.js`), Edge Functions and SQL,
+(markup in `index.html`, code in native ES modules `app/*.js` — map in `docs/ONBOARDING.md` —, `beta.js`), shared strategy math (`supabase/functions/_shared/math.js`), Edge Functions and SQL,
 almost no automated tests, and other sessions pushing several versions a day. So: one area per run, a plan before any
 edit, small releases.
 
@@ -18,7 +18,7 @@ profile's server bot known only through a synced key). That is what this skill l
 ## 1. Map the area (no edits)
 
 Scope: the area in the argument, or ask. Grep for its entry points, read only their ranges (CLAUDE.md «Working
-economically»). Follow every piece of state it touches: globals (`grep -n "^let " index.html`), `sr_*` keys and the
+economically»). Follow every piece of state it touches: module globals (`grep -n "^let " app/*.js`) and the `start({…})` hooks `app/main.js` passes between modules, `sr_*` keys and the
 `SYNC` list, `rpc('…')` and the SQL behind it (`supabase/*.sql`), the functions in `supabase/functions/`, timers,
 reloads. Use `git log -p --follow` / `git log --stat` on the area's files as evidence of what changes together and of
 the fixes that keep coming back; read the area's section of `docs/LESSONS.md` — repeated rows point at one root cause.
@@ -37,7 +37,7 @@ For each pair of pieces ask: **should these change together?** Write down every 
 - a general function with a parameter or branch only one caller understands.
 
 **Surplus** — no reason of its own to change: pass-through wrappers, options nothing sets, dead code (grep for callers
-across index.html, beta.js, the functions, SQL and the research scripts before calling anything dead).
+across index.html, app/*.js, beta.js, learn.js, the functions, SQL and the research scripts before calling anything dead).
 
 **Special cases** — code for one situation instead of following from the design: an `if` for one value, a parameter for
 one caller, a swallowed `catch`, a retry or a `setTimeout` waiting for something to be ready, a guard like «not more

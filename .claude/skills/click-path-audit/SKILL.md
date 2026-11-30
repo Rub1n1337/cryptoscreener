@@ -12,9 +12,13 @@ Scope it to one area per run (e.g. «Мой бот», журнал, бэктес
 
 ## Where state lives here
 
-- **Globals in index.html** (`grep -n "^let " index.html`): `S` settings, `J` journal, `SJ`/`jMode` shared journal,
-  `BP` bot profiles, `UB` (server bot id+secret) and `SB_MINE` (its journal), `rows`/`cache` scan, chart vars
-  (`chartSym`, `chartView`, `chartReq`), backtest (`btRes`, `btBusy`, `btCtl`). beta.js keeps its own (`cfg`, panes, streams).
+- **Module globals** (`grep -n "^\(export \)\?let " app/*.js`; each `let` is assigned only in its own module — others call a
+  setter such as `setJMode`, `setChartSym`, `setLearnPath`): `app/market.js` — `S` settings, `favs`, `rows`/`cache` scan, chart
+  vars (`chartSym`, `chartView`, `chartReq`, `cmode`, `bexp`); `app/bot.js` — `J` journal, `SJ`/`jMode` shared journal, `BP`
+  bot profiles, `UB` (server bot id+secret) and `SB_MINE` (its journal), `formBase`; `app/backtest.js` — `btRes`, `btBusy`,
+  `btCtl`; `app/main.js` — `page`, `sound`, `EV`/`evRead` (the bell), away state, Ctrl+K, auto-update. beta.js keeps its own
+  (`cfg`, panes, streams). Modules that must not import each other (a cycle through `account.js`'s top-level await) get the
+  other's functions through `start({…})` wrappers that `app/main.js` fills: follow a hook name there to the real function.
 - **Browser storage**: `save('sr_…')` / `load('sr_…')` — what survives a reload and what other tabs see.
 - **Server**: `rpc('ub_…')`, `bot_commit` / `ub_commit` (one transaction), `reset_n` against stale bot steps.
 - **Timers and async**: `syncTimer`, scan and bot ticks, request counters (`chartReq`, `lastReq`) that drop stale replies.

@@ -1,6 +1,6 @@
 // Live charts with the order book (the closed «Бета», then the tab «Графики»; the file, ids and storage keys keep the old
 // name): order book and order flow on top of the usual chart, inside «Рынок» — the coin card's «Стакан» and «Развернуть».
-// Loaded on first use (betaSync in index.html).
+// Loaded on first use (betaSync in app/market.js).
 // Everything comes straight from Binance spot in the browser: candles over REST + the kline stream, the order book as a
 // REST snapshot kept current by the depth diff stream, trades from the aggTrade stream. Nothing is stored on a server yet,
 // so the liquidity heatmap accumulates from the moment the tab is opened.
@@ -8,7 +8,7 @@
 // The toolbar, the order book ladder and the note under the charts belong to the active pane (blue outline).
 import * as M from './supabase/functions/_shared/math.js';
 
-let K = null;                       // toolkit from index.html (renderChart, attachZoom, api, fp, …)
+let K = null;                       // toolkit from app/main.js, window.__sr.kit (renderChart, attachZoom, api, fp, …)
 const $ = s => document.querySelector(s);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // the price bin of a price: a price right on a bin's edge divides to 1150.9999999999998 as often as to 1151 (115.1 / 0.1),
@@ -25,7 +25,7 @@ async function fapi(path) { const r = await fetch('https://fapi.binance.com' + p
 const rest = (p, path) => p.mkt === 'fut' ? fapi(path.replace('/api/v3/', '/fapi/v1/')) : K.api(path);
 // on phones the chart buttons sit above the canvas, so the plot needs no room for them at the top
 const PHONE = matchMedia('(max-width:700px)');
-// four charts don't fit a phone, upright or on its side (the "4" button is hidden by the same rule in index.html)
+// four charts don't fit a phone, upright or on its side (the "4" button is hidden by the same rule in app.css)
 const SMALL = matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)');
 // stream watchdog: after QUIET_SHOW ms without a message the chart says "no data", after QUIET_MS it reconnects
 const QUIET_SHOW = 5000, QUIET_MS = 10000;
@@ -1771,9 +1771,9 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// ---------- public: called by index.html when the charts come into view / leave it ----------
+// ---------- public: called by app/market.js when the charts come into view / leave it ----------
 // sym — a coin for the active chart (the card's coin); where — 'card' (the market's coin card in «Стакан»: the active chart
-// alone) or 'full' (the market at full width after «Развернуть»: 1 / 2 / 4 charts and the list). index.html moves their
+// alone) or 'full' (the market at full width after «Развернуть»: 1 / 2 / 4 charts and the list). app/market.js moves their
 // elements there first
 let wired = false, sampler = null;
 export function open(kit, sym, where = 'full') {
@@ -1805,7 +1805,7 @@ export function open(kit, sym, where = 'full') {
   for (const p of panes) p.d ? p.connect() : p.restart();
   requestAnimationFrame(loop);
 }
-// a lesson's «Проверьте сами» (learnGo in index.html): show indicators as if picked in the window. Resolves with what really
+// a lesson's «Проверьте сами» (learnGo in app/learn-ui.js): show indicators as if picked in the window. Resolves with what really
 // changed — [{id, hid}], hid: it was chosen but hidden (the eye) — so undoInd («убрать» in the toast) puts back exactly the state
 // before: removes what the lesson added, hides again what it unhid. Before the first open() the choice isn't loaded yet: the
 // change waits and runs at the end of open()
