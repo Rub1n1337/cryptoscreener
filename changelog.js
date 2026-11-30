@@ -1,6 +1,11 @@
 // Older «Что нового» entries (those CHANGELOG in app/changes.js no longer holds), loaded only when that page opens, so the site's first load doesn't carry them.
 // The newest ones stay in CHANGELOG in app/changes.js; when that list grows past ~12, its oldest move here (newest first).
 export const OLD = [
+  {v:'2.128', date:'16 ноября 2026', title:'Поправка на перебор', items:[
+    'В бэктесте появилась строка «С поправкой на перебор»: насколько результат убедителен с учётом того, сколько разных настроек вы проверили.',
+    'Вывод бэктеста не становится зелёным, если результат мог найтись простым перебором настроек.',
+    'В «Учёбе» появился урок «Поправка на перебор», в словаре — два новых термина.',
+  ]},
   {v:'2.127', date:'16 ноября 2026', title:'Журнал и таблица удобнее', items:[
     'Баланс бота в «Журнале» стал виден сразу, без прокрутки.',
     'Список монет на компьютере остаётся на экране, пока читаете разбор сигнала.',

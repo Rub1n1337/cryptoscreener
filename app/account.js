@@ -68,6 +68,7 @@ const KEYS = {
   // how this screen looks: a phone wants other than a computer (the number of Beta charts, hidden panels, open sections)
   sr_theme:'device', sr_glass:'device', sr_wide:'device', sr_more:'device', sr_bmore:'device', sr_btadv:'device',
   sr_bprof:'device', sr_jmode:'device', sr_blay:'device', sr_bhide:'device', sr_bact:'device', sr_bactph:'device', sr_cmode:'device',
+  sr_tf2:'device', sr_tf2tf:'device',   // the second timeframe next to the market chart, and which one (until 3.4 not listed here)
   // this browser's notification permission and sound, the intro, caches, the charts' server override
   sr_ntf:'device', sr_sound:'device', sr_intro:'device', sr_pool:'device', sr_bsrv:'device',
   // how many different backtest settings were tried here (btTries): the correction for trying many is about this person's search

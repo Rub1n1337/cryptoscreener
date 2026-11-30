@@ -335,6 +335,7 @@ function computeChart() {
     + st('RSI', chart.R[i].toFixed(0), '', 'RSI(14) — сила последних движений от 0 до 100: выше 70 — перекупленность, ниже 30 — перепроданность. Сам по себе не сигнал к сделке.')
     + st('T½', isFinite(hl) && hl * TFMS[S.tf] < 30 * 864e5 ? dur(hl * TFMS[S.tf]) : 'тренд', hlCls(hl), hlTip(hl))
     + st('Канал', `${METHOD_NAME[S.method]} ${S.N}/${S.k}`, 'faint', `Как считается диапазон: модель «${METHOD_NAME[S.method]}», окно ${S.N} свечей, ширина ${S.k}σ (σ — обычный разброс цены). Меняется в настройках канала.`);
+  if (tf2On && chart2?.sym === chartSym) fillTf2(chart2, chart2.tf, chartSym);   // the second timeframe with the same N, k, model
   drawChart(); renderDetail();
 }
 const botPositions = () => [...(SJ?.open || []).map(p => ({p, who:'общий'})), ...myOpen().map(p => ({p, who:'мой'}))];
@@ -565,6 +566,20 @@ const typed = (sel, key, dig, apply) => $(sel).onchange = e => {
 // the filters are saved when the person changes them, never by a redraw: sr_tfilt is in the profile, and a redraw used to
 // write whatever the fields showed (2.74 — every redraw a new version for the other devices)
 function filtersChanged() { save('sr_tfilt', Object.fromEntries(TF_FILTERS.map(s => [s, $(s).value]))); renderTable(); }
+function restoreFilters() {
+  const f = load('sr_tfilt', {}) || {}; for (const s of TF_FILTERS) if (f[s] != null && [...$(s).options].some(o => o.value === f[s])) $(s).value = f[s];
+  document.querySelectorAll('#flseg .tab').forEach(x => x.classList.toggle('on', x.dataset.fl === $('#fl').value));
+}
+// another tab of the site changed the favourites, the channel settings, the levels, the table's filters or its sorting (by hand, or
+// the profile's sync there): this one takes them, so its next save doesn't write its own older copy back, to the profile too.
+// Until 3.4 a tab kept what it read at its start
+function otherTab(e) {
+  if (e.key === 'sr_favs') { favs = new Set(load('sr_favs', [])); renderTable(); computeChart(); }
+  else if (e.key === 'sr_settings') { Object.assign(S, load('sr_settings', {})); syncInputs(); loadChart(); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); }
+  else if (e.key === 'sr_lv') { ULV = load('sr_lv', {}) || {}; renderLv(); drawChart(); }
+  else if (e.key === 'sr_tfilt') { restoreFilters(); renderTable(); }
+  else if (e.key === 'sr_msort') { [sortKey, sortDir] = savedSort('sr_msort', '#mhead', ['ext', -1]); renderTable(); }
+}
 // the search redraws the table once typing pauses, not on every letter (each redraw rebuilds every row)
 let fsT = 0;
 const setFl = v => { $('#fl').value = v; document.querySelectorAll('#flseg .tab').forEach(x => x.classList.toggle('on', x.dataset.fl === v)); };
@@ -628,13 +643,18 @@ async function loadTf2() {
   try {
     const K = await klines(want, tf, Math.min(1000, S.N + 400));
     if (req !== tf2Req) return;
-    const d = parse(K), N = tf === '1d' || tf === '1w' ? Math.max(20, Math.min(S.N, d.c.length - 20)) : S.N;
-    if (d.c.length < N + 10) { chart2 = null; $('#tf2stat').textContent = `на ${tf} у монеты мало истории для канала`; renderChart($('#cv2'), null); return; }
-    chart2 = Object.assign(d, {sym:want, tf, N, B:bands(d.c, N, S.k, S.method), R:rsi(d.c)});
-    const i = d.c.length - 1, pB = (d.c[i] - chart2.B.lo[i]) / (chart2.B.up[i] - chart2.B.lo[i]);
-    $('#tf2stat').textContent = `· ${(pB * 100).toFixed(0)}% диапазона на ${tf}`;
-    drawChart2();
+    fillTf2(parse(K), tf, want);
   } catch { if (req === tf2Req) $('#tf2stat').textContent = '· не удалось загрузить'; }
+}
+// the second chart's channel from its candles and the current N, k and model: on loading, and from computeChart, so a new k or
+// model shows on both charts at once (until 3.4 the second one kept the old channel until the next minute's refresh)
+function fillTf2(d, tf, want) {
+  const N = tf === '1d' || tf === '1w' ? Math.max(20, Math.min(S.N, d.c.length - 20)) : S.N;
+  if (d.c.length < N + 10) { chart2 = null; $('#tf2stat').textContent = `на ${tf} у монеты мало истории для канала`; renderChart($('#cv2'), null); return; }
+  chart2 = Object.assign(d, {sym:want, tf, N, B:bands(d.c, N, S.k, S.method), R:rsi(d.c)});
+  const i = d.c.length - 1, pB = (d.c[i] - chart2.B.lo[i]) / (chart2.B.up[i] - chart2.B.lo[i]);
+  $('#tf2stat').textContent = `· ${(pB * 100).toFixed(0)}% диапазона на ${tf}`;
+  drawChart2();
 }
 const chart2DefSpan = () => chart2 ? Math.min(chart2.c.length - chart2.N, Math.max(60, Math.round($('#cv2').clientWidth / 5))) : 100;
 function drawChart2() {
@@ -744,6 +764,7 @@ export function start(h) {
 hooks = h;
 // the walls block's link puts the card in «Стакан»; «Развернуть» — in the card's header (computer) or the sheet's bar (phone)
 document.addEventListener('click', e => { if (e.target.closest('#cpanel [data-charts]')) showOb(); if (e.target.closest('#cpanel [data-bexp]')) expandOb(); });
+window.addEventListener('storage', otherTab);
 }
 // ...the market's part of UI wiring and the phone sheet's buttons...
 export function startWiring() {
@@ -792,8 +813,7 @@ $('#cstats').onclick = e => { const m = e.target.closest('.st[title]'); if (m) t
 $('#chartRetry').onclick = () => loadChart();
 $('#chartList').onclick = () => document.body.classList.contains('sheet') ? $('#sheetBack').click() : $('.tpanel').scrollIntoView({block:'start', behavior:'smooth'});
 // the table filters combine (search + quick filter + position + strength + T½ + side); all but the search are remembered
-{ const f = load('sr_tfilt', {}); for (const s of TF_FILTERS) if (f[s] != null && [...$(s).options].some(o => o.value === f[s])) $(s).value = f[s];
-  document.querySelectorAll('#flseg .tab').forEach(x => x.classList.toggle('on', x.dataset.fl === $('#fl').value)); }
+restoreFilters();
 TF_FILTERS.forEach(s => $(s).onchange = filtersChanged);
 $('#fs').oninput = () => { clearTimeout(fsT); fsT = setTimeout(renderTable, 120); };
 $('#fs').onkeydown = e => { if (e.key === 'Escape' && e.target.value) { e.preventDefault(); clearTimeout(fsT); e.target.value = ''; renderTable(); } };
@@ -874,7 +894,9 @@ document.addEventListener('visibilitychange', () => {   // armed once: a repeate
   else { clearTimeout(betaBgTimer); betaBgTimer = null; if (betaBgPaused) { betaBgPaused = false; betaSync(); } }
 });
 }
-export const setChartSym = s => { chartSym = s; };   // readHash: the address's coin
+// readHash: the address's coin. Another coin opens in its default view, as from the table (until 3.4 a link or «Назад» kept the
+// previous coin's zoom: loadChart resets the view only when it is given another coin, and here the coin was already set)
+export const setChartSym = s => { if (s !== chartSym) { chartView = null; chart2View = null; } chartSym = s; };
 export const loadBeta = async () => betaMod ||= await import('../beta.js');   // the lessons' «Проверьте сами»
 
 export {S, favs, barsFor, rows, cache, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
