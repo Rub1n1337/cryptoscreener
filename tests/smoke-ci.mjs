@@ -86,7 +86,14 @@ async function open(browser, w, signedIn) {
   });
   return { ctx, page, errors };
 }
-const settle = page => page.waitForFunction(() => !document.querySelector('#refresh.busy'), null, { timeout: 30_000, polling: 250 }).catch(() => {}).then(() => page.waitForTimeout(1200));
+// waits by asking the page every 250 ms (page.evaluate goes through CDP, outside the page's CSP). page.waitForFunction polls inside
+// the page with eval when the condition isn't true at once, and the site's CSP (no 'unsafe-eval') refuses it: a slow first start
+// failed the run with EvalError (30.11, 3.4)
+const until = async (page, fn, ms = 30_000) => {
+  for (const t = Date.now(); Date.now() - t < ms; await page.waitForTimeout(250)) if (await page.evaluate(fn).catch(() => false)) return true;
+  return false;
+};
+const settle = page => until(page, () => !document.querySelector('#refresh.busy')).then(() => page.waitForTimeout(1200));
 
 const browser = await chromium.launch();
 let bad = 0;
@@ -95,7 +102,7 @@ for (const signedIn of [false, true]) for (const w of WIDTHS) {
   const lines = [], checked = [];
   try {
     await page.goto(base + '#market');
-    await page.waitForFunction(() => document.querySelector('#ver')?.textContent, null, { timeout: 30_000 });
+    if (!await until(page, () => !!document.querySelector('#ver')?.textContent)) throw new Error('the page did not start in 30 s (#ver empty)');
     await settle(page);
     for (const t of signedIn ? IN : OUT) {
       if (t !== 'market') { await page.evaluate(h => { location.hash = h; }, '#' + t); await settle(page); }
