@@ -2,7 +2,7 @@
 // (syncEarly, awaited at the top level — every module that reads its settings at load imports this one, so the read waits for
 // it), sign-in through the Telegram bot and the profile sync. What ran at load in the page is start(), called by the page at
 // the same place as before.
-import {$, load, save, toast, ask, esc, sleep, setOnSaved} from './core.js';
+import {$, load, save, toast, ask, esc, sleep, setOnSaved, winOpen, winClosed} from './core.js';
 
 // ---------- the session and the first look at the profile (accounts; docs/PLAN-UNTANGLE-accounts.md, fixes 3 and 4) ----------
 // Both run before anything below reads its settings: a signed-in page puts the profile's newer values into storage first.
@@ -182,12 +182,13 @@ function openAuth() {
   hooks.evClose(); hooks.closeGuard();
   $('#acct').setAttribute('aria-expanded', 'true');
   $('#authDlg').classList.remove('hidden');
+  winOpen($('#authDlg'), $('#authDlg .authbox'), closeAuth, $('#authDlg .authh'));
   if (AUTH) authProfile(); else authStart();
   ($('#authBody').querySelector('a,button') || $('#authClose')).focus();
 }
 function closeAuth() {
   if ($('#authDlg').classList.contains('hidden')) return;
-  authRun++; $('#authDlg').classList.add('hidden'); $('#acct').setAttribute('aria-expanded', 'false');
+  authRun++; $('#authDlg').classList.add('hidden'); $('#acct').setAttribute('aria-expanded', 'false'); winClosed($('#authDlg'));
   if (authBack?.isConnected) authBack.focus({preventScroll:true});
 }
 function authFail(msg, again) {

@@ -61,7 +61,7 @@ const coin = sym => { const b = base(sym); let h = 0; for (const ch of b) h = (h
 // put markup on the page. A function declaration, not esc: toast may run before esc is defined further down
 function plainHtml(s) { return String(s).replace(/[<>&"]/g, c => ({"<":"&lt;", ">":"&gt;", "&":"&amp;", '"':"&quot;"}[c])); }
 // in-app toasts: kind = ok | bad | warn | info; click runs onClick
-function toast(title, body = '', kind = 'info', onClick, ms = 6000) {
+function toast(title, body = '', kind = 'info', onClick, ms = 5000) {   // 5 s: the canvas board «Окна и сообщения»
   // the same message twice at once is noise: keep the one already on screen
   const key = title + '\n' + body;
   if ([...$('#toasts').children].some(t => t.dataset.key === key && !t.classList.contains('out'))) return;
@@ -121,6 +121,58 @@ function beep() {
     o.connect(gn); gn.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.25); } catch {}
 }
 
+// ---------- windows (v4 wave 2): the dialog, the sign-in / profile, the trade card, «Индикаторы» ----------
+// winOpen(wrap, box, close, head): the page under a window doesn't scroll (html.win-open); on a phone the window is a sheet from
+// the bottom with a handle — dragged down by the handle (or the header) it closes — and it holds a history step, so the system
+// «Назад» closes the window instead of leaving the page or closing the coin's sheet under it. winClosed(wrap): every way of
+// closing (a button, Esc, a tap beside, «Назад», the drag) ends here; a step left by a window closed without «Назад» is taken
+// back after the caller's own work, unless that work went to another address (the step then stays under it, harmless)
+const WIN = [];   // open windows, the top one last: {el, close, h: holds a history step, popped: closed by «Назад»}
+let winSkip = 0;
+function winOpen(el, box, close, head = box) {
+  if (WIN.some(w => w.el === el)) return;
+  const w = {el, close};
+  WIN.push(w); document.documentElement.classList.add('win-open');
+  // the handle is made once per window and outlives this opening: it closes whatever opening is current
+  if (!box.querySelector(':scope > .grab, :scope > * > .grab')) grab(box, head, () => WIN.find(x => x.el === el)?.close());
+  if (isPhone()) { w.h = 1; history.pushState({win:el.id}, ''); }
+}
+function winClosed(el) {
+  const i = WIN.findIndex(w => w.el === el); if (i < 0) return;
+  const [w] = WIN.splice(i, 1);
+  if (!WIN.length) document.documentElement.classList.remove('win-open');
+  if (w.h && !w.popped) setTimeout(() => { if (history.state?.win === el.id) { winSkip++; history.back(); } }, 0);
+}
+// the handle: a strip on top of the sheet (shown on a phone only); a drag down past a third of the sheet or a quick flick closes
+function grab(box, head, close) {
+  const g = document.createElement('div'); g.className = 'grab'; g.setAttribute('aria-hidden', 'true');
+  head.prepend(g);
+  let y0 = 0, t0 = 0, dy = 0, id = null;
+  const down = e => {
+    if (!isPhone() || e.button > 0 || (e.target !== g && e.target.closest('button, a, input, select, textarea, [tabindex]'))) return;
+    id = e.pointerId; y0 = e.clientY; t0 = performance.now(); dy = 0;
+    head.setPointerCapture?.(id); box.style.transition = 'none';
+  };
+  const move = e => { if (e.pointerId !== id) return; dy = Math.max(0, e.clientY - y0); box.style.transform = dy ? `translateY(${dy}px)` : ''; };
+  const up = e => {
+    if (e.pointerId !== id) return; id = null;
+    const fast = dy > 24 && dy / (performance.now() - t0) > .6;
+    box.style.transition = ''; box.style.transform = '';
+    if (dy > Math.min(140, box.offsetHeight / 3) || fast) close();
+  };
+  head.addEventListener('pointerdown', down);
+  head.addEventListener('pointermove', move);
+  head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
+}
+function winStart() {
+  // before the market's own listener (core's start() runs first): «Назад» meant for a window doesn't also close the coin's sheet
+  addEventListener('popstate', e => {
+    if (winSkip) { winSkip--; e.stopImmediatePropagation(); return; }
+    const w = WIN.at(-1);
+    if (w?.h && history.state?.win !== w.el.id) { w.popped = true; e.stopImmediatePropagation(); w.close(); }
+  });
+}
+
 // ---------- own dialog instead of confirm()/prompt(): says exactly what will happen, follows the theme ----------
 // ask({title, text, ok, danger}) → true/false; with `input` → the typed text or null. Destructive dialogs focus "Отмена".
 // The cancel label is noText: a parameter named `no` was shadowed by the `const no` below and every dialog threw (2.64–2.74)
@@ -132,9 +184,10 @@ function ask({title, text = '', ok = 'Готово', no:noText = 'Отмена',
     $('#dlgOk').textContent = ok; $('#dlgOk').className = danger ? 'danger' : 'primary'; $('#dlgNo').textContent = noText;
     inp.classList.toggle('hidden', !withInput); inp.value = input?.value ?? ''; inp.placeholder = input?.placeholder ?? ''; inp.inputMode = input?.inputmode ?? '';
     $('#dlg').classList.remove('hidden');
+    winOpen($('#dlg'), $('#dlg .dlgbox'), () => away());
     if (withInput) { inp.focus(); inp.select(); } else (danger ? $('#dlgNo') : $('#dlgOk')).focus();
     const done = v => {
-      $('#dlg').classList.add('hidden');
+      $('#dlg').classList.add('hidden'); winClosed($('#dlg'));
       $('#dlg').onkeydown = $('#dlg').onclick = $('#dlgOk').onclick = $('#dlgNo').onclick = null;
       back?.focus?.({preventScroll:true}); res(v);
     };
@@ -193,6 +246,7 @@ function start() {
   // a block's entrance animation plays once (firstShow)
   document.addEventListener('animationend', e => { const k = e.target.closest?.('[data-first]')?.dataset.first; if (k) seenFirst.add(k); });
   pal();
+  winStart();
   // browsers keep sound started by a timer muted until the page is clicked or a key is pressed; the next touch unmutes it
   for (const ev of ['pointerup', 'keydown']) addEventListener(ev, () => { if (actx?.state === 'suspended') actx.resume(); }, {passive:true});
 }
@@ -225,4 +279,4 @@ function tickLive() {
 }
 
 export {$, firstShow, DEF, SCAN_MS, load, save, setOnSaved, PC, pal, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, layoutFix, coinQ, normQ, savedSort, keepFocus, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, layoutFix, coinQ, normQ, savedSort, keepFocus, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, start, startTips};

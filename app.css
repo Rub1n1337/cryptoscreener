@@ -18,7 +18,8 @@
   --text:#ECEDEF;--mute:#A3A7AE;--faint:#7D828A;   /* faint text: ≥ 4.5:1 on the page and cards; in windows lighter (below) */
   --acc:#F2B33D;--accbg:rgba(242,179,61,.12);--up:#F06C7E;--lo:#3BD48A;--blue:#5b8cff;--violet:#a78bfa;--mid:#5B616B;
   --panel:var(--s1);--panel2:var(--s2);
-  --r:10px;--r-s:8px;--r-l:12px;--h:34px;   /* cards 10, fields and tiles 8, popovers 12; the rest of the scale below */
+  --r:10px;--r-s:8px;--r-l:12px;--h:36px;   /* cards 10, fields and tiles 8, popovers 12; the rest of the scale below. --h: a control's height (--hc; 40 = --hc-l on touch) */
+  --hov:rgba(255,255,255,.05);--prs:rgba(255,255,255,.09);   /* board «Состояния элементов»: hover a step lighter, a press one more, no shift */
   /* the v4 scales, filled in section by section in their waves (rounding rules: docs/DESIGN-RULES.md §14) */
   --r-xs:2px;--r-sm:4px;--r-d:16px;--r-sheet:20px;--r-pill:999px;   /* bars; tags and swatches; dialogs; a bottom sheet's top; buttons and chips */
   --sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:20px;--sp6:24px;--sp8:32px;--sp10:40px;--sp12:48px;--sp14:56px;--sp16:64px;
@@ -88,6 +89,7 @@
   --acc:#8A6100;--accbg:rgba(138,97,0,.12);--up:#B92F45;--lo:#0A7142;--blue-fill:#2F5FD0;--blue:#2F5FD0;--violet:#7c3aed;--mid:#9AA0A8;
   --shadow:0 16px 40px -16px rgba(10,11,13,.18);--shd:rgba(10,11,13,.3);
   --focus:#2F5FD0;   /* light blue on a light page is under 3:1 */
+  --hov:rgba(10,11,13,.04);--prs:rgba(10,11,13,.08);
   --on-acc:#FFFFFF;--on-up:#FFFFFF;--acc-h:#976A00;
   --lo-tint:rgba(11,125,74,.08);--up-tint:rgba(185,47,69,.08);--warn-bg:rgba(138,97,0,.08);
   --topbg:rgba(246,246,244,calc(1 - .15*var(--g)));--navbg:rgba(255,255,255,calc(1 - .06*var(--g)));--backdrop:rgba(246,246,244,.88);--ring:rgba(15,23,42,.06);
@@ -211,13 +213,18 @@ body.wide #market .grid{grid-template-columns:minmax(0,1fr)}body.wide #cv{height
 /* ---------- controls ---------- */
 button,select,input{font:inherit;color:var(--text)}
 button,select,input:not([type=checkbox]):not([type=range]){height:var(--h);background:var(--s2);border:1px solid var(--line2);border-radius:var(--r-s);padding:0 12px}
+/* v4: buttons are capsules (owner, 23.11); fields and selects keep 8. Classes with their own shape (tabs, rows, tiles) set it */
+button{border-radius:var(--r-pill);padding:0 16px}
 button{cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
 button:where(:not(:disabled)):hover{background:var(--s3);border-color:var(--hover)}   /* :where keeps the old weight: class :hover rules still win */
-button:disabled{opacity:.5;cursor:not-allowed}   /* «can't now»; a running request shows its own spinner (.busy), not the cursor */
+/* a press: one more step of fill over whatever the button has, nothing moves (DESIGN-RULES п. 57) */
+button:where(:not(:disabled)):active{box-shadow:inset 0 0 0 100px var(--prs)}
+button:disabled{opacity:.4;cursor:not-allowed}   /* «can't now», the reason in its title; a running request shows its own spinner (.busy), not the cursor */
 button.primary{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:600}
 button.primary:where(:not(:disabled)):hover{background:var(--acc-h);border-color:var(--acc-h)}
 button.icon{width:var(--h);padding:0;color:var(--mute)}button.icon.on{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}
-input:not([type=checkbox]):not([type=range]):focus,select:focus,button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+/* keyboard focus: a 2 px blue ring outside with a 2 px gap (board «Состояния элементов»); a field shows it while typing too */
+input:not([type=checkbox]):not([type=range]):focus,select:focus,button:focus-visible,[role=button]:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 input::placeholder{color:var(--faint)}
 input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px}
 /* iOS Safari gives a date field its own minimum width (the backtest's «По» spilled past the form on an iPhone) and centres the
@@ -746,9 +753,7 @@ section.enter>*{animation:pagein var(--dur-2) var(--ease) backwards;animation-de
 details.dis[open]>.dbody{animation:pagein var(--dur-2) var(--ease)}
 .card,.prof,.btn,.botnow,button{transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease),transform var(--dur-1) var(--ease),box-shadow var(--dur-1) var(--ease)}
 @media (hover:hover){.prof.pick:hover{transform:translateY(-1px)}}
-/* a press: buttons, tabs, chips, the bottom bar and row-buttons sink a little. Not the filter cards (cells of one strip) and
-   profiles (their transform is the hover lift), not fields, sliders or charts; nothing for people who asked for less motion */
-@media (prefers-reduced-motion:no-preference){button:not(:disabled):active,[role=button]:not(.card):active{transform:scale(.97)}}
+/* a press no longer sinks (v4, DESIGN-RULES п. 57): the fill gets a step darker or lighter (--prs, with the button rules) */
 tr.row.newsig td{animation:rowflash 2.4s var(--ease)}
 /* a price that moved since the last update glows green / red for a moment (the arrow-less colour is a hint only: the number itself changed) */
 @keyframes tickup{0%,35%{color:var(--lo-t);background:var(--c-lo2)}}
@@ -1189,7 +1194,7 @@ details.dis>.dbody{padding:0 16px 16px}
   .top .tools button:not(.primary,.on,.bad),.ctools button:not(.on),button.icon:not(.on),button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)){transition:background-position var(--dur-3) var(--ease),border-color var(--dur-1) var(--ease),box-shadow var(--dur-2) var(--ease),color var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
   .top .tools button:not(.primary,.on,.bad):hover,.ctools button:not(.on):hover,button.icon:not(.on):hover,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):hover{background-position:0 0,0 0}
 }
-.top .tools button:not(.primary):active,.seg .tab:active,.ctools button:active,button.icon:active,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):active{box-shadow:inset 0 2px 5px var(--glass-press)}
+.top .tools button:not(.primary):active,.seg .tab:active,.ctools button:active,button.icon:active,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):active{box-shadow:inset 0 0 0 100px var(--prs)}
 .top .tab.on::after{box-shadow:0 2px 8px var(--light-edge)}
 /* segmented controls (timeframes, filters, modes) are a glass track; the chosen tab sits in it as a lighter pane */
 .seg{background:var(--control-shine),var(--s2);border-color:var(--glass-line);box-shadow:var(--glass-inset)}
@@ -1254,7 +1259,7 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 .top .tools .tgroup button:focus-visible{background:var(--control-shine),var(--ui-selected);border-color:var(--line2);color:var(--text);box-shadow:none}
 @media (hover:hover){.top .tools .tgroup button:hover{background:var(--control-shine),var(--ui-selected);border-color:var(--line2);color:var(--text);box-shadow:none}}
 .top .tools .tgroup button[aria-expanded=true]{background:var(--control-shine),var(--ui-selected);border-color:var(--line2);color:var(--text);box-shadow:var(--ui-shadow)}
-.top .tools .tgroup button:active{background:var(--s3);border-color:var(--line2);box-shadow:inset 0 1px 3px var(--glass-press)}
+.top .tools .tgroup button:active{background:var(--s3);border-color:var(--line2);box-shadow:inset 0 0 0 100px var(--prs)}
 .top .tools .tgroup .nbadge{top:1px;right:1px;box-shadow:0 0 0 2px var(--s2);pointer-events:none}
 #acct .pt{display:none}
 .top .tools .tgroup #acct:is(.locked *){width:auto;padding:0 12px;gap:8px;color:var(--text)}.locked #acct .pt{display:inline}
@@ -1304,3 +1309,68 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 @media(prefers-reduced-transparency:reduce){
   .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters:first-child,.gate,.preview-surface{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+/* ---------- v4 windows (docs/PLAN-V4.md wave 2; canvas boards «Окна и сообщения», «Поповеры», «Подтверждение на телефоне»,
+   «Состояния элементов»). One look for every window: the dialog (#dlg, ask), sign-in / profile (#authDlg), the quick jump
+   (#cmdk), «Индикаторы» (#bInd), the trade card (#modal); popovers: the chart's (#bPop), events (.evp), the bots' status
+   (.guard); toasts. The page's --s3 is the window's fill; in the light theme a window has its own steps — white inside,
+   controls on #E7E7E3, fields on #F1F1EE. Glass: the three --gl-* steps (Выкл: solid; Мягко; Стекло). The trade card,
+   «Индикаторы» and the profile hold data and lists: always solid (nothing moves behind numbers) ---------- */
+:root[data-theme=light] :is(.dlgbox,.cmdbox,.mbox,.bpop,.evp,.guard,.toast){--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+:root:not([data-theme=light]) :is(.bpop,.evp,.guard){--faint:#8B9098}
+.dlgbox,.cmdbox,.mbox,.bpop,.evp,.guard,.toast{background:var(--s3);border:0;box-shadow:0 0 0 1px var(--line2),0 30px 80px -24px var(--shd)}
+.dlgbox,.cmdbox,.mbox{border-radius:var(--r-d)}
+.bpop,.evp,.guard,.toast{border-radius:var(--r-l);box-shadow:0 0 0 1px var(--line2),0 24px 60px -16px var(--shd)}
+.cmdbox:focus-within,.dlgbox:focus-within{border-color:transparent}
+:root:not([data-glass="0"]) :is(.dlgbox:not(.authbox),.cmdbox:not(.indbox),.bpop,.evp,.guard,.toast){background:var(--gl-win);backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));-webkit-backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win))}
+:root:not([data-glass="0"]) :is(.dlgbox:not(.authbox),.cmdbox:not(.indbox)){box-shadow:var(--gl-rim),0 0 0 1px var(--line2),0 30px 80px -24px var(--shd)}
+:root:not([data-glass="0"]) :is(.bpop,.evp,.guard,.toast){box-shadow:var(--gl-rim),0 0 0 1px var(--line2),0 24px 60px -16px var(--shd)}
+:root:not([data-theme=light]):not([data-glass="0"]) .bpop{--mute:#B4B8BE;--faint:#A3A7AE}
+:root[data-theme=light]:not([data-glass="0"]) .bpop{--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
+.authbox,.mbox,.indbox,#authDlg.profile-open .authbox{background:var(--s3);backdrop-filter:none;-webkit-backdrop-filter:none}
+#authDlg.profile-open .authh{background:var(--s3)}
+.mhead{background:var(--s3)}
+/* the dialog: 20 / 24 inside, the title 18, buttons right; the danger button is the red of a loss with its own text colour */
+.dlgbox{padding:var(--sp5) var(--sp6)}
+.dlgbox h3{font-size:var(--fs-18);line-height:var(--lh-18);font-weight:500;margin:0 0 var(--sp2)}
+.dlgbox p{font-size:var(--fs-14);line-height:1.55;color:var(--mute)}
+.dlga{margin-top:var(--sp5)}.dlga button{height:var(--hc);padding:0 var(--sp4)}
+.dlga button:not(.primary,.danger){background:transparent;border-color:transparent;color:var(--mute)}
+@media (hover:hover){.dlga button:not(.primary,.danger):hover{background:var(--hov);color:var(--text)}}
+button.danger,button.danger:hover{background:var(--up);border-color:var(--up);color:var(--on-up);filter:none}
+@media (hover:hover){button.danger:where(:not(:disabled)):hover{background:color-mix(in srgb,var(--up) 88%,var(--text));border-color:transparent}}
+.authgo{border-radius:var(--r-pill)}
+/* toasts: a coloured mark says what kind; no coloured edge, the same frame as a window */
+.toast{border-left:0;padding:var(--sp3) var(--sp4)}
+/* the backdrop: the canvas's veil, no blur of the page (the window itself is the glass) */
+.modal,.cmdk{background:var(--backdrop)}
+.modal{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* the page under an open window stays where it is */
+html.win-open{overflow:hidden}
+.modal,.cmdk,.dlgbox,.mbox,.cmdbox,.indbox{overscroll-behavior:contain}
+/* the handle: on a phone only */
+.grab{display:none}
+@media(max-width:700px){
+  /* windows become sheets from the bottom: the handle on top, the buttons at the bottom under the thumb */
+  .cmdk.dlgwrap,#modal{align-items:flex-end;padding:0}
+  :is(#dlg,#authDlg) .dlgbox,#modal .mbox,#bInd .indbox{width:100%;max-width:none;border-radius:var(--r-sheet) var(--r-sheet) 0 0;margin:0;
+    max-height:calc(100dvh - 24px);overflow-y:auto;padding-bottom:calc(var(--sp6) + env(safe-area-inset-bottom));animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease)}
+  :is(#dlg,#authDlg) .dlgbox{padding-top:0;box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd)}
+  #modal .mbox{min-height:0;border:0}
+  #bInd{padding:0;align-items:flex-end}#bInd .indbox{height:calc(100dvh - 24px);padding-bottom:env(safe-area-inset-bottom)}
+  .grab{display:block;flex:0 0 100%;height:20px;margin:0 0 4px;touch-action:none;cursor:grab;position:relative}
+  .grab::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:var(--r-pill);background:var(--faint);opacity:.6}
+  #authDlg .authh,#modal .mhead,#bInd .ind-h{flex-wrap:wrap;touch-action:none}
+  #authDlg.profile-open .authh{padding-top:0}
+  #modal .mhead{padding-top:0}#modal #mclose{top:24px}
+  #bInd .ind-h{padding-top:0}
+  .dlgbox h3{font-size:var(--fs-20);line-height:var(--lh-20)}
+  .dlga{flex-direction:column-reverse;gap:var(--sp2);margin-top:var(--sp6)}
+  .dlga button{flex:none;width:100%;height:var(--hc-xl);font-size:var(--fs-15)}
+  .dlga button:not(.primary,.danger){background:var(--s2);border-color:transparent;color:var(--text)}
+  :root[data-theme=light] :is(#dlg,#authDlg) .dlgbox,:root[data-theme=light] #modal .mbox{--s2:#E7E7E3;--s3:#FFFFFF}
+  /* the chart's popovers: a sheet along the bottom, above the bottom bar's place (where they open the page is the chart) */
+  .bpop{position:fixed;left:0!important;right:0;top:auto!important;bottom:0;width:auto!important;max-height:70dvh;overflow-y:auto;border-radius:var(--r-sheet) var(--r-sheet) 0 0;
+    padding-bottom:calc(var(--sp4) + env(safe-area-inset-bottom));z-index:60;animation:sheetup var(--dur-2) var(--ease)}
+}
+@keyframes sheetup{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){:is(#dlg,#authDlg) .dlgbox,#modal .mbox,#bInd .indbox,.bpop{animation:none!important;transition:none!important}}

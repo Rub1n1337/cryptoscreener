@@ -3,7 +3,7 @@
 // called by the page at the same place as before. The journals themselves (J, SJ, SB_MINE), closing by hand and the reset are with
 // the bot, app/bot.js; the page hands them over in start(): an import here would close a circle (bot.js imports this module).
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, firstShow, save, savedSort, keepFocus, PC, fp, usd, rr, cl, dt, dur, base, pair, tfOf, coin, money, curH, plural, reasonTag, METHOD_NAME, isPhone, normQ, api, esc} from './core.js';
+import {$, firstShow, save, savedSort, keepFocus, PC, fp, usd, rr, cl, dt, dur, base, pair, tfOf, coin, money, curH, plural, reasonTag, METHOD_NAME, isPhone, normQ, api, esc, winOpen, winClosed} from './core.js';
 import './account.js';   // savedSort below reads the storage when this module loads: after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 const { TFMS, clamp, bands, rsi, parse } = M;
@@ -305,7 +305,7 @@ async function showTrade(raw, {isOpen, who, set: fallback}) {
   const sg = x.side === 'LONG' ? 1 : -1;
   // the card takes the focus (a keyboard or screen-reader user lands in it) and gives it back to what opened it on close
   if ($('#modal').classList.contains('hidden')) { modalBack = document.activeElement; requestAnimationFrame(() => $('#mclose').focus({preventScroll:true})); }
-  $('#modal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  $('#modal').classList.remove('hidden'); winOpen($('#modal'), $('#modal .mbox'), closeModal, $('#modal .mhead'));   // the page stays still under it (html.win-open)
   $('#mtitle').textContent = `${pair(x.sym)} — ${isOpen ? 'открытая позиция' : 'сделка'}`;
   $('#mmeta').innerHTML = `<span class="dchip ${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span> ${who} · ${isOpen ? 'открыта ' + dt(x.time) : dt(x.time) + ' → ' + dt(x.tclose)} · ${tf}`;
   // aside: the result first (PnL and R), where the price stands between the stop and the take, then the numbers in groups
@@ -398,7 +398,7 @@ const drawCardSoon = perFrame(() => drawCard());
 let modalBack = null;
 function closeModal() {
   if ($('#modal').classList.contains('hidden')) return;
-  $('#modal').classList.add('hidden'); document.body.style.overflow = ''; tcard = null; cardReq++;
+  $('#modal').classList.add('hidden'); winClosed($('#modal')); tcard = null; cardReq++;
   if (modalBack?.isConnected) modalBack.focus({preventScroll:true});
   modalBack = null;
 }

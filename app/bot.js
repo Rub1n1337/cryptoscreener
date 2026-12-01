@@ -929,8 +929,11 @@ $('#blist').onkeydown = e => { const c = e.target.closest('.prof.pick'); if (c &
 // starting over, from any amount: the journal and its percentages begin anew, so the start changes only with a reset
 $('#jreset').onclick = async () => {
   const srv = BP.where === 'server' && UB, cur = (srv ? SB_MINE?.start : J.start) || 10000;
+  // the dialog of an irreversible step names what goes (DESIGN-RULES п. 63); the server sends at most 1000 closed trades
+  const jj = srv ? SB_MINE : J, nC = jj?.closed?.length, nO = jj?.open?.length || 0;
+  const what = jj ? `${srv && nC >= 1000 ? 'больше 1 000' : nC} ${plural(nC, ['закрытая сделка', 'закрытые сделки', 'закрытых сделок'])}${nO ? ` и ${nO} ${plural(nO, ['открытая позиция', 'открытые позиции', 'открытых позиций'])}` : ''}` : 'все сделки';
   const v = await ask({title:'Начать заново', ok:'Сбросить', danger:true, input:{value:String(Math.round(cur)), inputmode:'numeric'},
-    text:`Все сделки ${srv ? 'серверного' : 'вашего'} бота удалятся, профили останутся. Отменить это нельзя. С какой суммы начать, $ (от 100 до 10 000 000):`});
+    text:`У ${srv ? 'серверного' : 'вашего'} бота удалятся ${what}, профили останутся. Отменить это нельзя. С какой суммы начать, $ (от 100 до 10 000 000):`});
   if (v == null) return;
   const start = Math.round(+String(v).replace(/[\s,]/g, ''));   // «25 000» and «25,000» are 25000
   if (!(start >= 100 && start <= 1e7)) { toast('Сумма — от $100 до $10 000 000', `введено: «${String(v).slice(0, 20)}»`, 'warn'); return; }
@@ -946,8 +949,10 @@ $('#jreset').onclick = async () => {
 // live here, so the bot carries on in this tab; «На сервере 24/7» later creates a new one
 $('#ubdel').onclick = async () => {
   if (!UB) return;
+  const nC = SB_MINE?.closed?.length, nO = SB_MINE?.open?.length || 0;   // п. 63: the number of what goes; at most 1000 closed come
+  const what = SB_MINE ? `${nC >= 1000 ? 'больше 1 000' : nC} ${plural(nC, ['сделка', 'сделки', 'сделок'])}, ${nO} ${plural(nO, ['открытая позиция', 'открытые позиции', 'открытых позиций'])}` : 'его сделки, позиции';
   if (!(await ask({title:'Удалить бота с сервера?', ok:'Удалить', danger:true,
-    text:'Серверный бот профиля удалится на всех ваших устройствах: его сделки, позиции и Telegram. Отменить это нельзя. Профили останутся, бот продолжит работать в этой вкладке.'}))) return;
+    text:`Серверный бот профиля удалится на всех ваших устройствах: ${what} и Telegram. Отменить это нельзя. Профили останутся, бот продолжит работать в этой вкладке.`}))) return;
   dropPush();
   try { await rpc('ub_delete', ubArgs()); }
   catch (e) { if (!rpcIs(e, /forbidden/)) { toast('Не удалось удалить', String(e.message || e), 'bad'); return; } }   // forbidden: it is gone already

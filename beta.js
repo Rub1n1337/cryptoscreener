@@ -1649,8 +1649,9 @@ function renderInd() {
 }
 function applyCfg() { K.save('sr_bcfg', cfg); panes.forEach(p => { if (p.d) calc(p.d); p.loadPre(); }); redrawAll(); renderChips(); }   // loadPre: VWAP may now count from a week or a month
 function saveInd() { K.save('sr_bind', [...sel]); K.save('sr_bhide', [...hidden]); renderInd(); renderChips(); if (on('liqheat')) panes.forEach(p => p.liqHeat || p.loadLiqHeat()); if (on('fp') || on('mk')) panes.forEach(p => p.fpHist || p.loadFp()); panes.forEach(p => p.loadPre()); redrawAll(); requestAnimationFrame(redrawAll); }
-const openInd = () => { $('#bInd').classList.remove('hidden'); renderInd(); $('#bIndQ').focus(); };
-const closeInd = () => $('#bInd').classList.add('hidden');
+// a window of the site (app/core.js winOpen): the page doesn't scroll under it, «Назад» on a phone closes it
+const openInd = () => { $('#bInd').classList.remove('hidden'); K.winOpen?.($('#bInd'), $('#bInd .indbox'), closeInd, $('#bInd .ind-h')); renderInd(); $('#bIndQ').focus(); };
+const closeInd = () => { if ($('#bInd').classList.contains('hidden')) return; $('#bInd').classList.add('hidden'); K.winClosed?.($('#bInd')); };
 function wire() {
   $('#bIndBtn').onclick = () => { closePop(); openInd(); };
   $('#bIndClose').onclick = closeInd; $('#bInd').onclick = e => { if (e.target.id === 'bInd') closeInd(); };
