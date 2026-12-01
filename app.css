@@ -118,7 +118,9 @@
    the five before v4 is shown as the nearest by the early script in <head> (1 → 2, 4 → 3), so 1 and 4 never reach the CSS.
    «Выкл» follows Lovable's material hierarchy: data and forms are matte, plain lines instead of the glass rims, no sheen */
 :root[data-glass="0"]{--g:0}:root[data-glass="3"]{--g:1}
-/* v4 glass tokens, values from the canvas board «Стекло · три ступени»; used by the windows (wave 2) and the shell (wave 3) */
+/* v4 glass tokens, values from the canvas board «Стекло · три ступени»; used by the windows (wave 2) and the shell (wave 3).
+   --gl-blur-panel / --gl-sat-panel (0 / 100 % except in «Стекло»): the frosted page panels of «Стекло» on the canvas — not used
+   yet, they come with the sections' panels (wave 4 «Рынок» first, then 7–10) */
 :root{--gl-blur-win:20px;--gl-blur-head:14px;--gl-blur-phone:16px;--gl-blur-panel:0px;--gl-sat-win:180%;--gl-sat-head:160%;--gl-sat-phone:170%;--gl-sat-panel:100%;
   --gl-win:rgba(22,23,28,.58);--gl-rim:inset 0 1px 0 rgba(255,255,255,.18)}
 :root[data-theme=light]{--gl-win:rgba(250,250,248,.52);--gl-rim:inset 0 1px 0 #fff}
@@ -1446,6 +1448,15 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .evp{top:var(--sp4);left:calc(var(--rail) + 8px);right:auto}
   :root[data-nav=rail]:not(.locked) .guard{top:auto;bottom:var(--sp4);left:calc(var(--rail) + 8px);right:auto}
 }
+/* the bots' trouble in words beside the narrow rail (the dot keeps its words in the tooltip) */
+.guardbar{display:none}
+@media(min-width:1100px) and (max-width:1439px){
+  :root[data-nav=rail]:not(.locked) .guardbar.on{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 var(--sp3);padding:8px 14px;border:0;border-radius:var(--r);
+    background:var(--warn-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent);color:var(--text);font-size:var(--fs-13);font-weight:400;text-align:left;justify-content:flex-start}
+  :root[data-nav=rail]:not(.locked) .guardbar.bad{background:var(--up-tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--up) 35%,transparent)}
+  .guardbar .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc)}.guardbar.bad .dot{background:var(--up)}
+  .guardbar .gbt{flex:1;min-width:0}.guardbar .gbm{flex:none;color:var(--mute)}
+}
 /* 1440 and wider: the rail with names (224 px) — the logo and the bell in one row, the search as a field under them (the canvas
    puts it in the page's header, which comes with the sections' waves); at the bottom «Справка», «Что нового», the bots' status
    in words and the profile */
@@ -1510,6 +1521,17 @@ html.win-open{overflow:hidden}
     padding:0 var(--sp4) calc(var(--sp4) + env(safe-area-inset-bottom));animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease);box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd)}
   .navh{padding-top:0}
 }
+
+/* the events on a phone: a sheet from the bottom over a veil (the canvas «Лист событий»), the handle in .evtop; the window layer
+   gives it the history step. Wider: the popover under (or beside) the bell, no handle */
+@media(max-width:700px){
+  :root .evp{top:auto;left:0;right:0;bottom:0;width:auto;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:60;
+    border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-bottom:env(safe-area-inset-bottom)}
+  :root .evp.open{box-shadow:0 0 0 100vmax var(--backdrop),0 -1px 0 var(--line2);animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease)}
+  .evtop{touch-action:none}
+  .evp .evl{max-height:none}
+}
+@media (prefers-reduced-motion:reduce){.evp.open{animation:none!important;transition:none!important}}
 
 /* the bell's filters: Все / Сигналы / Боты / Уровни, with the number of unread in each */
 .evp .seg.evtabs{display:flex;width:auto;margin:var(--sp2) var(--sp2) 0}

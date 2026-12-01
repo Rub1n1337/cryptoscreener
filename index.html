@@ -156,7 +156,7 @@
   </div>
 </div></header>
 <div id="guard" class="guard" role="dialog" aria-label="Работа ботов"><b class="guard-heading">Работа ботов</b> Загрузка…</div>
-<div id="evp" class="evp" role="dialog" aria-label="События"></div>
+<div id="evp" class="evp" role="dialog" aria-label="События"><div class="evtop"></div><div id="evpIn"></div></div>
 <div id="dlg" class="cmdk dlgwrap hidden"><div class="dlgbox" role="alertdialog" aria-modal="true" aria-labelledby="dlgT" aria-describedby="dlgD">
   <h3 id="dlgT"></h3><p id="dlgD"></p><input id="dlgIn" class="hidden" autocomplete="off" spellcheck="false">
   <div class="dlga"><button id="dlgNo">Отмена</button><button id="dlgOk" class="primary">Готово</button></div>
@@ -225,6 +225,8 @@
       <div class="ind-body"><div id="bCats" class="ind-cats"></div><div class="ind-sel"><div class="ind-selh"><b>Выбрано · <span id="bIndN3">0</span></b><button id="bIndClear">Очистить</button></div><label class="ind-lbl" title="Текст у стен, VWAP, POC и подсказки на графике"><input type="checkbox" id="bLabels" checked> подписи на графике</label><div id="bSel"></div></div></div>
     </div></div>
 <div class="wrap">
+  <!-- beside the narrow rail (1100–1439) the bots' trouble in words, the dot alone is too little (the owner, 01.12) -->
+  <button class="guardbar" id="guardBar" aria-haspopup="dialog"><span class="dot"></span><span class="gbt" id="guardBarT"></span><span class="gbm">Подробнее</span></button>
   <div class="banner info away hidden" id="away" role="status"></div>
 
   <!-- MARKET -->

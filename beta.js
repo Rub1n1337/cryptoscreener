@@ -1437,8 +1437,10 @@ function openPop(anchor, html, cls = '') {
   pop.style.top = Math.max(8, clamp(a.bottom - host.top + 6, vTop, Math.max(vTop, vBot))) + 'px';
   popFor = anchor.getBoundingClientRect ? anchor : null; popAt = performance.now();
   pop.querySelector('textarea, [data-tf].on, [data-range].on, input')?.focus({preventScroll:true});
+  // a phone: a sheet along the bottom on the site's window layer — «Назад» closes it (no handle: the content is rebuilt each time)
+  if (K.isPhone()) K.winOpen?.(pop, pop, closePop, null);
 }
-const closePop = () => { $('#bPop').classList.add('hidden'); popFor = null; };
+const closePop = () => { $('#bPop').classList.add('hidden'); popFor = null; K.winClosed?.($('#bPop')); };
 const head = t => `<h4>${t}<button data-close aria-label="Закрыть">${ic('x')}</button></h4>`;
 // a cheat sheet of chart gestures, behind the "?" on every chart
 function helpPop(btn) {

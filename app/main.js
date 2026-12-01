@@ -163,11 +163,13 @@ window.addEventListener('hashchange', () => {
 document.addEventListener('keydown', e => {
   if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); go('market'); $('#fs').focus(); }
 });
-$('#snd').onclick = () => {
+// a function, not $('#snd').click(): that click bubbled to the document and closed the bell's panel it was pressed in (found 01.12)
+const toggleSound = () => {
   sound = !sound; save('sr_sound', sound); syncSound();
   if (sound) beep();
   toast(sound ? 'Звук включён' : 'Звук выключен', sound ? 'Короткий сигнал при новом подтверждённом сигнале.' : '', 'info');
 };
+$('#snd').onclick = toggleSound;
 const syncSound = () => { $('#snd').setAttribute('aria-pressed', String(sound)); $('#snd').textContent = sound ? 'Выключить' : 'Включить'; };
 sound = load('sr_sound', false); syncSound();
 // browser notifications (opt-in): new signals, my bot's trades, shared bot's trades
@@ -219,8 +221,9 @@ function renderBell() {
 }
 // the filters over the list (v4 wave 3): what an event is about, from its title — the three kinds the site tells about
 // (notifyUser's callers: market.js — a new signal, a crossed own level; bot.js — «Мой бот…», «Общий бот…»). Not stored with the
-// event: older events in sr_events are sorted the same way. The filter is this tab's only
+// event: older events in sr_events are sorted the same way. Every opening starts on «Все» (the owner's decision 01.12: not kept)
 const EV_CAT = {all:'Все', sig:'Сигналы', bot:'Боты', lvl:'Уровни'};
+const EV_READ = {all:'Прочитать всё', sig:'Прочитать сигналы', bot:'Прочитать боты', lvl:'Прочитать уровни'};   // reads what the filter shows
 const EV_EMPTY = {sig:'Новых сигналов пока не было.', bot:'Сделок ботов пока не было.', lvl:'Цена пока не пересекала ваши уровни. Уровень проводится на графике монеты.'};
 const evCat = e => /^(Мой|Общий) бот/.test(e.title) ? 'bot' : / ваш уровень /.test(e.title) ? 'lvl' : 'sig';
 let evF = 'all';
@@ -228,7 +231,7 @@ const evShown = () => evF === 'all' ? EV : EV.filter(e => evCat(e) === evF);
 function renderEvents() {
   const on = ntfOn(), can = 'Notification' in window, list = evShown(), unread = list.filter(e => !evRead.has(e.id)).length;
   const n = f => { const k = (f === 'all' ? EV : EV.filter(e => evCat(e) === f)).filter(e => !evRead.has(e.id)).length; return k ? ` <span class="cnt">${k}</span>` : ''; };
-  $('#evp').innerHTML = `<div class="evh"><b>События</b><button data-ev="all"${unread ? '' : ' disabled'}>${evF === 'all' ? 'Прочитать всё' : 'Прочитать эти'}</button></div>
+  $('#evpIn').innerHTML = `<div class="evh"><b>События</b><button data-ev="all"${unread ? '' : ' disabled'}>${EV_READ[evF]}</button></div>
     <div class="seg mini evtabs" role="group" aria-label="Какие события показать">${Object.entries(EV_CAT).map(([f, l]) =>
       `<button class="tab${f === evF ? ' on' : ''}" data-evf="${f}" aria-pressed="${f === evF}">${l}${n(f)}</button>`).join('')}</div>
     <div class="evl">${list.length ? list.map(e => `<button class="evi${evRead.has(e.id) ? '' : ' new'}" data-ev="${e.id}"><i class="${e.kind}"></i>
@@ -243,12 +246,20 @@ const openLink = l => {
   if (l.startsWith('c:')) openCoin(l.slice(2));
   else { setJMode(l.slice(2)); save('sr_jmode', jMode); go('journal'); if (jMode === 'shared') fetchShared(); }
 };
-const evClose = () => { $('#evp').classList.remove('open'); $('#ntf').setAttribute('aria-expanded', 'false'); };
+// on a phone the list is a sheet from the bottom on the window layer (canvas «Лист событий»): the handle, a tap beside and «Назад»
+// close it. then: what to do once it is closed and its history step taken back (a link to a coin or the journal)
+const evClose = then => {
+  if (!$('#evp').classList.contains('open')) return then?.();
+  $('#evp').classList.remove('open'); $('#ntf').setAttribute('aria-expanded', 'false');
+  CORE.winClosed($('#evp'), then);
+};
 $('#ntf').onclick = e => {
   e.stopPropagation(); closeGuard();   // one header popover at a time
-  const open = !$('#evp').classList.contains('open');
-  $('#evp').classList.toggle('open', open); $('#ntf').setAttribute('aria-expanded', String(open));
-  if (open) renderEvents();
+  if ($('#evp').classList.contains('open')) return evClose();
+  evF = 'all';
+  $('#evp').classList.add('open'); $('#ntf').setAttribute('aria-expanded', 'true');
+  renderEvents();
+  if (isPhone()) CORE.winOpen($('#evp'), $('#evp'), () => evClose(), $('#evp .evtop'));
 };
 $('#evp').onclick = async e => {
   e.stopPropagation();
@@ -259,8 +270,8 @@ $('#evp').onclick = async e => {
   if (id !== 'ntf' && id !== 'snd') evLoad();
   if (id === 'all') evShown().forEach(x => evRead.add(x.id));   // the shown ones: under «Боты» it reads the bots' events
   else if (id === 'ntf') await toggleNtf();
-  else if (id === 'snd') $('#snd').click();
-  else { evRead.add(id); evClose(); openLink(EV.find(x => x.id === id)?.link); }
+  else if (id === 'snd') toggleSound();
+  else { evRead.add(id); const l = EV.find(x => x.id === id)?.link; evClose(() => openLink(l)); }
   // the read set only keeps ids that are still in the list, so it never grows without bound
   evRead = new Set([...evRead].filter(x => EV.some(ev => ev.id === x))); save('sr_evread', [...evRead]);
   renderBell();
@@ -282,6 +293,16 @@ $('#guardPill').onclick = e => { e.stopPropagation(); evClose(); const open = $(
 const closeGuard = () => { $('#guard').classList.remove('open'); $('#guardPill').setAttribute('aria-expanded', 'false'); };
 document.addEventListener('click', e => { if (!e.target.closest('#guard')) closeGuard(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuard(); });
+// the strip over the page beside the narrow rail: the bots' trouble (anything but «all well» and loading) in the pill's words.
+// It follows the pill (bot.js renderGuard writes the pill only); CSS shows it at 1100–1439 with the rail, where the pill is a dot
+const syncGuardBar = () => {
+  const g = $('#guardPill'), bad = !g.classList.contains('ok') && !g.classList.contains('load');
+  $('#guardBar').classList.toggle('on', bad); $('#guardBar').classList.toggle('bad', g.classList.contains('bad'));
+  $('#guardBarT').textContent = $('#guardTxt').textContent;
+};
+new MutationObserver(syncGuardBar).observe($('#guardPill'), {attributes:true, attributeFilter:['class'], subtree:true, childList:true, characterData:true});
+syncGuardBar();
+$('#guardBar').onclick = e => { e.stopPropagation(); $('#guardPill').click(); };
 // ---------- «Ещё» (a phone's bottom bar, v4 wave 3): the profile, the bots' status, help, what's new, the legal page ----------
 // a sheet on the window layer (app/core.js): «Назад», the handle, Esc and a tap beside close it. A row closes the sheet first; the
 // window it opens (the profile) reuses the sheet's history step
@@ -468,7 +489,7 @@ const CMD_SETTINGS = [
   {label:'Настройки канала: модель, N, k', kw:['модель', 'канал', 'боллинджер', 'bollinger', 'сигма', 'sigma', 'ширина'], run:() => { showCh(); if ($('#sheet').classList.contains('hidden')) $('#cset').click(); focusEl('#method'); }},
   {label:'Бэктест за год', kw:['бэктест', 'backtest', 'история', 'год', '365'], run:() => { go('backtest'); $('#btDays').value = '365'; btEstimate(); focusEl('#btRun'); }},
   {label:'Уведомления браузера', kw:['уведомлен', 'notification', 'колокол', 'push'], run:() => focusEl('#ntf')},
-  {label:'Звук сигнала', kw:['звук', 'sound', 'beep'], run:() => $('#snd').click()},
+  {label:'Звук сигнала', kw:['звук', 'sound', 'beep'], run:toggleSound},
   {label:'Светлая или тёмная тема', kw:['тема', 'theme', 'светл', 'тёмн', 'темн', 'dark', 'light'], run:() => setTheme(themeNow() === 'light' ? 'dark' : 'light', {clientX:0, clientY:0})},
   {label:'Профиль: тема, навигация, стекло и уведомления', kw:['вид', 'стекло', 'жидкое', 'прозрачн', 'glass', 'настройк', 'уведомл', 'навигац', 'рейка', 'меню', 'вкладки', 'слева', 'сверху'], run:() => openAuth()},
   {label:'Провести свой уровень на графике', kw:['уровень', 'level', 'линия', 'line', 'алерт', 'alert', 'оповещ'], run:() => { showCh(); setLevelMode(true); }},
