@@ -1,4 +1,4 @@
-// tests/smoke.js headless at 320 / 375 / 1280 (rail and tabs on top) / 1440 px, signed out (the sign-in screen, #legal) and signed in on a fake server —
+// tests/smoke.js headless at 320 / 375 / 1100 / 1280 (rail and tabs on top) / 1440 px, signed out (the sign-in screen, #legal) and signed in on a fake server —
 // used by .github/workflows/tests.yml, so a session doesn't have to run smoke in the preview by hand before every release.
 //   node tests/smoke-ci.mjs http://localhost:8000/index.html
 // Nothing leaves the runner except the page's own files: Supabase answers from here (a made-up session, an empty profile, no
@@ -16,6 +16,7 @@ const FX = JSON.parse(readFileSync(new URL('./fixtures/binance.json', import.met
 const WIDTHS = [
   { name: '320', viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true },
   { name: '375', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true },
+  { name: '1100', viewport: { width: 1100, height: 800 } },   // v4 wave 4: the narrowest two-column market (table + the 400 px card)
   { name: '1280', viewport: { width: 1280, height: 800 } },   // the rail of icons (sr_nav default: rail)
   { name: '1280-top', viewport: { width: 1280, height: 800 }, nav: 'top' },   // the same width with the tabs on top
   { name: '1440', viewport: { width: 1440, height: 900 } },   // the rail with names

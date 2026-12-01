@@ -426,6 +426,7 @@ function renderBotNow() {
   if (!SJ?.checked) { el.classList.add('hidden'); return; }
   const s = {...SJ.settings, regimeSrc:SJ.settings.regimeSrc || 'majors'}, open = SJ.open || [];
   const reg = sharedReg(() => { renderBotNow(); if (!$('#journal').classList.contains('hidden')) renderJournal(); }), only = s.regimeOnly || (s.flatOnly ? 'flat' : 'any');
+  hooks.renderCards?.();   // «Настроение рынка» shows the same regime (mktReg): redrawn whenever this line is
   const off = reg && ((only === 'flat' && reg !== 'flat') || (only === 'impulse' && reg === 'flat') || (s.strategy === 'switch' && reg === 'down'));
   const pos = p => { const sg = p.side === 'LONG' ? 1 : -1, last = p.last ?? p.entry, u = sg * (last - p.entry) * p.qty - (p.entry + last) * p.qty * M.FEE;
     return `<span class="bn-pos"><b>${pair(p.sym)}</b> <span class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</span> <span class="${cl(u)}">${usd(u)}</span></span>`; };
@@ -435,7 +436,7 @@ function renderBotNow() {
   const last = [...(SJ.closed || [])].sort((a, b) => b.tclose - a.tclose)[0];
   el.innerHTML = `<span class="bn-dot${open.length ? ' on' : off ? ' wait' : ''}"></span><span class="bn-main"><b>Общий бот</b> ${now}</span>`
     + (last ? `<span class="bn-last faint">последняя сделка: ${pair(last.sym)} · ${last.reason} · <span class="${cl(last.pnl)}">${usd(last.pnl)}</span> · ${dur(Date.now() - last.tclose)} назад</span>` : '')
-    + '<span class="bn-go">Журнал →</span>';
+    + '<button class="bn-go mk-quiet" aria-label="Журнал общего бота">Журнал →</button>';
   el.classList.remove('hidden');
 }
 // the regime the shared bot trades by: the one its last run kept (bot_state.regime, measured on its own timeframe), else the same
@@ -445,6 +446,14 @@ function sharedReg(redraw) {
   if (SJ.regime?.state && SJ.regime.tf === s.tf) return SJ.regime.state;
   const m = regNow(s.tf, redraw);
   return m ? M.regimeOf(m, s) : null;
+}
+// «Рынок» → «Настроение рынка»: the regime line (v4 wave 4, plan §6 — the same measure as the journal's, not a second one).
+// null until the shared bot's settings are known; {reg: 'flat' | 'up' | 'down' | null while the candles load, btc: measured on
+// BTC alone, thr: the border of its rules}
+function mktReg() {
+  if (!SJ?.checked || !SJ.settings?.tf) return null;
+  const s = SJ.settings;
+  return {reg:sharedReg(), btc:s.regimeSrc === 'btc', thr:s.erMax ?? 0.15};
 }
 // the same "why isn't it trading" for the shared bot: its rules often wait for a flat market, and silence looks like a breakdown
 // «Бот ждёт» with the measure itself: ER of BTC, ETH and SOL over 7 days against the border of the rules. The market is a flat
@@ -820,7 +829,7 @@ $('#pimp').onclick = e => {
   pendingImport = null; $('#pimp').classList.add('hidden');
 };
 $('#botNow').onclick = () => { jMode = 'shared'; save('sr_jmode', jMode); go('journal'); };
-$('#botNow').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#botNow').click(); } };
+// v4 wave 4: the line is no longer one big button (the events sit beside it); the keyboard reaches «Журнал →», a real button
 $('#btg').onchange = e => {
   const f = e.target.closest('[data-al]'); if (!f || !SB_MINE) return;
   const k = f.dataset.al;   // each field sends only itself (saveAlerts)
@@ -964,4 +973,4 @@ $('#ubdel').onclick = async () => {
 
 export {J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
   sharedProf, sharedIdle, myOpen, openPnl, pickProfile, parseShared, showImport, importByLink, shareUrl, openForm, formDirty, runBot, syncServerBot, fetchServerBot,
-  profileBot, botGone, fetchShared, renderBotPanel, renderGuard, renderServer, tgName, start, startForm, startPanel};
+  profileBot, botGone, fetchShared, renderBotPanel, renderGuard, renderServer, tgName, mktReg, start, startForm, startPanel};

@@ -45,6 +45,7 @@
 <link rel="modulepreload" href="app/chart.js">
 <link rel="modulepreload" href="app/journal.js">
 <link rel="modulepreload" href="app/bot.js">
+<link rel="modulepreload" href="app/events.js">
 <link rel="modulepreload" href="app/market.js">
 <link rel="modulepreload" href="app/main.js">
 <!-- the browser's bar takes the saved theme's page colour at once, not only when the module starts (applyTheme) -->
@@ -231,7 +232,7 @@
 
   <!-- MARKET -->
   <section id="market">
-    <div class="phead"><div><h2>Рынок</h2><p>Монеты, которые ушли слишком далеко от своей обычной цены и начали разворачиваться. Нажмите на монету — увидите график и разбор.</p></div><div id="mlive"></div></div>
+    <div class="phead mk-head"><h2>Рынок</h2><div id="mlive"></div></div>
     <div class="intro hidden" id="intro">
       <div><div class="h">Добро пожаловать</div>
         <ol>
@@ -242,14 +243,36 @@
       </div>
       <button id="introOk" class="primary">Понятно</button>
     </div>
-    <div class="cards wait" id="cards">
-      <div class="card" title="Где сейчас рынок в целом: 50% — монеты в середине своих обычных диапазонов, ближе к 0% — у нижних границ, ближе к 100% — у верхних."><div class="t">Настроение рынка</div><div class="v" id="c1">—</div><div class="s" id="c1s"></div><div class="meter"><i id="c1m" style="width:0"></i></div><svg class="radar" id="c1r" viewBox="0 0 100 100" role="img" aria-label="Радар рынка"></svg></div>
-      <div class="card" data-cf="lo" role="button" tabindex="0" title="Монеты у нижней границы своего диапазона или ниже — возможен отскок вверх. Нажмите, чтобы показать их."><div class="t" data-s="Дешевле">Дешевле обычного</div><div class="v" id="c2">—</div><div class="s" id="c2s"></div></div>
-      <div class="card" data-cf="hi" role="button" tabindex="0" title="Монеты у верхней границы своего диапазона или выше — возможен откат вниз. Нажмите, чтобы показать их."><div class="t" data-s="Дороже">Дороже обычного</div><div class="v" id="c3">—</div><div class="s" id="c3s"></div></div>
-      <div class="card" data-cf="sig" role="button" tabindex="0" title="Подтверждённые развороты: цена вышла за границу, вернулась, и это подтвердил объём. Нажмите, чтобы показать их."><div class="t">Сигналы</div><div class="v" id="c4">—</div><div class="s" id="c4s"></div></div>
-      <div class="card" data-cf="sq" role="button" tabindex="0" title="Монеты, которые сейчас вдвое спокойнее обычного. Часто это затишье перед сильным движением. Нажмите, чтобы показать их."><div class="t">Затишье</div><div class="v" id="c5">—</div><div class="s" id="c5s">монет без движения</div></div>
+    <!-- v4 wave 4: the verdict — the radar, «Настроение рынка» with the market's regime, four counts that filter the table -->
+    <div class="mk-verd wait" id="cards" aria-label="Вердикт рынка" role="region">
+      <svg class="radar" id="c1r" viewBox="0 0 100 100" role="img" aria-label="Радар рынка: точка — монета, слева дешевле обычного, справа дороже"></svg>
+      <div class="mk-mood">
+        <div class="mk-t" id="c1t">Настроение рынка</div>
+        <div class="mk-v" id="c1">—</div>
+        <div class="mk-reg" id="creg"></div>
+        <p class="mk-s" id="c1s"></p>
+        <div class="mk-note"><span class="mk-nt">Точка на радаре — монета: слева дешевле обычного, справа дороже, пунктир — граница канала.</span> <span class="mk-pw"><button class="mk-how" id="c1how" aria-haspopup="dialog" aria-expanded="false" aria-controls="howPop">Как считается</button>
+          <div class="mkp" id="howPop" role="dialog" aria-label="Как считается настроение рынка"><div class="mkp-h"><b>Как считается</b></div><div class="mkp-b">
+            <p>Берём место каждой монеты в её обычном диапазоне: 0% — нижняя граница, 100% — верхняя. Середина по всем монетам:</p>
+            <dl class="mk-dl"><dt>ниже 35%</dt><dd>Распродажа</dd><dt>35–65%</dt><dd>Спокойный</dd><dt>выше 65%</dt><dd>Разогрет</dd></dl>
+            <p><b>Дешевле обычного</b> — монета ниже 10% диапазона, <b>дороже</b> — выше 90%.</p>
+            <p><b>Сильный разворот</b> — подтверждён, и его сила не ниже порога (сейчас <span id="howMin">60</span>). Слабые считаются отдельно.</p>
+            <p><b>Режим</b> — есть ли направление: <span id="howReg">BTC, ETH и SOL за 7 дней. У всех трёх ниже границы правил общего бота — боковик, иначе импульс вверх или вниз по BTC.</span></p>
+            <p class="faint">Это описание рынка, а не прогноз.</p></div></div></span></div>
+      </div>
+      <div class="mk-cnt" role="group" aria-label="Показать в таблице">
+        <div class="card" data-cf="lo" role="button" tabindex="0" title="Монеты у нижней границы своего диапазона или ниже — возможен отскок вверх. Нажмите, чтобы показать их."><div class="t">Дешевле<span class="mk-lx"> обычного</span></div><div class="v" id="c2">—</div><div class="s" id="c2s"></div></div>
+        <div class="card" data-cf="hi" role="button" tabindex="0" title="Монеты у верхней границы своего диапазона или выше — возможен откат вниз. Нажмите, чтобы показать их."><div class="t">Дороже<span class="mk-lx"> обычного</span></div><div class="v" id="c3">—</div><div class="s" id="c3s"></div></div>
+        <div class="card" data-cf="sig" role="button" tabindex="0" title="Подтверждённые развороты: цена вышла за границу, вернулась, и это подтвердил объём. Нажмите, чтобы показать их."><div class="t">Сигналы</div><div class="v" id="c4">—</div><div class="s" id="c4s"></div></div>
+        <div class="card" data-cf="sq" role="button" tabindex="0" title="Монеты, которые сейчас вдвое спокойнее обычного. Часто это затишье перед сильным движением. Нажмите, чтобы показать их."><div class="t">Затишье</div><div class="v" id="c5">—</div><div class="s" id="c5s">монет без движения</div></div>
+      </div>
     </div>
-    <div class="botnow hidden" id="botNow" role="button" tabindex="0" title="Открыть журнал общего бота"></div>
+    <!-- the shared bot's line (app/bot.js renderBotNow) and, on its right, the nearest events (app/events.js) -->
+    <div class="mk-strip" id="mkStrip">
+      <div class="botnow hidden" id="botNow" title="Открыть журнал общего бота"></div>
+      <div class="mk-ev mk-pw"><button class="mk-evb" id="evNext" aria-haspopup="dialog" aria-expanded="false" aria-controls="evPop" title="Ближайшие события"><svg class="i"><use href="#i-clock"/></svg><span id="evNextT">—</span><svg class="i mk-chev"><use href="#i-chev"/></svg></button>
+        <div class="mkp mkp-r" id="evPop" role="dialog" aria-label="Ближайшие события"><div class="mkp-h"><b>Ближайшие события</b></div><div class="mkp-b" id="evList"></div></div></div>
+    </div>
 
     <div class="grid">
       <div class="panel" id="cpanel">
@@ -325,13 +348,22 @@
       </div>
 
       <div class="panel tpanel">
+        <div class="mk-bar">
+          <div class="mk-tabs" id="mtabs" role="tablist" aria-label="Колонки таблицы"><button role="tab" data-mt="sig" aria-selected="true" title="Сигналы: диапазон, сигнал, сила, T½">Сигналы</button><button role="tab" data-mt="rng" aria-selected="false" title="Диапазон: где цена в своём канале, отклонение, T½, изменение за 24 часа">Диапазон</button><button role="tab" data-mt="vol" aria-selected="false" title="Объём: объём к обычному, сигнал, оборот и изменение за 24 часа">Объём</button></div>
+          <span class="mk-pw"><button class="pick-btn mk-ttf" id="ttf" aria-haspopup="dialog" aria-expanded="false" aria-controls="ttfPop" title="Таймфрейм таблицы: сколько времени в одной свече"><span class="mk-ttl">Таблица: </span><b id="ttfL">4ч</b><svg class="i"><use href="#i-chev"/></svg></button>
+            <div class="mkp" id="ttfPop" role="dialog" aria-label="Таймфрейм таблицы"><div class="mkp-h"><b>Таймфрейм таблицы</b></div><div class="mkp-b"><div class="mk-tfg" id="ttfG"><button data-ttf="5m">5м</button><button data-ttf="15m">15м</button><button data-ttf="1h">1ч</button><button data-ttf="4h">4ч</button><button data-ttf="1d">1д</button><button data-ttf="1w">1н</button></div>
+              <p class="faint">По нему считаются диапазон, сигналы, настроение и «Разбор». Сейчас он общий с графиком карточки.</p></div></div></span>
+        </div>
         <div class="filters">
           <div class="search" style="flex:1 1 110px"><svg class="i"><use href="#i-search"/></svg><input id="fs" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" title="Горячая клавиша: /"><kbd class="skey" aria-hidden="true">/</kbd></div>
           <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button><button class="tab" data-fl="bot" title="Монеты, которыми торгует «Мой бот»: свой список его профиля или топ монет из профиля">Бот <span class="cnt" id="cntBot"></span></button><button class="tab" data-fl="fav" title="Избранное" aria-label="Избранное">★ <span class="cnt" id="cntFav"></span></button></div>
-          <button id="more" class="icon" title="Больше колонок и фильтров" aria-label="Больше колонок и фильтров"><svg class="i"><use href="#i-sliders"/></svg></button>
+          <span class="mk-pw"><button id="more" class="icon" title="Фильтры" aria-label="Фильтры" aria-haspopup="dialog" aria-expanded="false" aria-controls="fPop"><svg class="i"><use href="#i-sliders"/></svg></button>
+            <div class="mkp mkp-r mk-fpop" id="fPop" role="dialog" aria-label="Фильтры"><div class="mkp-h"><b>Фильтры</b><button class="mk-quiet" data-fclear>Сбросить</button></div><div class="mkp-b" id="fGroups"></div>
+              <div class="mkp-f"><button class="primary" id="fShow">Показать</button></div></div></span>
           <button id="refresh" class="icon" title="Обновить сейчас" aria-label="Обновить сейчас"><svg class="i"><use href="#i-refresh"/></svg></button>
         </div>
-        <div class="filters hidden" id="morebar">
+        <!-- the filters' values live in these selects (sr_tfilt, filtersChanged); the «Фильтры» window shows them as chips -->
+        <div class="hidden" id="morebar">
           <select id="fz" title="Где сейчас цена относительно канала"><option value="">Любая зона</option><option value="lo">У нижней границы</option><option value="hi">У верхней границы</option><option value="out">За границей</option><option value="in">Внутри диапазона</option></select>
           <select id="fmin" title="Только монеты с силой сигнала не ниже"><option value="0">Любая сила</option><option value="40">Сила от 40</option><option value="50">Сила от 50</option><option value="60">Сила от 60</option><option value="70">Сила от 70</option><option value="80">Сила от 80</option></select>
           <select id="fhl" title="Только монеты, которые быстро возвращаются к центру: T½ в свечах выбранного таймфрейма"><option value="0">Любой T½</option><option value="20">T½ ≤ 20 свечей</option><option value="40">T½ ≤ 40 свечей</option></select>
@@ -341,28 +373,18 @@
         </div>
         <div class="fchips hidden" id="fchips" aria-live="polite"></div>
         <div class="tablewrap" id="mtable"><table>
-          <thead><tr id="mhead">
-            <th data-s="fav" title="Избранное — всегда наверху">★</th>
-            <th data-s="sym">Монета</th>
-            <th data-s="price">Цена</th>
-            <th data-s="pB" title="Где цена внутри своего обычного диапазона: 0% — у нижней границы, 50% — посередине, 100% — у верхней">Диапазон</th>
-            <th data-s="z" class="hm hx" title="Отклонение от обычной цены в σ. При k = 3 границы — это ±3σ">Откл.</th>
-            <th data-s="label" title="▲/▼ сигнал — подтверждённый разворот; «за каналом» — цена прямо сейчас за границей; «касание» — была за границей недавно; «сжатие» — затишье">Сигнал</th>
-            <th data-s="score" title="Сила сигнала 0–100. Яркая — разворот подтверждён, серая — пока нет">Сила</th>
-            <th data-s="vol" class="hm hx" title="Объём относительно обычного">Объём</th>
-            <th data-s="hl" class="hm hl" title="T½ — за сколько монета обычно проходит половину пути обратно к центру канала. Короче — лучше «пружинит». ∞ — тренд, отскок рискован">T½</th>
-          </tr></thead>
+          <thead><tr id="mhead"></tr></thead>
           <tbody id="tb">
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td class="hm hx"></td><td></td><td></td><td class="hm hx"></td><td class="hm hx"></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
           </tbody>
         </table></div>
       </div>
@@ -740,7 +762,7 @@
         <li>По другим вопросам о данных напишите владельцу в Telegram.</li>
       </ul>
       <h3>Лицензии</h3>
-      <p>Шрифты Onest, JetBrains Mono и Manrope распространяются по лицензии <a href="/fonts/LICENSE.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Рыночные данные предоставляет Binance; история свечей хранится копией его открытых данных в Cloudflare R2.</p>
+      <p>Шрифты Onest, JetBrains Mono и Manrope распространяются по лицензии <a href="/fonts/LICENSE.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Логотипы монет — из набора web3icons, лицензия <a href="/coins/LICENSE.txt" target="_blank" rel="noopener">MIT</a>, файлы хранятся на этом же сайте. Рыночные данные предоставляет Binance; история свечей хранится копией его открытых данных в Cloudflare R2.</p>
     </div>
   </section>
 

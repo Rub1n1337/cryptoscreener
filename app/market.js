@@ -5,11 +5,12 @@
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {$, DEF, SCAN_MS, load, save, PC, fp, cl, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, curH, METHOD_NAME,
-  hlOpts, isPhone, coinQ, normQ, savedSort, keepFocus, liveTag, tickLive} from './core.js';
+  hlOpts, isPhone, coinQ, normQ, keepFocus, liveTag, tickLive, plural, ago, winOpen, winClosed} from './core.js';
+import {nextEvents, TFL} from './events.js';
 import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {renderChart, hoverIndex, priceAt, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {renderJournal, drawCardSoon} from './journal.js';
-import {SJ, BP, activeProfile, myOpen, runBot, shareUrl} from './bot.js';
+import {SJ, BP, activeProfile, myOpen, runBot, shareUrl, mktReg} from './bot.js';
 const { TFMS, clamp, median, bands, rsi, halfLife, parse } = M;
 
 // the page's own functions and values this code needs, given by start(); page and sound are assigned anew there, so they are
@@ -38,7 +39,22 @@ const forAnalysis = (K, set = S) => { const n = barsFor(set); return K && K.leng
 
 // ---------- scanner ----------
 let rows = [], cache = {}, scanning = false, scanQueued = false, lastScan = 0, footBase = '', prevScanDone = false;
-let [sortKey, sortDir] = savedSort('sr_msort', '#mhead', ['ext', -1]);
+// ---------- the table's column tabs (v4 wave 4): «Монета» and «Цена» always, four columns of the tab, each tab with its own
+// default sorting. sr_msort2 = {t: the tab, sig / rng / vol: [key, dir]}; the old sr_msort (3.x, one sorting) is read once as
+// «Сигналы». 'ext' — favourites, then signals by strength, then the furthest from the middle — has no header of its own
+const TABS = {sig:{cols:['pB', 'label', 'score', 'hl'], def:['ext', -1]}, rng:{cols:['pB', 'z', 'hl', 'ch'], def:['pB', 1]},
+  vol:{cols:['vol', 'label', 'qv', 'ch'], def:['vol', -1]}};
+const okSort = (t, k) => (k === 'ext' && t === 'sig') || ['fav', 'sym', 'price', ...TABS[t].cols].includes(k);
+let MS = load('sr_msort2', null);
+if (!MS || typeof MS !== 'object' || Array.isArray(MS)) {
+  const o = load('sr_msort', null); MS = {t:'sig'};
+  // a 3.x sorting by a column that moved to another tab (volume, deviation) opens that tab with it
+  const t = Array.isArray(o) ? (okSort('sig', o[0]) ? 'sig' : okSort('vol', o[0]) ? 'vol' : okSort('rng', o[0]) ? 'rng' : null) : null;
+  if (t && o[0] !== 'ext') { MS = {t, [t]:[o[0], o[1] > 0 ? 1 : -1]}; save('sr_msort2', MS); }
+}
+const tabNow = () => TABS[MS.t] ? MS.t : 'sig';
+const sortNow = () => { const t = tabNow(), s = MS[t]; return Array.isArray(s) && okSort(t, s[0]) ? [s[0], s[1] > 0 ? 1 : -1] : TABS[t].def; };
+let [sortKey, sortDir] = sortNow();
 async function scan() {
   if (scanning) { scanQueued = true; return; }
   scanning = true; scanQueued = false;
@@ -54,8 +70,10 @@ async function scan() {
     const list = M.pickSymbols(tk, S.top, [...myOpen().map(p => p.sym), ...(P?.coins.mode === 'list' ? P.coins.list : [])], now);
     scanAsked = new Set(list);
     const limit = barsFor(set), res = [], fresh = {}, failed = new Set(), ctx = JSON.stringify(set); let done = 0, fails = 0;
+    const t24 = new Map(tk.map(t => [t.symbol, t]));   // «24ч» and «За 24ч» of the «Диапазон» and «Объём» tabs
     await pool(list, 10, async sym => {
-      try { const K = await klines(sym, tf, limit); fresh[sym] = K; const r = M.analyze(sym, K, set); if (r) res.push(r); }
+      try { const K = await klines(sym, tf, limit); fresh[sym] = K; const r = M.analyze(sym, K, set);
+        if (r) { const t = t24.get(sym); r.ch = t ? +t.priceChangePercent : NaN; r.qv = t ? +t.quoteVolume : NaN; res.push(r); } }
       catch { fails++; failed.add(sym); }
       if (++done % 10 === 0) foot.textContent = `сканирую ${done}/${list.length}…`;
     });
@@ -83,15 +101,16 @@ async function scan() {
       const kept = scanCtx === ctx ? prevRows.filter(r => failed.has(r.sym) && now - (r.staleAt || now) < 5 * 6e4).map(r => ({...r, staleAt:r.staleAt || now})) : [];
       if (kept.length) rows = res.concat(kept);
       scanCtx = ctx;
-      renderCards(); renderTable(); renderDetail();
+      renderCards(); tickRender = true; renderTable(); tickRender = false; renderDetail();
       if (!$('#journal').classList.contains('hidden')) renderJournal();   // a hidden journal is redrawn when it is opened (go)
       $('#symlist').innerHTML = rows.map(r => `<option value="${base(r.sym)}">`).join('');
       footBase = `${list.length - fails} из ${list.length} пар${fails ? ` (${fails} не загрузились${kept.length ? `, ${kept.length} показаны с прошлыми данными` : ''})` : ''} · биржа Binance · ТФ ${tf} · обновлено ${new Date().toLocaleTimeString('ru')}`;
-      $('#mlive').innerHTML = liveTag(lastScan, 3 * SCAN_MS); tickLive();
+      // the page's header line (v4): «Binance · 149 монет · обновлено 12 с назад», amber once three minutes old
+      $('#mlive').innerHTML = liveTag(lastScan, 3 * SCAN_MS, `Binance · ${rows.length} ${plural(rows.length, ['монета', 'монеты', 'монет'])} · обновлено`); tickLive();
     }
   } catch (e) {
     footBase = 'ошибка загрузки данных: ' + e.message + ' — повторю через минуту';
-    scanErr = e.message || 'нет связи'; renderTable();
+    scanErr = e.message || 'нет связи'; renderTable(); renderCards();
   }
   scanning = false;
   $('#refresh').classList.remove('busy'); $('#refresh').removeAttribute('aria-busy');
@@ -118,23 +137,46 @@ function radarSvg(list) {
   return `<circle class="rd-ring" cx="50" cy="50" r="48"/><circle class="rd-band" cx="50" cy="50" r="36"/><circle class="rd-ring" cx="50" cy="50" r="18"/>`
     + `<line class="rd-ring" x1="50" y1="3" x2="50" y2="97"/>` + dots.join('');
 }
+// «Настроение рынка» (v4 wave 4, canvas «Настроение рынка · все состояния»): the word, the market's regime on its own line, one
+// sentence made from the data, the four counts. States: first load (.wait — a shimmer), stale (a failed scan with numbers kept:
+// said in the title, the sentence in the past), Binance error with nothing to show (.err — «Нет данных» and «Повторить»)
+const NW = ['ни одной', 'одна', 'две', 'три', 'четыре'];
 function renderCards() {
-  if (!rows.length) return;
-  $('#cards').classList.remove('wait');   // the loading shimmer gives way to the numbers
-  const med = median(rows.map(r => clamp(r.pB, 0, 1))) * 100;
+  const V = $('#cards');
+  if (!rows.length) {
+    V.classList.toggle('wait', !scanErr); V.classList.toggle('err', !!scanErr);
+    if (scanErr) { $('#c1t').innerHTML = '<span class="mk-bad">Binance не ответил</span>'; $('#c1').textContent = 'Нет данных'; $('#creg').innerHTML = '';
+      $('#c1s').innerHTML = 'Не удалось загрузить монеты с Binance. Повторим сами через минуту — или сейчас. <button data-retry>Повторить</button>'; }
+    return;
+  }
+  V.classList.remove('wait', 'err');
+  const stale = !!scanErr, N = rows.length;
+  const med = median(rows.map(r => clamp(r.pB, 0, 1))) * 100, mood = med < 35 ? 'Распродажа' : med > 65 ? 'Разогрет' : 'Спокойный';
   const cold = rows.filter(r => r.pB < 0.1).length, hot = rows.filter(r => r.pB > 0.9).length;
-  $('#c1').textContent = med < 35 ? 'Распродажа' : med > 65 ? 'Разогрет' : 'Спокойный';
-  $('#c1s').textContent = `монеты в среднем на ${med.toFixed(0)}% своего диапазона`;
-  $('#c1m').style.width = med + '%';
+  // "strong" = what a bot would act on: a confirmed reversal with strength at the threshold; weaker ones are counted apart
+  const strong = rows.filter(r => r.rev && r.score >= S.minScore).sort((a, b) => b.score - a.score), weakN = rows.filter(r => r.rev && r.score < S.minScore).length;
+  $('#c1t').innerHTML = stale ? `<span class="mk-old">Данные устарели · обновлено ${ago(Date.now() - lastScan)} назад</span>` : `Настроение рынка · ${TFL[S.tf] || S.tf}`;
+  $('#c1').textContent = mood;
+  // the regime: the shared bot's own measure (app/bot.js mktReg, the same as in «Журнал»), not a second calculation
+  const R = mktReg(), rw = R?.reg === 'flat' ? 'Боковик' : R?.reg === 'up' ? 'Импульс вверх' : R?.reg === 'down' ? 'Импульс вниз' : 'Нет данных';
+  const src = R?.btc ? 'BTC за 7 дней' : 'BTC, ETH и SOL за 7 дней';
+  $('#creg').innerHTML = `<span class="faint">Режим</span> <b>${rw}</b>${R?.reg ? ` <span class="faint">${src}</span>` : ''}`;
+  $('#creg').title = R?.reg ? `По ${src}: боковик — когда ${R.btc ? 'у BTC' : 'у всех трёх'} цена ходит туда-сюда (ER ниже ${R.thr}). Граница — из правил общего бота` : 'Режим рынка ещё не измерен: нужны свечи BTC, ETH и SOL';
+  $('#howMin').textContent = S.minScore;
+  // the sentence: the side the word speaks of comes first; a small other side in words («дороже — одна»)
+  const [a, aw, b, bw] = med > 65 ? [hot, 'дороже', cold, 'дешевле'] : [cold, 'дешевле', hot, 'дороже'];
+  const ofN = `из ${N} ${N % 10 === 1 && N % 100 !== 11 ? 'монеты' : 'монет'}`;
+  const names = strong.map(r => base(r.sym));
+  $('#c1s').textContent = stale ? `${a} ${ofN} ${a === 1 ? 'была' : 'были'} ${aw} обычного. Пробуем обновить снова.`
+    : `${a} ${ofN} ${aw} обычного, ${b < 5 ? `${bw} — ${NW[b]}` : `${b} — ${bw}`}. `
+      + (!strong.length ? 'Сильных разворотов нет.' : strong.length === 1 ? `Сильный разворот один — ${names[0]}.`
+        : strong.length === 2 ? `Сильных разворотов два — ${names[0]} и ${names[1]}.` : `Сильных разворотов ${strong.length}.`);
   $('#c1r').innerHTML = radarSvg(rows);
-  $('#c2').textContent = cold; $('#c2s').textContent = `из ${rows.length} монет · возможен отскок вверх`;
-  $('#c3').textContent = hot; $('#c3s').textContent = `из ${rows.length} монет · возможен откат вниз`;
-  // "signals" = what a bot would act on: a confirmed reversal with strength at the threshold; weaker ones are counted apart
-  const sigN = rows.filter(r => r.rev && r.score >= S.minScore).length, weakN = rows.filter(r => r.rev && r.score < S.minScore).length;
-  const plur = (n, f) => f[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2];
-  $('#c4').textContent = sigN; $('#c4s').textContent = (sigN ? `с силой от ${S.minScore} — порог бота` : 'сильных сейчас нет — это нормально') + (weakN ? ` · ещё ${weakN} ${plur(weakN, ['слабый', 'слабых', 'слабых'])}` : '');
+  $('#c2').textContent = cold; $('#c2s').textContent = 'возможен отскок вверх';
+  $('#c3').textContent = hot; $('#c3s').textContent = 'возможен откат вниз';
+  $('#c4').textContent = strong.length; $('#c4s').textContent = (strong.length ? `с силой от ${S.minScore}` : 'сильных нет — это нормально') + (weakN ? ` · ещё ${weakN} ${plural(weakN, ['слабый', 'слабых', 'слабых'])}` : '');
   const sqN = rows.filter(r => r.squeeze).length;
-  $('#c5').textContent = sqN; $('#c5s').textContent =`${plur(sqN, ['монета', 'монеты', 'монет'])} без движения`;
+  $('#c5').textContent = sqN; $('#c5s').textContent = 'вдвое спокойнее обычного';
 }
 // colour only at the edges of the range (near a band = a possible signal); the middle is neutral
 const pbCol = pB => pB > 0.9 ? 'var(--up)' : pB < 0.1 ? 'var(--lo)' : 'var(--mid)';
@@ -203,7 +245,7 @@ function baseFilter() {
 function renderChips(shown) {
   const sel = s => $(s).options[$(s).selectedIndex].textContent, q = $('#fs').value.trim();
   const chips = [...['#fz', '#fmin', '#fhl', '#fside'].filter(s => $(s).selectedIndex > 0).map(s => [s, sel(s)]), ...(q ? [['#fs', `«${q}»`]] : [])];
-  const sortTh = sortKey !== 'ext' && [...document.querySelectorAll('#mhead th')].find(th => th.dataset.s === sortKey);
+  const def = TABS[tabNow()].def, sortTh = (sortKey !== def[0] || sortDir !== def[1]) && [...document.querySelectorAll("#mhead th")].find(th => th.dataset.s === sortKey);
   // a filter a summary card stands for is said in words: on a phone the card's tooltip needs a long press nobody knows of
   const hint = [$('#fz').value, $('#fl').value].map(v => v && document.querySelector(`.card[data-cf="${v}"]`)?.title.replace(/\s*Нажмите.*$/, '')).filter(Boolean)
     .concat($('#fl').value === 'bot' ? [botHint()] : []).join(' ');
@@ -212,7 +254,7 @@ function renderChips(shown) {
   if (!on) return;
   $('#fchips').innerHTML = `<span class="mute">Показано <b>${shown}</b> из ${rows.length}</span>`
     + chips.map(([s, t]) => `<button class="chip" data-unset="${s}" aria-label="Убрать фильтр: ${esc(t)}">${esc(t)}<span aria-hidden="true">×</span></button>`).join('')
-    + (sortTh ? `<button class="chip" data-unset="sort" aria-label="Вернуть обычный порядок: избранное и сигналы сверху">Сортировка: ${esc(sortTh.textContent.trim())} ${sortDir > 0 ? '↑' : '↓'}<span aria-hidden="true">×</span></button>` : '')
+    + (sortTh ? `<button class="chip" data-unset="sort" aria-label="Вернуть обычный порядок этой вкладки">Сортировка: ${esc(sortTh.textContent.replace(/[↑↓]/g, '').trim())} ${sortDir > 0 ? '↑' : '↓'}<span aria-hidden="true">×</span></button>` : '')
     + (chips.length ? '<button class="chip clear" data-fclear>Сбросить</button>' : '')
     + (hint ? `<span class="fhint">${esc(hint)}</span>` : '');
 }
@@ -223,7 +265,7 @@ function emptyRow() {
     : q && !hit ?`Монеты «${esc($('#fs').value.trim())}» нет среди ${rows.length} проверяемых — добавьте больше монет в фильтрах или откройте её через поиск над графиком`
     : hit ? `«${esc($('#fs').value.trim())}»: ${hit} в списке, но не проходит фильтры — <button data-fclear>Сбросить фильтры</button>`
     : 'Нет монет под эти фильтры — <button data-fclear>Сбросить фильтры</button>';
-  return `<tr><td colspan="9" class="mute tbl-empty">${msg}</td></tr>`;
+  return `<tr><td colspan="7" class="mute tbl-empty">${msg}</td></tr>`;
 }
 let scanErr = null, flashSyms = new Set();
 // a price that changed since it was last shown glows green / red once (.tick-up / .tick-dn); sorting and filtering redraw the
@@ -231,44 +273,103 @@ let scanErr = null, flashSyms = new Set();
 const shownPx = new Map();
 const tickCls = (key, p) => { const was = shownPx.get(key); shownPx.set(key, p); return was == null || !isFinite(p) || fp(was) === fp(p) ? '' : p > was ? 'tick-up' : 'tick-dn'; };
 function renderTable() { return keepFocus(renderTableNow); }   // the star or row in focus stays focused after a rescan
+// the columns of the three tabs: header, its hint, number or not (numbers stand to the right)
+const COLS = {
+  pB:{h:'Диапазон', num:1, t:'Где цена внутри своего обычного диапазона: 0% — у нижней границы, 50% — посередине, 100% — у верхней'},
+  z:{h:'Отклонение', num:1, t:'Отклонение от обычной цены в σ. При k = 3 границы — это ±3σ'},
+  label:{h:'Сигнал', t:'▲/▼ — подтверждённый разворот (контуром — слабый, ниже порога бота); «за границей» — цена прямо сейчас за границей; «касание» — была за границей недавно'},
+  score:{h:'Сила', num:1, t:'Сила сигнала 0–100. Золотая — разворот подтверждён и сила не ниже порога бота, серая — пока нет'},
+  hl:{h:'T½', num:1, t:'T½ — за сколько монета обычно проходит половину пути обратно к центру канала. Короче — лучше «пружинит». «тренд» — не возвращается, отскок рискован'},
+  vol:{h:'К обычному', num:1, t:'Объём последней свечи относительно обычного для этой монеты'},
+  qv:{h:'За 24ч', num:1, t:'Оборот за 24 часа в долларах'},
+  ch:{h:'24ч', num:1, t:'Изменение цены за 24 часа'},
+};
+// the header of the open tab: built when the tab changes (and at start); sorting only moves its marks
+function renderHead() {
+  const t = tabNow();
+  $('#mhead').innerHTML = '<th data-s="fav" title="Избранное — всегда наверху" aria-label="Избранное">★</th><th data-s="sym">Монета</th><th data-s="price" class="num">Цена</th>'
+    + TABS[t].cols.map(c => `<th data-s="${c}" class="mc-${c}${COLS[c].num ? ' num' : ''}" title="${COLS[c].t}">${COLS[c].h}</th>`).join('');
+  $('#mhead').querySelectorAll('th').forEach(th => { th.tabIndex = 0; });
+  document.querySelectorAll('#mtabs [data-mt]').forEach(b => { const on = b.dataset.mt === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  $('#mtable').dataset.tab = t;
+}
+function setTab(t) {
+  if (!TABS[t] || t === tabNow()) return;
+  MS = {...MS, t}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow();
+  renderHead(); renderTable();
+}
+// «$4.1M», «$1.9B»: the 24-hour turnover
+const bigUsd = v => !isFinite(v) ? '—' : '$' + (v >= 1e9 ? (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : v.toFixed(0));
+// one cell per column; data-l names it in the phone's two-line row
+function cell(c, r) {
+  if (c === 'pB') return `<td class="num" data-l="диапазон">${gauge(r.pB)}</td>`;
+  if (c === 'z') return `<td class="num ${Math.abs(r.z) >= S.k ? (r.z > 0 ? 'neg' : 'pos') : 'mute'}" data-l="откл.">${(r.z > 0 ? '+' : r.z < 0 ? '−' : '') + Math.abs(r.z).toFixed(2)}σ</td>`;
+  if (c === 'label') {
+    const weak = r.rev && r.score < S.minScore, tip = weak ? `Сила ${r.score} ниже порога ${S.minScore} — бот по такому сигналу не войдёт. ` : '';
+    return `<td class="mc-sig" data-l="">${r.label ? `<span class="tag ${r.wasRev && !r.rev && r.kind === 'touch' ? (r.side === 'low' ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}"${r.touchTime && (r.rev || r.wasRev) ? ` title="${tip}${sigTip(r)}"` : weak ? ` title="${tip}"` : ''}>${labelOf(r)}</span>` : '<span class="faint">—</span>'}</td>`;
+  }
+  if (c === 'score') return `<td class="num" data-l="сила">${r.score == null ? '<span class="faint">—</span>'
+    : `<b style="color:${r.rev ? (r.score >= S.minScore ? 'var(--acc)' : 'var(--text)') : 'var(--faint)'}" title="${r.rev ? 'разворот подтверждён' : r.wasRev ? 'подтверждение ослабло: последняя свеча против разворота, сила без него. Бот по ослабшему сигналу не войдёт' : 'разворот не подтверждён — бот не войдёт'}">${r.score}</b>`}</td>`;
+  if (c === 'hl') {
+    // T½ longer than a month (or none at all) means the coin is trending, not coming back: say so instead of "∞" or "460 д"
+    const hlMs = r.hl * TFMS[S.tf], hl = isFinite(hlMs) && hlMs < 30 * 864e5 ? dur(hlMs) : 'тренд';
+    return `<td class="num hl ${hlCls(r.hl)}" data-l="T½" title="${hlTip(r.hl)}">${hl}</td>`;
+  }
+  if (c === 'vol') return `<td class="num" data-l="объём" style="color:${r.volZ >= 1 ? 'var(--acc)' : r.volZ <= -1 ? 'var(--faint)' : 'inherit'}" title="z объёма ${r.volZ.toFixed(2)}">${r.volX != null ? '×' + r.volX.toFixed(2) : '—'}</td>`;
+  if (c === 'qv') return `<td class="num mute" data-l="за 24ч">${bigUsd(r.qv)}</td>`;
+  if (c === 'ch') return `<td class="num mute" data-l="24ч">${isFinite(r.ch) ? (r.ch > 0 ? '+' : r.ch < 0 ? '−' : '') + Math.abs(r.ch).toFixed(1) + '%' : '—'}</td>`;
+  return '<td></td>';
+}
+// a new set of rows goes in cell by cell: an unchanged row and an unchanged cell stay the same nodes (a tick changes the price
+// cell only — DESIGN-RULES п. 26; focus and hover stay put). Another order, another tab or other rows — the whole body anew
+function patchRows(html) {
+  const tb = $('#tb'), T = document.createElement('tbody'); T.innerHTML = html;
+  const was = [...tb.rows], nu = [...T.rows];
+  if (was.length !== nu.length || nu.some((tr, i) => !tr.dataset.sym || tr.dataset.sym !== was[i].dataset.sym || tr.cells.length !== was[i].cells.length)) { tb.replaceChildren(...nu); return; }
+  nu.forEach((tr, i) => {
+    const o = was[i];
+    for (const a of ['class', 'title']) { const v = tr.getAttribute(a); if (o.getAttribute(a) !== v) v == null ? o.removeAttribute(a) : o.setAttribute(a, v); }
+    const nc = [...tr.cells];
+    nc.forEach((td, j) => { if (o.cells[j].outerHTML !== td.outerHTML) o.cells[j].replaceWith(td); });
+  });
+}
+// the pointer over the table (a mouse): a minute's scan keeps the rows where they are, new numbers in place; the new order comes
+// when the pointer leaves (DESIGN-RULES п. 22). Sorting and filters by hand redraw at once
+let tbHover = false, tickRender = false, resortDue = false;
 function renderTableNow() {
   // before the first scan: keep the skeleton; if it failed: say so and offer a retry, never an empty table
-  if (!rows.length) { $('#cards').classList.toggle('wait', !scanErr); if (scanErr) $('#tb').innerHTML = `<tr><td colspan="9"><div class="tbl-err"><b>Не удалось загрузить монеты с Binance</b><span class="mute">${esc(scanErr)}. Повторим сами через минуту — или сейчас:</span><button data-retry>Повторить</button></div></td></tr>`; return; }
+  if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b>Не удалось загрузить монеты с Binance</b><span class="mute">${esc(scanErr)}. Повторим сами через минуту — или сейчас:</span><button data-retry>Повторить</button></div></td></tr>`; return; }
+  [sortKey, sortDir] = sortNow();
+  if (!$('#mhead').children.length) renderHead();
   const fz = $('#fz').value, fl = $('#fl').value, pass = baseFilter();
   // segment counts follow the other filters: «Сигналы 2» means two rows will show, not two in the whole market
   const base0 = rows.filter(pass);
   $('#cntSig').textContent = base0.filter(QUICK.sig).length || ''; $('#cntSq').textContent = base0.filter(QUICK.sq).length || ''; $('#cntBot').textContent = base0.filter(QUICK.bot).length || ''; $('#cntFav').textContent = base0.filter(QUICK.fav).length || '';
   document.querySelectorAll('.card[data-cf]').forEach(c => c.classList.toggle('on', c.dataset.cf === fz || c.dataset.cf === fl));
-  // filters behind the sliders button: a dot on it, an accent on each select that is set
+  // filters behind the sliders button: a dot and their number on it
   const extra = ['#fz', '#fmin', '#fhl', '#fside'].filter(s => $(s).selectedIndex > 0);
-  for (const s of ['#fz', '#fmin', '#fhl', '#fside']) $(s).classList.toggle('on', extra.includes(s));
-  $('#more').classList.toggle('dot', extra.length > 0); $('#more').title = extra.length ? `Фильтры включены: ${extra.length}` : 'Больше колонок и фильтров';
+  $('#more').classList.toggle('dot', extra.length > 0); $('#more').title = extra.length ? `Фильтры: включено ${extra.length}` : 'Фильтры';
+  $('#more').setAttribute('aria-label', $('#more').title);
   hlOpts('#fhl', S.tf);
   const list = fl && QUICK[fl] ? base0.filter(QUICK[fl]) : base0;
   renderChips(list.length);
-  const kindRank = {sig:4, out:3, touch:2, sq:1, '':0};
-  // default order: favourites, then confirmed signals by strength, then the coins furthest from the middle of their range
+  if ($('#fPop').classList.contains('open')) renderFilters();
+  const kindRank = {sig:4, out:3, touch:2, sq:1, '':0}, n = v => isFinite(v) ? v : -1e15;
+  // 'ext': favourites, then confirmed signals by strength, then the coins furthest from the middle of their range
   const key = r => sortKey === 'ext' ? (favs.has(r.sym) ? 1e3 : 0) + (r.rev ? 100 + (r.score || 0) / 10 : r.wasRev ? 50 : 0) + Math.min(Math.abs(r.pB - 0.5), 5) / 10
-    : sortKey === 'fav' ? (favs.has(r.sym) ? 1 : 0) : sortKey === 'vol' ? (r.volX ?? -1) : sortKey === 'score' ? (r.score ?? -1)
-    : sortKey === 'label' ? kindRank[r.kind] : sortKey === 'hl' ? (isFinite(r.hl) ? -r.hl : -1e9) : r[sortKey];
+    : sortKey === 'fav' ? (favs.has(r.sym) ? 1 : 0) : sortKey === 'vol' ? n(r.volX) : sortKey === 'score' ? (r.score ?? -1)
+    : sortKey === 'label' ? kindRank[r.kind] : sortKey === 'hl' ? (isFinite(r.hl) ? -r.hl : -1e9) : sortKey === 'sym' ? base(r.sym) : n(r[sortKey]);
   list.sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
-  document.querySelectorAll('#mhead th').forEach(th => { th.classList.toggle('sorted', th.dataset.s === sortKey); th.dataset.dir = th.dataset.s === sortKey ? (sortDir > 0 ? 'asc' : 'desc') : ''; th.setAttribute('aria-sort', th.dataset.s === sortKey ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
-  $('#tb').innerHTML = list.map(r => {
-    // T½ longer than a month (or none at all) means the coin is trending, not coming back: say so instead of "∞" or "460 д"
-    const hlMs = r.hl * TFMS[S.tf], hl = isFinite(hlMs) && hlMs < 30 * 864e5 ? dur(hlMs) : 'тренд';
-    const sc = r.score == null ? '<span class="faint">—</span>'
-      : `<b style="color:${r.rev ? (r.score >= S.minScore ? 'var(--acc)' : 'var(--text)') : 'var(--faint)'}" title="${r.rev ? 'разворот подтверждён' : r.wasRev ? 'подтверждение ослабло: последняя свеча против разворота, сила без него. Бот по ослабшему сигналу не войдёт' : 'разворот не подтверждён — бот не войдёт'}">${r.score}</b>`;
-    const weak = r.rev && r.score < S.minScore, tip = weak ? `Сила ${r.score} ниже порога ${S.minScore} — бот по такому сигналу не войдёт. ` : '';
-    const vc = r.volZ >= 1 ? 'var(--acc)' : r.volZ <= -1 ? 'var(--faint)' : 'inherit';
-    return `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>
-      <td><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>
-      <td>${coin(r.sym)}</td><td class="${tickCls(r.sym, r.price)}">${fp(r.price)}</td><td>${gauge(r.pB)}</td>
-      <td class="hm hx ${r.z > 0 ? 'neg' : 'pos'}">${(r.z > 0 ? '+' : '') + r.z.toFixed(1)}σ</td>
-      <td>${r.label ? `<span class="tag ${r.wasRev && !r.rev && r.kind === 'touch' ? (r.side === 'low' ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}"${r.touchTime && (r.rev || r.wasRev) ? ` title="${tip}${sigTip(r)}"` : weak ? ` title="${tip}"` : ''}>${labelOf(r)}</span>` : '<span class="faint">—</span>'}</td>
-      <td>${sc}</td>
-      <td class="hm hx" style="color:${vc}" title="z объёма ${r.volZ.toFixed(2)}">${r.volX != null ? '×' + r.volX.toFixed(2) : '—'}</td>
-      <td class="hm hl ${hlCls(r.hl)}" title="${hlTip(r.hl)}">${hl}</td></tr>`;
-  }).join('') || emptyRow();
+  if (tickRender && tbHover && $('#mtable').matches(':hover')) {   // the rows under the pointer keep their places; newcomers go to the end
+    const pos = new Map([...$('#tb').rows].map((tr, i) => [tr.dataset.sym, i]));
+    if (pos.size) { list.sort((a, b) => (pos.get(a.sym) ?? 1e9) - (pos.get(b.sym) ?? 1e9)); resortDue = true; }
+  }
+  document.querySelectorAll('#mhead th').forEach(th => { const on = th.dataset.s === sortKey; th.classList.toggle('sorted', on); th.dataset.dir = on ? (sortDir > 0 ? 'asc' : 'desc') : ''; th.setAttribute('aria-sort', on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
+  const cols = TABS[tabNow()].cols;
+  const html = list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
+    + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
+    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px ${tickCls(r.sym, r.price)}">${fp(r.price)}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
+  html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
 }
 
 // ---------- market chart ----------
@@ -550,8 +651,8 @@ function syncInputs() {
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top; $('#mhint').textContent = METHOD_HINT[S.method];
   $('#N').value = $('#Nv').value = S.N; $('#k').value = $('#kv').value = S.k; $('#cn').value = $('#cnv').value = S.candles;
   document.querySelectorAll('#tfseg .tab').forEach(b => b.classList.toggle('on', b.dataset.tf === S.tf));
+  $('#ttfL').textContent = TFL[S.tf] || S.tf; document.querySelectorAll('#ttfG [data-ttf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ttf === S.tf)));
 }
-const setMore = on => { $('#mtable').classList.toggle('more', on); $('#morebar').classList.toggle('hidden', !on); $('#more').classList.toggle('on', on); save('sr_more', on); };
 let scanTimer;
 // the server bot's config has no market settings: Telegram's «Рынок» keeps its own, saved by its button (alerts.mkt)
 const rescanSoon = () => { save('sr_settings', S); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); };
@@ -578,13 +679,13 @@ function otherTab(e) {
   else if (e.key === 'sr_settings') { Object.assign(S, load('sr_settings', {})); syncInputs(); loadChart(); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); }
   else if (e.key === 'sr_lv') { ULV = load('sr_lv', {}) || {}; renderLv(); drawChart(); }
   else if (e.key === 'sr_tfilt') { restoreFilters(); renderTable(); }
-  else if (e.key === 'sr_msort') { [sortKey, sortDir] = savedSort('sr_msort', '#mhead', ['ext', -1]); renderTable(); }
+  else if (e.key === 'sr_msort2') { const m = load('sr_msort2', null); if (m && typeof m === 'object') { const t0 = tabNow(); MS = m; [sortKey, sortDir] = sortNow(); if (tabNow() !== t0) renderHead(); renderTable(); } }
 }
 // the search redraws the table once typing pauses, not on every letter (each redraw rebuilds every row)
 let fsT = 0;
 const setFl = v => { $('#fl').value = v; document.querySelectorAll('#flseg .tab').forEach(x => x.classList.toggle('on', x.dataset.fl === v)); };
 function clearFilters() { for (const s of TF_FILTERS) $(s).selectedIndex = 0; $('#fs').value = ''; setFl(''); filtersChanged(); }
-function setSort(k, d) { sortKey = k; sortDir = d; save('sr_msort', [k, d]); renderTable(); }
+function setSort(k, d) { MS = {...MS, [tabNow()]:[k, d]}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow(); renderTable(); }
 
 const cv = $('#cv');
 // wide mode: the chart takes the whole row (remembered); the coin list moves under it
@@ -760,6 +861,55 @@ async function betaOpen(w) {
 let betaBgTimer = null, betaBgPaused = document.hidden;
 
 // what ran at load in the page, at the same places: the walls block's link (before the account's start)...
+// ---------- the market's small windows (v4 wave 4): «Фильтры», «Таблица: 4ч», «Как считается», «Ближайшие события» ----------
+// One open at a time, beside its button; Esc or a click elsewhere closes. On a phone each is a sheet from the bottom on the
+// window layer (app/core.js winOpen: «Назад» and the handle close it) over a veil that takes the tap beside it
+let popOpen = null;
+function popClose(then, focusBtn) {
+  const p = popOpen; if (!p) return then?.();
+  popOpen = null; p.pop.classList.remove('open'); p.btn.setAttribute('aria-expanded', 'false');
+  $('#mkVeil')?.classList.add('hidden');
+  if (p.home) p.home.append(p.pop);   // back beside its button
+  if (focusBtn) p.btn.focus();
+  winClosed(p.pop, then);
+}
+function popShow(btn, pop, fill) {
+  if (popOpen?.pop === pop) return popClose();
+  popClose();
+  fill?.(); popOpen = {btn, pop};
+  pop.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+  if (isPhone()) {
+    // a sheet is fixed to the screen, but the list's panel is a size container (and the filter row may be glass): either makes
+    // a fixed child sit inside them. The sheet goes to <body> while open
+    popOpen.home = pop.parentElement; document.body.append(pop);
+    let v = $('#mkVeil'); if (!v) { v = document.createElement('div'); v.id = 'mkVeil'; v.className = 'mk-veil'; v.onclick = () => popClose(); document.body.append(v); }
+    v.classList.remove('hidden');
+    winOpen(pop, pop, () => popClose(), pop.querySelector('.mkp-h'));
+  }
+}
+// «Фильтры»: the four selects (and «Сколько монет проверять») as rows of chips; the selects keep the values (sr_tfilt)
+const FGROUPS = [['#fmin', 'Сила сигнала'], ['#fside', 'Сторона'], ['#fz', 'Зона'], ['#fhl', 'T½ — как быстро возвращается к центру'], ['#top', 'Сколько монет проверять']];
+const chipName = t => t.replace(/^Любая (сила|зона)$/, 'Любая').replace(/^Любой T½$/, 'Любой').replace(/^Сила /, '').replace(/^T½ /, '').replace(/ границы$/, '').replace(/^Внутри диапазона$/, 'Внутри');
+function renderFilters() {
+  const zone = {lo:r => r.pB < 0.1, hi:r => r.pB > 0.9, out:r => r.pB < 0 || r.pB > 1, in:r => r.pB >= 0 && r.pB <= 1};
+  $('#fGroups').innerHTML = FGROUPS.map(([s, h]) => `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
+    + [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}${s === '#fz' && zone[o.value] && rows.length ? ` <span class="cnt">${rows.filter(zone[o.value]).length}</span>` : ''}</button>`).join('')
+    + '</div></div>').join('');
+  const n = $('#tb').querySelectorAll('tr.row').length;
+  $('#fShow').textContent = `Показать ${n} ${plural(n, ['монету', 'монеты', 'монет'])}`;
+}
+// «Ближайшие события» at the right of the bot's line: the strip shows what is near (a wide screen — all of them, narrower — the
+// first and «ещё N»), the window — the whole list with times. Ticks every second while the market is in view
+let evShown = '';
+function renderEvents() {
+  const E = nextEvents(S.tf, Date.now(), renderEvents), near = E.filter(e => !e.far);
+  const strip = near.map((e, i) => `<span class="${i ? 'ev-x' : 'ev-1'}">${i ? '<i aria-hidden="true">·</i>' : ''}${e.short}</span>`).join('') + (E.length > 1 ? `<span class="ev-more"><i aria-hidden="true">·</i>ещё ${E.length - 1}</span>` : '');
+  if (strip !== evShown) { evShown = strip; $('#evNextT').innerHTML = strip || 'события'; }
+  if (!$('#evPop').classList.contains('open')) return;
+  $('#evList').innerHTML = E.map(e => `<div class="mk-evr"><span>${e.name}</span><span class="mono">${e.left}</span><span class="faint">${e.sub}</span><span class="faint">${e.when}</span></div>`).join('')
+    + `<p class="faint mk-evn">${E.some(e => e.k === 'fed') ? '' : 'Календарь ФРС на следующий год ещё не внесён. '}Даты ФРС и инфляции — из официальных календарей федерального резерва и бюро статистики США. Время — вашего устройства.</p>`;
+}
+const marketInView = () => hooks.page() === 'market' && !document.hidden;
 export function start(h) {
 hooks = h;
 // the walls block's link puts the card in «Стакан»; «Развернуть» — in the card's header (computer) or the sheet's bar (phone)
@@ -774,10 +924,37 @@ document.querySelectorAll('#tfseg .tab').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tfseg .tab').forEach(x => x.classList.toggle('on', x === b));
 });
 $('#cset').onclick = () => { const open = $('#sheet').classList.toggle('hidden') === false; $('#cset').classList.toggle('on', open); };
-// quick filters and "more" (extra columns + filters)
+// quick filters; the rest behind «Фильтры» (v4: one button with a window, the old row of selects and «more columns» are gone —
+// the column tabs show the columns; sr_more is no longer read)
 document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { setFl(b.dataset.fl); filtersChanged(); });
-$('#more').onclick = () => setMore(!$('#mtable').classList.contains('more'));
-setMore(load('sr_more', false));
+$('#more').onclick = () => { popShow($('#more'), $('#fPop'), renderFilters); };
+$('#fPop').onclick = e => {
+  const c = e.target.closest('[data-fs]');
+  if (c) { const sel = $(c.dataset.fs); if (sel.value !== c.dataset.v) { sel.value = c.dataset.v; sel.dispatchEvent(new Event('change')); } renderFilters(); $(`#fPop [data-fs="${c.dataset.fs}"][data-v="${c.dataset.v}"]`)?.focus(); return; }
+  if (e.target.closest('[data-fclear]')) { for (const s of ['#fz', '#fmin', '#fhl', '#fside']) $(s).selectedIndex = 0; filtersChanged(); renderFilters(); return; }
+  if (e.target.closest('#fShow')) popClose(null, true);
+};
+// the column tabs: a click or the arrows (a tablist), each tab with its own columns and sorting
+$('#mtabs').onclick = e => { const b = e.target.closest('[data-mt]'); if (b) setTab(b.dataset.mt); };
+$('#mtabs').onkeydown = e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const ts = Object.keys(TABS), i = (ts.indexOf(tabNow()) + (e.key === 'ArrowRight' ? 1 : ts.length - 1)) % ts.length;
+  e.preventDefault(); setTab(ts[i]); $(`#mtabs [data-mt="${ts[i]}"]`).focus();
+};
+renderHead();
+// «Таблица: 4ч»: the table's timeframe (the same S.tf the card's buttons change, owner's answer 1 — split in the chart's wave)
+$('#ttf').onclick = () => { popShow($('#ttf'), $('#ttfPop')); };
+$('#ttfG').onclick = e => { const b = e.target.closest('[data-ttf]'); if (!b) return; popClose(null, true); if (b.dataset.ttf !== S.tf) { $('#tf').value = b.dataset.ttf; $('#tf').dispatchEvent(new Event('change')); syncInputs(); } };
+$('#c1how').onclick = () => { popShow($('#c1how'), $('#howPop')); };
+$('#evNext').onclick = () => { popShow($('#evNext'), $('#evPop'), () => { $('#evPop').classList.add('open'); renderEvents(); }); };
+// the path as it was at the click: a chip redraws its window, and the clicked node is no longer inside it afterwards
+document.addEventListener('click', e => { if (popOpen && !e.composedPath().some(n => n.classList?.contains('mk-pw') || n.classList?.contains('mkp'))) popClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && popOpen) { e.preventDefault(); popClose(null, true); } });
+renderEvents();
+setInterval(() => { if (marketInView()) renderEvents(); }, 1000);
+// the pointer over the table holds the rows' places through a scan; leaving it lets the new order in
+$('#mtable').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tbHover = true; });
+$('#mtable').addEventListener('pointerleave', () => { tbHover = false; if (resortDue) { resortDue = false; renderTable(); } });
 $('#N').oninput = e => { S.N = +e.target.value; $('#Nv').value = S.N; computeChartSoon(); };
 $('#k').oninput = e => { S.k = +e.target.value; $('#kv').value = S.k; computeChartSoon(); };
 $('#cn').oninput = e => { S.candles = +e.target.value; $('#cnv').value = S.candles; chartView = null; drawChartSoon(); };
@@ -788,7 +965,7 @@ typed('#Nv', 'N', 0, () => { computeChartSoon(); $('#N').onchange(); });
 typed('#kv', 'k', 1, () => { computeChartSoon(); $('#k').onchange(); });
 typed('#cnv', 'candles', 0, () => { chartView = null; $('#cn').onchange(); });
 $('#method').onchange = e => { S.method = e.target.value; $('#mhint').textContent = METHOD_HINT[S.method]; computeChart(); rescanSoon(); };
-$('#tf').onchange = e => { S.tf = e.target.value; loadChart(); rescanSoon(); };
+$('#tf').onchange = e => { S.tf = e.target.value; syncInputs(); loadChart(); rescanSoon(); };
 $('#top').onchange = e => { S.top = +e.target.value; rescanSoon(); };
 $('#reset').onclick = () => { Object.assign(S, {method:DEF.method, N:DEF.N, k:DEF.k, tf:DEF.tf, candles:DEF.candles}); syncInputs(); loadChart(); rescanSoon(); };
 $('#csym').onkeydown = e => {
@@ -820,7 +997,7 @@ $('#fs').onkeydown = e => { if (e.key === 'Escape' && e.target.value) { e.preven
 // the row of active filters above the table: each chip removes its filter, «Сбросить» removes all
 $('#fchips').onclick = e => {
   const c = e.target.closest('[data-unset]');
-  if (c) { const s = c.dataset.unset; if (s === 'sort') { setSort('ext', -1); return; } if (s === '#fs') { $('#fs').value = ''; renderTable(); return; } if (s === '#fl') setFl(''); else $(s).selectedIndex = 0; filtersChanged(); }
+  if (c) { const s = c.dataset.unset; if (s === 'sort') { setSort(...TABS[tabNow()].def); return; } if (s === '#fs') { $('#fs').value = ''; renderTable(); return; } if (s === '#fl') setFl(''); else $(s).selectedIndex = 0; filtersChanged(); }
   else if (e.target.closest('[data-fclear]')) clearFilters();
 };
 $('#tb').onclick = e => {
@@ -830,7 +1007,10 @@ $('#tb').onclick = e => {
   if (f) { const s = f.dataset.fav; favs.has(s) ? favs.delete(s) : favs.add(s); save('sr_favs', [...favs]); keepFocus(renderTable); if (s === chartSym) computeChart(); return; }
   const tr = e.target.closest('tr.row'); if (tr) openCoin(tr.dataset.sym);
 };
-document.querySelectorAll('#mhead th').forEach(th => th.onclick = () => { const k = th.dataset.s; setSort(k, sortKey === k ? -sortDir : (k === 'sym' ? 1 : -1)); });
+// the header is rebuilt with the tab: one listener on the row (click, Enter or Space on a header)
+const sortBy = k => setSort(k, sortKey === k ? -sortDir : (k === 'sym' || (k === 'pB' && tabNow() === 'rng') ? 1 : -1));
+$('#mhead').onclick = e => { const th = e.target.closest('th[data-s]'); if (th) sortBy(th.dataset.s); };
+$('#mhead').onkeydown = e => { const th = e.target.closest('th[data-s]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th.dataset.s); } };
 $('#sheetBack').onclick = () => history.state?.sheet ? history.back() : closeSheet();
 // Back closes the sheet, or folds «Развернуть» (its own history entry; on a phone it took the sheet's) when it lands on the
 // market. A link to another page (#legal in the footer) also fires popstate: the workspace waits for the return to the market
@@ -852,6 +1032,7 @@ document.querySelectorAll('.card[data-cf]').forEach(c => {
   c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } };
 });
 $('#c1r').onclick = e => { const s = e.target.closest?.('[data-sym]')?.dataset.sym; if (s) openCoin(s); };   // a dot on the radar opens its coin
+$('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]')) { clearTimeout(scanTimer); scan(); } });   // «Нет данных» → «Повторить»
 }
 // ...the chart's pointer, zoom, wide mode, levels and second timeframe (before applyTheme)...
 export function startCharts() {
@@ -901,4 +1082,4 @@ export const loadBeta = async () => betaMod ||= await import('../beta.js');   //
 
 export {S, favs, barsFor, rows, cache, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setWide, setLevelMode,
-  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp};
+  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, renderCards};

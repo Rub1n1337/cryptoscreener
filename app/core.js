@@ -55,8 +55,12 @@ const RU_KEYS = 'йцукенгшщзхъфывапролджэячсмитьб�
 const layoutFix = s => [...s].map(ch => { const l = ch.toLowerCase(), i = RU_KEYS.indexOf(l); return i < 0 ? ch : ch === l ? EN_KEYS[i] : EN_KEYS[i].toUpperCase(); }).join('');
 const coinQ = v => layoutFix(String(v)).toUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
 const normQ = v => coinQ(v).replace(/USDT$/, '');
-// coin avatar: first letter on a colour derived from the ticker
-const coin = sym => { const b = base(sym); let h = 0; for (const ch of b) h = (h * 31 + ch.charCodeAt(0)) % 360; return `<span class="coin"><i style="--h:${h}">${b.replace(/^1000+/, '')[0] || '?'}</i><b>${b}</b></span>`; };
+// coin avatar: first letter on a colour derived from the ticker, the coin's logo over it where we have one (v4 wave 4: our own
+// files in coins/, from 0xa3k5/web3icons, MIT — coins/LICENSE.txt). Only the coins in this list are asked for, so a coin without a
+// logo makes no request. Tickers web3icons gives to another token (SOPH, ACT, MET, KAT, MOVE, LAYER…) and APE (3 MB) are left out
+const LOGOS = new Set('1000cheems 1000sats 1inch a aave ada algo alice apt ar arb atm atom auction audio avax axl axs bat bch blur bnb btc cake celo celr cetus cfg cfx chz ckb comp coti cow crv cyber dash dexe dgb dodo doge dot dusk dydx edu egld ens etc eth eul fet fil flow fogo g gala glm glmr gmx gns grt gtc hbar hive hot icp id imx inj iota jasmy jst jup kava knc ksm ldo link lpt lqty lsk ltc luna lunc mana mask mbl meme metis mina movr near neo nexo nmr one ong ont op ordi osmo pendle people pepe pha pixel pol polyx portal powr prom pyth qnt qtum rad rare ray rif rlc rose rsr rune rvn sand sc sei shib skl snx sol ssv strk stx sui sun sushi tao the theta tia tko tlm trb trx twt uni vet vtho win xlm xrp xtz xvg yfi ygg zec zen zil'.split(' '));
+const coin = sym => { const b = base(sym), l = b.toLowerCase(); let h = 0; for (const ch of b) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `<span class="coin"><i style="--h:${h}">${b.replace(/^1000+/, '')[0] || '?'}${LOGOS.has(l) ? `<img src="coins/${l}.svg" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</i><b>${b}</b></span>`; };
 // title and body are plain text (the same go to the browser's Notification): escaped here, so a server's error message can't
 // put markup on the page. A function declaration, not esc: toast may run before esc is defined further down
 function plainHtml(s) { return String(s).replace(/[<>&"]/g, c => ({"<":"&lt;", ">":"&gt;", "&":"&amp;", '"':"&quot;"}[c])); }

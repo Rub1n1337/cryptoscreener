@@ -794,7 +794,7 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
   #market .grid{display:flex;flex-direction:column;align-items:stretch;gap:12px}
   #market .tpanel{order:-1;padding:10px}
   /* the search + quick filters stay under the header while scrolling the list */
-  .tpanel>.filters:first-child{position:sticky;top:59px;z-index:6;background:var(--s1);margin:-10px -10px 8px;padding:10px;border-radius:var(--r) var(--r) 0 0}
+  .tpanel>.filters{position:sticky;top:59px;z-index:6;background:var(--s1);margin:-10px -10px 8px;padding:10px;border-radius:var(--r) var(--r) 0 0}
   #cpanel{display:none}
   body.sheet #cpanel{display:block;position:fixed;inset:0;z-index:60;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;background:var(--bg);padding:0 12px 24px}
   body.sheet .sheetbar{display:flex;position:sticky;top:0;z-index:2;margin:0 -12px 10px;padding:8px 6px;background:var(--control-shine),var(--topbg);backdrop-filter:blur(var(--glass-blur-s));-webkit-backdrop-filter:blur(var(--glass-blur-s));border-bottom:1px solid var(--line);box-shadow:var(--glass-inset)}
@@ -806,7 +806,7 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
   #refresh{display:none}
   /* chart toolbar above the canvas, not over it */
   .cvwrap{display:flex;flex-direction:column-reverse}.ctools{position:static;opacity:1;margin-bottom:6px;flex-wrap:wrap}
-  .tpanel>.filters:first-child .seg{flex:1 1 auto;min-width:0}.tpanel>.filters:first-child .seg .tab{flex:1;padding:0 8px}
+  .tpanel>.filters .seg{flex:1 1 auto;min-width:0}.tpanel>.filters .seg .tab{flex:1;padding:0 8px}
 }
 /* five quick filters on a narrow phone: «Бот» without its count (the line «Показано N из …» has it while the filter is on),
    and at 320 tighter tabs that still keep 36 px for the finger */
@@ -814,9 +814,9 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
 @media(max-width:359px){#flseg .tab{flex:1 0 auto;padding:0 5px;min-width:36px}#flseg .cnt{display:none}}   /* at 320 the counts are in the summary cards above */
 /* the list's filter row: on a computer the quick filters and buttons keep their size; a phone puts the filter button next to
    the search and gives the quick filters a row of their own, evenly (2.96) */
-.tpanel>.filters:first-child>#flseg,.tpanel>.filters:first-child>.icon{flex:0 0 auto}
-@media(max-width:700px){.tpanel>.filters:first-child>#more{order:1}.tpanel>.filters:first-child>#flseg{order:2;flex:1 1 100%}
-  .tpanel>.filters:first-child>.search{flex:1 1 0!important}}   /* beats the phones' «every search on its own row» */
+.tpanel>.filters>#flseg,.tpanel>.filters>.icon{flex:0 0 auto}
+@media(max-width:700px){.tpanel>.filters>#more{order:1}.tpanel>.filters>#flseg{order:2;flex:1 1 100%}
+  .tpanel>.filters>.search{flex:1 1 0!important}}   /* beats the phones' «every search on its own row» */
 /* the coin table on one background: the pinned coin column and the header are opaque, and the panel's sheen under the
    other cells made them look like dark blocks at «Ярко» */
 .tpanel .tablewrap{background:var(--s1)}
@@ -1242,7 +1242,7 @@ th{border-bottom-color:var(--glass-top)}
   /* the table header is frosted: rows blur under it while the list scrolls (the sticky coin column's cell too) */
   th,#mhead th:nth-child(2){background:var(--th-glass);backdrop-filter:blur(var(--glass-blur-s)) saturate(120%);-webkit-backdrop-filter:blur(var(--glass-blur-s)) saturate(120%)}
   /* phone: the search and filters bar that sticks under the header — the list scrolls under it */
-  @media(max-width:700px){.tpanel>.filters:first-child{background:var(--th-glass);backdrop-filter:blur(var(--glass-blur-s));-webkit-backdrop-filter:blur(var(--glass-blur-s))}}
+  @media(max-width:700px){.tpanel>.filters{background:var(--th-glass);backdrop-filter:blur(var(--glass-blur-s));-webkit-backdrop-filter:blur(var(--glass-blur-s))}}
   .gate{background:var(--panel-sheen),var(--glass-fill);backdrop-filter:blur(var(--glass-blur)) saturate(115%);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(115%)}
 }
 h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
@@ -1306,10 +1306,10 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 .preview-stripes i:nth-child(1){background:var(--lo)}.preview-stripes i:nth-child(2){background:var(--acc)}.preview-stripes i:nth-child(3){background:var(--blue)}
 .preview-surface{position:absolute;inset:18px 22px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line2);border-radius:var(--r);background:var(--control-shine),var(--glass-sample);box-shadow:var(--glass-inset);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));font-size:13px;font-weight:600}
 /* «Выкл» means no blur at all (less work for a weak device) */
-:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters:first-child,.gate,.sheetbar){backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.gate,.sheetbar){backdrop-filter:none;-webkit-backdrop-filter:none}
 /* «reduce transparency» in the system: solid surfaces, no blur */
 @media(prefers-reduced-transparency:reduce){
-  .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters:first-child,.gate,.preview-surface{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.gate,.preview-surface{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 /* ---------- v4 windows (docs/PLAN-V4.md wave 2; canvas boards «Окна и сообщения», «Поповеры», «Подтверждение на телефоне»,
    «Состояния элементов»). One look for every window: the dialog (#dlg, ask), sign-in / profile (#authDlg), the quick jump
@@ -1537,3 +1537,153 @@ html.win-open{overflow:hidden}
 .evp .seg.evtabs{display:flex;width:auto;margin:var(--sp2) var(--sp2) 0}
 .evp .seg.evtabs .tab{flex:1 1 0;min-width:0;justify-content:center;gap:4px;padding:0 4px}
 .evf button{min-width:96px}
+
+/* ---------- v4 wave 4: «Рынок» (docs/PLAN-V4.md, wave 4; DESIGN-RULES §17). The page's header line, the verdict (radar,
+   «Настроение рынка» with the regime, four counts), the bot's line with the events, the table's column tabs and the small
+   windows; ≥ 1100 the table on the left and the coin card on the right (400 / 500 / 560 px) ---------- */
+#market .mk-head{justify-content:flex-start;align-items:baseline;gap:var(--sp2) var(--sp4);margin:0 0 var(--sp2)}
+#market .mk-head h2{font-size:var(--fs-20);line-height:var(--lh-20);font-weight:500}
+#market .mk-head .live{font-size:var(--fs-12);color:var(--faint)}
+/* the verdict */
+.mk-verd{--rad:92px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp4) var(--sp6);padding:var(--sp4) 0;border-bottom:1px solid var(--line)}
+.mk-verd .radar{display:block;grid-column:auto;grid-row:auto;width:var(--rad);height:var(--rad);overflow:visible;align-self:center}
+.mk-verd .radar .rd-ring{fill:none;stroke:var(--line2);stroke-width:.6}
+.mk-verd .radar .rd-band{fill:var(--s1);stroke:var(--faint);stroke-opacity:.5;stroke-width:.6;stroke-dasharray:1.5 2.5}
+.mk-verd .radar .rd-mid{fill:var(--mid)}.mk-verd .radar .rd-lo{fill:var(--lo)}.mk-verd .radar .rd-hi{fill:var(--up)}
+.mk-verd .radar .rd-sig{stroke:var(--acc);stroke-width:1.2;paint-order:stroke}
+.mk-verd .radar circle[data-sym]{cursor:pointer}.mk-verd .radar circle[data-sym]:hover{stroke:var(--text);stroke-width:1}
+.mk-mood{min-width:0;display:flex;flex-direction:column;gap:var(--sp2)}
+.mk-t{font-size:var(--fs-12);font-weight:500;color:var(--faint)}
+.mk-v{font-size:var(--fs-28);line-height:var(--lh-28);font-weight:500;letter-spacing:var(--ls-m,-.01em)}
+.mk-reg{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp2);font-size:var(--fs-12);cursor:help}.mk-reg b{font-size:var(--fs-15);font-weight:500;color:var(--text)}
+.mk-s{margin:0;font-size:var(--fs-15);line-height:var(--lh-15);color:var(--mute);max-width:460px}
+.mk-s button{height:36px;margin-left:var(--sp1)}
+.mk-note{font-size:var(--fs-12);color:var(--faint);max-width:520px}
+.mk-how{all:unset;cursor:pointer;color:var(--mute);text-decoration:underline dotted;text-underline-offset:3px;white-space:nowrap;border-radius:var(--r-xs)}
+.mk-how:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.mk-old{color:var(--acc-t)}.mk-bad{color:var(--up-t)}
+.mk-dl{display:grid;grid-template-columns:auto 1fr;gap:4px var(--sp4);margin:0 0 var(--sp2)}.mk-dl dt{color:var(--mute)}.mk-dl dd{margin:0}
+/* the four counts: a click filters the table, a second click clears it */
+.mk-cnt{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp2)}
+.mk-cnt .card{background:var(--s2);border:0;border-radius:var(--r-d,10px);padding:var(--sp3) var(--sp4);box-shadow:none;display:flex;flex-direction:column;gap:var(--sp1);min-width:0}
+.mk-cnt .card .t{font-size:var(--fs-12);font-weight:400;color:var(--mute);text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-cnt .card .t::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 var(--sp2) 1px 0;vertical-align:middle;background:var(--acc)}
+.mk-cnt .card[data-cf=lo] .t::before{background:var(--lo)}.mk-cnt .card[data-cf=hi] .t::before{background:var(--up)}.mk-cnt .card[data-cf=sq] .t::before{background:var(--faint)}
+.mk-cnt .card .v{font-size:var(--fs-28);line-height:1;font-weight:400;margin:0}
+.mk-cnt .card .s{font-size:var(--fs-12);color:var(--faint)}
+.mk-cnt .card[data-cf].on{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.mk-cnt .card[data-cf]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* first load: a shimmer where the numbers will be; Binance error: «Нет данных» and «Повторить», no counts */
+.mk-verd.wait :is(.mk-v,.mk-s,.card .v){color:transparent;border-radius:var(--r-s);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.4s infinite linear}
+.mk-verd.wait .mk-v{width:min(60%,220px)}.mk-verd.wait .mk-s{min-height:1.5em;width:min(90%,380px)}
+.mk-verd.err :is(.mk-cnt,.mk-note,.mk-reg){display:none}
+/* the bot's line and the events at its right */
+.mk-strip{display:flex;align-items:center;gap:var(--sp2) var(--sp4);min-height:44px;padding:var(--sp1) 0;border-bottom:1px solid var(--line);margin-bottom:var(--sp4)}
+#mkStrip .botnow{flex:1 1 auto;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:var(--fs-13);gap:var(--sp1) var(--sp3)}
+#mkStrip .botnow:hover{background:none}
+#mkStrip .bn-go{height:32px;padding:0 var(--sp2);margin-left:calc(-1 * var(--sp2))}
+.mk-quiet{background:transparent;border-color:transparent;color:var(--mute);font-weight:500}.mk-quiet:hover{background:var(--s2);color:var(--text)}
+.mk-ev{flex:0 0 auto;margin-left:auto}
+.mk-evb{height:32px;padding:0 var(--sp3);border-radius:var(--r-pill);background:transparent;border-color:transparent;color:var(--mute);font-size:var(--fs-12);display:inline-flex;align-items:center;gap:var(--sp2);white-space:nowrap}
+.mk-evb:hover,.mk-evb[aria-expanded=true]{background:var(--s2)}
+.mk-evb .i{width:14px;height:14px;flex:none}.mk-evb .mk-chev{width:12px;height:12px}
+.mk-evb b{font-weight:500;color:var(--text)}.mk-evb i{font-style:normal;margin:0 var(--sp1);color:var(--faint)}
+.mk-evb .ev-x{display:none}
+.mk-evr{display:grid;grid-template-columns:1fr auto;gap:2px var(--sp3);padding:var(--sp2) 0;border-top:1px solid var(--line)}.mk-evr .mono{text-align:right}.mk-evr span:nth-child(4){text-align:right}
+.mk-evn{margin:var(--sp2) 0 0;padding-top:var(--sp2);border-top:1px solid var(--line);font-size:var(--fs-12)}
+/* the table's bar: column tabs and «Таблица: 4ч»; under it the search, quick filters, «Фильтры», refresh */
+.mk-bar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp2) var(--sp4);margin-bottom:var(--sp3)}
+.mk-tabs{display:flex;gap:var(--sp4)}
+.mk-tabs button{height:32px;padding:0;border:0;border-radius:0;background:none;color:var(--faint);font-weight:400;box-shadow:inset 0 -2px 0 transparent}
+.mk-tabs button:hover{color:var(--text)}
+.mk-tabs button[aria-selected=true]{color:var(--text);font-weight:500;box-shadow:inset 0 -2px 0 var(--acc)}
+.mk-tabs button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.mk-ttf{height:32px;border-radius:var(--r-pill);padding:0 var(--sp3);font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:var(--sp1)}
+.mk-ttf b{font-weight:500}.mk-ttf .i{width:12px;height:12px}
+.mk-tfg{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp2);margin-bottom:var(--sp2)}
+.mk-tfg button,.mk-chip{height:36px;border-radius:var(--r-pill);padding:0 var(--sp4);background:var(--s2);border-color:var(--line2);font-weight:500}
+.mk-tfg button[aria-pressed=true],.mk-chip[aria-pressed=true]{background:var(--accbg);color:var(--text);border-color:var(--acc)}
+.mk-chips{display:flex;flex-wrap:wrap;gap:var(--sp2)}.mk-chip .cnt{color:var(--faint);font-weight:400}
+.mk-fh{font-size:var(--fs-12);color:var(--mute);margin:var(--sp3) 0 var(--sp2)}.mk-fg:first-child .mk-fh{margin-top:0}
+.tpanel>.filters>.mk-pw{flex:0 0 auto;min-width:0}
+#mtable :is(th,td).num{text-align:right}
+#mtable td.mc-sig{padding-left:var(--sp4)}
+#mtable .coin i{position:relative;overflow:hidden}
+.coin i img{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:2px;border-radius:50%;background:var(--s3);object-fit:contain}
+@container (max-width:680px){.tpanel .coin i{display:inline-grid}}   /* the logo stays at the card's side (the 3.x rule hid the letter) */
+/* a weak signal (strength under the bot's threshold): an outline, not a fill (canvas) */
+.tag.weak{opacity:1;filter:none;background:transparent;box-shadow:inset 0 0 0 1px currentColor}
+.tag.upc.weak{color:var(--up-t)}.tag.loc.weak{color:var(--lo-t)}
+/* the small windows: the look of the site's popovers (§15), beside the button; a sheet on a phone */
+.mk-pw{position:relative;display:inline-flex}
+.mkp{position:absolute;top:calc(100% + 6px);left:0;z-index:40;width:320px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:var(--sp3) var(--sp4) var(--sp4);
+  background:var(--s3);border-radius:var(--r-l);box-shadow:0 0 0 1px var(--line2),0 24px 60px -16px var(--shd);font-size:var(--fs-13);line-height:var(--lh-13);
+  color:var(--text);text-align:left;white-space:normal;font-weight:400;cursor:auto}
+.mkp:not(.open){display:none}
+.mkp.open{animation:popin var(--dur-2) var(--ease)}
+.mkp-r{left:auto;right:0}.mk-fpop{width:380px}
+.mkp-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp2);margin-bottom:var(--sp2)}.mkp-h b{font-size:var(--fs-14);font-weight:500}
+.mkp-h .mk-quiet{height:32px;padding:0 var(--sp2)}
+.mkp-b p{margin:0 0 var(--sp2)}.mkp-b p:last-child{margin-bottom:0}
+.mkp-f{margin-top:var(--sp4)}.mkp-f button{width:100%;height:40px}
+:root[data-theme=light] .mkp{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+:root:not([data-theme=light]) .mkp{--faint:#8B9098}
+:root:not([data-glass="0"]) .mkp{background:var(--gl-win);backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));-webkit-backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));
+  box-shadow:var(--gl-rim),0 0 0 1px var(--line2),0 24px 60px -16px var(--shd);--mute:#B4B8BE;--faint:#A3A7AE}
+:root[data-theme=light]:not([data-glass="0"]) .mkp{--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
+.mk-veil{position:fixed;inset:0;z-index:59;background:var(--backdrop)}
+@media (prefers-reduced-motion:reduce){.mkp.open{animation:none}}
+/* widths: the radar 92 / 132 / 160; the last trade and all the events from 1440 */
+@media(min-width:701px){.mk-verd{grid-template-columns:auto minmax(0,1fr)}}
+@media(min-width:1100px){.mk-verd{--rad:132px}}
+@media(min-width:1440px){.mk-verd{--rad:160px;grid-template-columns:auto minmax(0,1fr) minmax(300px,380px)}.mk-cnt{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mk-evb .ev-x{display:inline}.mk-evb .ev-more{display:none}.mk-v{font-size:var(--fs-32);line-height:var(--lh-32)}}
+@media(max-width:1439px){#mkStrip .bn-last{display:none}}
+@media(min-width:1100px) and (max-width:1439px){.mk-cnt .card .s,.mk-cnt .mk-lx{display:none}}   /* «плитки без второй строки» (canvas 1180) */
+/* ≥ 1100: the table on the left, the card on the right; 1100–1439 the card runs from the top beside the verdict (canvas «узкий»),
+   from 1440 under the verdict and the bot's line, beside the table. «Во всю ширину» (F) — one column, the card above the table */
+@media(min-width:1100px){
+  #market:not(.bx){--card-w:400px;display:grid;grid-template-columns:minmax(0,1fr) var(--card-w);column-gap:var(--sp6);align-items:start;
+    grid-template-areas:"h h" "i i" "v c" "b c" "s c";grid-template-rows:auto auto auto auto 1fr}
+  #market:not(.bx)>.mk-head{grid-area:h}#market:not(.bx)>.intro{grid-area:i}#market:not(.bx)>.mk-verd{grid-area:v}#market:not(.bx)>.mk-strip{grid-area:b}
+  #market:not(.bx)>.grid{display:contents}#market:not(.bx) #cpanel{grid-area:c;align-self:start}#market:not(.bx) .tpanel{grid-area:s;align-self:start}
+  body.wide #market:not(.bx){grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "i" "v" "b" "c" "s";row-gap:var(--sp4)}
+}
+@media(min-width:1440px){#market:not(.bx){--card-w:500px;grid-template-areas:"h h" "i i" "v v" "b b" "s c"}}
+@media(min-width:1920px){#market:not(.bx){--card-w:560px}}
+/* the phone: the radar beside the word, no counts (the sentence and the quick filters say them), the bot's line and the
+   nearest event under it — the rest in a sheet */
+@media(max-width:700px){
+  .mk-verd{gap:var(--sp2) var(--sp4);padding:var(--sp2) 0 var(--sp3)}
+  .mk-verd .mk-cnt,.mk-verd .mk-nt,.mk-verd .mk-reg .faint:last-child{display:none}
+  .mk-v{font-size:var(--fs-22);line-height:var(--lh-22)}.mk-s{font-size:var(--fs-14);line-height:var(--lh-14)}
+  .mk-verd.err .mk-s{grid-column:1/-1}
+  .mk-strip{flex-direction:column;align-items:stretch;gap:0;padding:var(--sp2) var(--sp3);border:1px solid var(--line);border-radius:var(--r);background:var(--s1);margin-bottom:var(--sp3)}
+  #mkStrip .botnow{display:block;font-size:var(--fs-13)}#mkStrip .bn-go{display:none}
+  .mk-ev{margin:0}.mk-ev .mk-evb{width:100%;justify-content:flex-start;padding:0;height:36px;background:none}.mk-evb .mk-chev{margin-left:auto;transform:rotate(-90deg)}
+  .mk-pw{position:static}
+  .mkp,.mk-fpop{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:60;
+    border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:0 var(--sp4) calc(var(--sp4) + env(safe-area-inset-bottom));font-size:var(--fs-15);line-height:var(--lh-15)}
+  .mkp.open{animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease)}
+  .mkp-h{position:sticky;top:0;z-index:1;background:inherit;padding:0 0 var(--sp2);touch-action:none}
+  .mkp-f button{height:48px}
+  .mk-bar{gap:var(--sp2) var(--sp3);margin-bottom:var(--sp2)}
+}
+/* the phone's list (canvas «Рынок на телефоне»): a row in two lines — star, coin and price; under them the tab's four values with
+   their names («диапазон 28.0% · ▲ LONG · сила 68 · T½ 5.2д»). The tabs sort as on a computer, the header row is hidden */
+@media(max-width:700px){
+  #mtable thead{display:none}
+  #mtable table,#mtable tbody{display:block;width:100%}
+  #tb tr.row{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp3);row-gap:2px;padding:var(--sp2) var(--sp2) var(--sp2) 0}
+  #tb tr.row>td{display:block;padding:0;border:0;white-space:nowrap}
+  #tb tr.row::after{content:"";flex-basis:100%;order:3}
+  #tb tr.row>.mc-fav{order:0;width:28px;text-align:center}#tb tr.row>.mc-coin{order:1;flex:1 1 auto;min-width:0}#tb tr.row>.mc-px{order:2;font-size:var(--fs-15);font-weight:500}
+  #tb tr.row>td:nth-child(n+4){order:4;font-size:var(--fs-12)}
+  #tb tr.row>td:nth-child(4){margin-left:30px}   /* under the ticker: the coin mark 22 + gap 8; the star column is hidden on a phone (3.x rule) */
+  #tb tr.row>td[data-l]:not([data-l=""])::before{content:attr(data-l) " ";color:var(--faint);font-weight:400}
+  #tb tr.row .tag{padding:1px 8px;font-size:var(--fs-12)}
+  #tb tr.row .gauge{display:none}
+  #tb tr:not(.row)>td{display:block}
+}
+/* a finger's targets on the market's new controls: 40 px tabs, 36 px pills, «Как считается» as a 36 px line */
+@media(pointer:coarse){.mk-tabs button{height:40px}.mk-ttf,.mk-evb,#mkStrip .bn-go{height:36px}#tb .star{min-width:36px;min-height:36px}.mk-how{display:inline-flex;align-items:center;min-height:36px}}

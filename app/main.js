@@ -47,7 +47,7 @@ ACC.start({evClose:() => evClose(), closeGuard:() => closeGuard(), syncProfileNt
 // ---------- my bot, the shared bot, Telegram: app/bot.js (wave 6); their listeners start here ----------
 BOT.start({S:() => S, cache:() => cache, chart:() => chart, barsFor:(...a) => barsFor(...a), go:(...a) => go(...a), openJournal:m => openJournal(m),
   notifyUser:(...a) => notifyUser(...a), renderAway:() => renderAway(), drawChart:() => drawChart(), renderDetail:() => renderDetail(), ago:ms => ago(ms),
-  liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(), syncInputs:() => syncInputs(), loadChart:() => loadChart(),
+  liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(), syncInputs:() => syncInputs(), loadChart:() => loadChart(), renderCards:() => MK.renderCards(),
   rescanNow() { clearTimeout(scanTimer); scan(); }});
 
 // ---------- journal, trade card: app/journal.js (wave 5); their listeners start here ----------

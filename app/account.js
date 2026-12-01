@@ -58,6 +58,9 @@ const KEYS = {
   sr_blabels:'profile', sr_bvol:'profile', sr_bnotec:'profile', sr_blink:'profile',
   // the lessons marked «пройдено» (renderLearn): written only by that button, so reading lessons sends nothing
   sr_learn:'profile',
+  // v4 wave 4: the market table's column tab (Сигналы / Диапазон / Объём) and each tab's own sorting, {t, sig, rng, vol}. Replaces
+  // sr_msort (one sorting for one set of columns), which is read once as «Сигналы» and kept two releases for a rollback
+  sr_msort2:'profile',
   // the session and the sync's own bookkeeping
   sr_auth:'device', sr_sync:'device',
   // the browser bot's journal: two open devices would both trade one journal; the bot for several devices is the server one,
@@ -83,7 +86,7 @@ const SYNC = new Set(Object.keys(KEYS).filter(k => KEYS[k] === 'profile'));
 // the profile until this device's own value replaces it
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const SHAPE = {sr_settings:isObj, sr_bot:v => isObj(v) && Array.isArray(v.profiles) && v.profiles.length > 0 && v.profiles.every(isObj),
-  sr_favs:Array.isArray, sr_lv:isObj, sr_tfilt:isObj, sr_msort:Array.isArray, sr_jsort:Array.isArray, sr_bcfg:isObj, sr_bdraw:isObj,
+  sr_favs:Array.isArray, sr_lv:isObj, sr_tfilt:isObj, sr_msort:Array.isArray, sr_msort2:isObj, sr_jsort:Array.isArray, sr_bcfg:isObj, sr_bdraw:isObj,
   sr_bind:Array.isArray, sr_bpanes:Array.isArray, sr_learn:v => isObj(v) && isObj(v.done)};
 const fits = (k, v) => v != null && (SHAPE[k] ? SHAPE[k](v) : true);
 // sr_sync: {uid, v: {key: version this device has}, h: {key: fingerprint of that version's value}, t: {key: when this device

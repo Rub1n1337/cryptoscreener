@@ -15,6 +15,7 @@ while ($l.IsListening) {
     if ($f -like '*.html') { $ctx.Response.ContentType = 'text/html; charset=utf-8' }
     if ($f -like '*.js') { $ctx.Response.ContentType = 'text/javascript; charset=utf-8' }
     if ($f -like '*.css') { $ctx.Response.ContentType = 'text/css; charset=utf-8' }
+    if ($f -like '*.svg') { $ctx.Response.ContentType = 'image/svg+xml' }   # coin logos (coins/): an <img> needs the type
     $ctx.Response.OutputStream.Write($b, 0, $b.Length)
   } else { $ctx.Response.StatusCode = 404 }
   $ctx.Response.Close()
