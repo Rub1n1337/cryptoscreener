@@ -127,21 +127,30 @@ function beep() {
 // «Назад» closes the window instead of leaving the page or closing the coin's sheet under it. winClosed(wrap): every way of
 // closing (a button, Esc, a tap beside, «Назад», the drag) ends here; a step left by a window closed without «Назад» is taken
 // back after the caller's own work, unless that work went to another address (the step then stays under it, harmless)
-const WIN = [];   // open windows, the top one last: {el, close, h: holds a history step, popped: closed by «Назад»}
-let winSkip = 0;
+// Each opening has its own number n in its step ({win:id, n}): two dialogs in a row are the same #dlg, and a step checked by the
+// id alone was the next dialog's — closing the first took back the second's step, and «Назад» then left the page (found 01.12)
+const WIN = [];   // open windows, the top one last: {el, close, n, h: holds a history step, popped: closed by «Назад»}
+let winSkip = 0, winSeq = 0;
+const winBoot = Date.now();   // n stays unique across reloads: steps from before one are still in the history
 function winOpen(el, box, close, head = box) {
   if (WIN.some(w => w.el === el)) return;
-  const w = {el, close};
+  const w = {el, close, n:`${winBoot}.${++winSeq}`};
   WIN.push(w); document.documentElement.classList.add('win-open');
   // the handle is made once per window and outlives this opening: it closes whatever opening is current
   if (!box.querySelector(':scope > .grab, :scope > * > .grab')) grab(box, head, () => WIN.find(x => x.el === el)?.close());
-  if (isPhone()) { w.h = 1; history.pushState({win:el.id}, ''); }
+  // a step left by a window that is gone (closed by a button just now — its step is taken back only after the caller's work, and
+  // the caller may open the next window first, as «Выйти на всех» does; or left from before a reload) is reused, not stacked:
+  // otherwise one «Назад» later would do nothing visible
+  if (isPhone()) {
+    w.h = 1; const s = history.state, st = {win:el.id, n:w.n};
+    s?.win && !WIN.some(x => x !== w && x.n === s.n) ? history.replaceState(st, '') : history.pushState(st, '');
+  }
 }
 function winClosed(el) {
   const i = WIN.findIndex(w => w.el === el); if (i < 0) return;
   const [w] = WIN.splice(i, 1);
   if (!WIN.length) document.documentElement.classList.remove('win-open');
-  if (w.h && !w.popped) setTimeout(() => { if (history.state?.win === el.id) { winSkip++; history.back(); } }, 0);
+  if (w.h && !w.popped) setTimeout(() => { if (history.state?.n === w.n) { winSkip++; history.back(); } }, 0);
 }
 // the handle: a strip on top of the sheet (shown on a phone only); a drag down past a third of the sheet or a quick flick closes
 function grab(box, head, close) {
@@ -169,7 +178,7 @@ function winStart() {
   addEventListener('popstate', e => {
     if (winSkip) { winSkip--; e.stopImmediatePropagation(); return; }
     const w = WIN.at(-1);
-    if (w?.h && history.state?.win !== w.el.id) { w.popped = true; e.stopImmediatePropagation(); w.close(); }
+    if (w?.h && history.state?.n !== w.n) { w.popped = true; e.stopImmediatePropagation(); w.close(); }
   });
 }
 
