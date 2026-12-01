@@ -66,7 +66,8 @@ const KEYS = {
   // change on every open: another device would get a notice each time
   sr_recent:'device', sr_chart:'device', sr_seen:'device', sr_seenv:'device', sr_events:'device', sr_evread:'device',
   // how this screen looks: a phone wants other than a computer (the number of Beta charts, hidden panels, open sections)
-  sr_theme:'device', sr_glass:'device', sr_wide:'device', sr_more:'device', sr_bmore:'device', sr_btadv:'device',
+  // sr_nav (v4): the sections in a rail on the left or in tabs on top — a choice of this screen's width, like the theme
+  sr_theme:'device', sr_glass:'device', sr_nav:'device', sr_wide:'device', sr_more:'device', sr_bmore:'device', sr_btadv:'device',
   sr_bprof:'device', sr_jmode:'device', sr_blay:'device', sr_bhide:'device', sr_bact:'device', sr_bactph:'device', sr_cmode:'device',
   sr_tf2:'device', sr_tf2tf:'device',   // the second timeframe next to the market chart, and which one (until 3.4 not listed here)
   // this browser's notification permission and sound, the intro, caches, the charts' server override
@@ -174,6 +175,9 @@ function renderAcct() {
   const b = $('#acct'), t = AUTH ? 'Профиль' + (ME?.tg_name ? ': ' + ME.tg_name : '') : 'Войти через Telegram';
   $('#acctTxt').textContent = AUTH ? ME?.tg_name || 'Профиль' : 'Войти';
   b.title = t; b.setAttribute('aria-label', t); b.classList.toggle('on', !!AUTH);
+  // the avatar is the name's first letter (v4 wave 3), the person icon until the name is known
+  const l = AUTH && ME?.tg_name ? [...ME.tg_name.trim()][0]?.toUpperCase() || '' : '';
+  b.dataset.l = l; b.querySelector('svg').classList.toggle('hidden', !!l);
   if (AUTH && $('#authDlg').classList.contains('profile-open') && !$('#authDlg').classList.contains('hidden')) authProfile();   // the name came while the window is open
 }
 const authBody = h => { $('#authBody').innerHTML = h; };

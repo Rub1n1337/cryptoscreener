@@ -114,17 +114,17 @@
   --c-vp:#3F58C4;--c-vwap:#0C7483;--c-draw:#6A4CC0;
   color-scheme:light;
 }
-/* the five strengths in the profile (2 is the default --g above). «Выкл» and «Тихо» follow Lovable's material hierarchy: data and
-   forms are matte, plain lines instead of the glass rims, no sheen on panels, table heads simply cover the rows */
-:root[data-glass="0"]{--g:0}:root[data-glass="1"]{--g:.35}:root[data-glass="3"]{--g:1}:root[data-glass="4"]{--g:1.5}
-/* v4 glass, three steps (Выкл / Мягко / Стекло; the five stored steps map 0 → Выкл, 1–2 → Мягко, 3–4 → Стекло until wave 3 makes
-   the choice three-way). Values from the canvas board; used by the windows (wave 2) and the shell (wave 3) */
+/* glass has three steps (v4 wave 3): data-glass 0 «Выкл», 2 «Мягко» (the default, no attribute), 3 «Стекло». A stored step of
+   the five before v4 is shown as the nearest by the early script in <head> (1 → 2, 4 → 3), so 1 and 4 never reach the CSS.
+   «Выкл» follows Lovable's material hierarchy: data and forms are matte, plain lines instead of the glass rims, no sheen */
+:root[data-glass="0"]{--g:0}:root[data-glass="3"]{--g:1}
+/* v4 glass tokens, values from the canvas board «Стекло · три ступени»; used by the windows (wave 2) and the shell (wave 3) */
 :root{--gl-blur-win:20px;--gl-blur-head:14px;--gl-blur-phone:16px;--gl-blur-panel:0px;--gl-sat-win:180%;--gl-sat-head:160%;--gl-sat-phone:170%;--gl-sat-panel:100%;
   --gl-win:rgba(22,23,28,.58);--gl-rim:inset 0 1px 0 rgba(255,255,255,.18)}
 :root[data-theme=light]{--gl-win:rgba(250,250,248,.52);--gl-rim:inset 0 1px 0 #fff}
-:root[data-glass="3"],:root[data-glass="4"]{--gl-blur-panel:24px;--gl-blur-win:28px;--gl-blur-phone:20px;--gl-sat-panel:140%;--gl-sat-win:160%;--gl-sat-phone:150%;
+:root[data-glass="3"]{--gl-blur-panel:24px;--gl-blur-win:28px;--gl-blur-phone:20px;--gl-sat-panel:140%;--gl-sat-win:160%;--gl-sat-phone:150%;
   --gl-win:rgba(24,25,30,.72);--gl-rim:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.22)}
-:root[data-theme=light]:is([data-glass="3"],[data-glass="4"]){--gl-win:linear-gradient(rgba(250,250,248,.74),rgba(250,250,248,.42));--gl-rim:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 1px 0 #fff}
+:root[data-theme=light][data-glass="3"]{--gl-win:linear-gradient(rgba(250,250,248,.74),rgba(250,250,248,.42));--gl-rim:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 1px 0 #fff}
 :root[data-glass="0"]{--gl-blur-win:0px;--gl-blur-head:0px;--gl-blur-phone:0px;--gl-sat-win:100%;--gl-sat-head:100%;--gl-sat-phone:100%;--gl-win:var(--s3);--gl-rim:none}
 /* the logo is flat with the glass off: sheen, rim and glow only in «Мягко» and «Стекло» */
 :root[data-glass="0"]{--logo-sheen:transparent;--logo-rim:transparent;--logo-glow:none}
@@ -134,7 +134,7 @@
 /* text on glass (any step but «Выкл»): a step stronger so it keeps 4.5:1 over what shows through */
 :root:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#B4B8BE;--faint:#A3A7AE}
 :root[data-theme=light]:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
-:root[data-glass="0"],:root[data-glass="1"]{--glass-line:var(--line2);--glass-line2:var(--line2);--glass-top:var(--line);--glass-rim:var(--hover);--panel-sheen:none;--surface-light:none;--glass-reflection:none;--th-glass:var(--s1)}
+:root[data-glass="0"]{--glass-line:var(--line2);--glass-line2:var(--line2);--glass-top:var(--line);--glass-rim:var(--hover);--panel-sheen:none;--surface-light:none;--glass-reflection:none;--th-glass:var(--s1)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
@@ -206,7 +206,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 body.wide #market .grid{grid-template-columns:minmax(0,1fr)}body.wide #cv{height:min(74vh,820px)}
 .grid>*{min-width:0}
 /* two columns: the coin list stays in view while the signal breakdown under the chart scrolls; the list fits the screen height */
-@media(min-width:1201px){body:not(.wide) #market .tpanel{position:sticky;top:72px}body:not(.wide) #market .tpanel .tablewrap{max-height:min(660px,calc(100vh - 210px))}body:not(.wide) #market #mtable.more{max-height:min(660px,calc(100vh - 290px))}}   /* 72 = header 59 + gap; open filters (#morebar) take ~80 px more */
+@media(min-width:1201px){body:not(.wide) #market .tpanel{position:sticky;top:calc(var(--top-h) + 14px)}body:not(.wide) #market .tpanel .tablewrap{max-height:min(660px,calc(100vh - 152px - var(--top-h)))}body:not(.wide) #market #mtable.more{max-height:min(660px,calc(100vh - 232px - var(--top-h)))}}   /* 72 = header 58 (--top-h; 0 beside the rail) + gap; open filters (#morebar) take ~80 px more */
 .panel{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .ptitle{font-weight:600;font-size:14px;margin-bottom:10px}.ptitle span{font-weight:400;font-size:12px;color:var(--mute)}
 
@@ -465,7 +465,7 @@ td.tbl-empty{padding:28px 16px;text-align:center;white-space:normal;line-height:
 .lgo{margin-bottom:12px}.lgo a{color:var(--text);font-weight:600}
 .lsk{display:grid;gap:10px}.lsk i{display:block;height:14px;border-radius:var(--r-s);background:var(--s2)}.lsk i:first-child{width:40%;height:18px}.lsk i:nth-child(2){width:75%}.lsk i:nth-child(3){width:60%}.lsk i:nth-child(4){width:65%}
 .lgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
-.ltoc{position:sticky;top:70px}
+.ltoc{position:sticky;top:calc(var(--top-h) + 12px)}
 .ltoc summary{list-style:none;display:flex;gap:8px;align-items:baseline;justify-content:space-between;font-weight:600;font-size:14px;padding:2px 10px 6px;text-wrap:balance}
 .ltoc summary::-webkit-details-marker{display:none}
 .ltoc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
@@ -494,7 +494,7 @@ td.tbl-empty{padding:28px 16px;text-align:center;white-space:normal;line-height:
 .lta{display:grid;gap:10px;margin-top:10px}.lta>div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.lta .mute{font-size:13px;text-wrap:pretty}
 .lend{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--line);max-width:820px}
 .lend #lDone[aria-pressed=true]{color:var(--lo-t)}.lnext{margin-left:auto;color:var(--text)}
-@media(max-width:700px){.top .tab[data-t=learn]{display:none}.hsw{display:flex}.hsw .tab{flex:1}#learn .phead p{display:block;font-size:13px}   /* phones hide page leads; this one carries «не финансовый совет» */
+@media(max-width:700px){.hsw{display:flex}.hsw .tab{flex:1}#learn .phead p{display:block;font-size:13px}   /* phones hide page leads; this one carries «не финансовый совет» */
   .lgrid{grid-template-columns:minmax(0,1fr);gap:12px}.ltoc{position:static;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:8px 6px}
   .ltoc summary{cursor:pointer;min-height:36px;align-items:center;padding:4px 8px}.ltoc summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 3px 0;flex:0 0 auto}
   .ltoc details[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px}.ltoc ol{margin-top:4px}
@@ -1212,9 +1212,9 @@ button.primary:hover,.authgo:hover{box-shadow:var(--glass-inset),0 4px 16px -6px
 .panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.step{border-top-color:var(--glass-top)}
 .panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner,.intro,.step{box-shadow:inset 0 1px 0 var(--glass-edge),0 10px 28px -20px var(--glass-drop)}
 /* quiet by default (DESIGN-RULES п. 68): on the page a panel is its surface step and the lit top edge — no sheen, no drop.
-   The full glass stays for «Стекло» / «Ярко» (data-glass 3, 4); what floats (menus, dialogs, toasts, the header) keeps it always */
-:root:not([data-glass="3"],[data-glass="4"]) :is(.panel,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.step,.detail,.bhero,.thero){background-image:none}
-:root:not([data-glass="3"],[data-glass="4"]) :is(.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner,.intro,.step){box-shadow:inset 0 1px 0 var(--glass-edge)}
+   The full glass stays for «Стекло» (data-glass 3); what floats (menus, dialogs, toasts, the header) keeps it always */
+:root:not([data-glass="3"]) :is(.panel,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.step,.detail,.bhero,.thero){background-image:none}
+:root:not([data-glass="3"]) :is(.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner,.intro,.step){box-shadow:inset 0 1px 0 var(--glass-edge)}
 /* a card inside a card (the signal breakdown, the bot's hero, the trade card's head): only the lit edge */
 .detail,.bhero,.thero{background-image:var(--panel-sheen);box-shadow:inset 0 1px 0 var(--glass-shine)}
 /* fields sit a little into the glass: a soft shade under the top edge, the same cool rim as the buttons */
@@ -1303,8 +1303,8 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 .preview-stripes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;transform:rotate(-12deg) scale(1.8)}
 .preview-stripes i:nth-child(1){background:var(--lo)}.preview-stripes i:nth-child(2){background:var(--acc)}.preview-stripes i:nth-child(3){background:var(--blue)}
 .preview-surface{position:absolute;inset:18px 22px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line2);border-radius:var(--r);background:var(--control-shine),var(--glass-sample);box-shadow:var(--glass-inset);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));font-size:13px;font-weight:600}
-/* «Выкл» means no blur at all (less work for a weak device); in «Тихо» table heads simply cover the rows */
-:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters:first-child,.gate,.sheetbar),:root[data-glass="1"] :is(th,#mhead th:nth-child(2),.tpanel>.filters:first-child){backdrop-filter:none;-webkit-backdrop-filter:none}
+/* «Выкл» means no blur at all (less work for a weak device) */
+:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters:first-child,.gate,.sheetbar){backdrop-filter:none;-webkit-backdrop-filter:none}
 /* «reduce transparency» in the system: solid surfaces, no blur */
 @media(prefers-reduced-transparency:reduce){
   .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters:first-child,.gate,.preview-surface{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -1373,4 +1373,145 @@ html.win-open{overflow:hidden}
     padding-bottom:calc(var(--sp4) + env(safe-area-inset-bottom));z-index:60;animation:sheetup var(--dur-2) var(--ease)}
 }
 @keyframes sheetup{from{transform:translateY(100%)}}
-@media (prefers-reduced-motion:reduce){:is(#dlg,#authDlg) .dlgbox,#modal .mbox,#bInd .indbox,.bpop{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){:is(#dlg,#authDlg) .dlgbox,#modal .mbox,#bInd .indbox,.bpop,#navSheet .navbox{animation:none!important;transition:none!important}}
+
+/* ---------- v4 shell (docs/PLAN-V4.md wave 3; canvas boards «Рынок» — rail 224 / 64 and «навигация сверху», «Рынок» on a phone,
+   «Ещё», «Иконки»). The navigation is the person's choice in the profile → «Вид» (sr_nav, this device): a rail on the left
+   (the default, the owner's answer 24.11) or tabs on top. The rail is there from 1100 px: 64 px of icons up to 1439, 224 px with
+   names from 1440; narrower screens have the top bar, a phone the bottom bar. Signed out (.locked) there is no rail.
+   One element serves every view: header.top (logo, nav.tabs, the tools), so the ids the modules, Ctrl+K and the tests read stay.
+   Glass: the top bar and a phone's bottom bar are glass in «Мягко» / «Стекло» (the page scrolls under them); the rail is flat and
+   opaque (nothing passes under it) ---------- */
+:root{--top-h:58px;--rail:0px;--gl-bar:color-mix(in srgb,var(--bg) 80%,transparent)}
+:root[data-glass="3"]{--gl-bar:color-mix(in srgb,var(--bg) 64%,transparent)}
+:root[data-glass="0"]{--gl-bar:var(--bg)}
+/* the bar's glass is a layer under it, not the header itself: a backdrop-filter on the header would make it the containing block
+   of the phone's fixed bottom bar inside it */
+.top{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-bottom:1px solid var(--line)}
+.top::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--gl-bar);backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head));-webkit-backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head))}
+:root[data-glass="0"] .top::before{backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(prefers-reduced-transparency:reduce){.top::before{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
+.top svg.i{stroke-width:1.8}
+#navMore{display:none}
+#cmdbtn :is(.pt,kbd){display:none}   /* the word and the shortcut: in the wide rail only */
+/* the avatar: the first letter of the name, once it is known */
+#acct[data-l]:not([data-l=""])::before{content:attr(data-l);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--s3);color:var(--text);font-size:12px;font-weight:600}
+
+/* tabs on top (wider than a phone, and beside no rail): capsules, the open one on a plate (the canvas «навигация сверху»);
+   «Справка» and «Что нового» to the right, smaller */
+@media(min-width:701px){
+  .top .tabs{align-self:center;padding:4px}
+  :root .top .tab{height:var(--hc);border-radius:var(--r-pill)}
+  .top .tab::after{display:none}
+  :root .top .tab.on{background:var(--s2);color:var(--text)}
+  .top .tab:focus-visible{outline-offset:2px}
+  @media (hover:hover){:root .top .tab:not(.on):hover{background:transparent;color:var(--text)}}
+  .top .tab[data-t=help]{margin-left:auto}
+  .top .tab:is([data-t=help],[data-t=changes]){font-size:var(--fs-13)}
+}
+
+/* the rail */
+@media(min-width:1100px){
+  :root[data-nav=rail]:not(.locked){--top-h:0px;--rail:64px}
+  :root[data-nav=rail]:not(.locked) body{padding-left:var(--rail)}
+  :root[data-nav=rail]:not(.locked) .top{position:fixed;top:0;left:0;bottom:0;width:var(--rail);border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  :root[data-nav=rail]:not(.locked) .top::before{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  :root[data-nav=rail]:not(.locked) .topin{max-width:none;min-height:100%;height:auto;margin:0;padding:var(--sp4) 10px;display:grid;gap:var(--sp1);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto auto;grid-template-areas:"brand" "bell" "find" "nav" "bot" "me";justify-items:center}
+  :root[data-nav=rail]:not(.locked) :is(.top .tools,.top .tgroup){display:contents}
+  :root[data-nav=rail]:not(.locked) .brand{grid-area:brand;margin-bottom:var(--sp2)}
+  :root[data-nav=rail]:not(.locked) .brand :is(.bt,small){display:none}
+  :root[data-nav=rail]:not(.locked) .top #ntf{grid-area:bell}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn{grid-area:find}
+  :root[data-nav=rail]:not(.locked) .top #guardPill{grid-area:bot}
+  :root[data-nav=rail]:not(.locked) .top #acct{grid-area:me}
+  :root[data-nav=rail]:not(.locked) .top .tabs{grid-area:nav;align-self:stretch;width:100%;flex:none;flex-direction:column;align-items:stretch;gap:var(--sp1);overflow:visible;padding:var(--sp2) 0}
+  :root[data-nav=rail]:not(.locked) .top .tab{position:relative;width:44px;height:44px;margin:0 auto;padding:0;justify-content:center;border-radius:var(--r);flex:none}
+  :root[data-nav=rail]:not(.locked) .top .tab :is(.tt,.ts){display:none}
+  :root[data-nav=rail]:not(.locked) .top .tab svg.i{width:19px;height:19px}
+  :root[data-nav=rail]:not(.locked) .top .tab[data-t=help]{margin-top:auto}
+  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]) svg.i{width:17px;height:17px}
+  @media (hover:hover){:root[data-nav=rail]:not(.locked) .top .tab:not(.on):hover{background:var(--s2);color:var(--text)}}
+  /* a new version: a gold dot on «Что нового» */
+  :root[data-nav=rail]:not(.locked) .top #ver:not(.fresh){display:none}
+  :root[data-nav=rail]:not(.locked) .top #ver.fresh{position:absolute;top:9px;right:8px;font-size:0;padding:0;min-width:0;background:none}
+  :root[data-nav=rail]:not(.locked) .top #ver.fresh::after{margin:0}
+  /* the round tools of the rail: the bell, the search, the bots' status (a dot), the profile */
+  :root[data-nav=rail]:not(.locked) .top :is(#ntf,#cmdbtn,#acct,#guardPill){width:40px;height:40px;min-width:40px;min-height:40px;padding:0;justify-content:center;border-radius:var(--r-pill)}
+  :root[data-nav=rail]:not(.locked) .top #guardPill{background:transparent;border-color:transparent}
+  :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  :root[data-nav=rail]:not(.locked) .top #guardPill .dot{width:8px;height:8px}
+  :root[data-nav=rail]:not(.locked) .top #acct[data-l]:not([data-l=""]) svg{display:none}
+  /* the popovers open beside the rail: the events next to the bell, the bots' status next to its dot */
+  :root[data-nav=rail]:not(.locked) .evp{top:var(--sp4);left:calc(var(--rail) + 8px);right:auto}
+  :root[data-nav=rail]:not(.locked) .guard{top:auto;bottom:var(--sp4);left:calc(var(--rail) + 8px);right:auto}
+}
+/* 1440 and wider: the rail with names (224 px) — the logo and the bell in one row, the search as a field under them (the canvas
+   puts it in the page's header, which comes with the sections' waves); at the bottom «Справка», «Что нового», the bots' status
+   in words and the profile */
+@media(min-width:1440px){
+  :root[data-nav=rail]:not(.locked){--rail:224px}
+  :root[data-nav=rail]:not(.locked) .topin{padding:var(--sp5) 14px;column-gap:var(--sp2);grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr auto auto;
+    grid-template-areas:"brand bell" "find find" "nav nav" "bot bot" "me me";justify-items:stretch;align-items:center}
+  :root[data-nav=rail]:not(.locked) .brand{margin:0;padding-left:10px;min-width:0}
+  :root[data-nav=rail]:not(.locked) .brand svg{flex:none}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn{width:auto;height:36px;min-height:36px;margin-top:var(--sp4);padding:0 12px;gap:10px;justify-content:flex-start;border:1px solid var(--line2);background:var(--s1);color:var(--mute);font-size:var(--fs-13);font-weight:400}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn :is(.pt,kbd){display:inline}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn kbd{margin-left:auto;font-size:var(--fs-12);color:var(--faint);background:none;border:0;padding:0}
+  :root[data-nav=rail]:not(.locked) .brand .bt{display:inline;font-size:var(--fs-15);font-weight:500}
+  :root[data-nav=rail]:not(.locked) .top .tabs{align-self:stretch;padding-top:var(--sp4)}
+  :root[data-nav=rail]:not(.locked) .top .tab{width:100%;height:40px;margin:0;padding:0 12px;gap:12px;justify-content:flex-start;font-size:var(--fs-14)}
+  :root[data-nav=rail]:not(.locked) .top .tab .tt:not(.lg),:root[data-nav=rail]:not(.locked) .top .tab[data-t=help] .ts,:root[data-nav=rail]:not(.locked) .top .tab[data-t=changes] .tt.lg{display:inline}
+  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]){height:36px;font-size:var(--fs-13)}
+  :root[data-nav=rail]:not(.locked) .top #ver.fresh{position:static;margin-left:auto}
+  :root[data-nav=rail]:not(.locked) .top #guardPill{width:auto;height:auto;min-height:44px;margin-top:var(--sp2);padding:10px 12px;gap:8px;justify-content:flex-start;border-radius:var(--r);background:var(--s1);border-color:var(--line);white-space:normal;text-align:left}
+  :root[data-nav=rail]:not(.locked) .top #guardPill.bad{background:var(--bad-bg);border-color:var(--bad-line)}
+  :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:static;width:auto;height:auto;margin:0;clip-path:none;white-space:normal;overflow-wrap:anywhere;font-size:var(--fs-12);line-height:1.4;font-weight:500;display:inline}
+  :root[data-nav=rail]:not(.locked) .top #acct{width:auto;height:44px;margin-top:var(--sp2);padding:0 10px;gap:10px;justify-content:flex-start;border-radius:var(--r)}
+  :root[data-nav=rail]:not(.locked) .top #acct .pt{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-13);font-weight:500;color:var(--mute)}
+}
+
+/* a phone: the header keeps the logo, the bots' dot, the search and the bell (the profile went to «Ещё»); the bottom bar —
+   Рынок, Журнал, Бэктест, Учёба, Ещё */
+@media(max-width:700px){
+  .top .tab:is([data-t=help],[data-t=changes]){display:none}
+  #navMore{display:flex}
+  :root:not(.locked) .top #acct{display:none}
+  .top .tgroup{gap:var(--sp2);padding:0;border:0;background:none;box-shadow:none}
+  .top .tools .tgroup button{width:var(--hc-touch);height:var(--hc-touch);min-width:var(--hc-touch);border-radius:var(--r-pill);background:var(--s2)}
+  .top .tools .tgroup #acct:is(.locked *){height:var(--hc-touch)}
+  .top .tools .tgroup .nbadge{top:3px;right:2px;box-shadow:0 0 0 2px var(--bg)}
+  .top .tabs{background:var(--gl-bar);border-top:1px solid var(--line);box-shadow:none;backdrop-filter:blur(var(--gl-blur-phone)) saturate(var(--gl-sat-phone));-webkit-backdrop-filter:blur(var(--gl-blur-phone)) saturate(var(--gl-sat-phone))}
+  .top .tab:not(.on,.on-ph){color:var(--mute)}
+  /* a new version: the dot moves from «Что нового» to «Ещё» */
+  .top .tabs:has(#ver.fresh) #navMore::after{content:"";position:absolute;top:6px;left:calc(50% + 8px);width:6px;height:6px;border-radius:50%;background:var(--acc)}
+}
+:root[data-glass="0"] .top .tabs{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* «Ещё»: a sheet from the bottom (the window layer gives it the handle and the history step) */
+#navSheet .navbox{width:min(440px,100%);padding:0 var(--sp4) var(--sp4)}
+.navh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp2);padding:var(--sp3) 0 var(--sp2);touch-action:none}
+.navh h3{margin:0;font-size:var(--fs-20);line-height:var(--lh-20);font-weight:500}
+.navl{display:flex;flex-direction:column;gap:2px}
+.navi{display:flex;align-items:center;gap:var(--sp3);width:100%;height:auto;min-height:var(--hc-row);padding:var(--sp2);border:0;border-radius:var(--r);background:transparent;color:var(--text);text-align:left;justify-content:flex-start;font-weight:400}
+@media (hover:hover){.navi:hover{background:var(--s2)}}
+.navt{display:flex;flex-direction:column;flex:1;min-width:0}
+.navt b{font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500;overflow-wrap:anywhere}
+.navt span{font-size:var(--fs-12);line-height:var(--lh-12);color:var(--mute);overflow-wrap:anywhere}
+.navic,.navav{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--s2);color:var(--mute)}
+.navav b{font-size:var(--fs-15);font-weight:600;color:var(--text)}
+.navic .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.navic .dot.ok{background:var(--lo)}.navic .dot.idle{background:var(--acc)}.navic .dot.bad{background:var(--up)}
+.navdot{display:none;flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc)}.navdot.on{display:block}
+.navg{margin:var(--sp3) var(--sp2) var(--sp1);font-size:var(--fs-12);color:var(--faint)}
+.navf{margin:var(--sp3) var(--sp2) 0;font-size:var(--fs-12);color:var(--faint)}
+@media(max-width:700px){
+  #navSheet .navbox{width:100%;max-width:none;margin:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;max-height:calc(100dvh - 24px);overflow-y:auto;
+    padding:0 var(--sp4) calc(var(--sp4) + env(safe-area-inset-bottom));animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease);box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd)}
+  .navh{padding-top:0}
+}
+
+/* the bell's filters: Все / Сигналы / Боты / Уровни, with the number of unread in each */
+.evp .seg.evtabs{display:flex;width:auto;margin:var(--sp2) var(--sp2) 0}
+.evp .seg.evtabs .tab{flex:1 1 0;min-width:0;justify-content:center;gap:4px;padding:0 4px}
+.evf button{min-width:96px}

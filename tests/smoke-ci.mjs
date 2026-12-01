@@ -1,4 +1,4 @@
-// tests/smoke.js headless at 320 / 375 / 1280 px, signed out (the sign-in screen, #legal) and signed in on a fake server —
+// tests/smoke.js headless at 320 / 375 / 1280 (rail and tabs on top) / 1440 px, signed out (the sign-in screen, #legal) and signed in on a fake server —
 // used by .github/workflows/tests.yml, so a session doesn't have to run smoke in the preview by hand before every release.
 //   node tests/smoke-ci.mjs http://localhost:8000/index.html
 // Nothing leaves the runner except the page's own files: Supabase answers from here (a made-up session, an empty profile, no
@@ -16,7 +16,9 @@ const FX = JSON.parse(readFileSync(new URL('./fixtures/binance.json', import.met
 const WIDTHS = [
   { name: '320', viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true },
   { name: '375', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true },
-  { name: '1280', viewport: { width: 1280, height: 800 } },
+  { name: '1280', viewport: { width: 1280, height: 800 } },   // the rail of icons (sr_nav default: rail)
+  { name: '1280-top', viewport: { width: 1280, height: 800 }, nav: 'top' },   // the same width with the tabs on top
+  { name: '1440', viewport: { width: 1440, height: 900 } },   // the rail with names
 ];
 const OUT = ['market', 'legal'];   // signed out every address but #legal is the sign-in screen
 const IN = ['market', 'journal', 'backtest', 'learn', 'help', 'changes', 'legal'];
@@ -62,17 +64,18 @@ function binance(route, req) {
 const BLOCKED = /binance|supabase\.co|r2\.dev|railway\.app/;
 async function open(browser, w, signedIn) {
   const ctx = await browser.newContext({ viewport: w.viewport, isMobile: !!w.isMobile, hasTouch: !!w.hasTouch, deviceScaleFactor: 1, locale: 'ru-RU', serviceWorkers: 'block' });
-  await ctx.addInitScript(({ signedIn, at }) => {
+  await ctx.addInitScript(({ signedIn, at, nav }) => {
     // the page's own world (javascript_tool's isolated world can't do this, docs/LESSONS.md 16.11)
     if (!sessionStorage.getItem('ci-init')) {
       sessionStorage.setItem('ci-init', '1');
       localStorage.clear();
       localStorage.setItem('sr_intro', 'true');
       if (signedIn) localStorage.setItem('sr_auth', JSON.stringify({ at, rt: 'ci-refresh', exp: Date.now() + 864e5 }));
+      if (nav) localStorage.setItem('sr_nav', nav);
     }
     window.WebSocket = class { constructor() { this.readyState = 0; } send() {} close() { this.readyState = 3; } addEventListener() {} removeEventListener() {} };
     Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
-  }, { signedIn, at: jwt() });
+  }, { signedIn, at: jwt(), nav: w.nav });
   await ctx.route(/^https:\/\/[^/]*supabase\.co\//, supabase);
   await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com)\//, binance);
   await ctx.route(url => BLOCKED.test(url.hostname) && !/supabase\.co$|data-api\.binance\.vision$|api\.binance\.com$/.test(url.hostname), r => r.abort());
