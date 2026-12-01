@@ -79,7 +79,9 @@ async function open(browser, w, signedIn) {
   }, { signedIn, at: jwt(), nav: w.nav });
   await ctx.route(/^https:\/\/[^/]*supabase\.co\//, supabase);
   await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com)\//, binance);
-  await ctx.route(url => BLOCKED.test(url.hostname) && !/supabase\.co$|data-api\.binance\.vision$|api\.binance\.com$/.test(url.hostname), r => r.abort());
+  // v4 wave 4: the market's events ask the BTC perpetual's next funding (app/events.js); an aborted request logs a CORS error
+  await ctx.route(/^https:\/\/fapi\.binance\.com\/fapi\/v1\/premiumIndex/, r => json(r, { symbol: 'BTCUSDT', lastFundingRate: '0.00010000', nextFundingTime: Math.ceil(Date.now() / 288e5) * 288e5 }));
+  await ctx.route(url => BLOCKED.test(url.hostname) && !/supabase\.co$|data-api\.binance\.vision$|api\.binance\.com$/.test(url.hostname) && !/fapi\.binance\.com\/fapi\/v1\/premiumIndex/.test(url.href), r => r.abort());   // the last route registered runs first
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + String(e.message || e).split('\n')[0]));
   page.on('console', m => {
