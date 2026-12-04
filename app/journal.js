@@ -3,9 +3,10 @@
 // called by the page at the same place as before. The journals themselves (J, SJ, SB_MINE), closing by hand and the reset are with
 // the bot, app/bot.js; the page hands them over in start(): an import here would close a circle (bot.js imports this module).
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, firstShow, save, savedSort, keepFocus, PC, fp, usd, rr, cl, dt, dur, base, pair, tfOf, coin, money, curH, plural, reasonTag, METHOD_NAME, isPhone, normQ, api, esc, winOpen, winClosed} from './core.js';
-import './account.js';   // savedSort below reads the storage when this module loads: after the profile's values are there
+import {$, firstShow, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, reasonTag, METHOD_NAME, api, winOpen, winClosed} from './core.js';
+import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
+import {tradesPanel} from './trades.js';
 const { TFMS, clamp, bands, rsi, parse } = M;
 
 // the page's own functions and values this code needs: given by start() as wrappers, since some are declared further down the page
@@ -137,7 +138,6 @@ function equitySvg(D, W = 150, H = 26) {
     <polyline points="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
 const scoreOf = p => p.snap?.score ?? (String(p.note || '').match(/(?:оценка|сила) (\d+)/)?.[1] ?? '—');
-let [jSort, jDir] = savedSort('sr_jsort', '#jhead', ['tclose', -1]);
 const journalData = () => hooks.jMode() === 'shared' ? hooks.SJ() : (hooks.BP().where === 'server' ? hooks.SB_MINE() : hooks.J());
 // ▲/▼ chip for a change: sign and arrow carry the meaning, colour only reinforces it
 const deltaChip = (d, unit, tip) => !isFinite(d) || Math.abs(d) < 0.005 ? '' :
@@ -227,68 +227,11 @@ function renderJournalNow() {
       <td class="jx">${jMode === 'mine' ? `<button data-close="${p.id}"${p.closeReq ? ' disabled' : ''} title="Закрыть позицию по рынку">${p.closeReq ? 'закрывается…' : 'Закрыть'}</button>` : ''}</td></tr>`;
   }).join('') || '<tr><td colspan="12" class="mute">Нет открытых позиций — бот ждёт подтверждённого сигнала</td></tr>';
   $('#jcloseAll').classList.toggle('hidden', jMode !== 'mine' || D.open.filter(p => !p.closeReq).length < 2);
-  renderClosed(D);
+  renderClosed();
 }
-// «Закрытые сделки»: the search and the result filter, over the trades or over the summary by coin. All of it is this visit's
-// view, not saved: a reload shows every trade. A trade is profitable as in the cards above (M.journalStats): pnl > 0, the rest
-// are losses; in the summary the filter goes by the coin's total
-let jRes = '', jView = 'list', cSort = 'n', cDir = -1;
-const C_SORTS = {sym:['Монета', 'А → Я', 'Я → А'], n:['Сделок'], win:['Прибыльных'], loss:['Убыточных'], pnl:['PnL'], r:['R']};
-const sortHead = (head, k, d) => document.querySelectorAll(head + ' th').forEach(th => { const on = th.dataset.s === k;
-  th.classList.toggle('sorted', on); th.dataset.dir = on ? (d > 0 ? 'asc' : 'desc') : ''; th.setAttribute('aria-sort', on ? (d > 0 ? 'ascending' : 'descending') : 'none'); });
-const sortBy = (k, d) => (a, b) => { const x = a[k], y = b[k]; return (typeof x === 'string' ? x.localeCompare(y) : (x ?? -1e9) - (y ?? -1e9)) * d; };
-function coinSums(trades) {
-  const m = new Map();
-  for (const x of trades) {
-    let g = m.get(x.sym); if (!g) m.set(x.sym, g = {sym:x.sym, n:0, win:0, loss:0, pnl:0, r:null});
-    g.n++; x.pnl > 0 ? g.win++ : g.loss++; g.pnl += x.pnl;
-    if (x.r != null && isFinite(x.r)) g.r = (g.r ?? 0) + x.r;
-  }
-  return [...m.values()];
-}
-// the summary's rows, the segments' state: the backtest's trades use them too (app/backtest.js)
-const coinRows = list => list.map(g => `<tr><td>${coin(g.sym)}</td><td data-l="Сделок">${g.n}</td><td data-l="Прибыльных">${g.win}</td><td data-l="Убыточных">${g.loss}</td>
-      <td data-l="PnL" class="${cl(g.pnl)}"><b>${usd(g.pnl)}</b></td><td data-l="R" class="${cl(g.r)}">${rr(g.r)}</td></tr>`).join('');
-const sortCoins = (list, k, d) => list.sort((a, b) => sortBy(k, d)(a, b) || b.n - a.n || a.sym.localeCompare(b.sym));
-const segOn = (sel, k, v) => document.querySelectorAll(sel + ' .tab').forEach(b => { const on = b.dataset[k] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-function renderClosed(D = journalData()) {
-  if (!D) return;
-  const all = D.closed.map(M.normTrade), coins = jView === 'coins' && all.length > 0, q = normQ($('#jq').value);
-  segOn('#jres', 'jr', jRes); segOn('#jview', 'jv', jView);
-  $('#jfilters').classList.toggle('hidden', !all.length);
-  $('#jcsort').classList.toggle('hidden', !coins); $('#jcsort').value = `${cSort}:${cDir}`;
-  ['#jcoinsW', '#jhintC'].forEach(s => $(s).classList.toggle('hidden', !coins)); ['#jlistW', '#jhintL'].forEach(s => $(s).classList.toggle('hidden', coins));
-  const src = coins ? coinSums(all) : all, on = all.length > 0 && !!(q || jRes);
-  const list = src.filter(x => (!q || base(x.sym).includes(q)) && (!jRes || (x.pnl > 0) === (jRes === 'win')));
-  $('#jshown').classList.toggle('hidden', !on);
-  $('#jshown').innerHTML = on ? `<span class="mute">Показано <b>${list.length}</b> из ${src.length}</span><button class="chip clear" data-jclear>Сбросить</button>` : '';
-  // nothing left: what was looked for is named, so the trades don't look lost
-  const kind = jRes === 'win' ? 'прибыльных ' : jRes === 'loss' ? 'убыточных ' : '';
-  const empty = n => `<tr><td colspan="${n}" class="mute tbl-empty">${!all.length ? 'Сделок пока нет. Пропуск сделок — норма: бот ждёт подтверждённых сигналов.'
-    : `${q ? `По запросу «${esc($('#jq').value.trim())}» ${kind}${coins ? 'монет' : 'сделок'} нет` : `${kind[0].toUpperCase() + kind.slice(1)}${coins ? 'монет' : 'сделок'} нет`} <button data-jclear>Сбросить фильтры</button>`}</td></tr>`;
-  if (coins) {
-    sortHead('#jchead', cSort, cDir);
-    $('#jcoins tbody').innerHTML = coinRows(sortCoins(list, cSort, cDir)) || empty(6);
-    return;
-  }
-  list.sort(sortBy(jSort, jDir));
-  sortHead('#jhead', jSort, jDir);
-  // in the usual order (newest first) the trades come in days, each headed with its count and result: a log of what each day
-  // brought. Sorted by anything else there are no days to group by
-  const byDay = jSort === 'tclose' && jDir < 0, dayOf = t => new Date(t).toDateString(), days = {};
-  if (byDay) for (const x of list) { const g = days[dayOf(x.tclose)] ||= {n:0, pnl:0}; g.n++; g.pnl += x.pnl; }
-  let lastDay = '';
-  const dayRow = x => {
-    if (!byDay || dayOf(x.tclose) === lastDay) return '';
-    lastDay = dayOf(x.tclose); const g = days[lastDay], d = new Date(x.tclose);
-    return `<tr class="jday"><td colspan="12">${d.toLocaleDateString('ru', {day:'numeric', month:'long', weekday:'short', ...(d.getFullYear() !== new Date().getFullYear() && {year:'numeric'})})} · ${g.n} ${plural(g.n, ['сделка', 'сделки', 'сделок'])} · <span class="${cl(g.pnl)}">${usd(g.pnl)}</span></td></tr>`;
-  };
-  $('#jclosed').innerHTML = list.map(x => dayRow(x) + `<tr tabindex="0" class="row" data-kind="closed" data-id="${x.id}" title="Открыть карточку сделки"><td>${dt(x.tclose)}</td><td>${coin(x.sym)}</td>
-    <td class="${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</td><td>${fp(x.entry)}</td><td>${fp(x.exit)}</td><td class="hm">$${x.size.toFixed(0)}</td>
-    <td>${reasonTag(x.reason)}</td><td class="hm mute">${dur(x.hold)}</td><td class="hm ${cl(x.gross)}">${usd(x.gross)}</td><td class="hm neg">${usd(-x.fee)}</td>
-    <td class="${cl(x.pnl)}"><b>${usd(x.pnl)}</b></td><td class="${cl(x.r)}">${rr(x.r)}</td></tr>`).join('')
-    || empty(12);
-}
+// «Закрытые сделки»: the shared trades view (app/trades.js), the same as the backtest's; made in start()
+let closedP = null;
+const renderClosed = () => closedP?.render();
 
 // ---------- trade card ----------
 let tcard = null, zmT = null, cardReq = 0; // {d, opts}; the trade chart's zoom controls; the open card's request for candles
@@ -430,8 +373,6 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); eqShow(el, i, true);
 });
 document.addEventListener('focusout', e => { if (e.target.matches?.('.hchart[data-eq]') && !EQH.sticky) eqHide(e.target); });
-$('#jcsort').innerHTML = $('#btcsort').innerHTML = Object.entries(C_SORTS).flatMap(([k, [t, up = 'меньше сначала', dn = 'больше сначала']]) =>
-  (k === 'sym' ? [[1, up], [-1, dn]] : [[-1, dn], [1, up]]).map(([d, w]) => `<option value="${k}:${d}">${t}: ${w}</option>`)).join('');
 $('#mclose').onclick = closeModal;
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
@@ -444,25 +385,15 @@ document.addEventListener('keydown', e => {
   if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
 });
-document.querySelectorAll('#jhead th').forEach(th => th.onclick = () => { const k = th.dataset.s; jDir = jSort === k ? -jDir : (k === 'sym' || k === 'reason' ? 1 : -1); jSort = k; save('sr_jsort', [jSort, jDir]); renderJournal(); });
-// the closed trades' search, filter and summary by coin (renderClosed): redrawn alone, the balance above stays as it is
-const cSortBy = (k, d) => { cSort = k; cDir = d; renderClosed(); };
-document.querySelectorAll('#jchead th').forEach(th => th.onclick = () => { const k = th.dataset.s; cSortBy(k, cSort === k ? -cDir : (k === 'sym' ? 1 : -1)); });
-$('#jcsort').onchange = e => { const [k, d] = e.target.value.split(':'); cSortBy(k, +d); };   // phones: the summary is cards, without a head to sort by
-let jqT = 0;
-$('#jq').oninput = e => { clearTimeout(jqT); jqT = setTimeout(renderClosed, 120); };
-$('#jq').onkeydown = e => { if (e.key === 'Escape' && e.target.value) { e.preventDefault(); clearTimeout(jqT); e.target.value = ''; renderClosed(); } };
-$('#jclosedP').addEventListener('click', e => {
-  const r = e.target.closest('[data-jr]'), v = e.target.closest('[data-jv]');
-  if (r) jRes = r.dataset.jr; else if (v) jView = v.dataset.jv;
-  else if (e.target.closest('[data-jclear]')) { clearTimeout(jqT); $('#jq').value = ''; jRes = ''; if (!isPhone()) $('#jq').focus({preventScroll:true}); }
-  else return;
-  renderClosed();
-});
 const tcv = $('#tcv');
 tcv.onmousemove = e => { if (!tcard) return; tcard.opts.hoverI = hoverIndex(tcard.geo, tcv, e); tcard.opts.hoverY = e.clientY - tcv.getBoundingClientRect().top; drawCardSoon(); };
 tcv.onmouseleave = () => { if (!tcard) return; tcard.opts.hoverI = null; drawCardSoon(); };
 zmT = attachZoom(tcv, {state:() => tcard && {n:tcard.d.c.length, minFrom:tcard.minFrom, defSpan:tcard.defSpan, view:tcard.view, geo:tcard.geo}, set:v => { tcard.view = v; drawCardSoon(); }});
+closedP = tradesPanel({
+  el:{panel:'#jclosedP', filters:'#jfilters', q:'#jq', res:'#jres', view:'#jview', csort:'#jcsort', shown:'#jshown', coinsW:'#jcoinsW', coins:'#jcoins tbody',
+    chead:'#jchead', listW:'#jlistW', list:'#jclosed', head:'#jhead', hintL:'#jhintL', hintC:'#jhintC'},
+  trades:() => journalData()?.closed.map(M.normTrade) ?? null, open:id => openTrade('closed', id), sortKey:'sr_jsort',
+  noneText:'Сделок пока нет. Пропуск сделок — норма: бот ждёт подтверждённых сигналов.'});
 }
 
-export {renderJournal, drawCard, drawCardSoon, capJournal, baseOf, openTrade, showTrade, closeModal, equityChart, eqRestore, coinSums, coinRows, sortCoins, sortHead, sortBy, segOn, start};
+export {renderJournal, drawCard, drawCardSoon, capJournal, baseOf, openTrade, showTrade, closeModal, equityChart, eqRestore, start};

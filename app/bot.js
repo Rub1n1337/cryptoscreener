@@ -872,10 +872,10 @@ $('#pfTf').addEventListener('change', () => hlOpts('#pfHL', $('#pfTf').value));
 }
 function startPanel() {
 $('#jcloseAll').onclick = () => closeMine(null);
-['#jopen', '#jclosed'].forEach(s => $(s).onclick = e => {
+$('#jopen').onclick = e => {   // the closed trades open their card from the shared trades view (app/trades.js)
   const cb = e.target.closest('[data-close]'); if (cb) { closeMine(cb.dataset.close); return; }
   const tr = e.target.closest('tr.row'); if (tr) openTrade(tr.dataset.kind, tr.dataset.id);
-});
+};
 $('#bhero').onclick = e => {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
   const [k, x, y] = a.split(':');
