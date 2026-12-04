@@ -19,6 +19,10 @@ export async function run({ limit = 8 } = {}) {
     theme: document.documentElement.dataset.theme || 'dark', hscroll: document.documentElement.scrollWidth > W + 1 };
   out.overflow = all.filter(el => { const r = el.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1) && !inScroller(el) && getComputedStyle(el).position !== 'fixed'; })
     .slice(0, limit).map(el => `${sel(el)} ${Math.round(el.getBoundingClientRect().left)}…${Math.round(el.getBoundingClientRect().right)}`);
+  // a picture bigger than the box it sits in (v4 wave 4: coin logos without a positioned circle filled the whole screen in the
+  // chart header, the journal and «Пока вас не было» — the table looked fine)
+  out.big = [...document.querySelectorAll('img')].filter(im => { const r = im.getBoundingClientRect(), p = im.parentElement?.getBoundingClientRect();
+    return r.width && p && (r.width > p.width + 2 || r.height > p.height + 2); }).slice(0, limit).map(im => `${sel(im.parentElement)} img ${Math.round(im.getBoundingClientRect().width)}px`);
   out.cut = all.filter(el => {
     const s = getComputedStyle(el);
     if (s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) return true;

@@ -1608,7 +1608,7 @@ html.win-open{overflow:hidden}
 .tpanel>.filters>.mk-pw{flex:0 0 auto;min-width:0}
 #mtable :is(th,td).num{text-align:right}
 #mtable td.mc-sig{padding-left:var(--sp4)}
-#mtable .coin i{position:relative;overflow:hidden}
+.coin i{position:relative;overflow:hidden;flex:none}   /* the logo (img) is laid over the letter inside this circle — everywhere coin() is used, not only in the table */
 .coin i img{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:2px;border-radius:50%;background:var(--s3);object-fit:contain}
 @container (max-width:680px){.tpanel .coin i{display:inline-grid}}   /* the logo stays at the card's side (the 3.x rule hid the letter) */
 /* a weak signal (strength under the bot's threshold): an outline, not a fill (canvas) */
