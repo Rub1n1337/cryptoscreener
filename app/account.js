@@ -72,6 +72,8 @@ const KEYS = {
   // sr_nav (v4): the sections in a rail on the left or in tabs on top — a choice of this screen's width, like the theme
   sr_theme:'device', sr_glass:'device', sr_nav:'device', sr_wide:'device', sr_more:'device', sr_bmore:'device', sr_btadv:'device',
   sr_bprof:'device', sr_jmode:'device', sr_blay:'device', sr_bhide:'device', sr_bact:'device', sr_bactph:'device', sr_cmode:'device',
+  // v4 waves 7 / 9: the trades' view in the journal and the backtest — list, calendar or by coin, {j, bt} (app/trades.js)
+  sr_tview:'device',
   sr_tf2:'device', sr_tf2tf:'device',   // the second timeframe next to the market chart, and which one (until 3.4 not listed here)
   // this browser's notification permission and sound, the intro, caches, the charts' server override
   sr_ntf:'device', sr_sound:'device', sr_intro:'device', sr_pool:'device', sr_bsrv:'device',

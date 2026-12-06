@@ -571,7 +571,8 @@ $('#btTop').addEventListener('change', () => { if ($('#btTop').value === 'custom
 // and sorting stay for the next run, so runs compare in the same view; not saved
 btTradesP = tradesPanel({
   el:{panel:'#btTradesP', filters:'#btFilters', q:'#btq', res:'#btRes', view:'#btView', csort:'#btcsort', shown:'#btShown', coinsW:'#btCoinsW', coins:'#btCoins tbody',
-    chead:'#btchead', listW:'#btListW', list:'#btTrades', head:'#bthead', hintL:'#btHintL', hintC:'#btHintC'},
+    chead:'#btchead', listW:'#btListW', list:'#btTrades', head:'#bthead', hintL:'#btHintL', hintC:'#btHintC', calW:'#btCalW'},
+  viewKey:'bt', period:() => btRes ? [btRes.from, btRes.to] : null,   // days outside the run are drawn without a fill
   trades:() => btRes && btRes.trades.map(x => ({...M.normTrade(x), score:x.snap?.score ?? null})), score:true,
   open:id => { const x = btRes?.trades.find(t => String(t.id) === String(id)); if (x) showTrade(x, {isOpen:false, who:'бэктест', set:btRes.settings}); },
   noneText:'Сделок нет — сигналов с такой силой за период не было'});

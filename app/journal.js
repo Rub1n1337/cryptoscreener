@@ -391,8 +391,9 @@ tcv.onmouseleave = () => { if (!tcard) return; tcard.opts.hoverI = null; drawCar
 zmT = attachZoom(tcv, {state:() => tcard && {n:tcard.d.c.length, minFrom:tcard.minFrom, defSpan:tcard.defSpan, view:tcard.view, geo:tcard.geo}, set:v => { tcard.view = v; drawCardSoon(); }});
 closedP = tradesPanel({
   el:{panel:'#jclosedP', filters:'#jfilters', q:'#jq', res:'#jres', view:'#jview', csort:'#jcsort', shown:'#jshown', coinsW:'#jcoinsW', coins:'#jcoins tbody',
-    chead:'#jchead', listW:'#jlistW', list:'#jclosed', head:'#jhead', hintL:'#jhintL', hintC:'#jhintC'},
+    chead:'#jchead', listW:'#jlistW', list:'#jclosed', head:'#jhead', hintL:'#jhintL', hintC:'#jhintC', calW:'#jcalW'},
   trades:() => journalData()?.closed.map(M.normTrade) ?? null, open:id => openTrade('closed', id), sortKey:'sr_jsort',
+  viewKey:'j', now:true, period:() => [-Infinity, Date.now()],
   noneText:'Сделок пока нет. Пропуск сделок — норма: бот ждёт подтверждённых сигналов.'});
 }
 

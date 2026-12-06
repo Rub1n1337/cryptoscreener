@@ -1375,7 +1375,7 @@ html.win-open{overflow:hidden}
     padding-bottom:calc(var(--sp4) + env(safe-area-inset-bottom));z-index:60;animation:sheetup var(--dur-2) var(--ease)}
 }
 @keyframes sheetup{from{transform:translateY(100%)}}
-@media (prefers-reduced-motion:reduce){:is(#dlg,#authDlg) .dlgbox,#modal .mbox,#bInd .indbox,.bpop,#navSheet .navbox{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){:is(#dlg,#authDlg) .dlgbox,#modal .mbox,#bInd .indbox,.bpop,:is(#navSheet,#tcalSheet) .navbox{animation:none!important;transition:none!important}}
 
 /* ---------- v4 shell (docs/PLAN-V4.md wave 3; canvas boards «Рынок» — rail 224 / 64 and «навигация сверху», «Рынок» on a phone,
    «Ещё», «Иконки»). The navigation is the person's choice in the profile → «Вид» (sr_nav, this device): a rail on the left
@@ -1500,7 +1500,7 @@ html.win-open{overflow:hidden}
 :root[data-glass="0"] .top .tabs{backdrop-filter:none;-webkit-backdrop-filter:none}
 
 /* «Ещё»: a sheet from the bottom (the window layer gives it the handle and the history step) */
-#navSheet .navbox{width:min(440px,100%);padding:0 var(--sp4) var(--sp4)}
+:is(#navSheet,#tcalSheet) .navbox{width:min(440px,100%);padding:0 var(--sp4) var(--sp4)}
 .navh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp2);padding:var(--sp3) 0 var(--sp2);touch-action:none}
 .navh h3{margin:0;font-size:var(--fs-20);line-height:var(--lh-20);font-weight:500}
 .navl{display:flex;flex-direction:column;gap:2px}
@@ -1517,7 +1517,7 @@ html.win-open{overflow:hidden}
 .navg{margin:var(--sp3) var(--sp2) var(--sp1);font-size:var(--fs-12);color:var(--faint)}
 .navf{margin:var(--sp3) var(--sp2) 0;font-size:var(--fs-12);color:var(--faint)}
 @media(max-width:700px){
-  #navSheet .navbox{width:100%;max-width:none;margin:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;max-height:calc(100dvh - 24px);overflow-y:auto;
+  :is(#navSheet,#tcalSheet) .navbox{width:100%;max-width:none;margin:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;max-height:calc(100dvh - 24px);overflow-y:auto;
     padding:0 var(--sp4) calc(var(--sp4) + env(safe-area-inset-bottom));animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease);box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd)}
   .navh{padding-top:0}
 }
@@ -1710,3 +1710,59 @@ html.win-open{overflow:hidden}
   .csub-r>span:nth-child(1){grid-area:date;font-size:12px}.csub-r>span:nth-child(2){grid-area:side}.csub-r>span:nth-child(4){grid-area:reason}
   .csub-r>span:nth-child(6){grid-area:pnl}.csub-r>span:nth-child(7){grid-area:r;font-size:12px}.csub-r>span:is(:nth-child(3),:nth-child(5)){display:none}
 }
+/* the calendar of trades (owner's pick 07.12: «А · заливка» — a day with trades is filled green or red by its result) */
+.tcal{display:flex;flex-direction:column;gap:var(--sp3);padding-top:var(--sp2)}
+.tcal-head{display:flex;align-items:center;gap:var(--sp1);flex-wrap:wrap}
+.tcal-head .tcal-nav{border-radius:999px}.tcal-nav[data-cal="-1"] svg.i{transform:rotate(90deg)}.tcal-nav[data-cal="1"] svg.i{transform:rotate(-90deg)}
+.tcal-m{min-width:150px;text-align:center;font-size:var(--fs-18);font-weight:500}
+.tcal-sum{margin-left:auto;display:flex;align-items:baseline;gap:var(--sp4);font-size:var(--fs-13);color:var(--mute)}.tcal-sum .num{font-size:var(--fs-18)}
+.tcal-body{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp6)}
+@media(min-width:1440px){.tcal-body{grid-template-columns:minmax(0,1fr) 420px}}
+.tcal-gw{position:relative;min-width:0}
+.tcal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.05fr);gap:4px}
+.tcal-h{padding:0 10px 2px;font-size:var(--fs-12);color:var(--faint)}
+.tcal-d,.tcal-w{box-sizing:border-box;position:relative;display:flex;flex-direction:column;justify-content:space-between;min-width:0;height:84px;padding:8px 10px;border-radius:var(--r-s);background:var(--s2);text-align:left;overflow:hidden}
+button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items:stretch}
+.tcal-d.pos{background:var(--lo-tint)}.tcal-d.neg{background:var(--up-tint)}
+@media(hover:hover){button.tcal-d:hover{box-shadow:inset 0 0 0 1px var(--line2)}}
+.tcal-d.on{box-shadow:inset 0 0 0 1.5px var(--text)!important}.tcal-d.today{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.tcal-d.out{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.tcal-d:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.tcal-w{background:var(--s3)}
+.tcal-dn{font-size:var(--fs-12);color:var(--mute)}.tcal-d.none .tcal-dn{color:var(--faint)}.tcal-d.today .tcal-dn{font-weight:600}
+.tcal-d .tcal-p,.tcal-w .tcal-p{font-size:var(--fs-14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcal-d.pos .tcal-p{color:var(--lo)}.tcal-d.neg .tcal-p{color:var(--up)}
+.tcal-n{font-size:var(--fs-12);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcal-c,.tcal-pk,.tcal-wl{display:none}
+.tcal-x{min-height:0}
+.tcal-empty{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);max-width:min(340px,90%);display:flex;flex-direction:column;align-items:center;gap:var(--sp2);
+  padding:var(--sp4) var(--sp5);border-radius:var(--r-l);background:var(--s3);box-shadow:0 0 0 1px var(--line2),var(--shadow);text-align:center;font-size:var(--fs-13);color:var(--mute)}
+.tcal-empty b{font-size:var(--fs-15);font-weight:500;color:var(--text)}
+.tcal-dayp{min-width:0}
+.tcal-dayp>*{background:var(--s2);border-radius:var(--r)}
+.tcal-dayp:has(.tcal-dh){background:var(--s2);border-radius:var(--r);padding:var(--sp4) var(--sp4) var(--sp2)}.tcal-dayp:has(.tcal-dh)>*{background:transparent}
+.tcal-dh{display:flex;align-items:flex-start;gap:var(--sp2);padding-bottom:var(--sp2)}.tcal-dh>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tcal-dh b{font-size:var(--fs-15);font-weight:500}.tcal-dh span,.tcal-ss{font-size:var(--fs-13);color:var(--mute)}
+/* a day's trades (beside / under the month, or a phone's sheet): two lines, like a coin's trades on a phone */
+:is(.tcal-dayp,#tcalSheetB) .csub-r{grid-template-areas:"side reason pnl" "date date r";grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;min-height:52px}
+:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(1){grid-area:date;font-size:12px}:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(2){grid-area:side}
+:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(4){grid-area:reason}:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(6){grid-area:pnl}
+:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(7){grid-area:r;font-size:12px}:is(.tcal-dayp,#tcalSheetB) .csub-r>span:is(:nth-child(3),:nth-child(5)){display:none}
+.tcal-pick{padding:var(--sp4);font-size:var(--fs-13);color:var(--mute);line-height:1.5}
+.tcal-f{font-size:var(--fs-12);color:var(--faint);padding-top:var(--sp2)}.tcal-dayp .tcal-f{border-top:1px solid var(--line)}
+.tcal-ss{padding-bottom:var(--sp2)}
+@media(max-width:1439.98px){.tcal-d,.tcal-w{height:76px}}
+/* a phone: seven columns, the week's total as a line under its week, a day's count in a small pill, the result shortened */
+@media(max-width:700px){
+  .tcal-head{justify-content:center}.tcal-m{min-width:0;flex:1;font-size:var(--fs-16)}.tcal-head .tcal-nav{width:var(--hc-touch);height:var(--hc-touch)}
+  .tcal-sum{margin:0;width:100%;justify-content:center;gap:var(--sp2);font-size:var(--fs-12)}.tcal-sum .num{font-size:var(--fs-12)}
+  .tcal-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+  .tcal-h{padding:0;text-align:center}.tcal-wh,.tcal-w,.tcal-dayp,.tcal-n,.tcal-d .tcal-p{display:none}
+  .tcal-d{height:52px;padding:5px 4px 5px 5px}
+  .tcal-c{display:block;position:absolute;top:5px;right:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:var(--bg);color:var(--mute);font-size:11px;line-height:14px;text-align:center}
+  .tcal-pk{display:block;font-size:var(--fs-12);letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
+  .tcal-d.pos .tcal-pk{color:var(--lo)}.tcal-d.neg .tcal-pk{color:var(--up)}
+  .tcal-wl{display:block;grid-column:1/-1;text-align:right;padding:1px 2px 3px;font-size:var(--fs-12);color:var(--faint)}
+  .tcal-empty{width:calc(100% - 16px)}
+}
+@media(max-width:359.98px){.tcal-d{height:46px}.tcal-c{top:4px;right:3px}}

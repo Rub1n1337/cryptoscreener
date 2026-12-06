@@ -201,6 +201,10 @@
   </div>
 </div></div>
 <!-- «Ещё» of a phone's bottom bar: a sheet (winOpen: «Назад» closes it); the rows lead to what the bar has no room for -->
+<div id="tcalSheet" class="cmdk dlgwrap hidden"><div class="dlgbox navbox" role="dialog" aria-modal="true" aria-labelledby="tcalSheetT">
+  <div class="navh"><h3 id="tcalSheetT"></h3><button class="icon" id="tcalSheetX" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div id="tcalSheetB"></div>
+</div></div>
 <div id="navSheet" class="cmdk dlgwrap hidden"><div class="dlgbox navbox" role="dialog" aria-modal="true" aria-labelledby="navSheetT">
   <div class="navh"><h3 id="navSheetT">Ещё</h3><button class="icon" id="navSheetX" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="navl">
@@ -480,7 +484,7 @@
       <div class="filters hidden" id="jfilters">
         <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="jq" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" aria-label="Поиск монеты в закрытых сделках"></div>
         <div class="seg mini" id="jres" role="group" aria-label="Результат"><button class="tab on" data-res data-v="" aria-pressed="true">Все</button><button class="tab" data-res data-v="win" aria-pressed="false" title="Сделки в плюсе после комиссий; в сводке — монеты с PnL больше нуля">Прибыльные</button><button class="tab" data-res data-v="loss" aria-pressed="false" title="Остальные: в минусе или в ноль после комиссий">Убыточные</button></div>
-        <div class="seg mini" id="jview" role="group" aria-label="Вид"><button class="tab on" data-view data-v="list" aria-pressed="true">Сделки</button><button class="tab" data-view data-v="coins" aria-pressed="false" title="Сводка: сколько сделок по каждой монете и что они принесли">По монетам</button></div>
+        <div class="seg mini" id="jview" role="group" aria-label="Вид"><button class="tab on" data-view data-v="list" aria-pressed="true">Сделки</button><button class="tab" data-view data-v="cal" aria-pressed="false" title="Месяц по дням: итог каждого дня и число сделок">Календарь</button><button class="tab" data-view data-v="coins" aria-pressed="false" title="Сводка: сколько сделок по каждой монете и что они принесли">По монетам</button></div>
         <select id="jcsort" class="hidden" aria-label="Сортировка монет"></select>
       </div>
       <div class="fchips hidden" id="jshown" aria-live="polite"></div>
@@ -488,6 +492,7 @@
         <th data-s="sym">Монета</th><th data-s="n">Сделок</th><th data-s="win" title="Сделки в плюсе после комиссий">Прибыльных</th><th data-s="loss" title="Сделки в минусе или в ноль после комиссий">Убыточных</th>
         <th data-s="pnl" title="Сумма итогов всех сделок монеты после комиссий">PnL</th><th data-s="r" title="Сумма итогов в R: +1R — заработали столько, сколько рисковали; −1R — полный стоп">R</th><th class="cchev"><span class="sr">Сделки монеты</span></th>
       </tr></thead><tbody></tbody></table></div>
+      <div class="tcal hidden" id="jcalW"></div>
       <div class="tablewrap" id="jlistW"><table><thead><tr id="jhead">
         <th data-s="tclose">Закрыта</th><th data-s="sym">Монета</th><th data-s="side">Сторона</th><th data-s="entry">Вход</th><th data-s="exit">Выход</th>
         <th data-s="size" class="hm" title="Сумма позиции в долларах">Размер</th><th data-s="reason">Причина выхода</th><th data-s="hold" class="hm">Длит.</th>
@@ -577,7 +582,7 @@
         <div class="filters hidden" id="btFilters">
           <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="btq" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" aria-label="Поиск монеты в сделках бэктеста"></div>
           <div class="seg mini" id="btRes" role="group" aria-label="Результат"><button class="tab on" data-res data-v="" aria-pressed="true">Все</button><button class="tab" data-res data-v="win" aria-pressed="false" title="Сделки в плюсе после комиссий; в сводке — монеты с PnL больше нуля">Прибыльные</button><button class="tab" data-res data-v="loss" aria-pressed="false" title="Остальные: в минусе или в ноль после комиссий">Убыточные</button></div>
-          <div class="seg mini" id="btView" role="group" aria-label="Вид"><button class="tab on" data-view data-v="list" aria-pressed="true">Сделки</button><button class="tab" data-view data-v="coins" aria-pressed="false" title="Сводка: сколько сделок по каждой монете и что они принесли">По монетам</button></div>
+          <div class="seg mini" id="btView" role="group" aria-label="Вид"><button class="tab on" data-view data-v="list" aria-pressed="true">Сделки</button><button class="tab" data-view data-v="cal" aria-pressed="false" title="Месяц по дням: итог каждого дня и число сделок">Календарь</button><button class="tab" data-view data-v="coins" aria-pressed="false" title="Сводка: сколько сделок по каждой монете и что они принесли">По монетам</button></div>
           <select id="btcsort" class="hidden" aria-label="Сортировка монет"></select>
         </div>
         <div class="fchips hidden" id="btShown" aria-live="polite"></div>
@@ -585,6 +590,7 @@
           <th data-s="sym">Монета</th><th data-s="n">Сделок</th><th data-s="win" title="Сделки в плюсе после комиссий">Прибыльных</th><th data-s="loss" title="Сделки в минусе или в ноль после комиссий">Убыточных</th>
           <th data-s="pnl" title="Сумма итогов всех сделок монеты после комиссий">PnL</th><th data-s="r" title="Сумма итогов в R: +1R — заработали столько, сколько рисковали; −1R — полный стоп">R</th><th class="cchev"><span class="sr">Сделки монеты</span></th>
         </tr></thead><tbody></tbody></table></div>
+        <div class="tcal hidden" id="btCalW"></div>
         <div class="tablewrap" id="btListW"><table><thead><tr id="bthead">
           <th data-s="tclose">Закрыта</th><th data-s="sym">Монета</th><th data-s="side">Сторона</th><th data-s="entry">Вход</th><th data-s="exit">Выход</th><th data-s="size" class="hm">Размер</th><th data-s="reason">Причина выхода</th><th data-s="hold" class="hm">Длит.</th><th data-s="gross" class="hm">PnL до ком.</th><th data-s="fee" class="hm">Комиссия</th><th data-s="pnl">PnL</th><th data-s="r">R</th><th data-s="score" class="hm">Сила</th>
         </tr></thead><tbody id="btTrades"></tbody></table></div>
