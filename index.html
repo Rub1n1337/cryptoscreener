@@ -505,6 +505,7 @@
   <!-- BACKTEST -->
   <section id="backtest" class="hidden">
     <div class="phead"><div><h2>Бэктест</h2><p>Как правила бота сработали бы на истории Binance — с комиссиями и проскальзыванием.</p></div></div>
+    <div class="bt-cols"><div class="bt-l">
     <div class="fgroup btform">
       <div class="btsec"><h4>Что проверяем</h4><div class="fields">
         <label id="btStratL" title="Правило, по которому бот решает войти в сделку">Идея входа <select id="btStrat">
@@ -562,18 +563,19 @@
         <button id="btSave" title="Сохранить текущие настройки бэктеста как профиль «Моего бота»">Сохранить как профиль бота</button>
       </div>
     </div>
+    </div><div class="bt-r">
     <div class="mute" id="btStatus" style="margin-bottom:14px;font-size:13px"></div>
     <div class="banner info" id="btEmpty"><svg class="i"><use href="#i-info"/></svg><div><b>Выберите идею входа и нажмите «Запустить» — или начните с готового:</b>
       <div class="acts"><button class="primary" data-qs="shared">Проверить правила общего бота</button><button data-qs="mine">Проверить мой профиль</button><button data-qs="market">Проверить настройки «Рынка»</button></div>
       <span class="mute">Если результат в плюсе только на одном периоде — это случайность, а не преимущество. Проверьте на 30 и на 60 днях.</span></div></div>
     <div id="btOut" class="hidden">
-      <div id="btCards"></div>
       <div class="panel bttrust"><div class="ptitle">Можно ли верить <span>· отличается ли итог от случая и от подгонки под историю</span></div>
         <div class="banner" id="btVerdict"></div>
         <div class="bthold"><label class="fl" title="Конец периода показывается отдельно: подбирайте настройки по первой части, а отложенную считайте проверкой. Если на ней итог намного хуже — настройки подогнаны под историю">Отложить для проверки <select id="btHold"><option value="0.2">последние 20%</option><option value="0.3" selected>последние 30%</option><option value="0.5">вторую половину</option></select></label>
           <div class="tablewrap"><table id="btPartsT"></table></div></div>
         <div id="btWarn"></div>
       </div>
+      <div id="btCards"></div>
       <div class="grid" style="margin-top:12px">
         <div class="panel" id="btScoreP"><div class="ptitle">По силе сигнала <span>· работает ли «сила»: у сильных сигналов результат должен быть лучше</span></div><div class="tablewrap"><table id="btScore"></table></div></div>
         <div class="panel"><div class="ptitle">По стороне, причине выхода и режиму рынка</div><div class="tablewrap"><table id="btSplit"></table></div></div>
@@ -597,6 +599,7 @@
       </div>
       <div class="faint" style="font-size:12px;margin-top:8px">Ограничения: в режиме «на каждый момент» учтены все монеты, которые в какой-то день периода были в топе по обороту, — и те, что потом выпали из топа или были сняты с Binance; в режиме «по сегодняшнему» их нет, а сегодняшний топ берётся на весь период — это завышает результат. Даты — по UTC. Исполнение по свечам, без стакана; если за одну свечу задеты тейк и стоп — считаем стоп. Комиссия 0.075% за сторону, проскальзывание 0.05%, заём под шорт и плечо — 0.03% в сутки (оценка: реальная ставка бывает выше, особенно по альткоинам). Прошлое не гарантирует будущего.</div>
     </div>
+    </div></div>
     <div class="faint btcache">История свечей хранится в этом браузере — повторные запуски не загружают её заново. <button id="btCache">Очистить кэш истории<span class="mute" id="btCacheN"></span></button></div>
   </section>
 
