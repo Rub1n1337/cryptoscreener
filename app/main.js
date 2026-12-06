@@ -90,7 +90,10 @@ function pageEnter(t) {   // the set lives on the function: a go() during the mo
   done.add(t);
   [...s.children].filter(c => !c.classList.contains('hidden')).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 6)));
   s.classList.add('enter');
-  setTimeout(() => s.classList.remove('enter'), 900);
+  // taking .enter off a section that is on screen let the plain «section appears» animation start again: the page slid in a
+  // second time ~0.9 s after a first opening (owner, 07.12: «через 0.5 секунды где-то дёргается»). The section keeps
+  // animation:none until it is hidden; go() gives the plain animation back for the next opening
+  setTimeout(() => { s.style.animation = 'none'; s.classList.remove('enter'); }, 900);
 }
 function go(t, push = true) {
   if (!PAGES.includes(t)) t = 'market';
@@ -104,7 +107,7 @@ function go(t, push = true) {
   // a phone's bottom bar has no «Справка», «Что нового» or the legal page: they live in «Ещё», which is marked while one is open
   $('#navMore').classList.toggle('on-ph', t === 'help' || t === 'changes' || t === 'legal');
   if (!$('#navSheet').classList.contains('hidden')) navClose();
-  PAGES.forEach(id => $('#' + id).classList.toggle('hidden', id !== t));
+  PAGES.forEach(id => { const s = $('#' + id); s.classList.toggle('hidden', id !== t); if (id !== t) s.style.animation = ''; });
   pageEnter(t);
   $('#foot').classList.toggle('hidden', t !== 'market');   // the scanner status belongs to the market tab
   if (push) setHash(true);
