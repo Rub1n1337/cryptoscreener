@@ -81,11 +81,17 @@ function toast(title, body = '', kind = 'info', onClick, ms = 5000) {   // 5 s: 
 }
 
 const BASES = ['https://data-api.binance.vision', 'https://api.binance.com'];
+// a host that didn't answer (a timeout or no connection — a VPN, a region, a blocked domain) is tried last for 5 minutes: before
+// 04.12 every request of a scan waited its 10 s there first, and the market's first load took minutes (owner: «так выглядит, пока
+// не перезагрузишь»). An HTTP error (429, 451…) is an answer: the host stays first
+const hostDown = {};
 async function api(path) {
   let err;
-  for (const b of BASES) {
+  const order = [...BASES].sort((a, b) => ((hostDown[a] || 0) > Date.now()) - ((hostDown[b] || 0) > Date.now()));
+  for (const b of order) {
     // a hung request must not hold the scan forever (it would never run again): 10 s, then the next host
-    try { const r = await fetch(b + path, {signal:AbortSignal.timeout(10000)}); if (r.ok) return await r.json(); err = new Error('HTTP ' + r.status); } catch (e) { err = e; }
+    try { const r = await fetch(b + path, {signal:AbortSignal.timeout(10000)}); if (r.ok) { delete hostDown[b]; return await r.json(); } err = new Error('HTTP ' + r.status); }
+    catch (e) { err = e; hostDown[b] = Date.now() + 5 * 6e4; }
   }
   throw err;
 }

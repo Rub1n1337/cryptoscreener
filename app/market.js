@@ -61,8 +61,10 @@ async function scan() {
   // the refresh button turns while a scan runs: a press used to show nothing (the progress was only in the footer)
   $('#refresh').classList.add('busy'); $('#refresh').setAttribute('aria-busy', 'true');
   const foot = $('#foot'), tf = S.tf, set = {...S};
+  // the first load says how far it is in the page's header line, not only in the footer nobody sees (04.12)
+  const firstLoad = t => { if (!lastScan) $('#mlive').innerHTML = `<span class="live wait"><i></i><span>${t}</span></span>`; };
   try {
-    foot.textContent = 'загружаю список пар…';
+    foot.textContent = 'загружаю список пар…'; firstLoad('загружаю список монет…');
     const now = Date.now();
     const tk = await api('/api/v3/ticker/24hr'), P = activeProfile();
     scanTk = {d:tk, now};   // «Бот» picks the bot's top-N from it (botSet)
@@ -75,8 +77,10 @@ async function scan() {
       try { const K = await klines(sym, tf, limit); fresh[sym] = K; const r = M.analyze(sym, K, set);
         if (r) { const t = t24.get(sym); r.ch = t ? +t.priceChangePercent : NaN; r.qv = t ? +t.quoteVolume : NaN; res.push(r); } }
       catch { fails++; failed.add(sym); }
-      if (++done % 10 === 0) foot.textContent = `сканирую ${done}/${list.length}…`;
+      if (++done % 10 === 0) { foot.textContent = `сканирую ${done}/${list.length}…`; firstLoad(`загружаю монеты: ${done} из ${list.length}…`); }
     });
+    // not one coin's candles came: an error to show with «Повторить», not an empty market waiting forever (found 04.12)
+    if (list.length && !res.length) throw new Error('Binance не отдал свечи ни одной монеты');
     if (!scanQueued) { // settings changed during the scan → results are stale, the queued scan replaces them
       // a new signal is announced when it is confirmed on a closed candle — the moment the bots enter and Telegram says
       // "✔ подтверждён" (before 2.34 it rang a candle earlier, on the forming one); it stays confirmed through the next candle
@@ -110,10 +114,14 @@ async function scan() {
     }
   } catch (e) {
     footBase = 'ошибка загрузки данных: ' + e.message + ' — повторю через минуту';
-    scanErr = e.message || 'нет связи'; renderTable(); renderCards();
+    scanErr = e.message || 'нет связи';
+    if (!lastScan) $('#mlive').innerHTML = '<span class="live stale"><i></i><span>Binance не ответил · повторим через минуту</span></span>';
+    // a drawing error must not leave `scanning` set: every later scan would return at once and the market would never update
+    try { renderTable(); renderCards(); } catch (e2) { console.error(e2); }
+  } finally {
+    scanning = false;
+    $('#refresh').classList.remove('busy'); $('#refresh').removeAttribute('aria-busy');
   }
-  scanning = false;
-  $('#refresh').classList.remove('busy'); $('#refresh').removeAttribute('aria-busy');
   tickFoot();
   if (scanQueued) scan();
 }
