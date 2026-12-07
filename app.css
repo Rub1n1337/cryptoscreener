@@ -1676,6 +1676,9 @@ html.win-open{overflow:hidden}
   .mk-evb .ev-x{display:inline}.mk-evb .ev-more{display:none}.mk-v{font-size:var(--fs-32);line-height:var(--lh-32)}}
 @media(max-width:1439px){#mkStrip .bn-last{display:none}}
 @media(min-width:1100px) and (max-width:1439px){.mk-cnt .card .s{display:none}}   /* «плитки без второй строки» (canvas 1180) */
+/* the full label («Дешевле обычного») where the tile has room for it, as at 1180; a narrower tile (1100) says «Дешевле» */
+.mk-cnt .card{container-type:inline-size}
+@container (max-width:159px){.mk-cnt .mk-lx{display:none}}
 /* ≥ 1100: the table on the left, the card on the right; 1100–1439 the card runs from the top beside the verdict (canvas «узкий»),
    from 1440 under the verdict and the bot's line, beside the table. «Во всю ширину» (F) — one column, the card above the table */
 @media(min-width:1100px){
