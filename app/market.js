@@ -5,7 +5,7 @@
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {$, DEF, SCAN_MS, load, save, PC, fp, cl, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, curH, METHOD_NAME,
-  hlOpts, isPhone, coinQ, normQ, keepFocus, liveTag, tickLive, plural, ago, winOpen, winClosed} from './core.js';
+  hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, liveTag, tickLive, plural, ago, winOpen, winClosed} from './core.js';
 import {nextEvents, TFL} from './events.js';
 import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {renderChart, hoverIndex, priceAt, viewRange, perFrame, attachZoom, barAt} from './chart.js';
@@ -130,6 +130,8 @@ function tickFoot() {
   if (scanning) return;
   const left = Math.max(0, Math.round((lastScan + SCAN_MS - Date.now()) / 1000));
   $('#foot').textContent = footBase + (lastScan ? ` · следующее обновление через ${left} с` : '');
+  // v4: the header says «обновлено N с назад»; the line under the page shows only when coins failed to load or the scan failed
+  $('#foot').classList.toggle('quiet', !scanErr && !/не загрузились/.test(footBase));
 }
 
 // the market radar (DESIGN-RULES п. 71): a dot per coin. The centre is its usual price, the dashed ring its channel's band,
@@ -165,12 +167,26 @@ function radRender() {
   const r = rows.find(x => x.sym === radSel), dot = $(`#radSvg [data-sym="${radSel}"]`);
   $('#radCoin').innerHTML = `<div class="rad-ch">${radHead(r)}</div><div class="rad-cl">${radLine(r)} · T½ ${radHl(r)}</div>`
     + `<button class="primary rad-go" data-open="${r.sym}">Открыть карточку</button>`;
-  const P = $('#radPin'); P.classList.toggle('hidden', !dot);
-  if (dot) { P.style.left = dot.getAttribute('cx') + '%'; P.style.top = dot.getAttribute('cy') + '%'; P.querySelector('b').textContent = base(r.sym); }
+  radView();
+  if (dot) $('#radPin b').textContent = base(r.sym);
+}
+// the big radar's zoom (canvas «Радар · край крупно»): the wheel or two fingers enlarge the part under them, up to 3×, a double
+// click or tap resets. The view is the svg's viewBox; the dots keep their size (scale back by --rz), the pin follows its dot
+let radV = {x:0, y:0, w:100};
+function radView() {
+  const v = radV, S2 = $('#radSvg'); S2.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.w}`); S2.style.setProperty('--rz', String(100 / v.w));
+  const dot = radSel && $(`#radSvg [data-sym="${radSel}"]`), P = $('#radPin');
+  const px = dot ? (dot.getAttribute('cx') - v.x) / v.w * 100 : -1, py = dot ? (dot.getAttribute('cy') - v.y) / v.w * 100 : -1;
+  P.classList.toggle('hidden', !dot || px < 0 || px > 100 || py < 0 || py > 100);
+  P.style.left = px + '%'; P.style.top = py + '%';
+}
+function radZoom(f, fx, fy) {   // f > 1 enlarges; fx, fy — the fixed point, 0..1 across the radar
+  const v = radV, w = Math.min(100, Math.max(100 / 3, v.w / f)), ax = v.x + fx * v.w, ay = v.y + fy * v.w, lim = n => Math.min(100 - w, Math.max(0, n));
+  radV = {x:lim(ax - fx * w), y:lim(ay - fy * w), w}; radView();
 }
 function radOpen() {
   if (!rows.length) return;
-  radSel = null; radRender();
+  radSel = null; radV = {x:0, y:0, w:100}; radRender();
   const W = $('#radWin'); W.classList.remove('hidden');
   winOpen(W, $('#radWin .radbox'), radClose, null);   // full screen on a phone: no handle, «Назад» and ✕ close it
   $('#radX').focus({preventScroll:true});
@@ -311,7 +327,7 @@ function renderChips(shown) {
 // why the table is empty: a searched coin hidden by the filters is named, so it never looks missing from the market
 function emptyRow() {
   const q = normQ($('#fs').value), hit = q ? rows.filter(r => base(r.sym).includes(q)).length : 0;
-  const msg = !q && $('#fl').value === 'fav' && !favs.size ? 'В избранном пока пусто — отметьте монету звёздочкой ☆ в таблице или над графиком, и она будет здесь и вверху списка'
+  const msg = !q && $('#fl').value === 'fav' && !favs.size ? 'В избранном пока пусто — откройте монету и нажмите звёздочку ☆ рядом с её названием, и она будет здесь и вверху списка'
     : q && !hit ?`Монеты «${esc($('#fs').value.trim())}» нет среди ${rows.length} проверяемых — добавьте больше монет в фильтрах или откройте её через поиск над графиком`
     : hit ? `«${esc($('#fs').value.trim())}»: ${hit} в списке, но не проходит фильтры — <button data-fclear>Сбросить фильтры</button>`
     : 'Нет монет под эти фильтры — <button data-fclear>Сбросить фильтры</button>';
@@ -647,7 +663,7 @@ function renderDetail() {
 const CW_MS = 30000;
 let cw = null, cwBusy = false;   // cw: {sym, at, m, range, x, min, walls} or {sym, at, err}
 const usdS = v => '$' + (v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : Math.round(v));
-const cardShown = () => hooks.page() === 'market' && !document.hidden && (!isPhone() || document.body.classList.contains('sheet'));
+const cardShown = () => hooks.page() === 'market' && !document.hidden && (!isSheet() || document.body.classList.contains('sheet'));
 async function loadWalls() {
   const sym = chartSym;
   if (!sym || !cardShown()) return;
@@ -710,7 +726,7 @@ function openCoin(sym) {
   if (hooks.page() !== 'market') go('market');   // staying on the market keeps the list's scroll position
   if (bexp) setExp(false, true);   // «Развернуть» hides the card: fold it, the card takes this coin (not the active chart's)
   loadChart(sym);
-  if (isPhone()) openSheet();
+  if (isSheet()) openSheet();
 }
 
 // ---------- the market's settings, filters and chart header (from UI wiring) ----------
@@ -852,7 +868,7 @@ const cv2 = $('#cv2');
 let betaMod = null, betaPause = null, betaHold = false;   // betaHold: a change of several steps syncs once, at its end
 // where the live charts are on screen: the market at full width («Развернуть»), the card in «Стакан» (on a phone — the open
 // sheet), or nowhere
-const betaWhere = () => hooks.page() !== 'market' || cmode !== 'ob' ? null : bexp ? 'full' : !isPhone() || document.body.classList.contains('sheet') ? 'card' : null;
+const betaWhere = () => hooks.page() !== 'market' || cmode !== 'ob' ? null : bexp ? 'full' : !isSheet() || document.body.classList.contains('sheet') ? 'card' : null;
 // streams run only where the charts are seen; anywhere else — and after a minute in a background tab — they pause
 function betaSync() {
   if (betaHold) return;
@@ -894,7 +910,7 @@ function setExp(on, own) {
     else {
       const a = !own && betaMod?.activeSym();   // a spot coin, or one the market scans, can be the card's coin; a futures-only one can't
       if (a && a.sym !== chartSym && (a.mkt === 'spot' || rows.some(r => r.sym === a.sym))) loadChart(a.sym);
-      if (isPhone() && !own) openSheet();
+      if (isSheet() && !own) openSheet();
     }
   } finally { betaHold = false; }
   betaSync();
@@ -1117,6 +1133,8 @@ const sortBy = k => setSort(k, sortKey === k ? -sortDir : (k === 'sym' || (k ===
 $('#mhead').onclick = e => { const th = e.target.closest('th[data-s]'); if (th) sortBy(th.dataset.s); };
 $('#mhead').onkeydown = e => { const th = e.target.closest('th[data-s]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th.dataset.s); } };
 $('#sheetBack').onclick = () => history.state?.sheet ? history.back() : closeSheet();
+// a tablet's drawer: a click on the veil beside it (the body's ::after) closes it like «Назад»
+document.body.addEventListener('click', e => { if (e.target === document.body && document.body.classList.contains('sheet') && !isPhone()) $('#sheetBack').click(); });
 // Back closes the sheet, or folds «Развернуть» (its own history entry; on a phone it took the sheet's) when it lands on the
 // market. A link to another page (#legal in the footer) also fires popstate: the workspace waits for the return to the market
 window.addEventListener('popstate', () => {
@@ -1125,7 +1143,7 @@ window.addEventListener('popstate', () => {
   // too opened the phone's sheet first and left an extra step, so «Назад» brought the link back and reopened the card
   else if (bexp && history.state?.bexp !== bexpTok && /^(#market(\/.*)?)?$/.test(location.hash)) setExp(false);
 });
-matchMedia('(max-width:700px)').addEventListener('change', e => { if (!e.matches && document.body.classList.contains('sheet')) { closeSheet(true); drawChart(); } betaSync(); });   // rotated to a wide screen; a phone's closed card has no live charts
+matchMedia(SHEET_MQ).addEventListener('change', e => { if (!e.matches && document.body.classList.contains('sheet')) { closeSheet(true); drawChart(); } betaSync(); });   // rotated to a wide screen; a phone's closed card has no live charts
 // summary cards are shortcuts to the matching filter; a second tap clears it
 document.querySelectorAll('.card[data-cf]').forEach(c => {
   c.onclick = () => {
@@ -1145,10 +1163,28 @@ $('#radWin').onclick = e => {
   const o = e.target.closest('[data-open]'); if (o) return radClose(() => openCoin(o.dataset.open));
   const d = e.target.closest('#radSvg [data-sym]'); if (d) { radSel = d.dataset.sym; return radRender(); }
   const big = e.target.closest('#radSvg'); if (!big) return;
+  if (radPinch) return;   // the end of a two-finger zoom is not a tap
+  if (radV.w < 100) { radV = {x:0, y:0, w:100}; return radView(); }   // zoomed in: a tap beside the dots goes back to the whole radar
   // an empty half: the coins at that edge in the table
   const b = big.getBoundingClientRect(), z = e.clientX < b.left + b.width / 2 ? 'lo' : 'hi';
   $('#fz').value = z; filtersChanged(); radClose(); toast(z === 'lo' ? 'В таблице — монеты у нижней границы' : 'В таблице — монеты у верхней границы');
 };
+$('#radSvg').addEventListener('wheel', e => {
+  e.preventDefault(); const b = $('#radSvg').getBoundingClientRect();
+  radZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height);
+}, {passive:false});
+// two fingers: the change of their distance zooms around their middle
+const radPt = new Map(); let radPinch = 0;
+$('#radSvg').addEventListener('pointerdown', e => { radPt.set(e.pointerId, [e.clientX, e.clientY]); });
+$('#radSvg').addEventListener('pointermove', e => {
+  if (!radPt.has(e.pointerId)) return;
+  const was = [...radPt.values()]; radPt.set(e.pointerId, [e.clientX, e.clientY]);
+  if (radPt.size !== 2) return;
+  const now = [...radPt.values()], d = p => Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]), b = $('#radSvg').getBoundingClientRect();
+  if (d(was) > 0) { clearTimeout(radPinch); radPinch = setTimeout(() => { radPinch = 0; }, 350);
+    radZoom(d(now) / d(was), ((now[0][0] + now[1][0]) / 2 - b.left) / b.width, ((now[0][1] + now[1][1]) / 2 - b.top) / b.height); }
+});
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('#radSvg').addEventListener(t, e => radPt.delete(e.pointerId));
 $('#radWin').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); radClose(); } };
 $('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]')) { clearTimeout(scanTimer); scan(); } });   // «Нет данных» → «Повторить»
 }

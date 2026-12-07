@@ -571,9 +571,8 @@ td.tbl-empty{padding:28px 16px;text-align:center;white-space:normal;line-height:
 .ttiles i{display:block;font-style:normal;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .ttiles:has(>div:nth-child(odd):last-child)>div:last-child{grid-column:span 2}   /* an odd tile out takes the whole row */
 .aside h4{margin:14px 0 8px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-.foot{text-align:center;color:var(--faint);font-size:12px;margin-top:18px}
-.sfoot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 16px;color:var(--faint);font-size:12px;margin-top:22px}.sfoot a{color:var(--mute);text-underline-offset:2px}
-@media(pointer:coarse){.sfoot a{display:inline-flex;align-items:center;min-height:36px}.doc a{padding:10px 0}}   /* a link inside text: the padding widens the tap area, not the line */
+.foot{text-align:center;color:var(--faint);font-size:12px;margin-top:18px}.foot.quiet{display:none}   /* v4: only when coins failed to load (tickFoot) */
+@media(pointer:coarse){.doc a{padding:10px 0}}   /* a link inside text: the padding widens the tap area, not the line */
 
 /* ---------- progressive disclosure ---------- */
 #hdr{display:none}
@@ -1737,11 +1736,11 @@ html.win-open{overflow:hidden}
 .mk-find .i{width:14px;height:14px;flex:none}.mk-find kbd{margin-left:auto;font-size:var(--fs-12);color:var(--faint);background:none;border:0;padding:0}
 #market .mk-head{align-items:center}
 .mk-bar{gap:var(--sp2);margin-bottom:var(--sp3)}
-.mk-tabs{gap:var(--sp4);margin-right:var(--sp2)}.mk-tabs button{font-size:var(--fs-13)}
-.mk-ttf{height:var(--hc-xs);background:transparent}
-.mk-qs{display:flex;align-items:center;gap:var(--sp2);flex-wrap:wrap;min-width:0}
-.mk-q{height:var(--hc-xs);padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--mute);
-  font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.mk-tabs{gap:var(--sp3);margin-right:0}.mk-tabs button{font-size:var(--fs-13)}
+.mk-ttf{height:var(--hc-xs);background:transparent;padding:0 11px}
+.mk-qs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.mk-q{height:var(--hc-xs);padding:0 11px;border:0;border-radius:var(--r-pill);background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--mute);
+  font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:var(--sp1);white-space:nowrap}
 .mk-q:hover{background:var(--hov);color:var(--text)}
 .mk-q[aria-pressed=true],.mk-q.on{background:var(--s2);box-shadow:none;color:var(--text)}
 .mk-q .i{width:11px;height:11px;flex:none}.mk-qn:empty{display:none}
@@ -1751,19 +1750,21 @@ html.win-open{overflow:hidden}
 .mk-more #more:hover,.mk-more #more[aria-expanded=true]{background:var(--s2)}
 #mhead th[data-s=fav],#tb td.mc-fav{display:none}
 #tb tr.sel{background:var(--s2);box-shadow:none}
+.coin i{background:var(--s2);color:var(--mute);font-weight:400}   /* canvas: a coin without a logo is a quiet letter, not a coloured circle */
 #mkStrip{flex-wrap:nowrap;min-height:38px;padding:0}
 #mkStrip .botnow{flex-wrap:nowrap;white-space:nowrap;align-items:center}
 #mkStrip .bn-pos{margin-left:6px}
+#mkStrip .bn-main,#mkStrip .bn-last{flex:none}   /* neither shrinks under the other: what does not fit makes #botNow overflow, and fitStrip hides the last trade */
 #evNextT>.ev-x:nth-child(n+4){display:none}   /* the strip names three events at most, the window has them all */
 /* ≥ 1100: «Рынок» fits the window as on the canvas — the table scrolls inside, the card beside it scrolls by itself; flat panes
    split by a line, no frames. A short window (under 680 px of room) scrolls the page as before */
 @media(min-width:1100px){
-  body:not(.wide) #market:not(.bx){height:max(640px,calc(100dvh - var(--top-h) - 58px));column-gap:0}
-  body:not(.wide) #market:not(.bx) .tpanel{position:static;display:flex;flex-direction:column;min-height:0;align-self:stretch;padding:var(--sp3) var(--sp6) 0 0;
+  body:not(.wide) #market:not(.bx){height:max(640px,calc(100dvh - var(--top-h) - 18px));margin-bottom:-40px;column-gap:0;grid-template-columns:minmax(0,1fr) calc(var(--card-w) - var(--sp4))}   /* to the window's bottom, as on the canvas (the .wrap's 40 px under it taken back) */
+  body:not(.wide) #market:not(.bx) .tpanel{position:static;display:flex;flex-direction:column;min-height:0;align-self:stretch;padding:var(--sp3) var(--sp2) 0 0;
     background:none;border:0;border-radius:0;box-shadow:none}
   body:not(.wide) #market:not(.bx) .tpanel .tablewrap{flex:1 1 auto;min-height:0;max-height:none;border:0;border-radius:0;background:none}
   body:not(.wide) #market:not(.bx) #cpanel{align-self:stretch;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
-    background:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:var(--sp3) 0 var(--sp4) var(--sp6)}
+    background:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:var(--sp3) var(--sp4) var(--sp4) var(--sp6);margin-right:calc(-1 * var(--sp4))}   /* to the window's right edge, as on the canvas */
   body:not(.wide) #market:not(.bx) .mk-verd,body:not(.wide) #market:not(.bx) .mk-strip{padding-right:var(--sp6)}
 }
 @media(min-width:1440px){body:not(.wide) #market:not(.bx) .mk-verd,body:not(.wide) #market:not(.bx) .mk-strip{padding-right:0}}
@@ -1785,6 +1786,7 @@ html.win-open{overflow:hidden}
 .rad-k{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--r-pill);background:var(--s2);color:var(--mute)}
 .rad-k i{width:7px;height:7px;border-radius:50%}.rad-k .rd-lo{background:var(--lo)}.rad-k .rd-hi{background:var(--up)}.rad-k .rd-sig{box-shadow:inset 0 0 0 2px var(--acc)}
 .rad-big{grid-area:big;position:relative;width:520px;aspect-ratio:1}.rad-big .radar{width:100%;height:100%;display:block}
+#radSvg{touch-action:none}#radSvg [data-sym]{transform-box:fill-box;transform-origin:center;scale:calc(1 / var(--rz,1))}   /* zoomed (radView): the dots keep their size */
 .rad-l,.rad-r{position:absolute;top:0;font-size:var(--fs-12);color:var(--mute);pointer-events:none}.rad-l{left:0}.rad-r{right:0}
 .rad-pin{position:absolute;pointer-events:none}.rad-pin i{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--text)}
 .rad-pin b{position:absolute;transform:translate(14px,-30px);padding:2px 8px;border-radius:6px;background:var(--text);color:var(--bg);font-size:var(--fs-12);font-weight:500;white-space:nowrap}
@@ -1809,8 +1811,9 @@ html.win-open{overflow:hidden}
    («4ч», «Все», «Сигналы», «Дешевле», «Фильтры»); a row in two lines — the logo across both, the ticker and its signal, the price;
    under them «диапазон · T½» and «сила» at the right */
 @media(max-width:700px){
-  #market .mk-head{position:fixed;top:0;left:56px;right:150px;height:var(--top-h);z-index:41;margin:0;display:flex;flex-wrap:nowrap;align-items:center;gap:var(--sp2);pointer-events:none}
-  #market .mk-head h2{font-size:17px;line-height:1.2}#market .mk-head #mlive{flex-basis:auto;min-width:0;white-space:nowrap}#market #mlive .lv-l{display:none}
+  .topin>.mk-head{flex:1 1 auto;min-width:0;height:var(--top-h);margin:0;padding:0;border:0;display:flex;flex-wrap:nowrap;align-items:center;gap:var(--sp2);overflow:hidden}
+  body:not([data-pg=market]) .topin>.mk-head{display:none}
+  .topin>.mk-head h2{font-size:17px;line-height:1.2;white-space:nowrap}.topin #mlive{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topin #mlive>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}.topin #mlive .lv-l{display:none}
   .mk-find{display:none}
   #market>.mk-verd{padding-top:0}
   .mk-strip{border:0;padding:var(--sp2) var(--sp3)}#mkStrip .botnow{white-space:normal}
@@ -1835,7 +1838,24 @@ html.win-open{overflow:hidden}
   #tb tr.row>td[data-l="сила"]{order:6;margin-left:auto}
   #tb tr.row>td[data-l="диапазон"]{order:4}
 }
-@media(max-width:359px){#tb tr.row>td[data-l="диапазон"]::before{content:none}#market .mk-head #mlive{display:none}}
+/* the phone, third pass (07.12, measured on the canvas at 390): the heading 17/500 with «12 с назад» 12 px beside it; no bots'
+   pill on the market (the card under the verdict says the bot); a 16 px gutter; the bot card 52 px; a row 60 — the
+   names in the second line in the text font, the values quiet; no «—» after a ticker without a signal */
+@media(max-width:700px){
+  .topin>.mk-head{gap:10px;justify-content:flex-start}.topin>.mk-head h2{font-weight:500}.topin #mlive .live{font-size:var(--fs-12);color:var(--faint)}
+  body[data-pg=market] #guardPill{display:none}
+  #market{margin:0 6px}
+  #market .tpanel{margin:0 -16px}
+  #mkStrip{padding:var(--sp2) var(--sp4);border-radius:10px}#mkStrip .botnow{line-height:17px}
+  .mk-ev .mk-evb{height:36px;margin:-4px 0 -10px;font-size:var(--fs-12);color:var(--faint)}.mk-ev .mk-evb>.i:first-child{display:none}
+  /* chips stay 36 (a finger; the canvas draws 32) */
+  #tb tr.row{padding:10px var(--sp4) 10px 58px;row-gap:2px}
+  #tb tr.row>td[data-l]:not([data-l=""])::before{font-family:Onest,system-ui,sans-serif}
+  #tb tr.row>td:nth-child(n+4){color:var(--mute)}
+  #tb tr.row>td.mc-sig>.faint{display:none}
+  #market #fchips{padding:0 var(--sp4)}   /* «Показано N из M» and the active filters keep the gutter of the full-bleed list */
+}
+@media(max-width:359px){#tb tr.row>td[data-l="диапазон"]::before{content:none}.topin #mlive{display:none}}
 /* a finger's targets on the market's new controls: 40 px tabs, 36 px pills, «Как считается» as a 36 px line */
 @media(pointer:coarse){.mk-tabs button{height:40px}.mk-ttf,.mk-evb,#mkStrip .bn-go{height:36px}#tb .star{min-width:36px;min-height:36px}.mk-how{display:inline-flex;align-items:center;min-height:36px}}
 /* ---------- «Сделки» v4 (waves 7 / 9): the journal's and the backtest's trades view is one (app/trades.js) ---------- */
@@ -1941,3 +1961,26 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 @media(min-width:1440px){.bt-cols{grid-template-columns:400px minmax(0,1fr)}}
 @media(min-width:1920px){.bt-cols{grid-template-columns:440px minmax(0,1fr)}}
 #btOut>#btCards{margin-top:12px}
+/* a phone's list while the first scan runs: the shimmer rows take the shape of the real ones (logo, ticker, price), not slivers
+   at the left edge (a table-row's blocks had no width) */
+@media(max-width:700px){
+  #tb tr.sk{display:flex;align-items:center;gap:var(--sp3);height:60px;padding:0 var(--sp4);border-bottom:1px solid var(--line)}
+  #tb tr.sk>td{display:block;padding:0;border:0}#tb tr.sk>td:nth-child(1),#tb tr.sk>td:nth-child(n+5){display:none}
+  #tb tr.sk>td:nth-child(2){flex:none;width:30px}#tb tr.sk>td:nth-child(2)::after{height:30px;border-radius:50%}
+  #tb tr.sk>td:nth-child(3){flex:0 1 120px}#tb tr.sk>td:nth-child(4){flex:none;width:72px;margin-left:auto}
+}
+/* the tablet (701–1099, canvas «Рынок · планшет 768»): the list right under the bot's line; a coin's card opens as a drawer from
+   the right over a veil (the phone's sheet mechanism: openSheet / closeSheet, «Назад» closes it) */
+@media(min-width:701px) and (max-width:1099px){
+  #cpanel{display:none}
+  #market .tpanel{padding:var(--sp3) 0 0;background:none;border:0;border-radius:0;box-shadow:none}#market .tpanel .tablewrap{background:none;border:0;border-radius:0}   /* flat, as on the canvas */
+  body.sheet #cpanel{display:block;position:fixed;top:0;right:0;bottom:0;width:min(520px,94vw);z-index:60;margin:0;overflow:auto;overscroll-behavior:contain;
+    border:0;border-left:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:var(--shadow);padding:0 var(--sp4) var(--sp6);
+    animation:drawerin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
+  body.sheet-out #cpanel{opacity:0;transform:translateX(24px);pointer-events:none}
+  body.sheet::after{content:"";position:fixed;inset:0;z-index:59;background:var(--backdrop)}
+  body.sheet .sheetbar{display:flex;align-items:center;position:sticky;top:0;z-index:2;margin:0 calc(-1 * var(--sp4)) var(--sp3);padding:var(--sp2) 6px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .sheetbar button{background:transparent;border-color:transparent;color:var(--blue);font-weight:600;gap:2px;padding:0 8px;height:40px}
+  .sheetbar .sb-r{margin-left:auto;gap:6px}
+}
+@keyframes drawerin{from{transform:translateX(32px);opacity:0}}

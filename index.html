@@ -211,7 +211,7 @@
   <div class="rad-lg" id="radLg"></div>
   <div class="rad-big"><svg class="radar" id="radSvg" viewBox="0 0 100 100" role="img" aria-label="Радар крупно: точка — монета, слева дешевле обычного, справа дороже"></svg>
     <span class="rad-l">← дешевле обычного</span><span class="rad-r">дороже →</span><span class="rad-pin hidden" id="radPin" aria-hidden="true"><i></i><b class="mono"></b></span></div>
-  <p class="rad-hint">Пунктир — граница канала. Нажмите на точку — монета появится здесь; на пустую половину — таблица покажет монеты у этой границы.</p>
+  <p class="rad-hint">Пунктир — граница канала. Нажмите на точку — монета появится здесь; на пустую половину — таблица покажет монеты у этой границы. Колесо или два пальца — увеличить место, где монеты слиплись; нажатие мимо точек — снова весь радар.</p>
   <div class="rad-coin" id="radCoin"></div>
 </div></div>
 <div id="navSheet" class="cmdk dlgwrap hidden"><div class="dlgbox navbox" role="dialog" aria-modal="true" aria-labelledby="navSheetT">
@@ -728,6 +728,7 @@
         <li>Если за одну свечу задеты и тейк, и стоп — считаем стоп. Тайм-стоп: через N свечей (по умолчанию 48, настраивается в профиле, можно выключить) — выход по рынку.</li>
       </ul>
     </div></details>
+    <p class="faint">Учебный сервис · не финансовый совет · <a href="#legal">Правовая информация</a> · <a href="https://t.me/sigmascreener" target="_blank" rel="noopener">Telegram</a></p>
   </section>
 
   <!-- LEARN: #learn — the modules, #learn/<module>/<lesson> — a lesson. The texts are in learn.js, loaded on the first open
@@ -749,7 +750,7 @@
       <li><b>Telegram</b> — сделки и сигналы вашего бота в личные сообщения.</li>
     </ul>
     <button class="primary gate-in" id="gateIn"><svg class="i"><use href="#i-user"/></svg>Войти через Telegram</button>
-    <p class="faint">Без пароля и почты: вход подтверждается кодом в нашем Telegram-боте. Сервис бесплатный и не даёт инвестиционных рекомендаций.</p>
+    <p class="faint">Без пароля и почты: вход подтверждается кодом в нашем Telegram-боте. Сервис бесплатный и не даёт инвестиционных рекомендаций. <a href="#legal">Правовая информация</a></p>
   </div></section>
   <section id="legal" class="hidden">
     <div class="phead"><div><h2>Правовая информация</h2><p>Условия использования и обращение с данными. Редакция от 9 ноября 2026.</p></div></div>
@@ -803,8 +804,7 @@
     </div>
   </section>
 
-  <div class="foot" id="foot">—</div>
-  <footer class="sfoot"><span>Учебный сервис · не финансовый совет</span><a href="#legal">Правовая информация</a><a href="https://t.me/sigmascreener" target="_blank" rel="noopener">Telegram</a></footer>
+  <div class="foot quiet" id="foot">—</div>
 </div>
 
 <!-- TRADE CARD -->

@@ -8,7 +8,7 @@ import {CHANGELOG} from './changes.js';
 // everything below, which reads the settings, starts after the profile's newer values are in storage
 import * as CORE from './core.js';
 import {$, SCAN_MS, load, save, PC, pal, fp, usd, cl, hm, dt, dur, base, pair, plainHtml, toast, api,
-  beep, money, plural, isPhone, layoutFix, coinQ, normQ, ago, liveTag, tickLive} from './core.js';
+  beep, money, plural, isPhone, isSheet, layoutFix, coinQ, normQ, ago, liveTag, tickLive} from './core.js';
 import * as ACC from './account.js';
 import {LOCKED, KEYS, openAuth} from './account.js';
 import * as BT from './backtest.js';   // wave 2
@@ -81,7 +81,7 @@ LEARN_UI.start({page:() => page, go:t => go(t), setHash:() => setHash(), setTitl
   openCoin:s => openCoin(s), showOb:() => showOb(), loadBeta:() => loadBeta()});
 
 // ---------- routing: #market[/SYMBOL] · #journal · #backtest · #help · #changes (#charts[/SYMBOL], #beta: the market's «Стакан») ----------
-const PAGES = ['market', 'journal', 'backtest', 'learn', 'help', 'changes', 'legal', 'gate'];   // legal has no tab: the footer links to it
+const PAGES = ['market', 'journal', 'backtest', 'learn', 'help', 'changes', 'legal', 'gate'];   // legal has no tab: «Ещё», the help page, the sign-in screen and Ctrl K lead to it
 let page = 'market';
 // one orchestrated entrance (DESIGN-RULES п. 70): the first time a section opens in this tab, its top blocks come in one after
 // another, 60 ms apart (at most 6 steps); later visits keep the plain fade. prefers-reduced-motion stops it in CSS
@@ -102,7 +102,7 @@ function go(t, push = true) {
   // «open» out of sight and keep the page from scrolling)
   if (t !== 'market' && document.body.classList.contains('sheet')) closeSheet(true);
   closeModal();   // an open trade card belongs to the section it was opened from («Назад», a toast, a link)
-  page = t;
+  page = t; document.body.dataset.pg = t;   // CSS: the market's heading in a phone's top bar shows only on the market
   document.querySelectorAll('.tab[data-t]').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.dataset.t === t ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
   // a phone's bottom bar has no «Справка», «Что нового» or the legal page: they live in «Ещё», which is marked while one is open
   $('#navMore').classList.toggle('on-ph', t === 'help' || t === 'changes' || t === 'legal');
@@ -119,6 +119,14 @@ function go(t, push = true) {
   if (t === 'learn') renderLearn();
   setTitle();
   window.scrollTo({top:0, behavior:'instant'});
+}
+// a phone's top bar holds «Рынок · 12 с назад» (canvas «Рынок на телефоне»). The heading node itself moves there: kept in the
+// section as position:fixed, it fell onto the radar whenever the section got a containing block (its entry animation)
+{
+  const mh = document.querySelector('#market>.mk-head'), mq = matchMedia('(max-width:700px)');
+  const place = () => { if (mq.matches) { if (mh.parentElement !== $('.topin')) $('.topin .brand').after(mh); mh.classList.add('in-top'); }
+    else if (mh.parentElement !== $('#market')) { $('#market').prepend(mh); mh.classList.remove('in-top'); } };
+  mq.addEventListener('change', place); addEventListener('resize', place, {passive:true}); place();   // resize too: not every browser sends the query's change
 }
 // the journal of a bot, from a toast, Ctrl+K…: remembered like the switch above the journal
 function openJournal(m) { setJMode(m); save('sr_jmode', m); go('journal'); }
@@ -157,7 +165,7 @@ function readHash() {
   if (charts) { if (bexp) setExp(false, true); setCmode('ob'); openCoinSheet = true; return 'market'; }
   return t || 'market';
 }
-const coinLink = () => { if (openCoinSheet) { openCoinSheet = false; setHash(); if (isPhone()) openSheet(); } };
+const coinLink = () => { if (openCoinSheet) { openCoinSheet = false; setHash(); if (isSheet()) openSheet(); } };
 document.querySelectorAll('.tab[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'learn') setLearnPath(''); go(b.dataset.t); });   // the tab opens the list of modules
 window.addEventListener('hashchange', () => {
   if (LOCKED) return go(location.hash === '#legal' ? 'legal' : 'gate', false);
@@ -459,13 +467,13 @@ const focusEl = sel => setTimeout(() => {
 const openMine = () => openJournal('mine');
 // the channel chart's commands (its settings, a level, the second timeframe): the card in «Канал», on a phone opened —
 // in «Стакан» and under «Развернуть» the channel chart is hidden
-const showCh = () => { go('market'); if (cmode !== 'ch') setCmode('ch'); if (isPhone()) openSheet(); };
+const showCh = () => { go('market'); if (cmode !== 'ch') setCmode('ch'); if (isSheet()) openSheet(); };
 const openMore = sel => { openMine(); $('.bmore').open = true; focusEl(sel); };
 const editActive = sel => { openMine(); openForm(activeProfile()); focusEl(sel); };
 const CMD_PAGES = [
   {label:'Рынок', hint:'сканер и график', kw:['рынок', 'market', 'сканер', 'scanner'], run:() => go('market')},
   {label:'Стакан', hint:'живой график монеты: заявки, сделки, ликвидации', kw:['стакан', 'графики', 'бета', 'book', 'стен', 'ликвидац', 'футпринт'],
-    run:() => { go('market'); if (isPhone()) { if (cmode !== 'ob') setCmode('ob'); openSheet(); } else showOb(); }},
+    run:() => { go('market'); if (isSheet()) { if (cmode !== 'ob') setCmode('ob'); openSheet(); } else showOb(); }},
   {label:'Журнал общего бота', hint:'один бот для всех, 24/7', kw:['журнал', 'общий', 'shared', 'journal'], run:() => { setJMode('shared'); save('sr_jmode', jMode); go('journal'); }},
   {label:'Мой бот', hint:'профили и журнал', kw:['мой', 'бот', 'my', 'bot', 'личн'], run:openMine},
   {label:'Бэктест', hint:'проверка на истории', kw:['бэктест', 'backtest', 'история', 'тест'], run:() => go('backtest')},

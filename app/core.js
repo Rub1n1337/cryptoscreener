@@ -48,6 +48,8 @@ const METHOD_NAME = {log:'лог-канал', classic:'классика', robust
 // the T½ filter counts candles: show what that is in time on the chosen timeframe
 function hlOpts(sel, tf) { for (const o of $(sel).options) if (+o.value) o.textContent = `T½ ≤ ${o.value} (≈ ${dur(+o.value * TFMS[tf])})`; }
 const isPhone = () => matchMedia('(max-width:700px)').matches;
+// the coin card is not beside the list but opens over it: a phone's full-screen sheet, a tablet's drawer from the right (v4)
+const SHEET_MQ = '(max-width:1099px)', isSheet = () => matchMedia(SHEET_MQ).matches;
 // a ticker typed in the Russian (Ukrainian) keyboard layout, capitals too: «уер» → «eth», «ИЕС» → «BTC». Every coin search and
 // coin list reads its field through this. coinQ — a ticker as typed, normQ — a search: «ARB», «arb/usdt», «ARB USDT» all find
 // ARB; «USDT» alone is not a coin. Letters of other scripts stay: Binance has coins named in Chinese
@@ -304,4 +306,4 @@ function tickLive() {
 }
 
 export {$, firstShow, DEF, SCAN_MS, load, save, setOnSaved, PC, pal, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, layoutFix, coinQ, normQ, savedSort, keepFocus, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, start, startTips};
