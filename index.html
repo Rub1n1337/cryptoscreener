@@ -505,7 +505,8 @@
   <!-- BACKTEST -->
   <section id="backtest" class="hidden">
     <div class="phead"><div><h2>Бэктест</h2><p>Как правила бота сработали бы на истории Binance — с комиссиями и проскальзыванием.</p></div></div>
-    <div class="bt-cols"><div class="bt-l">
+    <div class="btsum" id="btSum" role="group" aria-label="Что проверяем"><span class="btsum-t"><b id="btSumT"></b><span id="btSumS"></span></span><button id="btSumEdit" aria-controls="btForm" aria-expanded="false">Изменить</button><button class="primary" id="btSumRun">Запустить снова</button></div>
+    <div class="bt-cols"><div class="bt-l" id="btForm">
     <div class="fgroup btform">
       <div class="btsec"><h4>Что проверяем</h4><div class="fields">
         <label id="btStratL" title="Правило, по которому бот решает войти в сделку">Идея входа <select id="btStrat">

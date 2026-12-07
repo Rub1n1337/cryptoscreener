@@ -612,6 +612,16 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .btacts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}#btRun{height:var(--h);padding:0 22px}#btSave{height:var(--h)}
 .bttrust{margin-top:12px}.bttrust .banner{margin:0}.bthold{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}.bthold .tablewrap{flex:1 1 320px;min-width:0}
 #btWarn:not(:empty){margin-top:12px;display:grid;gap:8px}#btWarn .banner{margin:0}
+/* «Можно ли верить»: the verdict, then the three checks in a row (one under another on a phone), details folded (wave 9) */
+.btv{flex:1;min-width:0}
+.btchecks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.btchk{display:flex;flex-direction:column;gap:2px;min-width:0}
+.btchk-l,.btchk-s{font-size:12px;line-height:1.4;color:var(--mute)}
+.btchk-v{font-family:var(--mono);font-size:16px;line-height:1.35;color:var(--text);font-variant-numeric:tabular-nums}.btchk-v.pos{color:var(--lo)}
+.btchk-s button{min-height:32px;margin-top:2px}
+.btmore{margin-top:10px;font-size:13px}.btmore>summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.btmore .btrand:first-of-type{margin-top:4px}
+@media(max-width:599px){.btchecks{grid-template-columns:minmax(0,1fr)}}
 .btcache{font-size:12px;margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.btcache button{height:var(--h);font-size:13px}
 @media(max-width:700px){.btacts>*{flex:1 1 100%}#btRun{height:44px}}
 .btpre{display:flex;gap:6px;align-items:center;margin-left:auto;flex-wrap:wrap}.btpre .faint{font-size:12px}.btpre button{height:var(--h);font-size:13px}@media(max-width:700px){.btpre{margin-left:0;flex:1 1 100%}.btpre .faint{flex:1 1 100%}.btpre button{flex:1 1 auto;white-space:nowrap}}
@@ -1793,6 +1803,15 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .htop.ne .hbal{grid-area:bal}.htop.ne .hside{grid-area:side}.htop.ne .hne{grid-area:ne;margin:0;align-self:stretch}
 .hne b{font-size:var(--fs-15);font-weight:500;display:block;margin-bottom:4px}
 @media(max-width:1099.98px){.htop.ne{grid-template-columns:minmax(0,1fr);grid-template-areas:"bal" "ne" "side"}}
+/* the backtest (wave 9): narrower than 1024 the form stands above the result, and after a run it folds into one line «what we
+   test · Изменить · Запустить снова» (#backtest.bt-fold, canvas «Бэктест» 768); from 1024 the form stays on the left */
+.btsum{display:none;align-items:center;gap:var(--sp3);padding:12px 14px;margin-bottom:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1)}
+.btsum-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute)}
+.btsum-t b{font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btsum-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btsum button{flex:0 0 auto;white-space:nowrap}
+@media(max-width:1023.98px){#backtest.bt-fold .btsum{display:flex}#backtest.bt-fold .bt-l{display:none}}
+@media(max-width:479.98px){.btsum{flex-wrap:wrap}.btsum-t{flex-basis:100%}.btsum-t :is(b,span){white-space:normal}.btsum button{flex:1 1 0;min-width:0;padding-inline:8px}}
 /* the backtest (wave 9): the form on the left, the result on the right; the result opens with «Можно ли верить» (canvas «Бэктест») */
 @media(min-width:1024px){
   .bt-cols{display:grid;grid-template-columns:360px minmax(0,1fr);gap:var(--sp6);align-items:start}
