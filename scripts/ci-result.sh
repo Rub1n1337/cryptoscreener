@@ -5,7 +5,7 @@
 #   bash scripts/ci-result.sh <sha>
 # A push that touches none of the workflow's paths has no Tests run: after ~3 min it says so.
 . "$(dirname "$0")/gh-api.sh"; gh_check || exit 2
-SHA=${1:-$(git rev-parse HEAD)}
+SHA=$(git rev-parse "${1:-HEAD}")   # the API wants the full sha: a short one never matched and the wait ran 20 min
 id=''
 for i in $(seq 1 60); do
   j=$(gh_get "$R/actions/runs?head_sha=$SHA&per_page=10" | tr -d '\n' | grep -o '"id": *[0-9]*, *"name": *"Tests"[^}]*' | head -1)
