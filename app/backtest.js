@@ -388,9 +388,9 @@ function btVerdictShow() {
   $('#btVerdict').className = 'banner ' + vk;
   // the three checks in a row (canvas «Бэктест», wave 9): what each needs and what it got; green only when it passes.
   // The long explanations go under «Подробнее» (a title isn't seen on a phone); the open state survives a redraw
-  const more = (rk ? btRandLine(r) : '') + btDsrLine(r), wasOpen = !!$('#btVerdict .btmore')?.open;
+  const more = (rk ? btRandLine(r) : '') + btDsrLine(r), wasOpen = !!$('#btVerdict .btwhy')?.open;
   $('#btVerdict').innerHTML = `<svg class="i"><use href="#i-${vk === 'info' ? 'info' : vk}"/></svg><div class="btv">${v}${btChecks(r, {sf, so, name, overfit, dsr})}`
-    + (more ? `<details class="btmore"${wasOpen ? ' open' : ''}><summary>Подробнее о проверках</summary>${more}</details>` : '') + '</div>';
+    + (more ? `<details class="btwhy"${wasOpen ? ' open' : ''}><summary>Подробнее о проверках</summary>${more}</details>` : '') + '</div>';
 }
 // one cell per check: the name, the result (green only when it passes) and what it needs; the comparison with random entries
 // keeps its progress, «Прервать» and «Сравнить» here (#btRandN is updated by btRandom between redraws)
@@ -548,7 +548,8 @@ $('#btSave').onclick = async () => {
 };
 $('#btRun').onclick = runBacktest;
 // the folded form's line: «Запустить снова» is the form's «Запустить» (a second click during a run stops it, as there)
-$('#btSumRun').onclick = runBacktest;
+// #btRun is disabled while the calculation runs (it can't be stopped) and while stopping: then this one does nothing either
+$('#btSumRun').onclick = () => { if (!$('#btRun').disabled) runBacktest(); };
 $('#btSumEdit').onclick = () => { btFold(false); $('#btStrat').focus(); };
 // the held-out share is only a view of the same trades: the result on screen is redrawn, not rerun, and stays fresh
 $('#btHold').onchange = () => { if (btRes) renderBacktest(); };

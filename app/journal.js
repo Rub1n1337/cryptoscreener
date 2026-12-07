@@ -253,7 +253,8 @@ async function showTrade(raw, {isOpen, who, set: fallback}) {
   // the card takes the focus (a keyboard or screen-reader user lands in it) and gives it back to what opened it on close
   if ($('#modal').classList.contains('hidden')) { modalBack = document.activeElement; requestAnimationFrame(() => $('#mclose').focus({preventScroll:true})); }
   $('#modal').classList.remove('hidden'); winOpen($('#modal'), $('#modal .mbox'), closeModal, $('#modal .mhead'));   // the page stays still under it (html.win-open)
-  $('#mtitle').textContent = `${pair(x.sym)} — ${isOpen ? 'открытая позиция' : 'сделка'}`;
+  // the coin's logo before the pair (canvas «Карточка сделки», wave 7); coin() gives the avatar, the pair stays the title's text
+  $('#mtitle').innerHTML = coin(x.sym).replace(/<b>[^<]*<\/b>/, `<b>${pair(x.sym)} — ${isOpen ? 'открытая позиция' : 'сделка'}</b>`);
   $('#mmeta').innerHTML = `<span class="dchip ${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span> ${who} · ${isOpen ? 'открыта ' + dt(x.time) : dt(x.time) + ' → ' + dt(x.tclose)} · ${tf}`;
   // aside: the result first (PnL and R), where the price stands between the stop and the take, then the numbers in groups
   const last = isOpen ? (x.last ?? x.entry) : x.exit, risk = x.risk || Math.abs(x.entry - x.sl) * x.qty;

@@ -619,8 +619,8 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .btchk-l,.btchk-s{font-size:12px;line-height:1.4;color:var(--mute)}
 .btchk-v{font-family:var(--mono);font-size:16px;line-height:1.35;color:var(--text);font-variant-numeric:tabular-nums}.btchk-v.pos{color:var(--lo)}
 .btchk-s button{min-height:32px;margin-top:2px}
-.btmore{margin-top:10px;font-size:13px}.btmore>summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
-.btmore .btrand:first-of-type{margin-top:4px}
+.btwhy{margin-top:10px;font-size:13px}.btwhy>summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.btwhy .btrand:first-of-type{margin-top:4px}
 @media(max-width:599px){.btchecks{grid-template-columns:minmax(0,1fr)}}
 .btcache{font-size:12px;margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.btcache button{height:var(--h);font-size:13px}
 @media(max-width:700px){.btacts>*{flex:1 1 100%}#btRun{height:44px}}
