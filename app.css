@@ -308,6 +308,7 @@ canvas{width:100%;display:block;background:var(--canvas);border-radius:var(--r);
 .ctools button{width:34px;height:30px;padding:0;font-size:16px;line-height:1;background:var(--s1);border-color:var(--line2);color:var(--mute)}.ctools button:hover{color:var(--text)}
 @media(max-width:1200px){.ctools [data-z=expand]{display:none}}
 .ctools button.on{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}.ctools .ct-txt{width:auto;padding:0 9px;font-size:12px;font-weight:600}
+.ctools .ct-tf{width:auto;height:30px;padding:0 6px;font-size:12px;font-weight:600;background:var(--s1);border-color:var(--line2);color:var(--mute)}   /* v4 Г2: the new «Канал»'s timeframe */
 #cv.picking,#cv2.picking{cursor:copy}
 /* second timeframe: under the main chart, side by side with it in wide mode */
 .cpair{display:grid;gap:12px}body.wide .cpair.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -316,7 +317,7 @@ body.wide .cpair.two .tf2{display:flex;flex-direction:column}body.wide .cpair.tw
 .tf2head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;font-weight:600}.tf2head .mute{font-weight:400;font-size:12px}
 .ulv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12px}.ulv:empty{display:none}
 .ctools .ct-latest{display:none}.ctools.away .ct-latest{display:inline-flex;color:var(--acc);border-color:var(--warn-line);width:auto;padding:0 10px;font-size:12px;font-weight:600}
-@media (pointer:coarse){.ctools button{width:40px;height:36px}}
+@media (pointer:coarse){.ctools button{width:40px;height:36px}.ctools .ct-tf{height:36px}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
 .zoomhint{font-size:12px;color:var(--faint);margin-top:6px}

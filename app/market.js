@@ -388,6 +388,10 @@ const computeChartSoon = perFrame(() => computeChart());
 let chartSym = load('sr_chart', 'BTCUSDT'), chart = null, chartK = null, chartReq = 0, hoverI = null, hoverY = null, chartGeo = null, chartView = null, zm = null, lastPx = {};
 let cmode = load('sr_cmode', 'ch') === 'ob' ? 'ob' : 'ch';   // the card's view: «Канал» (ch) or «Стакан» (ob, setCmode)
 let bexp = false;   // «Развернуть»: the market at full width is the live charts' workspace (setExp; not kept over a reload)
+// v4 Г2: the «Канал» on the live charts' engine (app/chart-ch.js) on a device that opened the site with ?chart=1 (?chart=0 —
+// back); elsewhere the chart below. Its controller once loaded (startCharts); until Г3 the old chart is the default
+const CHNEW = (() => { try { const q = new URLSearchParams(location.search).get('chart'); if (q === '1') localStorage.setItem('sr_chart1', '1'); if (q === '0') localStorage.removeItem('sr_chart1'); return localStorage.getItem('sr_chart1') === '1'; } catch { return false; } })();
+let chx = null;
 async function loadChart(sym) {
   if (sym && sym !== chartSym) { chartView = null; chart2View = null; }
   chartSym = sym || chartSym; save('sr_chart', chartSym);
@@ -403,14 +407,15 @@ async function loadChart(sym) {
   // the same way before and after — the card dropped ~50–150 px when the candles came (tests/motion.js, 07.12)
   if (!$('#cstats').children.length) $('#cstats').innerHTML = ['Диапазон 50%', 'Границы 0.0000 — 0.0000', 'RSI 50', 'T½ 1 д', `Канал ${METHOD_NAME[S.method]} ${S.N}/${S.k}`]
     .map(s => { const i = s.indexOf(' '); return `<span class="st sk" aria-hidden="true"><i>${s.slice(0, i)}</i><b>${s.slice(i + 1)}</b></span>`; }).join('');
-  if (chart && chart.sym !== want) wrap.dataset.wait = 'Загружаю график…';
+  if (chart && chart.sym !== want && !CHNEW) wrap.dataset.wait = 'Загружаю график…';   // the new «Канал» says it of its own candles
+  if (CHNEW) chx?.load();
   try {
     const K = await klines(want, S.tf, Math.min(1000, S.candles + S.N + 5));
     if (req !== chartReq) return; // a newer request superseded this one
-    chartK = K; computeChart(); delete wrap.dataset.wait;
+    chartK = K; computeChart(); if (!CHNEW) delete wrap.dataset.wait;
   } catch (e) {
     if (req !== chartReq) return;
-    if (wrap.dataset.wait) wrap.dataset.wait = 'Не удалось загрузить график';
+    if (wrap.dataset.wait && !CHNEW) wrap.dataset.wait = 'Не удалось загрузить график';
     // a minute's refresh that failed keeps the chart and its numbers (a note says they are old); another coin that failed
     // clears the previous coin's numbers. Either way «Повторить» is right there, and the next minute tries again
     const kept = chart?.sym === want;
@@ -427,7 +432,7 @@ function computeChart() {
   const d = parse(chartK);
   // a coin with almost no candles (just listed, or none on this timeframe): no channel to draw — the scale would be ±Infinity
   if (d.c.length < 20) {
-    chart = null; const cv = $('#cv'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+    chart = null; const cv = $('#cv'); if (!CHNEW) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);   // the new «Канал» checks its own candles
     $('#ctitle').textContent = `${pair(chartSym)} — мало истории для графика`; $('#cstats').textContent = '';
     return renderDetail();
   }
@@ -467,15 +472,21 @@ function fitCandles(d, r) {
   }
   return isFinite(bh) && hi > lo && (Math.max(bh, hi) - Math.min(bl, lo)) > 3 * (hi - lo);
 }
-function drawChart() {
-  if (!chart) return;
+// the bots' positions on the card's coin as the chart's layers: entry, TP and SL lines from the entry candle, with their zones
+function posLayers(t) {
   const levels = [], zones = [];
   for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym)) {
-    const i0 = barAt(chart.t, p.time);
+    const i0 = barAt(t, p.time);
     levels.push({v:p.entry, col:PC.trade, tag:who === 'общий' ? 'общ.' : 'мой', i0},
                 {v:p.tp, col:PC.lo, tag:'TP', i0}, {v:p.sl, col:PC.up, tag:'SL', i0});
     zones.push({i0, entry:p.entry, tp:p.tp, sl:p.sl});
   }
+  return {levels, zones};
+}
+function drawChart() {
+  if (CHNEW) { chx?.redraw(); $('#lgTrade')?.classList.toggle('hidden', !botPositions().some(x => x.p.sym === chartSym)); return; }
+  if (!chart) return;
+  const {levels, zones} = posLayers(chart.t);
   const r = viewRange(chart.c.length, chart.N - 1, chartView, chartDefSpan());
   chartGeo = renderChart($('#cv'), chart, {from:r.from, to:r.to, levels, zones, ulevels:lvOf(chartSym), live:true, hoverI, hoverY, top:chartTop(), fitPrice:fitCandles(chart, r)});
   $('#lgTrade')?.classList.toggle('hidden', !zones.length);   // the legend only names what is on the chart
@@ -752,6 +763,7 @@ let tf2On = load('sr_tf2', false), tf2Pref = load('sr_tf2tf', null), chart2 = nu
 const tf2Now = () => tf2Pref && tf2Pref !== S.tf ? tf2Pref : TF_NEXT[S.tf];   // never the same timeframe as the main chart
 async function loadTf2() {
   if (!tf2On) return;
+  if (CHNEW) return chx?.load();   // the new «Канал» loads its second chart itself
   const tf = tf2Now(), want = chartSym, req = ++tf2Req;
   document.querySelectorAll('#tf2seg .tab').forEach(b => b.classList.toggle('on', b.dataset.tf2 === tf));
   try {
@@ -772,13 +784,9 @@ function fillTf2(d, tf, want) {
 }
 const chart2DefSpan = () => chart2 ? Math.min(chart2.c.length - chart2.N, Math.max(60, Math.round($('#cv2').clientWidth / 5))) : 100;
 function drawChart2() {
+  if (CHNEW) return;   // drawChart redraws both
   if (!tf2On || !chart2 || chart2.sym !== chartSym) return;
-  const levels = [], zones = [];
-  for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym)) {
-    const i0 = barAt(chart2.t, p.time);
-    levels.push({v:p.entry, col:PC.trade, tag:who === 'общий' ? 'общ.' : 'мой', i0}, {v:p.tp, col:PC.lo, tag:'TP', i0}, {v:p.sl, col:PC.up, tag:'SL', i0});
-    zones.push({i0, entry:p.entry, tp:p.tp, sl:p.sl});
-  }
+  const {levels, zones} = posLayers(chart2.t);
   const r = viewRange(chart2.c.length, chart2.N - 1, chart2View, chart2DefSpan());
   chart2Geo = renderChart($('#cv2'), chart2, {from:r.from, to:r.to, levels, zones, ulevels:lvOf(chartSym), live:true, hoverI:hover2, hoverY:hover2Y, top:chartTop()});
   zm2?.sync();
@@ -787,7 +795,7 @@ function setTf2(on) {
   tf2On = on; save('sr_tf2', on);
   $('#tf2box').classList.toggle('hidden', !on); $('#cpair').classList.toggle('two', on);
   document.querySelectorAll('[data-z=tf2]').forEach(b => b.classList.toggle('on', on));
-  if (on) { chart2View = null; loadTf2(); }
+  if (on) { chart2View = null; loadTf2(); } else if (CHNEW) chx?.load();   // off: the new «Канал» stops its second chart's stream
   requestAnimationFrame(() => { drawChart(); drawChart2(); });   // in wide mode the main chart gets narrower
 }
 const cv2 = $('#cv2');
@@ -1049,25 +1057,37 @@ $('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]'
 }
 // ...the chart's pointer, zoom, wide mode, levels and second timeframe (before applyTheme)...
 export function startCharts() {
+// the main chart's own buttons and keys (both charts): own level, second timeframe; F — wide (attachZoom's expand)
+const tools = `<button data-z="level" class="ct-txt" title="Провести свой уровень (L): нажмите на график на нужной цене" aria-label="Свой уровень">— уровень</button>`
+    + `<button data-z="tf2" class="ct-txt" title="Второй таймфрейм рядом (T)" aria-label="Второй таймфрейм">2 ТФ</button>`;
+const onTool = z => { if (z === 'level') setLevelMode(!levelMode); if (z === 'tf2') setTf2(!tf2On); };
+const key = k => { if (k === 'l' || k === 'д') { setLevelMode(!levelMode); return true; } if (k === 't' || k === 'е') { setTf2(!tf2On); return true; } return false; };
+const expand = () => setWide(!document.body.classList.contains('wide'));
+if (CHNEW) {
+  // the new «Канал»: fresh canvases with the same ids (so styles, level mode and Ctrl+K find them) and none of the old handlers
+  for (const id of ['cv', 'cv2']) { const o = $('#' + id); o.replaceWith(o.cloneNode()); }
+  import('./chart-ch.js').then(m => {
+    chx = m.start({S, sym:() => chartSym, tf2:() => tf2On, tf2Pref:() => tf2Pref, shown:() => cardShown() && cmode === 'ch',
+      layers:posLayers, ulevels:() => lvOf(chartSym), top:chartTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, tools, onTool, key, expand});
+    if (document.body.classList.contains('wide')) setWide(true);   // the expand button's label
+    drawChart();
+  }, e => { toast('Не удалось загрузить новый график', String(e?.message || e), 'bad'); });
+} else {
 cv.onmousemove = e => { hoverI = hoverIndex(chartGeo, cv, e); hoverY = e.clientY - cv.getBoundingClientRect().top; drawChartSoon(); };
 cv.onmouseleave = () => { hoverI = null; hoverY = null; drawChartSoon(); };
 zm = attachZoom(cv, {wheelGate:true, state:() => chart && {n:chart.c.length, minFrom:chart.N - 1, defSpan:chartDefSpan(), view:chartView, geo:chartGeo},
-  set:v => { chartView = v; drawChartSoon(); }, expand:() => setWide(!document.body.classList.contains('wide')),
-  tools:`<button data-z="level" class="ct-txt" title="Провести свой уровень (L): нажмите на график на нужной цене" aria-label="Свой уровень">— уровень</button>`
-    + `<button data-z="tf2" class="ct-txt" title="Второй таймфрейм рядом (T)" aria-label="Второй таймфрейм">2 ТФ</button>`,
-  onTool:z => { if (z === 'level') setLevelMode(!levelMode); if (z === 'tf2') setTf2(!tf2On); },
-  key:k => { if (k === 'l' || k === 'д') { setLevelMode(!levelMode); return true; } if (k === 't' || k === 'е') { setTf2(!tf2On); return true; } return false; },
-  pick:e => pickLevel(e, chartGeo, $('#cv'))});
-if (load('sr_wide', false)) setWide(true);
-$('#ulv').onclick = e => { const b = e.target.closest('[data-ulv]'); if (!b) return; const L = [...lvOf(chartSym)]; L.splice(+b.dataset.ulv, 1); setLv(L); };
+  set:v => { chartView = v; drawChartSoon(); }, expand, tools, onTool, key, pick:e => pickLevel(e, chartGeo, $('#cv'))});
 $('#cv').addEventListener('contextmenu', e => dropLevelAt(e, chartGeo, $('#cv')));
 $('#cv2').addEventListener('contextmenu', e => dropLevelAt(e, chart2Geo, $('#cv2')));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && levelMode) setLevelMode(false); });
-document.querySelectorAll('#tf2seg .tab').forEach(b => b.onclick = () => { tf2Pref = b.dataset.tf2; save('sr_tf2tf', tf2Pref); chart2View = null; loadTf2(); });
 cv2.onmousemove = e => { hover2 = hoverIndex(chart2Geo, cv2, e); hover2Y = e.clientY - cv2.getBoundingClientRect().top; drawChart2Soon(); };
 cv2.onmouseleave = () => { hover2 = null; hover2Y = null; drawChart2Soon(); };
 zm2 = attachZoom(cv2, {wheelGate:true, state:() => chart2 && {n:chart2.c.length, minFrom:chart2.N - 1, defSpan:chart2DefSpan(), view:chart2View, geo:chart2Geo},
   set:v => { chart2View = v; drawChart2Soon(); }, pick:e => pickLevel(e, chart2Geo, cv2)});
+}
+if (load('sr_wide', false)) setWide(true);
+$('#ulv').onclick = e => { const b = e.target.closest('[data-ulv]'); if (!b) return; const L = [...lvOf(chartSym)]; L.splice(+b.dataset.ulv, 1); setLv(L); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && levelMode) setLevelMode(false); });
+document.querySelectorAll('#tf2seg .tab').forEach(b => b.onclick = () => { tf2Pref = b.dataset.tf2; save('sr_tf2tf', tf2Pref); chart2View = null; loadTf2(); });
 if (tf2On) setTf2(true);
 }
 // ...and the live charts' switches (before the first scan)

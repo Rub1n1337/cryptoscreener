@@ -13,8 +13,9 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // the price bin of a price: a price right on a bin's edge divides to 1150.9999999999998 as often as to 1151 (115.1 / 0.1),
 // and plain floor then puts it a row lower
 const fl = x => Math.floor(x + 1e-9);
-const TFMS = {'1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5};
-const TFL = {'1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ч', '4h': '4ч', '1d': '1д'};
+// 1w: the «Канал» on Pane only (app/chart-ch.js); beta.js leaves it out of its list
+const TFMS = {'1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5};
+const TFL = {'1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ч', '4h': '4ч', '1d': '1д', '1w': '1н'};
 const RANGES = [[0, 'авто', 'авто'], [1, '1 день', '1д'], [3, '3 дня', '3д'], [7, '7 дней', '7д'], [30, '30 дней', '30д'], [90, '90 дней', '90д'], [180, '180 дней', '180д'], [365, '1 год', '1г']];
 const MAXBARS = 5000;               // candles loaded per chart at most (5 requests)
 const MAXOLD = 15000;               // with the older ones paged in by panning to the left (Pane.loadOlder)
@@ -106,6 +107,13 @@ const redrawAll = () => panes.forEach(p => p.dirty = true);
 
 class Pane {
   constructor(conf) {
+    // conf.ch: the market card's «Канал» on this engine (app/chart-ch.js, v4 Г2, ?chart=1) — the page's own canvas (conf.cv), the
+    // channel by the scan's settings, candles and their stream only; its pointer, zoom and layers are chart-ch.js's, not wired here
+    if (conf.ch) {
+      Object.assign(this, {sym:conf.sym, mkt:'spot', tf:TFMS[conf.tf] ? conf.tf : '5m', range:0, d:null, view:null, geo:null, hoverI:null, hoverY:null, liqs:[], fund:null,
+        heat:new Map(), heatKey:'', base:0, trades:[], tradeUsd:[], ws:null, wsTimer:null, book:null, dirty:true, req:0, dead:false, ch:conf.ch, cv:conf.cv, el:conf.cv.parentElement});
+      return;
+    }
     Object.assign(this, {sym:conf.sym, mkt:conf.mkt === 'fut' ? 'fut' : 'spot', liqs:[], fund:null, oi:null, tf:TFMS[conf.tf] ? conf.tf : '5m', range:conf.range || 0, d:null, view:null, geo:null, hoverI:null, hoverY:null,
       ws:null, wsTimer:null, book:null, heat:new Map(), heatKey:'', heatMs:0, base:0, fine:0, trades:[], tradeUsd:[], dirty:true, req:0, dead:false});
     const el = this.el = document.createElement('div'); el.className = 'bpane';
@@ -174,8 +182,9 @@ class Pane {
     const p = clamp(cur.mx - (y - g.T0) / g.ph * (cur.mx - cur.mn), cur.mn, cur.mx);
     this.setY({mn:p - (p - cur.mn) * f, mx:p + (cur.mx - p) * f});
   }
-  label() { this.el.querySelector('.bph b').textContent = K.base(this.sym); this.el.querySelector('.bph .tfl').textContent = (this.mkt === 'fut' ? 'фьюч · ' : '') + TFL[this.tf] + (this.range ? ' · ' + RANGES.find(r => r[0] === this.range)[2] : ''); }
+  label() { if (this.ch) return; this.el.querySelector('.bph b').textContent = K.base(this.sym); this.el.querySelector('.bph .tfl').textContent = (this.mkt === 'fut' ? 'фьюч · ' : '') + TFL[this.tf] + (this.range ? ' · ' + RANGES.find(r => r[0] === this.range)[2] : ''); }
   defSpan() {
+    if (this.ch) return this.ch.defSpan(this);
     const avail = this.d.c.length - this.d.N;
     return this.range ? clamp(Math.round(this.range * 864e5 / TFMS[this.tf]), 20, avail) : Math.min(avail, Math.max(60, Math.round(this.cv.clientWidth / 6)));
   }
@@ -230,7 +239,8 @@ class Pane {
   // ---------- candles ----------
   async load() {
     const req = ++this.req, tf = TFMS[this.tf];
-    const want = this.range ? Math.ceil(this.range * 864e5 / tf) + C('bbN') + 30 : 500, total = clamp(want, 300, MAXBARS);
+    // the «Канал»: as many candles as the old chart took (its channel numbers equal that chart's and the scan's)
+    const want = this.ch ? this.ch.cap(this) : this.range ? Math.ceil(this.range * 864e5 / tf) + C('bbN') + 30 : 500, total = this.ch ? want : clamp(want, 300, MAXBARS);
     let rows = [], end = null;
     while (rows.length < total) {   // Binance gives at most 1000 candles per request: page backwards
       const lim = Math.min(1000, total - rows.length);
@@ -241,7 +251,7 @@ class Pane {
     }
     if (!rows.length) throw new Error('нет свечей');
     const d = M.parse(rows); d.qv = rows.map(x => +x[7]); d.tbq = rows.map(x => +x[10]); d.nt = rows.map(x => +x[8]);   // quote volume, taker-buy quote volume, number of trades
-    this.d = d; this.kFin = false; this.oldEnd = false; this.oldWait = 0; calc(d); this.dirty = true; return true;
+    this.d = d; this.kFin = false; this.oldEnd = false; this.oldWait = 0; calc(d, this); this.dirty = true; return true;
   }
   // older candles when the view reaches the first one shown (panned or zoomed out to the left): a request of up to 1000 at a
   // time, MAXOLD in all. The view counts from the right edge (endOff), so the candles put in front move nothing on screen
@@ -258,7 +268,7 @@ class Pane {
       for (const [f, n] of Object.entries(at)) d[f].unshift(...k.map(x => +x[n]));
       if (d.oi) d.oi.unshift(...k.map(() => NaN));   // open interest has 500 points at most: none for these
       if (d.pre) d.pre = d.pre.from < d.t[0] ? {from:d.pre.from, rows:d.pre.rows.filter(x => x[0] < d.t[0])} : null;
-      this.hoverI = null; calc(d); this.dirty = true;
+      this.hoverI = null; calc(d, this); this.dirty = true;
     } catch { this.oldWait = Date.now() + 10e3; }   // no answer: asked again when the view is at the edge 10 s later
     finally { this.oldBusy = false; }
   }
@@ -273,7 +283,7 @@ class Pane {
       if ((!this.kFin || T > d.t[i] + TFMS[this.tf]) && !this.cuTimer) { this.kPend = new Map([[T, k]]); this.catchUp(d.t[i]); return; }
       d.t.push(T); d.o.push(v[0]); d.h.push(v[1]); d.l.push(v[2]); d.c.push(v[3]); d.v.push(v[4]); d.qv.push(v[5]); d.tbq.push(v[6]); d.nt.push(v[7]); this.kFin = k.x;
     }
-    calc(d); this.dirty = true;
+    calc(d, this); this.dirty = true;
   }
   // candles from `from` (a known open time) up to now over REST; they replace what the chart had from there on
   async catchUp(from) {
@@ -303,7 +313,7 @@ class Pane {
     }
     const pend = this.kPend; this.kPend = null;
     for (const T of [...pend.keys()].sort((a, b) => a - b)) this.onKline(pend.get(T));
-    calc(d); this.dirty = true;
+    calc(d, this); this.dirty = true;
   }
 
   // ---------- order book: snapshot + diff stream (Binance's documented sync procedure) ----------
@@ -319,11 +329,12 @@ class Pane {
   // what the chosen indicators need besides candles: the order book (depth stream, a snapshot and our collector), the trades
   // (aggTrade), futures liquidations. Hidden ones (the eye) need nothing
   needs() {
+    if (this.ch) return {book:false, trades:false, liq:false};   // the «Канал»: candles only
     const w = id => sel.has(id) && !hidden.has(id);
     return {book:BOOK_IDS.some(w), trades:TRADE_IDS.some(w), liq:this.mkt === 'fut' && w('liq')};
   }
   // the live part (app/chart-live.js) is needed: a stream above, or our collector's liquidation history
-  liveOn() { const n = this.needs(); return n.book || n.trades || n.liq || (sel.has('liqheat') && !hidden.has('liqheat')); }
+  liveOn() { if (this.ch) return false; const n = this.needs(); return n.book || n.trades || n.liq || (sel.has('liqheat') && !hidden.has('liqheat')); }
   // the streams of what the indicators need. Spot: one connection for everything; futures: Binance serves the book on /public
   // and trades, candles, funding and liquidations on /market. Without the book: the candle stream (+ trades, liquidations,
   // funding on futures) alone — no snapshot (the 5000-level one costs 250 of the 6000 request weight per minute)
@@ -355,7 +366,7 @@ class Pane {
     return false;
   }
   reconnect() {   // a closed connection: again while the charts are open, waiting longer after each failed attempt
-    if (!loopOn || this.dead) return;
+    if (!(this.ch ? this.ch.shown(this) : loopOn) || this.dead) return;
     this.wsFails = (this.wsFails || 0) + 1; this.waitRe = true;
     clearTimeout(this.wsTimer); this.wsTimer = setTimeout(() => this.connect(), Math.min(60e3, 3000 * 2 ** (this.wsFails - 1)));
   }
@@ -401,6 +412,7 @@ class Pane {
     const lv = this.liveOn() ? loadLive().catch(() => {}) : null;   // the live part loads while the candles do
     try { if (!await this.load()) return; await lv; }
     catch (e) {
+      if (this.ch) { this.ch.failed(this, e); return; }   // the «Канал»: its banner with «Повторить» (chart-ch.js)
       // a mistyped coin: go back to the previous one instead of leaving an empty chart (and saving it)
       // HTTP 400: Binance has no such pair here (a network failure is not «no such coin»)
       const bad = this.sym, back = this.prevSym, missing = /HTTP 400/.test(e?.message); this.prevSym = null;
@@ -418,6 +430,7 @@ class Pane {
       return;
     }
     this.prevSym = null; this.prevMkt = null; this.toSpot = false;
+    if (this.ch) { if (this.ch.shown(this)) this.connect(); this.ch.loaded(this); return; }
     if (!this.base) { const p = this.d.c[this.d.c.length - 1]; this.base = M.bookStep(p); this.fine = this.base / 2; renderChips(); }   // chips show steps in $; fine: see drawHeat
     if (loopOn && !this.el.classList.contains('hidden')) this.connect();
     this.srv = false; this.far = null; this.liqHeat = null; this.fpHist = null; this.rows = null; this.srvFor = null; if (live && this.liveOn()) this.liveData(); this.loadOI(); this.loadPre();
@@ -445,17 +458,18 @@ class Pane {
       const iv = ['5m', '15m', '1h'].find(x => (t0 - from) / TFMS[x] <= 1000), cut = Math.floor(t0 / TFMS[iv]) * TFMS[iv];
       const q = (i, a, b) => rest(this, `/api/v3/klines?symbol=${this.sym}&interval=${i}&startTime=${a}&endTime=${b - 1}&limit=1000`);
       const rows = [...(cut > from ? await q(iv, from, cut) : []), ...(cut < t0 ? await q(this.tf, cut, t0) : [])];
-      if (d === this.d) { d.pre = {from, rows:rows.filter(x => x[0] >= from && x[0] < t0).map(x => [x[0], +x[2], +x[3], +x[4], +x[5]])}; calc(d); this.dirty = true; }
+      if (d === this.d) { d.pre = {from, rows:rows.filter(x => x[0] >= from && x[0] < t0).map(x => [x[0], +x[2], +x[3], +x[4], +x[5]])}; calc(d, this); this.dirty = true; }
     } catch { return; } finally { this.preBusy = false; }   // no answer: asked again within a minute (the sampler)
     this.loadPre();   // the settings may have changed meanwhile (a longer session): nothing to do otherwise
   }
   // a server answer belongs to this chart only while coin, timeframe and market are the same; futures are asked with &mkt=fut
   key() { return this.sym + this.tf + this.mkt; }
   sq() { return this.mkt === 'fut' ? '&mkt=fut' : ''; }
-  destroy() { this.dead = true; this.disconnect(); this.el.remove(); }
+  destroy() { this.dead = true; this.disconnect(); if (!this.ch) this.el.remove(); }
 
   // ---------- drawing ----------
   draw() {
+    if (this.ch) return this.ch.draw(this);   // the «Канал»: its layers, as the old chart draws them
     const d = this.d; if (!d || (!live && this.liveOn())) return;   // the live part is still loading: draw once, with it
     const n = d.c.length, r = K.viewRange(n, d.N - 1, this.view, this.defSpan()), PC = K.PC;
     if (this.view && r.from - (d.N - 1) < r.span * 0.25) this.loadOlder();   // moved close to the first candle shown: page back
@@ -688,7 +702,14 @@ class Pane {
 }
 
 // indicators that only need candles: channel, RSI, delta, CVD, VWAP
-function calc(d) {
+// p: the chart; the «Канал» (p.ch) keeps the old chart's number of candles (the oldest go as new ones come: the EWMA channel
+// depends on where the candles start) and takes its channel from the scan's settings — model, N, k (ch.par)
+function calc(d, p) {
+  if (p?.ch) {
+    const x = d.t.length - p.ch.cap(p);
+    if (x > 0) { for (const f of ['t', 'o', 'h', 'l', 'c', 'v', 'qv', 'tbq', 'nt']) d[f].splice(0, x); if (p.hoverI != null) p.hoverI -= x; }
+    const P = p.ch.par(p, d.c.length); d.N = P.N; d.B = M.bands(d.c, P.N, P.k, P.method); d.R = M.rsi(d.c); return;
+  }
   const N = Math.max(20, Math.min(C('bbN'), d.c.length - 30));
   d.N = N; d.B = M.bands(d.c, N, C('bbK'), 'log'); d.R = M.rsi(d.c);
   d.delta = d.qv.map((v, i) => 2 * d.tbq[i] - v);   // market buys − market sells, in $
