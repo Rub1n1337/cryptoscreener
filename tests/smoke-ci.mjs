@@ -8,7 +8,10 @@
 import { chromium } from 'playwright';
 import { appendFileSync, readFileSync } from 'node:fs';
 
-const base = process.argv[2] || 'http://localhost:8000/index.html';
+// --motion: instead of the layout pass, tests/motion.js (jumps, double animations, long tasks) signed in at 320 and 1280, at
+// full speed and with the CPU slowed 4× (CDP Emulation.setCPUThrottlingRate, a mid phone)
+const MOTION = process.argv.includes('--motion');
+const base = process.argv.slice(2).find(a => !a.startsWith('--')) || 'http://localhost:8000/index.html';
 const summary = process.env.GITHUB_STEP_SUMMARY;
 const note = s => { console.log(s); if (summary) appendFileSync(summary, s + '\n'); };
 const FX = JSON.parse(readFileSync(new URL('./fixtures/binance.json', import.meta.url), 'utf8'));
@@ -103,6 +106,42 @@ const settle = page => until(page, () => !document.querySelector('#refresh.busy'
 
 const browser = await chromium.launch();
 let bad = 0;
+if (MOTION) {
+  // red: what is a bug whatever the machine — an element animating twice, an animation replaying on a rebuilt block, an entrance
+  // inside an entrance, a layout shift over 0.05 (not a section coming into view), a task over 200 ms on a scan at full speed.
+  // Everything else motion.js finds (smaller shifts, long tasks at 4×, blocks rebuilt twice, the time to the first data) is
+  // printed as notes: the runner's speed varies too much for a hard limit
+  const RUNS = [{ w: WIDTHS[0], rate: 1 }, { w: WIDTHS[3], rate: 1 }, { w: WIDTHS[0], rate: 4 }, { w: WIDTHS[3], rate: 4 }];
+  for (const { w, rate } of RUNS) {
+    const { ctx, page, errors } = await open(browser, w, true), label = `motion · ${w.name}px · CPU ${rate}×`, lines = [];
+    try {
+      if (rate > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
+      await page.goto(base + '#market');
+      if (!await until(page, () => !!document.querySelector('#ver')?.textContent, 60_000)) throw new Error('the page did not start in 60 s (#ver empty)');
+      await until(page, () => performance.getEntriesByName('sr-first-data').length > 0, 60_000);
+      await settle(page);
+      const r = await page.evaluate(async quick => (await import('/tests/motion.js?' + Date.now())).runAll({ quick }), rate > 1);
+      note(`#### ${label}: first data ${r.firstData ?? '—'} ms after the start (shifts before it ${r.load.clsBefore}), ${r.actions.length} actions`);
+      r.load.after.filter(s => s.v > 0.05 && !s.swap).forEach(s => lines.push(`- start: layout shift ${s.v} after the first data — ${s.src.join(', ')}`));
+      for (const a of r.actions) {
+        const red = [...a.doubles.map(x => 'animates twice — ' + x), ...a.restarts.map(x => 'animation restarts on a rebuilt block — ' + x),
+          ...a.stacked.map(x => 'entrance inside an entrance — ' + x),
+          ...a.shifts.filter(s => s.v > 0.05 && !s.swap).map(s => `layout shift ${s.v} — ${s.src.join(', ')}`),
+          ...(a.label === 'scan' && rate === 1 ? a.longTasks.filter(t => t.d > 200).map(t => `long task ${t.d} ms`) : []),
+          ...(a.err ? ['error ' + a.err] : [])];
+        red.forEach(x => lines.push(`- ${a.label}: ${x}`));
+      }
+      const notes = r.findings;   // all of motion.js's findings, the red ones too
+      if (notes.length) { note(`<details><summary>${notes.length} notes</summary>\n`); notes.forEach(n => note('- ' + n)); note('</details>'); }
+    } catch (e) { lines.push('- did not finish: ' + String(e.message || e).split('\n')[0]); }
+    for (const e of [...new Set(errors)]) lines.push('- ' + e);
+    if (lines.length) { bad++; note(`### ✗ ${label}`); lines.forEach(l => note(l)); for (const l of lines) console.log(`::error title=${label}::${l.slice(2)}`); }
+    else { note(`### ✓ ${label}: clean`); console.log(`::notice title=${label}::clean`); }
+    await ctx.close();
+  }
+  await browser.close();
+  process.exit(bad ? 1 : 0);
+}
 for (const signedIn of [false, true]) for (const w of WIDTHS) {
   const { ctx, page, errors } = await open(browser, w, signedIn), label = `${signedIn ? 'signed in' : 'signed out'} · ${w.name}px`;
   const lines = [], checked = [];

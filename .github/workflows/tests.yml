@@ -49,6 +49,9 @@ jobs:
       - name: Layout smoke (320 / 375 / 1280, signed out and in)
         if: always()
         run: node tests/smoke-ci.mjs http://localhost:8000/index.html
+      - name: Motion (tests/motion.js at 320 / 1280, CPU 1× and 4×)
+        if: always()
+        run: node tests/smoke-ci.mjs --motion http://localhost:8000/index.html
       - name: math.html against the previous commit (report only)
         if: always()
         continue-on-error: true

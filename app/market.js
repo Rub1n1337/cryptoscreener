@@ -111,6 +111,7 @@ async function scan() {
       footBase = `${list.length - fails} из ${list.length} пар${fails ? ` (${fails} не загрузились${kept.length ? `, ${kept.length} показаны с прошлыми данными` : ''})` : ''} · биржа Binance · ТФ ${tf} · обновлено ${new Date().toLocaleTimeString('ru')}`;
       // the page's header line (v4): «Binance · 149 монет · обновлено 12 с назад», amber once three minutes old
       $('#mlive').innerHTML = liveTag(lastScan, 3 * SCAN_MS, `Binance · ${rows.length} ${plural(rows.length, ['монета', 'монеты', 'монет'])} · обновлено`); tickLive();
+      if (!performance.getEntriesByName('sr-first-data').length) performance.mark('sr-first-data');   // time to the first data (tests/motion.js)
     }
   } catch (e) {
     footBase = 'ошибка загрузки данных: ' + e.message + ' — повторю через минуту';
@@ -398,6 +399,10 @@ async function loadChart(sym) {
   // another coin: until its candles come, the previous coin's chart must not pass for this one (on a phone network that
   // takes seconds): the title says what is loading, the old chart fades under «Загружаю график…» (.cvwrap[data-wait])
   if (!chart || chart.sym !== want) $('#ctitle').textContent = pair(want) + ' — загрузка…';
+  // no numbers yet (the first chart, or after a failed one): their five pairs as a shimmer of the usual widths, so the header wraps
+  // the same way before and after — the card dropped ~50–150 px when the candles came (tests/motion.js, 07.12)
+  if (!$('#cstats').children.length) $('#cstats').innerHTML = ['Диапазон 50%', 'Границы 0.0000 — 0.0000', 'RSI 50', 'T½ 1 д', `Канал ${METHOD_NAME[S.method]} ${S.N}/${S.k}`]
+    .map(s => { const i = s.indexOf(' '); return `<span class="st sk" aria-hidden="true"><i>${s.slice(0, i)}</i><b>${s.slice(i + 1)}</b></span>`; }).join('');
   if (chart && chart.sym !== want) wrap.dataset.wait = 'Загружаю график…';
   try {
     const K = await klines(want, S.tf, Math.min(1000, S.candles + S.N + 5));
