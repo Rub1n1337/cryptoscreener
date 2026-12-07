@@ -175,7 +175,10 @@ function renderJournalNow() {
   const slots = M.slotsOf(shared ? SJ?.settings : profSet(activeProfile()));   // how many positions this bot may hold at once
   if (!D) { $('#jdesc').textContent = shared ? 'Загружаю журнал общего бота…' : 'Загружаю журнал вашего бота с сервера…'; ['#jwarn', '#jcards', '#jopen', '#jclosed', '#jcoins tbody'].forEach(s => $(s).innerHTML = ''); ['#jfilters', '#jshown'].forEach(s => $(s).classList.add('hidden')); return; }
   const st = M.journalStats(baseOf(D), D.closed), set = shared ? SJ.settings : S;
-  $('#jwarn').innerHTML = shared && sharedNoEdge() ? `<div class="banner warn noedge"><svg class="i"><use href="#i-warn"/></svg><div><b>У правил общего бота не найдено преимущества.</b>
+  // v4 (wave 7): the answer first — the balance, and beside it, at the same level and weight, that the shared bot's rules have no
+  // edge; not a banner above the answer, not hidden under it. A phone stacks them: the balance, then the warning
+  $('#jwarn').innerHTML = '';
+  const noEdge = shared && sharedNoEdge() ? `<div class="banner warn noedge hne"><svg class="i"><use href="#i-warn"/></svg><div><b>У правил общего бота не найдено преимущества.</b>
         На честной проверке — топ-50 монет на каждый момент, включая снятые с биржи, — они в минусе каждый из трёх последних лет: <span class="term" title="R — риск одной сделки: сумма, которую она теряет, если сработал стоп. −0.42R на сделку — в среднем каждая сделка теряла почти половину этой суммы">−0.42R, −0.40R и −0.30R на сделку</span>.
         Общий бот показывает, как работает бот, а не стратегию, по которой стоит торговать. Проверить самому — кнопка «Проверить в бэктесте» ниже.</div></div>` : '';
   $('#jdesc').innerHTML = shared
@@ -194,8 +197,8 @@ function renderJournalNow() {
   const trend = st.n >= 25 && recR != null && st.expR != null ? deltaChip(recR - st.expR, 'R', `последние 20 сделок: ${rr(recR)}`) : '';
   $('#jcards').innerHTML =
     `<div class="hero">
-       <div class="htop">
-         <div><div class="t">Баланс · виртуальный</div>
+       <div class="htop${noEdge ? ' ne' : ''}">
+         <div class="hbal"><div class="t">Баланс · виртуальный</div>
            <div class="hv">${curH('$' + money(D.balance))}</div>
            <div class="hchg"><span class="chip ${allNet > 0 ? 'pos' : allNet < 0 ? 'neg' : 'flat'} ${cl(allNet)}">${usd(allNet)} · ${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}%</span><span class="faint">за всё время, после комиссий</span>
              ${wk.length && wk.length < D.closed.length ? `<span class="chip ${wkNet > 0 ? 'pos' : wkNet < 0 ? 'neg' : 'flat'} ${cl(wkNet)}" style="margin-left:10px">${wkNet > 0 ? '▲' : wkNet < 0 ? '▼' : ''} ${usd(wkNet)}</span><span class="faint">за 7 дней · ${wk.length} ${plural(wk.length, ['сделка', 'сделки', 'сделок'])}</span>` : ''}</div></div>
@@ -204,6 +207,7 @@ function renderJournalNow() {
            <div>Пик<b>${curH('$' + money(peakOf(D)))}</b></div>
            <div>Закрыто сделок<b>${st.n + cutN}</b>${cutN ? `<span class="faint" title="Журнал в браузере хранит последние ${JMAX} сделок; итог за всё время и баланс учитывают все">хранятся ${JMAX}</span>` : ''}</div>
          </div>
+         ${noEdge}
        </div>
        ${equityChart(D)}
        ${journalInsight(D, st)}

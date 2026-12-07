@@ -1781,3 +1781,18 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
   .tcal-empty{width:calc(100% - 16px)}
 }
 @media(max-width:359.98px){.tcal-d{height:46px}.tcal-c{top:4px;right:3px}}
+/* the journal (wave 7): the answer first — the balance, and the shared bot's «no edge» beside it at the same level (canvas «Журнал») */
+.htop.ne{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);grid-template-areas:"bal ne" "side ne";align-items:start;gap:var(--sp3) var(--sp6)}
+.htop.ne .hbal{grid-area:bal}.htop.ne .hside{grid-area:side}.htop.ne .hne{grid-area:ne;margin:0;align-self:stretch}
+.hne b{font-size:var(--fs-15);font-weight:500;display:block;margin-bottom:4px}
+@media(max-width:1099.98px){.htop.ne{grid-template-columns:minmax(0,1fr);grid-template-areas:"bal" "ne" "side"}}
+/* the backtest (wave 9): the form on the left, the result on the right; the result opens with «Можно ли верить» (canvas «Бэктест») */
+@media(min-width:1024px){
+  .bt-cols{display:grid;grid-template-columns:360px minmax(0,1fr);gap:var(--sp6);align-items:start}
+  .bt-l{position:sticky;top:calc(var(--top-h, 58px) + var(--sp3));max-height:calc(100dvh - var(--top-h, 58px) - var(--sp6));overflow-y:auto;overscroll-behavior:contain}
+  .bt-l .btform{margin-bottom:0}.bt-l .fields{flex-wrap:wrap}.bt-l .fields>label:not(.inline){flex:1 1 140px;min-width:0}.bt-l .fields>label:has(#btStrat,#btCustom,#btRR,#btTS){flex-basis:100%}.bt-l .fields select,.bt-l .fields input:not([type=checkbox]){width:100%!important}
+  .bt-l .btacts{flex-wrap:wrap}
+}
+@media(min-width:1440px){.bt-cols{grid-template-columns:400px minmax(0,1fr)}}
+@media(min-width:1920px){.bt-cols{grid-template-columns:440px minmax(0,1fr)}}
+#btOut>#btCards{margin-top:12px}
