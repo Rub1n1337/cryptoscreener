@@ -222,7 +222,7 @@ async function fetchServerBot() {
     // that failed) → send them. Before 2.84 every device sent its own at every start, even before it knew of newer ones
     if (!cfgChecked && syncReady) { cfgChecked = true; if (canon(b.config || {}) !== canon(serverConfig())) syncServerBot(); }
     renderBotPanel(); renderAway();
-    const key = JSON.stringify(r), changed = key !== ubKey; ubKey = key;
+    const key = JSON.stringify({...r, bot:{...b, checked_at:null}}), changed = key !== ubKey; ubKey = key;   // the check's time: the panel's clock (renderBotPanel above)
     if (changed && !$('#journal').classList.contains('hidden')) renderJournal();
     if (hooks.chart()) drawChart();
   } catch (e) {
@@ -691,7 +691,10 @@ async function fetchShared() {
       for (const t of closed.filter(t => !seenC.has(t.id))) notifyUser(`Общий бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', () => openJournal('shared'));
     }
     sharedErr = '';
-    const k = JSON.stringify([st, open, closed, runs]); shNew = k !== shKey; shKey = k;
+    // what the journal draws: not the time of the last check (a clock, moved in place below) nor the run log (the bell's panel) —
+    // both change every bot minute, so the journal was drawn twice on most openings
+    const k = JSON.stringify([s.balance, s.start_balance, s.settings, s.last_error, s.regime, open, closed]); shNew = k !== shKey; shKey = k;
+    if (!shNew) { document.querySelectorAll('#jdesc .live[data-ts]').forEach(el => { el.dataset.ts = SJ.checked; }); tickLive(); }
   } catch (e) { if (req < shSeen) return; sharedErr = String(e.message || e); if (SJ) SJ.fetchError = sharedErr; shNew = true; shKey = ''; }   // kept and said (renderGuard), not swallowed
   renderGuard(); renderBotNow(); renderAway();
   if (shNew && !$('#journal').classList.contains('hidden')) renderJournal();

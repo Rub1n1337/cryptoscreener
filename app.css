@@ -671,6 +671,9 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
   .cbeta .bpane>.bph{flex:1 1 0;min-width:0;padding-bottom:6px}.cbeta .bpane>.cvwrap{flex:1 1 100%}
 }
 @container cbar (max-width:900px){.cbeta .bbar .ib-t{display:none}.cbeta #bIndBtn .ib-s{display:inline}}
+/* the chart's line (O H L C, change, volume, price) is empty until the candles come and then wraps to two or three rows in a
+   narrow card: its rows are kept from the start — the chart dropped 35 px a moment after «Стакан» opened (motion.js, 07.12) */
+@container cbar (max-width:620px){.cbeta .bpane>.bph{min-height:43px}}@container cbar (max-width:450px){.cbeta .bpane>.bph{min-height:61px}}
 .bpop.draw{width:min(340px,calc(100vw - 32px))}.bpop.draw .pact button{flex:1;white-space:nowrap;padding:0 8px}.bpop .pdraw{display:grid;gap:4px}
 .bpop .pdraw button{justify-content:flex-start;gap:10px;height:38px;padding:0 10px;font-weight:600}.bpop .pdraw kbd{margin-left:auto}
 .bpop .pdraw button.on{background:var(--blue-fill);border-color:var(--blue-fill);color:#fff}.bpop.draw .pact button{gap:6px;font-size:12px}
@@ -1109,10 +1112,11 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 .ctitle .coin i{width:30px;height:30px;font-size:13px}.ctitle .coin b{font-size:18px}
 .cprice{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 .chead .stats{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px;line-height:1.35}
-/* the coin's numbers before its first chart: a shimmer of the usual widths (loadChart); in the 400 px card (1100–1439) the title
-   keeps its second line too — the card dropped ~50–150 px when the candles came (motion.js, 07.12). Another coin keeps the old numbers */
+/* the coin's numbers before its first chart: a shimmer of the usual widths (loadChart); in the 400 px card (1100–1439) and the
+   phone's sheet the title is always two rows (coin and buttons, price and change), so «… — загрузка…» keeps both — the card dropped
+   ~50–150 px when the candles came, and 38 px on every coin opened on a slow phone (motion.js, 07.12). Another coin keeps the old numbers */
 .chead .st.sk b{color:transparent;border-radius:var(--r-s);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.4s infinite linear}
-@media(min-width:1100px) and (max-width:1439px){.chead div:has(>#cstats .sk)>#ctitle{min-height:65px}}
+@media(max-width:700px),(min-width:1100px) and (max-width:1439px){.chead #ctitle{min-height:65px}}
 .chead .st{display:flex;flex-direction:column;min-width:0}.chead .st i{font-style:normal;font-size:11px;color:var(--faint)}
 .chead .st b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chead .st b.pos{color:var(--lo)}.chead .st b.neg{color:var(--up)}.chead .st b.faint{color:var(--faint);font-weight:500}   /* beat .stats b */
@@ -1590,6 +1594,9 @@ html.win-open{overflow:hidden}
 /* the first load keeps the room of what comes: the sentence is 2 lines (3 on a phone), «Режим» one — the market jumped 64 px down
    when the data arrived, after seconds of waiting on a slow phone (motion.js, 07.12) */
 .mk-verd.wait .mk-reg::before{content:"\00a0";font-size:var(--fs-15)}
+/* the tiles' subtitles are in the markup from the start (the 1440 tiles grew 36 px with the data); «Сигналы» says its usual words
+   only once the data is there — until then they just hold the room */
+.mk-verd:is(.wait,.err) #c4s{color:transparent}
 @media(max-width:420px){.mk-verd.wait .mk-s{min-height:4.5em;min-height:3lh}}
 .mk-verd.err :is(.mk-cnt,.mk-note,.mk-reg){display:none}
 /* the bot's line and the events at its right */
