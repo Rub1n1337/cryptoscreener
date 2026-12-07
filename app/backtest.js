@@ -135,7 +135,20 @@ function btPeriod(now = Date.now()) {
 function btStale() {
   const stale = !!btRes && (JSON.stringify(btSettings()) !== JSON.stringify(btRes.settings) || btPeriod().key !== btRes.period);
   $('#btOut').classList.toggle('stale', stale);
+  if (stale) btFold(false);   // the form was changed (on a wide screen): it must not hide behind the line of the old settings
   return stale;
+}
+// narrower than 1024 the form stands above the result: after a run it folds into one line with the run's settings (#btSum,
+// app.css .bt-fold); «Изменить» opens it again. Only the view: the form stays in the page with its values
+function btFold(on) {
+  const sec = $('#backtest');
+  if (!on) { if (sec.classList.contains('bt-fold')) { sec.classList.remove('bt-fold'); $('#btSumEdit').setAttribute('aria-expanded', 'true'); } return; }
+  const r = btRes, s = r.settings, days = Math.round(r.days);
+  $('#btSumT').textContent = M.STRATEGIES[s.strategy] || M.STUDY[s.strategy] || '';
+  $('#btSumS').textContent = [s.custom ? `${s.custom.length} ${plural(s.custom.length, ['монета', 'монеты', 'монет'])} · свой список` : `Топ-${s.top} ${s.pit ? 'на каждый момент' : 'по сегодняшнему'}`,
+    r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, s.tf, `риск ${+(s.risk * 100).toFixed(1)}%`,
+    ...(s.strategy === 'fib' ? [] : [s.rr ? `тейк 1 : ${s.rr}` : 'тейк к центру'])].join(' · ');
+  sec.classList.add('bt-fold'); $('#btSumEdit').setAttribute('aria-expanded', 'false');
 }
 // one line under «Идея входа»: what the chosen idea does (as wants / modeOf in math.js)
 const BT_HINT = {revert:'Цена коснулась границы канала и развернулась — входим в сторону центра канала.',
@@ -205,7 +218,8 @@ function btEstimate() {
 // in histCache, and the next run goes on from there. The calculation itself (seconds) is not interrupted
 const STOPPED = new Error('остановлено');
 let btCtl = null;
-const btButton = busy => { $('#btRun').classList.toggle('primary', !busy); $('#btRun').innerHTML = `<svg class="i"><use href="#i-${busy ? 'x' : 'play'}"/></svg>${busy ? 'Прервать' : 'Запустить'}`; };
+const btButton = busy => { $('#btRun').classList.toggle('primary', !busy); $('#btRun').innerHTML = `<svg class="i"><use href="#i-${busy ? 'x' : 'play'}"/></svg>${busy ? 'Прервать' : 'Запустить'}`;
+  $('#btSumRun').classList.toggle('primary', !busy); $('#btSumRun').textContent = busy ? 'Прервать' : 'Запустить снова'; };
 // what went wrong, in the user's words: the browser's own «Failed to fetch» says nothing
 const btErr = e => /Failed to fetch|NetworkError|Load failed/i.test(e?.message) || ['TimeoutError', 'AbortError'].includes(e?.name) ? 'нет связи с Binance. Проверьте интернет и нажмите «Запустить» ещё раз — загруженная история сохранилась.'
   : /^HTTP (429|418)/.test(e?.message) ? 'Binance просит подождать — слишком много запросов. Нажмите «Запустить» через минуту: загруженная история сохранилась.'
@@ -295,7 +309,7 @@ async function runBacktest() {
   btBusy = false; btCtl = null; btButton(false); $('#btRun').disabled = false; $('#btStatus').classList.remove('busy');
   // the form may have changed while the run was on: then the result is for the settings before the change, and says so;
   // after a stop or an error the line keeps its message, only the fading follows the form
-  if (ok) btEstimate(); else btStale();
+  if (ok) { btFold(true); btEstimate(); } else btStale();
   setTimeout(btCacheShow, 1500);   // the files of this run are still being written to the cache
 }
 function groupRow(name, list) {
@@ -372,7 +386,27 @@ function btVerdictShow() {
     if (vk === 'ok' || vk === 'info') vk = 'warn';
   }
   $('#btVerdict').className = 'banner ' + vk;
-  $('#btVerdict').innerHTML = `<svg class="i"><use href="#i-${vk === 'info' ? 'info' : vk}"/></svg><div>${v}${btRandLine(r)}${btDsrLine(r)}</div>`;
+  // the three checks in a row (canvas «Бэктест», wave 9): what each needs and what it got; green only when it passes.
+  // The long explanations go under «Подробнее» (a title isn't seen on a phone); the open state survives a redraw
+  const more = (rk ? btRandLine(r) : '') + btDsrLine(r), wasOpen = !!$('#btVerdict .btmore')?.open;
+  $('#btVerdict').innerHTML = `<svg class="i"><use href="#i-${vk === 'info' ? 'info' : vk}"/></svg><div class="btv">${v}${btChecks(r, {sf, so, name, overfit, dsr})}`
+    + (more ? `<details class="btmore"${wasOpen ? ' open' : ''}><summary>Подробнее о проверках</summary>${more}</details>` : '') + '</div>';
+}
+// one cell per check: the name, the result (green only when it passes) and what it needs; the comparison with random entries
+// keeps its progress, «Прервать» and «Сравнить» here (#btRandN is updated by btRandom between redraws)
+function btChecks(r, {sf, so, name, overfit, dsr}) {
+  const x = r.rand, rk = x?.rank, pc = p => Math.round(p * 100) + '%', L = 'Против случайных входов';
+  const cell = (l, v, ok, sub) => `<div class="btchk"><span class="btchk-l">${l}</span><span class="btchk-v${ok ? ' pos' : ''}">${v}</span><span class="btchk-s">${sub}</span></div>`;
+  const rand = rk ? cell(L, `лучше ${Math.floor(rk.pct)}%`, rk.pct >= RAND_BAR, `нужно от ${RAND_BAR}%`)
+    : x?.stopped ? cell(L, 'прервано', false, '<button data-rgo>Сравнить</button>')
+    : x ? cell(L, `<span id="btRandN">${x.done}</span> из ${x.runs}`, false, 'считаю… <button data-rstop>Прервать</button>')
+    : cell(L, '—', false, 'не посчитать для этих настроек');
+  const hold = cell(`Отложенный период · ${name[1]}`, so.n ? rr(so.expR) : '—', so.n > 0 && so.expR > 0 && !overfit,
+    so.n ? `подбор ${rr(sf.expR)}${overfit ? ' — подгонка' : ''}` : 'в нём нет сделок');
+  const s = M.sharpeOf(r.trades.map(t => t.r)), N = r.tries || 1;
+  const tries = cell('С поправкой на перебор', dsr ? pc(dsr.p) : '—', !!dsr && dsr.p * 100 >= RAND_BAR,
+    dsr ? `${N} ${plural(N, ['вариант', 'варианта', 'вариантов'])} настроек` : !s || s.n < 30 ? 'мало сделок для оценки' : 'нет плюса — проверять нечего');
+  return `<div class="btchecks">${rand}${hold}${tries}</div>`;
 }
 // random entries (M.randomSetup in math.js): the same coins, period, number of trades and exits as the result on screen, the
 // moments, coins and sides at random, RAND_RUNS runs with a fixed seed — the same result gives the same line. Counted in slices
@@ -513,6 +547,9 @@ $('#btSave').onclick = async () => {
   toast(`Профиль «${hooks.cleanName(name)}» добавлен`, 'Журнал → Мой бот: нажмите на него, чтобы бот торговал по этим правилам', 'ok', () => hooks.goMine());
 };
 $('#btRun').onclick = runBacktest;
+// the folded form's line: «Запустить снова» is the form's «Запустить» (a second click during a run stops it, as there)
+$('#btSumRun').onclick = runBacktest;
+$('#btSumEdit').onclick = () => { btFold(false); $('#btStrat').focus(); };
 // the held-out share is only a view of the same trades: the result on screen is redrawn, not rerun, and stays fresh
 $('#btHold').onchange = () => { if (btRes) renderBacktest(); };
 // "Проверить честно" under an inflated (today's top) result
