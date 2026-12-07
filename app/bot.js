@@ -198,6 +198,9 @@ const dropPush = () => { clearTimeout(syncTimer); syncTimer = 0; ubOn = ubWas = 
 // answers can come out of order: one older than what is shown is dropped (until 3.2 it brought the old journal back, and the next
 // poll told about the same trades again)
 let ubReq = 0, ubSeen = 0, shReq = 0, shSeen = 0;
+// the last answers as text: an open journal is drawn again only when the answer changed — opening it drew it twice (go() and
+// then the poll with the same data), ~55 ms each, ~200 ms on a slow phone (tests/motion.js, 07.12)
+let ubKey = '', shKey = '';
 async function fetchServerBot() {
   if (BP.where !== 'server' || !UB) return;
   const id = UB.id, sent = Date.now(), req = ++ubReq;
@@ -219,7 +222,8 @@ async function fetchServerBot() {
     // that failed) → send them. Before 2.84 every device sent its own at every start, even before it knew of newer ones
     if (!cfgChecked && syncReady) { cfgChecked = true; if (canon(b.config || {}) !== canon(serverConfig())) syncServerBot(); }
     renderBotPanel(); renderAway();
-    if (!$('#journal').classList.contains('hidden')) renderJournal();
+    const key = JSON.stringify(r), changed = key !== ubKey; ubKey = key;
+    if (changed && !$('#journal').classList.contains('hidden')) renderJournal();
     if (hooks.chart()) drawChart();
   } catch (e) {
     if (UB?.id !== id || req < ubSeen) return;
@@ -668,7 +672,7 @@ async function sb(path) {
 }
 let sharedErr = '';   // the last failed request for the shared bot's data ('' after a good one)
 async function fetchShared() {
-  const req = ++shReq;
+  const req = ++shReq; let shNew = true;
   try {
     const [st, open, closed, runs] = await Promise.all([
       sb('bot_state?id=eq.1&select=balance,start_balance,settings,checked_at,last_error,scanned,regime'),
@@ -687,9 +691,10 @@ async function fetchShared() {
       for (const t of closed.filter(t => !seenC.has(t.id))) notifyUser(`Общий бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', () => openJournal('shared'));
     }
     sharedErr = '';
-  } catch (e) { if (req < shSeen) return; sharedErr = String(e.message || e); if (SJ) SJ.fetchError = sharedErr; }   // kept and said (renderGuard), not swallowed
+    const k = JSON.stringify([st, open, closed, runs]); shNew = k !== shKey; shKey = k;
+  } catch (e) { if (req < shSeen) return; sharedErr = String(e.message || e); if (SJ) SJ.fetchError = sharedErr; shNew = true; shKey = ''; }   // kept and said (renderGuard), not swallowed
   renderGuard(); renderBotNow(); renderAway();
-  if (!$('#journal').classList.contains('hidden')) renderJournal();
+  if (shNew && !$('#journal').classList.contains('hidden')) renderJournal();
   if (hooks.chart()) { drawChart(); renderDetail(); }
 }
 function renderGuard() {
