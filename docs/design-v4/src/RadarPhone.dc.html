@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Радар на весь экран · телефон · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8}
+.rp-mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.rp-chip{all:unset;box-sizing:border-box;height:36px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--t2);background:var(--s2);white-space:nowrap;cursor:pointer}
+.rp-chip.on{color:var(--t1);background:var(--s3);box-shadow:inset 0 0 0 1px var(--ln2)}
+.rp-b{all:unset;box-sizing:border-box;height:44px;padding:0 18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font:500 14px Onest,sans-serif;white-space:nowrap;cursor:pointer;text-decoration:none}
+.rp-row{display:grid;grid-template-columns:28px 1fr auto;gap:2px 12px;align-items:center;padding:10px 16px;border-top:1px solid var(--ln);color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div class="{{th}}" style="width: {{w}}px; height: {{ph}}px; display: flex; flex-direction: column; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 56px; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px">
+    <div style="display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 500">Радар</span><span style="font-size: 12px; color: var(--t3)">149 монет · 4ч · 12 с назад</span></div>
+    <div style="flex: 1"></div>
+    <a href="MarketPhone.dc.html" aria-label="Закрыть радар" style="width: 44px; height: 44px; border-radius: 999px; background: var(--s2); color: var(--t2); display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+  </header>
+  <div role="group" aria-label="Показать на радаре" style="display: flex; gap: 6px; padding: 0 16px 8px; overflow: hidden">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button type="button" class="{{c.cls}}" aria-pressed="{{c.on}}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{c.dot}}; box-shadow: {{c.ring}}"></span>{{c.l}} <span class="rp-mono" style="color: var(--t2)">{{c.n}}</span></button></sc-for>
+  </div>
+
+  <div style="flex: 1"></div>
+  <div aria-hidden="true" style="width: {{S}}px; margin: 0 auto 6px; display: flex; justify-content: space-between; font-size: 12px; color: var(--t2)"><span>← дешевле обычного</span><span>дороже →</span></div>
+  <div style="position: relative; flex: 0 0 auto; width: {{S}}px; height: {{S}}px; margin: 0 auto">
+    <svg width="{{S}}" height="{{S}}" viewBox="0 0 {{S}} {{S}}" role="img" aria-label="Радар: 149 монет относительно их обычных диапазонов" style="position: absolute; inset: 0">
+      <path d="{{zoneL}}" fill="{{zoneFill}}"></path>
+      <circle cx="{{c}}" cy="{{c}}" r="{{r1}}" fill="none" stroke="var(--ln2)"></circle>
+      <circle cx="{{c}}" cy="{{c}}" r="{{r2}}" fill="var(--s1)" stroke="var(--t3)" stroke-opacity=".5" stroke-dasharray="3 5"></circle>
+      <circle cx="{{c}}" cy="{{c}}" r="{{r3}}" fill="none" stroke="var(--ln2)"></circle>
+      <line x1="{{c}}" y1="{{yt}}" x2="{{c}}" y2="{{yb}}" stroke="var(--ln2)"></line>
+    </svg>
+    <sc-for list="{{dots}}" as="d" hint-placeholder-count="80"><div style="position: absolute; left: {{d.x}}px; top: {{d.y}}px; width: {{d.s}}px; height: {{d.s}}px; margin: -{{d.h}}px 0 0 -{{d.h}}px; border-radius: 50%; background: {{d.c}}; box-shadow: {{d.ring}}; opacity: {{d.o}}"></div></sc-for>
+    <sc-if value="{{isPick}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; left: {{px}}px; top: {{py}}px; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--t1); background: color-mix(in srgb, var(--t1) 8%, transparent)"></div>
+    <span class="rp-mono" style="position: absolute; left: {{px}}px; top: {{py}}px; transform: translate(16px, -34px); padding: 2px 8px; border-radius: 6px; background: var(--t1); color: var(--bg); font-size: 12px; font-weight: 500">{{pickS}}</span></sc-if>
+    <sc-if value="{{isHeap}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; left: {{hx}}px; top: {{hy}}px; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--t1); background: color-mix(in srgb, var(--t1) 8%, transparent)"></div></sc-if>
+  </div>
+  <div style="padding: 10px 24px 0; font-size: 12px; color: var(--t3); text-align: center; line-height: 1.45">Пунктир — граница канала. Нажмите на точку — откроется монета, двумя пальцами — увеличить край.</div>
+  <div style="flex: 1"></div>
+
+  <sc-if value="{{isNone}}" hint-placeholder-val="{{ true }}">
+  <div style="margin: 0 16px 16px; padding: 14px 16px; border-radius: 12px; background: var(--s1); display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 14px; font-weight: 500">Точка — монета</span>
+    <span style="font-size: 13px; color: var(--t2); line-height: 1.45">Слева — дешевле своей обычной цены, справа — дороже. Чем дальше от центра, тем сильнее. Золотое кольцо — сильный сигнал. Если точки лежат кучкой, покажем список.</span>
+  </div>
+  </sc-if>
+  <sc-if value="{{isPick}}" hint-placeholder-val="{{ false }}">
+  <div style="margin: 0 16px 16px; padding: 12px 14px; border-radius: 12px; background: var(--s1); display: flex; align-items: center; gap: 12px">
+    <span style="position: relative; width: 32px; height: 32px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 12px; color: var(--t2); overflow: hidden; flex: 0 0 auto">R<i aria-hidden="true" style="position: absolute; inset: 0; background: url(/_blob/80b6cf1867b3ba6a592748ca3ddff8a1) center / cover no-repeat"></i></span>
+    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+      <span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 500">REQ</span><span style="padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--upBg); color: var(--up)">▲ LONG</span><span class="rp-mono" style="font-size: 12px; color: var(--acc)">сила 68</span></span>
+      <span style="font-size: 12px; color: var(--t3); white-space: nowrap">дешевле обычного · <span class="rp-mono" style="color: var(--up)">28.0%</span></span>
+    </span>
+    <a href="CoinSheetPhone.dc.html" class="rp-b" style="background: var(--acc); color: var(--accT)">Открыть</a>
+  </div>
+  </sc-if>
+  <sc-if value="{{isHeap}}" hint-placeholder-val="{{ false }}">
+  <div style="margin: 0 16px 16px; border-radius: 12px; background: var(--s1); overflow: hidden">
+    <div style="display: flex; align-items: baseline; gap: 8px; padding: 12px 16px 10px"><span style="font-size: 14px; font-weight: 500">Здесь 4 монеты</span><span style="font-size: 12px; color: var(--t3)">выберите нужную</span></div>
+    <sc-for list="{{heap}}" as="m" hint-placeholder-count="4"><a href="CoinSheetPhone.dc.html" class="rp-row"><span style="grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 12px; color: var(--t2)">{{m.i}}</span><span style="font-size: 14px; font-weight: 500">{{m.s}}</span><span class="rp-mono" style="font-size: 14px; text-align: right"><span style="color: var(--t3)">$</span>{{m.p}}</span><span style="font-size: 12px; color: var(--t3)">{{m.sig}}</span><span class="rp-mono" style="font-size: 12px; text-align: right; color: var(--up)">{{m.r}}</span></a></sc-for>
+  </div>
+  </sc-if>
+  <sc-if value="{{isZone}}" hint-placeholder-val="{{ false }}">
+  <div style="margin: 0 16px 16px; padding: 12px 14px; border-radius: 12px; background: var(--s1); display: flex; align-items: center; gap: 12px">
+    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 500; white-space: nowrap">Дешевле обычного</span><span style="font-size: 12px; color: var(--t3); white-space: nowrap"><span class="rp-mono">59</span> монет · возможен отскок</span></span>
+    <a href="MarketPhone.dc.html" class="rp-b" style="background: var(--s3); color: var(--t1)">В таблице</a>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"state":{"editor":"enum","options":["подсказка","монета","кучка","зона"],"default":"монета","section":"Вид"},"w":{"editor":"number","default":390,"section":"Вид"},"h":{"editor":"number","default":844,"section":"Вид"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d', w = +(this.props.w ?? 390), ph = +(this.props.h ?? 844);
+    const st = (this.state && this.state.st) || this.props.state || 'монета';
+    // the same 149 points as on the «Рынок» radar (same seed and spread), drawn bigger
+    const S = Math.min(w - 32, 380), c = S / 2, R = S * 0.36;
+    let seed = 5; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const pts = [];
+    for (let i = 0; i < 149; i++) {
+      const pB = Math.max(-0.25, Math.min(1.25, 0.22 + ((rnd() + rnd() + rnd()) / 3 - 0.5) * 1.3));
+      const side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * R, a = (rnd() - 0.5) * Math.PI * 0.9;
+      const edge = pB < 0.1 || pB > 0.9, hit = edge && rnd() < 0.05;
+      pts.push({ x: c + side * Math.cos(a) * d, y: c + Math.sin(a) * d, pB, edge, hit });
+    }
+    // the strong signal: the first «hit» on the cheap side (REQ); a heap: the densest 44 px spot on the cheap side
+    const si = Math.max(0, pts.findIndex(p => p.hit && p.pB < 0.5));
+    let hi = 0, best = 0; pts.forEach((p, i) => { if (p.pB >= 0.1) return; const n = pts.filter(q => Math.hypot(q.x - p.x, q.y - p.y) < 22).length; if (n > best) { best = n; hi = i; } });
+    const hp = pts[hi], inHeap = p => Math.hypot(p.x - hp.x, p.y - hp.y) < 22;
+    const zone = st === 'зона';
+    const dots = pts.map((p, i) => { const s = i === si ? 13 : p.edge ? 9 : 7;
+      return { x: p.x.toFixed(1), y: p.y.toFixed(1), s, h: s / 2, c: p.pB < 0.1 ? 'var(--up)' : p.pB > 0.9 ? 'var(--dn)' : 'var(--mid)',
+        ring: i === si ? '0 0 0 2px var(--bg), 0 0 0 4px var(--acc)' : 'none',
+        o: zone ? (p.pB < 0.5 ? 1 : 0.25) : st === 'кучка' ? (inHeap(p) ? 1 : 0.35) : 1 }; });
+    const chip = (l, n, dot, ring, on) => ({ l, n, dot, ring, on: String(on), cls: 'rp-chip' + (on ? ' on' : '') });
+    return { th, w, ph, S, c, r1: (S * 0.478).toFixed(1), r2: R.toFixed(1), r3: (R / 2).toFixed(1), yt: (S * 0.033).toFixed(1), yb: (S * 0.967).toFixed(1),
+      zoneL: `M${c} 0 H0 V${S} H${c} Z`, zoneFill: zone ? 'color-mix(in srgb, var(--up) 7%, transparent)' : 'transparent',
+      dots, px: pts[si].x.toFixed(1), py: pts[si].y.toFixed(1), pickS: 'REQ', hx: hp.x.toFixed(1), hy: hp.y.toFixed(1),
+      isNone: st === 'подсказка', isPick: st === 'монета', isHeap: st === 'кучка', isZone: zone,
+      chips: [chip('Дешевле', 59, 'var(--up)', 'none', zone), chip('Дороже', 1, 'var(--dn)', 'none', false), chip('Сигналы', 1, 'transparent', 'inset 0 0 0 2px var(--acc)', false)],
+      heap: [['KAVA', '0.02920', 'за границей ↓', '−6.7%'], ['BONK', '0.0000229', 'за границей ↓', '−2.2%'], ['ASTER', '0.5498', 'за границей ↓', '−1.9%'], ['UNI', '5.869', 'за границей ↓', '−1.1%']].map(([s, p, sig, r]) => ({ s, p, sig, r, i: s[0] })) };
+  }
+}
+</script>
+</body>
+</html>

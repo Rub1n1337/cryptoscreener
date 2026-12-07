@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Telegram · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.sec{display:flex;flex-direction:column;gap:12px;padding:18px 26px;border-top:1px solid var(--ln)}
+.r{display:flex;align-items:center;gap:12px;font-size:14px}.r .t{flex:1;display:flex;flex-direction:column;gap:2px}.r .t span{font-size:12px;color:var(--t3)}
+.l{font-size:12px;color:var(--t3)}
+.seg{display:flex;padding:3px;gap:2px;border-radius:10px;background:var(--s1)}
+.seg span{flex:1 1 auto;white-space:nowrap;text-align:center;padding:6px 8px;border-radius:8px;font-size:13px;color:var(--t2)}.seg .on{background:var(--s3);color:var(--t1);box-shadow:0 0 0 1px var(--ln2)}
+.tog{flex:0 0 auto;width:38px;height:22px;border-radius:999px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);position:relative}
+.tog::after{content:'';position:absolute;top:4px;left:4px;width:14px;height:14px;border-radius:50%;background:var(--t3)}
+.tog.on{background:var(--acc);box-shadow:none}.tog.on::after{left:20px;background:var(--accT)}
+.v4l .tog::after,.v4l .tog.on::after{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.inp{box-sizing:border-box;height:34px;padding:0 10px;border-radius:8px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);display:flex;align-items:center;font:14px 'JetBrains Mono',monospace;color:var(--t1)}
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;background:var(--s2);color:var(--t1);font:500 13px Onest,sans-serif}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 1000px; font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <dc-import name="Journal" theme="{{th}}" hint-size="1440px,1000px"></dc-import>
+  <div style="position: absolute; inset: 0; background: {{dim}}"></div>
+  <aside class="{{th}} win" role="dialog" aria-modal="true" aria-label="Telegram" style="position: absolute; top: 0; right: 0; bottom: 0; width: 480px; background: var(--s3); color: var(--t1); box-shadow: -1px 0 0 var(--ln2), -40px 0 100px -30px var(--shd); display: flex; flex-direction: column; overflow: hidden">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 20px 26px">
+      <div style="display: flex; flex-direction: column; gap: 2px"><div style="font-size: 12px; color: var(--t3)">Мой бот</div><div style="font-size: 18px; font-weight: 500">Telegram</div></div>
+      <div style="flex: 1"></div>
+      <button type="button" aria-label="Закрыть" style="all: unset; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; color: var(--t2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div style="margin: 0 26px 18px; padding: 12px 14px; border-radius: 10px; background: var(--upBg); display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--up)"></span><span style="flex: 1">Подключён · последнее сообщение доставлено 2 ч назад</span></div>
+    <div class="sec">
+      <div class="r"><div class="t">Сделки бота<span>Входы и выходы — приходят всегда, пока Telegram подключён</span></div><span style="font-size: 12px; color: var(--t3)">всегда</span></div>
+      <div class="r"><div class="t">Сигналы бота<span>Как бот видит рынок — для торговли руками</span></div><span class="tog on"></span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding-left: 0"><span class="l">По каким монетам</span><div class="seg"><span class="on">Монеты бота</span><span>Топ-50</span><span>100</span><span>150</span><span>250</span></div></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><span class="l">Когда присылать</span><div class="seg"><span class="on">Когда бот входит</span><span>Сразу при касании</span></div></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><span class="l">Стороны</span><div class="seg"><span class="on">LONG и SHORT</span><span>Только LONG</span></div></div>
+    </div>
+    <div class="sec">
+      <div class="r"><div class="t">Тихие часы<span>Сообщения приходят без звука</span></div><span class="tog on"></span></div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--t2)">с <div class="inp" style="width: 64px">23:00</div> до <div class="inp" style="width: 64px">08:00</div><span style="color: var(--t3)">· по времени этого устройства</span></div>
+    </div>
+    <div class="sec">
+      <div class="r"><div class="t">Отдельный фильтр «Рынка»<span>Свой канал и порог — не как у бота</span></div><span class="tog"></span></div>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; opacity: .6">
+        <div style="display: flex; flex-direction: column; gap: 6px"><span class="l">ТФ</span><div class="inp">4ч</div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span class="l">Монет</span><div class="inp">150</div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span class="l">Мин. сила</span><div class="inp">60</div></div>
+      </div>
+    </div>
+    <div style="flex: 1"></div>
+    <div style="padding: 16px 26px 22px; border-top: 1px solid var(--ln); font-size: 12px; color: var(--t3); line-height: 1.5">Те же настройки — в меню бота в Telegram. Команда /stop удаляет подписку и выключает сообщения с сайта.</div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.55)', ...this.vals0() }; }
+  vals0() { return {}; }
+}
+</script>
+</body>
+</html>

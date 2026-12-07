@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рынок · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=Manrope:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4l .pop{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.rowb{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1.2fr 1.1fr 0.9fr 1.3fr 0.6fr 0.7fr;align-items:center;width:100%;padding:0 16px;height:40px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--ln)}
+.rowb:hover{background:var(--s2)}
+/* coin logo over its letter: if the image fails, the letter stays */
+.ci{position:relative;flex:0 0 auto;border-radius:50%;background:var(--s3);display:grid;place-items:center;color:var(--t2);overflow:hidden}
+.ci img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.evf{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 16px;border-top:1px solid var(--ln);font-size:12px;color:var(--t2)}
+.evb{all:unset;box-sizing:border-box;width:88px;height:28px;border-radius:999px;background:var(--s2);color:var(--t1);font-size:12px;display:grid;place-items:center;cursor:pointer}
+.evb:hover{box-shadow:inset 0 0 0 1px var(--ln2)}
+.act{all:unset;box-sizing:border-box;height:36px;padding:0 14px;border-radius:999px;background:var(--s2);color:var(--t1);font-weight:500;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;cursor:pointer}
+.act:hover{box-shadow:inset 0 0 0 1px var(--ln2)}
+.act svg{color:var(--t2)}.act.a{background:var(--acc);color:var(--accT)}.act.a svg{color:inherit}
+.ib{all:unset;box-sizing:border-box;position:relative;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;color:var(--t2);cursor:pointer}
+.ib:hover{background:var(--s2)!important;color:var(--t1)}
+.ib:focus-visible{outline:2px solid #6E9BFF}
+.bdg{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--acc);color:var(--accT);font:600 10px/16px Onest,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.glass .pop{background:rgba(24,25,30,.72)!important;backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%)}
+.rowb:focus-visible{outline:2px solid #6E9BFF;outline-offset:-2px}
+.nav{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--t2);cursor:pointer}
+.nav:hover{background:var(--s2);color:var(--t1)}
+.tnav{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;font-size:14px;color:var(--t2);cursor:pointer}
+.tnav:hover{color:var(--t1)}
+/* glass (a setting): light to refract — a warm glow top-left, a cool one bottom-right, a faint diagonal streak */
+.glass{background:
+  radial-gradient(900px 620px at 30% 12%,rgba(242,179,61,.42),transparent 62%),
+  radial-gradient(900px 700px at 82% 72%,rgba(92,140,255,.38),transparent 62%),
+  radial-gradient(700px 520px at 48% 100%,rgba(45,190,170,.26),transparent 66%),
+  radial-gradient(520px 420px at 0% 70%,rgba(240,108,126,.16),transparent 70%),
+  linear-gradient(115deg,transparent 30%,rgba(255,255,255,.05) 46%,transparent 60%),
+  var(--bg)!important}
+.glass .gp{margin:14px}
+/* a pane: frosted fill + a gradient edge (lit top-left, fading, a warm catch bottom-right) + lift; nested surfaces turn
+   into translucent layers of the same glass instead of opaque greys */
+.glass .gp{margin:10px;border-radius:14px;border:1px solid transparent!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 60%) padding-box,
+             linear-gradient(rgba(12,13,16,.40),rgba(12,13,16,.40)) padding-box,
+             linear-gradient(150deg,rgba(255,255,255,.48),rgba(255,255,255,.10) 24%,rgba(255,255,255,.04) 60%,rgba(242,179,61,.34)) border-box;
+  backdrop-filter:blur(32px) saturate(170%);-webkit-backdrop-filter:blur(32px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.25),0 40px 80px -36px rgba(0,0,0,.9);
+  --s1:rgba(255,255,255,.035);--s2:rgba(255,255,255,.06);--s3:rgba(255,255,255,.10);--ln:rgba(255,255,255,.07);--ln2:rgba(255,255,255,.13)}
+.glass .gh{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent),rgba(10,11,13,.42);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);border-color:rgba(255,255,255,.08)!important;--s2:rgba(255,255,255,.06);--s3:rgba(255,255,255,.1)}
+.glass .rowb:hover{background:rgba(255,255,255,.05)}
+/* light theme: milk glass — white frost over a pale warm/cool wash, a white top edge, a soft grey lift */
+.glass.v4l{background:radial-gradient(900px 620px at 26% 6%,rgba(242,179,61,.36),transparent 64%),radial-gradient(900px 700px at 86% 78%,rgba(92,140,255,.28),transparent 64%),radial-gradient(640px 460px at 50% 104%,rgba(45,190,170,.18),transparent 68%),var(--bg)!important}
+.glass.v4l .gp{background:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42)) padding-box,linear-gradient(150deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06) 62%,rgba(185,128,10,.25)) border-box;box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(10,11,13,.28);--s1:rgba(10,11,13,.03);--s2:rgba(10,11,13,.05);--s3:rgba(10,11,13,.08);--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13)}
+.glass.v4l .gh{background:rgba(255,255,255,.55)}
+/* light glass: popovers are milk glass too (the dark .glass .pop fill left dark text on dark glass) */
+.glass.v4l .pop{background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.5)),rgba(250,250,248,.6)!important;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(10,11,13,.09),0 24px 60px -20px rgba(10,11,13,.32)!important;--s1:rgba(10,11,13,.04);--s2:rgba(10,11,13,.06);--s3:rgba(10,11,13,.09);--t2:#3A3F46;--t3:#4C5158;--dn:#9C2236;--acc:#745100;--up:#086039;--ln:rgba(10,11,13,.09)}
+/* «Мягко»: panels stay solid with a lit top edge; only what floats over content is glass (popovers, dialogs, bars, table head) */
+.soft .gp{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.soft .gp [style*="var(--s1)"]{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.soft .pop,.soft .gwin{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 34%),rgba(22,23,28,.58)!important;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.08),0 24px 60px -16px rgba(0,0,0,.7)!important;--s1:rgba(255,255,255,.05);--s2:rgba(255,255,255,.08);--s3:rgba(255,255,255,.12);--t2:#B4B8BE;--t3:#A3A7AE;--ln:rgba(255,255,255,.09)}
+.soft .thd{position:relative;z-index:2;padding:8px 16px!important;margin-bottom:-31px;background:rgba(10,11,13,.5);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);--t3:#A3A7AE}
+.soft .rws>:first-child{margin-top:10px}
+.soft.v4l .gp,.soft.v4l .gp [style*="var(--s1)"]{box-shadow:inset 0 1px 0 #fff}
+.soft.v4l .pop,.v4l .soft .gwin,.soft.v4l .gwin{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.3) 40%),rgba(250,250,248,.52)!important;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(10,11,13,.09),0 24px 60px -20px rgba(10,11,13,.32)!important;--s1:rgba(10,11,13,.04);--s2:rgba(10,11,13,.06);--s3:rgba(10,11,13,.09);--t2:#3A3F46;--t3:#4C5158;--dn:#9C2236;--acc:#745100;--up:#086039;--ln:rgba(10,11,13,.09)}
+.soft.v4l .thd{background:rgba(246,246,244,.66);--t3:#4C5158}
+</style>
+</helmet>
+<div class="{{rootCls}}" style="isolation: isolate; width: {{bw0}}px; height: {{bh0}}px; display: flex; flex-direction: {{dir}}; background: var(--bg); color: var(--t1); font-family: {{ff}}; overflow: hidden; position: relative">
+
+  <sc-if value="{{top}}" hint-placeholder-val="{{ false }}">
+  <nav aria-label="Разделы" class="gh" style="height: 60px; flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 0 20px; border-bottom: 1px solid var(--ln)">
+    <div style="display: flex; align-items: center; gap: 10px; margin-right: 18px"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 6px"><defs><linearGradient id="srLogoS" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg><div style="font-size: 15px; font-weight: 500">Sigma Radar</div></div>
+    <a class="tnav" href="#" style="background: var(--s2); color: var(--t1)">Рынок</a>
+    <a class="tnav" href="Journal.dc.html">Журнал</a>
+    <a class="tnav" href="Backtest.dc.html">Бэктест</a>
+    <a class="tnav" href="Learn.dc.html">Учёба</a>
+    <div style="flex: 1"></div>
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2); margin-right: 12px"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span>Общий бот ждёт · 0 позиций</div>
+    <a class="tnav" href="#" style="font-size: 13px">Справка</a>
+    <a class="tnav" href="#" style="font-size: 13px">Что нового<span style="width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span></a>
+    <button type="button" class="ib" onClick="{{bellToggle}}" aria-label="События: 3 новых" aria-expanded="{{bellAria}}" style="background: {{bellBg}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"></path></svg><span class="bdg">3</span></button>
+    <div style="width: 30px; height: 30px; border-radius: 50%; background: var(--s3); margin-left: 6px; display: grid; place-items: center; font-size: 12px; font-weight: 500; color: var(--t2)">А</div>
+  </nav>
+  </sc-if>
+
+  <sc-if value="{{railN}}" hint-placeholder-val="{{ false }}">
+  <nav aria-label="Разделы" class="gh" style="width: 64px; flex: 0 0 auto; box-sizing: border-box; padding: 16px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; border-right: 1px solid var(--ln)">
+    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 6px"><defs><linearGradient id="srLogoS" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <button type="button" class="ib" onClick="{{bellToggle}}" aria-label="События: 3 новых" aria-expanded="{{bellAria}}" style="margin: 8px 0 6px; background: {{bellBg}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"></path></svg><span class="bdg">3</span></button>
+    <sc-for list="{{rn}}" as="n" hint-placeholder-count="4"><a href="#" title="{{n.l}}" aria-label="{{n.l}}" style="width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: {{n.c}}; background: {{n.bg}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg></a></sc-for>
+    <div style="flex: 1"></div>
+    <sc-for list="{{rn2}}" as="n" hint-placeholder-count="2"><a href="#" title="{{n.l}}" aria-label="{{n.l}}" style="position: relative; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg><span style="display: {{n.dot}}; position: absolute; top: 10px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span></a></sc-for>
+    <a href="#" title="Общий бот ждёт · 0 позиций" aria-label="Общий бот ждёт, 0 позиций" style="width: 44px; height: 36px; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--acc)"></span></a>
+    <div title="Профиль" style="width: 28px; height: 28px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 12px; font-weight: 500; color: var(--t2)">А</div>
+  </nav>
+  </sc-if>
+  <sc-if value="{{rail}}" hint-placeholder-val="{{ true }}">
+  <nav aria-label="Разделы" class="gh" style="width: 224px; flex: 0 0 auto; box-sizing: border-box; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--ln)">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 0 18px 10px">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 6px"><defs><linearGradient id="srLogoS" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <div style="font-size: 15px; font-weight: 500; white-space: nowrap">Sigma Radar</div>
+      <div style="flex: 1"></div>
+      <button type="button" class="ib" onClick="{{bellToggle}}" aria-label="События: 3 новых" aria-expanded="{{bellAria}}" style="background: {{bellBg}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"></path></svg><span class="bdg">3</span></button>
+    </div>
+    <a class="nav" href="#" style="background: var(--s2); color: var(--t1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM12 12l5.4-5.4M15.6 14.6h.01"></path></svg>Рынок</a>
+    <a class="nav" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"></path></svg>Журнал</a>
+    <a class="nav" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6M10 3.5v5.2l-4.9 8.6A2 2 0 0 0 6.8 20.3h10.4a2 2 0 0 0 1.7-3l-4.9-8.6V3.5M7.6 14.5h8.8"></path></svg>Бэктест</a>
+    <a class="nav" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10.4 5.4 8 4.8 4 4.8v13.4c4 0 6.4.6 8 2 1.6-1.4 4-2 8-2V4.8c-4 0-6.4.6-8 2zM12 6.8v13.4"></path></svg>Учёба</a>
+    <div style="flex: 1"></div>
+    <a class="nav" href="#" style="font-size: 13px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.2-2.4 3.7M12 17.2h.01"></path></svg>Справка</a>
+    <a class="nav" href="#" style="font-size: 13px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.8 4.7 4.7 1.8-4.7 1.8L11 17l-1.8-4.7-4.7-1.8 4.7-1.8zM18.5 15v5M16 17.5h5"></path></svg>Что нового<span style="margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span></a>
+    <div style="margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--s1); display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2)"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span>Общий бот ждёт</div>
+      <div style="font-size: 12px; color: var(--t3); line-height: 1.45">Открытых позиций нет.</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 0"><div style="width: 28px; height: 28px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 12px; font-weight: 500; color: var(--t2)">А</div><div style="font-size: 13px; color: var(--t2)">Профиль</div></div>
+  </nav>
+  </sc-if>
+
+  <main style="flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column">
+    <header class="{{hdrCls}}" style="height: 60px; flex: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: 0 28px; border-bottom: 1px solid var(--ln)">
+      <h1 style="margin: 0; font-size: 18px; font-weight: 500; ">Рынок</h1>
+      <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--t3)"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--up)"></span>Binance · 149 монет · обновлено 12 с назад</div>
+      <div style="flex: 1"></div>
+      <button type="button" style="height: 34px; padding: 0 12px; border: 1px solid var(--ln2); border-radius: 999px; background: var(--s1); color: var(--t2); font: 13px Onest, sans-serif; display: inline-flex; align-items: center; gap: 10px; width: 240px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Монета, урок, термин<span class="mono" style="margin-left: auto; font-size: 12px; color: var(--t3)">Ctrl K</span></button>
+    </header>
+      <sc-if value="{{bellOn}}" hint-placeholder-val="{{ false }}">
+      <div role="dialog" aria-label="События" class="pop" style="position: absolute; top: {{popT}}; left: {{popL}}; right: {{popR}}; width: 380px; z-index: 20; border-radius: 12px; background: var(--s3); box-shadow: 0 0 0 1px var(--ln2), 0 24px 60px -16px rgba(0,0,0,.7); display: flex; flex-direction: column; overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px"><span style="font-size: 14px; font-weight: 500">События</span><span style="font-size: 12px; color: var(--t3)">3 новых</span><div style="flex: 1"></div><button type="button" style="all: unset; cursor: pointer; font-size: 12px; color: var(--t2)">Прочитать всё</button></div>
+        <div style="display: flex; gap: 6px; padding: 0 16px 10px; font-size: 12px"><span style="padding: 4px 10px; border-radius: 999px; background: var(--s2); color: var(--t1)">Все</span><span style="padding: 4px 10px; border-radius: 999px; color: var(--t2)">Сигналы</span><span style="padding: 4px 10px; border-radius: 999px; color: var(--t2)">Боты</span><span style="padding: 4px 10px; border-radius: 999px; color: var(--t2)">Уровни</span></div>
+        <sc-for list="{{notes}}" as="n" hint-placeholder-count="5">
+          <a href="#" style="display: flex; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--ln); color: inherit; text-decoration: none; background: {{n.bg}}">
+            <span style="width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; background: {{n.ib}}; color: {{n.ic}}; display: grid; place-items: center; font-size: 12px">{{n.g}}</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 13px; line-height: 1.4">{{n.t}}</span><span style="font-size: 12px; color: var(--t3)">{{n.s}}</span></span>
+            <span style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px"><span style="font-size: 12px; color: var(--t3)">{{n.w}}</span><span style="width: 6px; height: 6px; border-radius: 50%; background: {{n.dot}}"></span></span>
+          </a>
+        </sc-for>
+        <div style="padding: 10px 16px; border-top: 1px solid var(--ln); font-size: 12px; color: var(--t3)">Последние 50 на этом устройстве, пока сайт был открыт</div>
+        <div class="evf"><span>Уведомления, пока сайт открыт</span><button type="button" class="evb">Включить</button></div>
+        <div class="evf"><span>Звук при новом сигнале</span><button type="button" class="evb">Включить</button></div>
+        <div class="evf"><span>Сигналы бота в Telegram</span><a href="TelegramAlerts.dc.html" class="evb">Настроить</a></div>
+      </div>
+      </sc-if>
+
+    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: {{gCols}}; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: {{gAreas}}">
+    <section aria-label="Вердикт рынка" class="gp" style="grid-area: v; min-width: 0; display: flex; flex-wrap: {{vWrap}}; align-items: center; gap: 14px {{hg}}px; padding: 14px 28px; border-bottom: 1px solid var(--ln)">
+      <div style="position: relative; width: {{rad}}px; height: {{rad}}px; flex: 0 0 auto"><div style="position: relative; width: 196px; height: 196px; transform: scale({{radK}}); transform-origin: 0 0">
+        <svg width="196" height="196" viewBox="0 0 196 196" role="img" aria-label="Радар: 149 монет относительно их обычных диапазонов" style="position: absolute; inset: 0">
+          <circle cx="98" cy="98" r="94" fill="none" stroke="var(--ln2)"></circle>
+          <circle cx="98" cy="98" r="70" fill="var(--s1)" stroke="var(--t3)" stroke-opacity=".5" stroke-dasharray="2 4"></circle>
+          <circle cx="98" cy="98" r="35" fill="none" stroke="var(--ln2)"></circle>
+          <line x1="98" y1="6" x2="98" y2="190" stroke="var(--ln2)"></line>
+        </svg>
+        <sc-for list="{{dots}}" as="d" hint-placeholder-count="60"><div style="position: absolute; left: {{d.x}}px; top: {{d.y}}px; width: {{d.s}}px; height: {{d.s}}px; margin: -{{d.h}}px 0 0 -{{d.h}}px; border-radius: 50%; background: {{d.c}}; box-shadow: {{d.ring}}"></div></sc-for>
+      </div>
+        <button type="button" onClick="{{rOpen}}" aria-label="Открыть радар крупно" title="Открыть радар крупно" style="all: unset; position: absolute; inset: 0; border-radius: 50%; cursor: zoom-in"></button>
+        <sc-if value="{{rTip}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; left: {{tipX}}px; top: {{tipY}}px; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--t1)"></div>
+        <div role="tooltip" class="pop" style="position: absolute; left: {{tipX}}px; top: {{tipY}}px; transform: translate(16px, -50%); z-index: 15; width: 196px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--s3); color: var(--t1); box-shadow: 0 0 0 1px var(--ln2), 0 16px 40px -12px var(--shd); display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--t2)"><span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 14px; font-weight: 500; color: var(--t1)">REQ</span><span style="padding: 1px 7px; border-radius: 999px; font-weight: 500; background: var(--upBg); color: var(--up)">▲ LONG</span><span class="mono" style="color: var(--acc)">68</span></span><span>дешевле обычного · <span class="mono" style="color: var(--up)">28.0%</span></span><span style="color: var(--t3)">нажмите — откроется карточка</span></div></sc-if>
+      </div>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+        <div style="font-size: 12px; font-weight: 500; color: var(--t3)">Настроение рынка · {{ttf}}</div>
+        <div style="font-size: 32px; font-weight: 500; letter-spacing: -.01em; line-height: 1.1">Распродажа</div>
+        <div title="По BTC, ETH и SOL за 7 дней: боковик — когда у всех трёх цена ходит туда-сюда. Граница — из правил общего бота" style="display: flex; align-items: baseline; gap: 8px; margin-top: -4px"><span style="font-size: 12px; color: var(--t3)">Режим</span><span style="font-size: 15px; font-weight: 500">Импульс вниз</span><span style="font-size: 12px; color: var(--t3)">BTC, ETH и SOL за 7 дней</span></div>
+        <p style="margin: 0; font-size: 15px; color: var(--t2); line-height: 1.5; max-width: 440px">59 из 149 монет дешевле своей обычной цены, дороже — одна. Сильный разворот один — REQ.</p>
+        <div style="font-size: 12px; color: var(--t3)">Точка на радаре — монета: слева дешевле обычного, справа дороже, пунктир — граница канала. <button type="button" style="all: unset; cursor: pointer; color: var(--t2); text-decoration: underline dotted; text-underline-offset: 3px; white-space: nowrap">Как считается</button></div>
+      </div>
+      <div role="group" aria-label="Показать в таблице" style="width: {{cntW}}; flex: 0 0 auto; display: grid; grid-template-columns: {{cntCols}}; gap: 10px">
+        <sc-for list="{{counts}}" as="k" hint-placeholder-count="4">
+          <button type="button" style="all: unset; box-sizing: border-box; padding: {{cntP}}; border-radius: 10px; background: var(--s2); display: flex; flex-direction: column; gap: 6px; cursor: pointer">
+            <span style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2)"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{k.c}}; box-shadow: {{k.ring}}"></span>{{k.l}}</span>
+            <span style="font-size: 26px; font-weight: 400; letter-spacing: -.01em; line-height: 1; font-variant-numeric: tabular-nums">{{k.n}}</span>
+            <span style="display: {{cntS}}; font-size: 12px; color: var(--t3)">{{k.s}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+    <section aria-label="Общий бот и ближайшие события" style="grid-area: b; min-width: 0; position: relative; z-index: 12;height: 38px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 28px; border-bottom: 1px solid var(--ln); font-size: 12px; color: var(--t2); white-space: nowrap">
+      <span style="width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--acc)"></span>
+      <span><b style="font-weight: 500; color: var(--t1)">Общий бот</b> ждёт: в падающем рынке в сделки не входит</span>
+      <span style="display: {{lastD}}; color: var(--t3)">последняя сделка: PROM · тейк · <span class="mono" style="color: var(--up)">+$184.09</span></span>
+      <a href="Journal.dc.html" style="color: var(--t2); text-decoration: none">Журнал →</a>
+      <span style="flex: 1"></span>
+      <div style="position: relative">
+        <button type="button" onClick="{{evToggle}}" aria-haspopup="dialog" aria-expanded="{{evAria}}" title="Ближайшие события" style="all: unset; box-sizing: border-box; height: 28px; padding: 0 10px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; background: {{evBg}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM12 7.2V12l3.2 2"></path></svg><span>свеча 4ч через <span class="mono" style="color: var(--t1)">1:12</span></span><span style="display: {{evMore}}; color: var(--t3)">·</span><span style="display: {{evMore}}">фандинг через <span class="mono" style="color: var(--t1)">3:40</span></span><span style="display: {{evMore}}; color: var(--t3)">·</span><span style="display: {{evMore}}">ФРС завтра</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+        <sc-if value="{{evOn}}" hint-placeholder-val="{{ false }}">
+        <div class="pop" role="dialog" aria-label="Ближайшие события" style="position: absolute; right: 0; top: 34px; width: 360px; box-sizing: border-box; padding: 14px; border-radius: 12px; background: var(--s3); color: var(--t1); box-shadow: 0 0 0 1px var(--ln2), var(--sh); display: flex; flex-direction: column; gap: 4px; white-space: normal">
+          <div style="font-size: 13px; font-weight: 500; padding-bottom: 6px">Ближайшие события</div>
+          <sc-for list="{{evs}}" as="e" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--ln)"><span style="font-size: 13px">{{e.n}}</span><span class="mono" style="font-size: 12px; text-align: right">{{e.w}}</span><span style="font-size: 12px; color: var(--t3)">{{e.d}}</span><span style="font-size: 12px; color: var(--t3); text-align: right">{{e.t}}</span></div></sc-for>
+          <div style="padding-top: 8px; border-top: 1px solid var(--ln); font-size: 12px; line-height: 1.45; color: var(--t3)">Даты ФРС и инфляции — из официальных календарей. Время — вашего устройства.</div>
+        </div>
+        </sc-if>
+      </div>
+    </section>
+
+    <div style="display: contents">
+      <section aria-label="Скринер" class="gp" style="grid-area: s; min-width: 0; min-height: 0; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 14px 20px">
+          <div style="display: inline-flex; gap: 15px; font-size: 13px; margin-right: 8px">
+            <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="all: unset; cursor: pointer; color: {{t.c}}; font-weight: {{t.w}}; padding: 6px 0 4px; border-bottom: 2px solid {{t.sh}}">{{t.l}}</button></sc-for>
+          </div>
+          <div style="position: relative; z-index: 11">
+            <button type="button" onClick="{{ttToggle}}" aria-haspopup="dialog" aria-expanded="{{ttAria}}" title="Таймфрейм таблицы и разбора: сколько времени в одной свече" style="all: unset; box-sizing: border-box; padding: 5px 11px; border-radius: 999px; background: {{ttBg}}; box-shadow: inset 0 0 0 1px var(--ln2); font-size: 12px; line-height: 1.35; color: var(--t1); cursor: pointer; white-space: nowrap">Таблица: {{ttf}} ▾</button>
+            <sc-if value="{{ttOn}}" hint-placeholder-val="{{ false }}">
+            <div class="pop" role="dialog" aria-label="Таймфрейм таблицы" style="position: absolute; left: 0; top: 34px; width: 300px; box-sizing: border-box; padding: 14px; border-radius: 12px; background: var(--s3); color: var(--t1); box-shadow: 0 0 0 1px var(--ln2), var(--sh); display: flex; flex-direction: column; gap: 10px">
+              <div style="font-size: 13px; font-weight: 500">Таймфрейм таблицы</div>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px"><sc-for list="{{ttfs}}" as="r" hint-placeholder-count="6"><button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="all: unset; box-sizing: border-box; height: 34px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; cursor: pointer; background: {{r.bg}}; color: {{r.c}}; box-shadow: {{r.sh}}">{{r.l}}</button></sc-for></div>
+              <div style="font-size: 12px; line-height: 1.45; color: var(--t3)">По нему считаются диапазон, сигналы, настроение и «Разбор». У графика свой.</div>
+            </div>
+            </sc-if>
+          </div>
+          <span style="flex: 0 0 auto; white-space: nowrap; padding: 5px 11px; border-radius: 999px; background: var(--s2); font-size: 12px; color: var(--t2)">Все 149</span>
+          <span style="flex: 0 0 auto; white-space: nowrap; padding: 5px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2); font-size: 12px; color: var(--t2)">Сила ▾</span>
+          <span style="flex: 0 0 auto; white-space: nowrap; padding: 5px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2); font-size: 12px; color: var(--t2)">Сторона ▾</span>
+          <span style="flex: 0 0 auto; white-space: nowrap; padding: 5px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2); font-size: 12px; color: var(--t2)">★ Избранное</span>
+        </div>
+        <div class="thd" style="display: grid; grid-template-columns: 1.2fr 1.1fr 0.9fr 1.3fr 0.6fr 0.7fr; padding: 0 16px 8px; font-size: 12px; color: var(--t3); border-bottom: 1px solid var(--ln)">
+          <span>Монета</span><span style="text-align: right">Цена</span><sc-for list="{{heads}}" as="h" hint-placeholder-count="4"><span style="text-align: {{h.al}}; padding-left: {{h.pl}}">{{h.l}}</span></sc-for>
+        </div>
+        <div class="rws" style="flex: 1; overflow: hidden">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+            <button type="button" class="rowb" onClick="{{r.pick}}" style="background: {{r.bg}}">
+              <span style="display: flex; align-items: center; gap: 10px"><span class="ci" style="width: 22px; height: 22px; font-size: 12px">{{r.i}}<i aria-hidden="true" style="position: absolute; inset: 0; background: url({{r.logo}}) center / cover no-repeat"></i></span><span style="font-weight: 500">{{r.s}}</span></span>
+              <span class="mono" style="text-align: right"><span style="color: var(--t3)">$</span>{{r.p}}</span>
+              <sc-for list="{{r.cells}}" as="x" hint-placeholder-count="4"><span class="{{x.cls}}" style="text-align: {{x.al}}; padding-left: {{x.pl}}"><span style="padding: {{x.pd}}; border-radius: 999px; font-size: {{x.fs}}; font-weight: {{x.fw}}; background: {{x.bg}}; color: {{x.c}}; box-shadow: {{x.sh}}">{{x.t}}</span></span></sc-for>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+
+      <sc-if value="{{scrim}}" hint-placeholder-val="{{ false }}"><div onClick="{{closeCard}}" aria-hidden="true" style="position: absolute; inset: 0; z-index: 25; background: color-mix(in srgb, var(--bg) 45%, transparent)"></div></sc-if>
+      <aside aria-label="Карточка монеты" class="gp" style="grid-area: c; width: {{cardW}}px; min-height: 0; box-sizing: border-box; display: {{cDisp}}; flex-direction: column; gap: 12px; padding: 14px 24px 16px; overflow: hidden; border-left: 1px solid var(--ln); {{cAbs}}">
+        <div style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <div class="ci" style="width: 32px; height: 32px; font-size: 12px">{{c.i}}<i aria-hidden="true" style="position: absolute; inset: 0; background: url({{c.logo}}) center / cover no-repeat"></i></div>
+          <div style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">{{c.s}}/USDT</span><span style="font-size: 12px; color: var(--t3)">лог-канал 210 / 3</span></div>
+          <div style="flex: 1"></div>
+          <button type="button" aria-label="В избранное" style="width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent; color: var(--t3); display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path></svg></button>
+          <sc-if value="{{drawer}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{closeCard}}" aria-label="Закрыть карточку" title="Закрыть (Esc)" style="all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 999px; background: var(--s2); color: var(--t2); display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 12px">
+          <span style="font-size: 36px; font-weight: 400; letter-spacing: -.01em; line-height: 1"><span style="color: var(--t3)">$</span>{{c.pi}}<span style="font-size: 22px; color: var(--t2)">{{c.pf}}</span></span>
+          <span class="mono" style="font-size: 13px; color: {{c.chc}}">{{c.ch}}</span><span style="font-size: 12px; color: var(--t3)">за 24ч</span>
+        </div>
+        <div style="padding: 14px 16px; border-radius: 10px; background: var(--s1); display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px"><span style="flex: 0 0 auto; white-space: nowrap; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; background: {{c.sb}}; color: {{c.sc}}">{{c.sig}}</span><span style="font-size: 13px; color: var(--t2)">{{c.say}}</span></div>
+          <div style="display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px">
+            <div><div style="font-size: 12px; color: var(--t3)">Вход</div><div class="mono" style="font-size: 14px">{{c.en}}</div></div>
+            <div><div style="font-size: 12px; color: var(--t3)">Тейк</div><div class="mono" style="font-size: 14px; color: var(--up)">{{c.tp}}</div></div>
+            <div><div style="font-size: 12px; color: var(--t3)">Стоп</div><div class="mono" style="font-size: 14px; color: var(--dn)">{{c.sl}}</div></div>
+            <div><div style="font-size: 12px; color: var(--t3)">Риск : прибыль</div><div class="mono" style="font-size: 14px">1 : 2</div></div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; margin-bottom: -10px">
+          <div role="group" aria-label="Таймфрейм графика" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2); font-size: 12px">
+            <sc-for list="{{tfs}}" as="t" hint-placeholder-count="5"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="all: unset; padding: 5px 10px; border-radius: 999px; background: {{t.bg}}; color: {{t.c}}; cursor: pointer">{{t.l}}</button></sc-for>
+          </div>
+          <div style="flex: 1"></div>
+          <button type="button" aria-label="Настройки канала" title="Настройки канала: модель, N, k" style="all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 999px; background: var(--s2); color: var(--t2); display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"></path></svg></button>
+          <a href="ChartFull.dc.html" aria-label="График во весь экран" title="График во весь экран (F)" style="width: 32px; height: 32px; border-radius: 999px; background: var(--s2); color: var(--t2); display: grid; place-items: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg></a>
+        </div>
+        <div role="img" aria-label="График {{c.s}}, 4 часа: канал и свечи" style="position: relative; height: {{chH}}px; flex: 0 0 auto; border-radius: 10px; background: var(--s1); overflow: hidden">
+          <svg width="{{chW}}" height="{{chH}}" viewBox="0 0 {{chW}} {{chH}}" aria-hidden="true" style="position: absolute; inset: 0">
+            <path d="{{band}}" fill="var(--t1)" fill-opacity=".035"></path>
+            <path d="{{upper}}" fill="none" stroke="var(--dn)" stroke-opacity=".5" stroke-width="1.2"></path>
+            <path d="{{lower}}" fill="none" stroke="var(--up)" stroke-opacity=".5" stroke-width="1.2"></path>
+            <path d="{{midl}}" fill="none" stroke="var(--t3)" stroke-opacity=".7" stroke-dasharray="2 4" stroke-width="1"></path>
+            <sc-for list="{{wl}}" as="w" hint-placeholder-count="2"><line x1="0" x2="{{plotW}}" y1="{{w.y}}" y2="{{w.y}}" stroke="{{w.c}}" stroke-width="1.5" stroke-opacity=".8"></line></sc-for>
+            <line x1="0" x2="{{plotW}}" y1="{{ly}}" y2="{{ly}}" stroke="var(--t2)" stroke-opacity=".35" stroke-dasharray="1 3"></line>
+          </svg>
+          <sc-for list="{{candles}}" as="k" hint-placeholder-count="44">
+            <div style="position: absolute; left: {{k.wx}}px; top: {{k.wt}}px; width: 1px; height: {{k.wh}}px; background: {{k.col}}"></div>
+            <div style="position: absolute; left: {{k.bx}}px; top: {{k.bt}}px; width: {{k.bw}}px; height: {{k.bh}}px; background: {{k.col}}; border-radius: 1px"></div>
+          </sc-for>
+          <div style="position: absolute; left: {{sigX}}px; top: {{sigY}}px; transform: translateX(-50%); padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 600; background: {{c.sb}}; color: {{c.sc}}">{{sigMark}}</div>
+          <div class="mono" style="position: absolute; right: 0; top: 0; bottom: 22px; width: 52px; border-left: 1px solid var(--ln); font-size: 10px; color: var(--t3)">
+            <sc-for list="{{pticks}}" as="t" hint-placeholder-count="4"><div style="position: absolute; left: 6px; top: {{t.y}}px; transform: translateY(-50%)">{{t.v}}</div></sc-for>
+            <div style="position: absolute; left: 2px; top: {{ly}}px; transform: translateY(-50%); padding: 1px 4px; border-radius: 3px; background: var(--t1); color: var(--bg)">{{lastS}}</div>
+          </div>
+          <div class="mono" style="position: absolute; left: 0; right: 52px; bottom: 0; height: 22px; border-top: 1px solid var(--ln); display: flex; justify-content: space-between; padding: 0 10px; align-items: center; font-size: 10px; color: var(--t3)"><span>9 ноя</span><span>11 ноя</span><span>13 ноя</span><span>15 ноя</span></div>
+          <div style="position: absolute; left: 10px; top: 8px; display: flex; gap: 12px; font-size: 11px; color: var(--t3)"><span><span style="color: var(--dn)">—</span> верхняя</span><span>┈ обычная цена</span><span><span style="color: var(--up)">—</span> нижняя</span></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div role="group" aria-label="Что показать под графиком" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2); font-size: 12px"><sc-for list="{{ctabs}}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="all: unset; padding: 5px 12px; border-radius: 999px; background: {{t.bg}}; color: {{t.c}}; cursor: pointer">{{t.l}}</button></sc-for></div>
+          <div style="flex: 1"></div>
+          <span style="font-size: 12px; color: var(--t3); display: inline-flex; align-items: center; gap: 6px"><span style="width: 6px; height: 6px; border-radius: 50%; background: {{srcDot}}"></span>{{src}}</span>
+        </div>
+        <sc-if value="{{isWhy}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 7px">
+          <sc-for list="{{c.why}}" as="w" hint-placeholder-count="5">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: {{w.c}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto"><path d="{{w.d}}"></path></svg>{{w.t}}</div>
+          </sc-for>
+        </div>
+        <div title="Снимок стакана спота раз в 30 с. На сигнал и бота стены не влияют" style="display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; background: var(--s1); font-size: 12px">
+          <span style="color: var(--t3)">Стены</span>
+          <span class="mono" style="color: var(--dn); white-space: nowrap">{{wA}} <span style="color: var(--t3)">+0.6%</span> <span style="color: var(--t1)">$92K</span></span>
+          <div style="flex: 1"></div>
+          <span class="mono" style="color: var(--up); white-space: nowrap">{{wB}} <span style="color: var(--t3)">−0.6%</span> <span style="color: var(--t1)">$118K</span></span>
+        </div>
+        </sc-if>
+        <sc-if value="{{isBook}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 12px"><span style="color: var(--up); white-space: nowrap">покупатели 58%</span><div style="flex: 1; display: flex; height: 5px; border-radius: 999px; overflow: hidden"><div style="width: 58%; background: var(--up)"></div><div style="flex: 1; background: var(--dn)"></div></div><span style="color: var(--dn); white-space: nowrap">42% продавцы</span></div>
+          <div class="mono" style="font-size: 12px"><sc-for list="{{ladder}}" as="r" hint-placeholder-count="9"><div style="position: relative; height: 19px; display: flex; align-items: center; padding: 0 8px; background: {{r.bg}}"><div style="position: absolute; right: 0; top: 1px; bottom: 1px; width: {{r.w}}%; background: {{r.bar}}"></div><span style="position: relative; color: {{r.pc}}">{{r.p}}</span><span style="position: relative; margin-left: auto; color: {{r.vc}}">{{r.v}}</span></div></sc-for></div>
+        </div>
+        </sc-if>
+        </div>
+        <div style="flex: 0 0 auto; display: flex; gap: 8px">
+          <button type="button" class="act" title="Проверить сигнал на истории"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6M10 3.5v5.2l-4.9 8.6A2 2 0 0 0 6.8 20.3h10.4a2 2 0 0 0 1.7-3l-4.9-8.6V3.5M7.6 14.5h8.8"></path></svg>Бэктест</button>
+          <button type="button" class="act" title="Провести свой уровень на графике: когда цена его пересечёт, придёт событие"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h6.3M14.7 12H21M14.7 12a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z"></path></svg>Уровень</button>
+          <button type="button" class="act a" style="flex: 1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4L3 11.2l6.6 2.4L12 20.5l3.4-4.6 4.6 3.3zM9.6 13.6l7.4-5.6"></path></svg>{{tgL}}</button>
+        </div>
+      </aside>
+    </div>
+    </div>
+  </main>
+  <sc-if value="{{rWin}}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{rClose}}" aria-hidden="true" style="position: absolute; inset: 0; z-index: 40; background: {{rDim}}"></div>
+  <div class="win gwin" role="dialog" aria-modal="true" aria-label="Радар" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 41; width: {{rwW}}px; box-sizing: border-box; padding: 20px 24px 24px; border-radius: 16px; background: var(--s3); color: var(--t1); box-shadow: 0 0 0 1px var(--ln2), 0 40px 100px -30px var(--shd); display: flex; flex-direction: {{rwDir}}; gap: 20px 28px">
+    <div style="position: relative; width: {{rwR}}px; height: {{rwR}}px; flex: 0 0 auto">
+      <div style="position: absolute; left: 0; top: 0; width: 196px; height: 196px; transform: scale({{rwK}}); transform-origin: 0 0">
+        <svg width="196" height="196" viewBox="0 0 196 196" role="img" aria-label="Радар крупно: 149 монет" style="position: absolute; inset: 0">
+          <circle cx="98" cy="98" r="94" fill="none" stroke="var(--ln2)" stroke-width=".4"></circle>
+          <circle cx="98" cy="98" r="70" fill="var(--s1)" stroke="var(--t3)" stroke-opacity=".5" stroke-dasharray="1 2" stroke-width=".4"></circle>
+          <circle cx="98" cy="98" r="35" fill="none" stroke="var(--ln2)" stroke-width=".4"></circle>
+          <line x1="98" y1="6" x2="98" y2="190" stroke="var(--ln2)" stroke-width=".4"></line>
+        </svg>
+        <sc-for list="{{dotsW}}" as="d" hint-placeholder-count="60"><div style="position: absolute; left: {{d.x}}px; top: {{d.y}}px; width: {{d.s}}px; height: {{d.s}}px; margin: -{{d.h}}px 0 0 -{{d.h}}px; border-radius: 50%; background: {{d.c}}; box-shadow: {{d.ring}}"></div></sc-for>
+      </div>
+      <div aria-hidden="true" style="position: absolute; left: {{wTipX}}px; top: {{wTipY}}px; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--t1)"></div>
+      <span class="mono" style="position: absolute; left: {{wTipX}}px; top: {{wTipY}}px; transform: translate(14px, -30px); padding: 2px 8px; border-radius: 6px; background: var(--t1); color: var(--bg); font-size: 12px; font-weight: 500">REQ</span>
+      <span style="position: absolute; left: 0; top: 0; font-size: 12px; color: var(--t2)">← дешевле обычного</span>
+      <span style="position: absolute; right: 0; top: 0; font-size: 12px; color: var(--t2)">дороже →</span>
+    </div>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: flex-start; gap: 8px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 18px; font-weight: 500">Радар</span><span style="font-size: 12px; color: var(--t3)">149 монет · {{ttf}} · 12 с назад</span></span><span style="flex: 1"></span><button type="button" onClick="{{rClose}}" aria-label="Закрыть" title="Закрыть (Esc)" style="all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 999px; background: var(--s2); color: var(--t2); display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--s2); color: var(--t2)"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--up)"></span>Дешевле <span class="mono">59</span></span><span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--s2); color: var(--t2)"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--dn)"></span>Дороже <span class="mono">1</span></span><span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--s2); color: var(--t2)"><span style="width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--acc)"></span>Сигналы <span class="mono">1</span></span></div>
+      <div style="padding: 12px 14px; border-radius: 10px; background: var(--s1); display: flex; flex-direction: column; gap: 8px">
+        <span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 500">REQ</span><span style="padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--upBg); color: var(--up)">▲ LONG</span><span class="mono" style="font-size: 12px; color: var(--acc)">сила 68</span></span>
+        <span style="font-size: 12px; color: var(--t3)">дешевле обычного · <span class="mono" style="color: var(--up)">28.0%</span> · T½ 5.2д</span>
+        <button type="button" onClick="{{rClose}}" style="all: unset; cursor: pointer; align-self: flex-start; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--acc); color: var(--accT); font: 500 13px Onest, sans-serif; display: inline-flex; align-items: center">Открыть карточку</button>
+      </div>
+      <div style="font-size: 12px; color: var(--t3); line-height: 1.5">Наведите на точку — подпись; нажмите — монета в карточке справа. Колесо — увеличить край. Нажатие на пустую половину отбирает эти монеты в таблице.</div>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"nav":{"editor":"enum","options":["рейка","сверху"],"default":"рейка","section":"Вид"},"font":{"editor":"enum","options":["Onest","Manrope"],"default":"Onest","section":"Вид"},"glass":{"editor":"boolean","default":false,"section":"Вид"},"soft":{"editor":"boolean","default":false,"section":"Вид"},"size":{"editor":"enum","options":["обычный","узкий","широкий","планшет 1024","планшет 768"],"default":"обычный","section":"Вид"},"drawer":{"editor":"boolean","default":false,"section":"Вид"},"radar":{"editor":"enum","options":["нет","подсказка","окно"],"default":"нет","section":"Вид"},"card":{"editor":"enum","options":["Разбор","Стакан"],"default":"Разбор","section":"Вид"},"open":{"editor":"enum","options":["нет","таймфрейм","события"],"default":"нет","section":"Вид"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'v4d';
+    const top = (this.props.nav ?? 'рейка') === 'сверху', glass = !!this.props.glass;
+    const ff = (this.props.font ?? 'Onest') === 'Manrope' ? 'Manrope, system-ui, sans-serif' : 'Onest, system-ui, sans-serif';
+    const opn = this.state && this.state.opn !== undefined ? this.state.opn : (this.props.open ?? 'нет'), ttf = (this.state && this.state.ttf) || '4ч', tint = 'color-mix(in srgb, var(--acc) 11%, transparent)', ring = 'inset 0 0 0 1px color-mix(in srgb, var(--acc) 50%, transparent)';
+    // sizes: 1440 and 1920 — card beside the table; 1100–1439 — card the full height on the right, counts in one row;
+    // tablets 1024 / 768 — the table takes the whole width, the card slides over it from the right (row tap opens, ✕ / Esc closes)
+    const SZ = { 'обычный': [1440, 1000], 'узкий': [1180, 820], 'широкий': [1920, 1080], 'планшет 1024': [1024, 768], 'планшет 768': [768, 1024] };
+    const size = SZ[this.props.size] ? this.props.size : 'обычный', [bw0, bh0] = SZ[size];
+    const wide = size === 'широкий', tabl = size.startsWith('планшет'), small = size === 'узкий' || tabl;
+    const drawer = tabl, cardOpen = tabl ? (this.state && this.state.drw !== undefined ? this.state.drw : !!this.props.drawer) : true;
+    const cardW = wide ? 560 : small ? 400 : 500, cardTab = (this.state && this.state.card) || this.props.card || 'Разбор';
+    const rad = tabl ? 92 : small ? 132 : 160;
+    const ui = { bw0, bh0, cardW, hg: small ? 24 : 36, rad, radK: (rad / 196).toFixed(3), cntW: small ? '100%' : '400px', cntCols: small ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))', vWrap: small ? 'wrap' : 'nowrap', cntP: small ? '10px 14px' : '10px 16px', cntS: small ? 'none' : 'block', tgL: small ? 'Telegram' : 'Сигналы в Telegram', railN: small,
+      gCols: tabl ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) ' + cardW + 'px', gAreas: tabl ? "'v' 'b' 's'" : size === 'узкий' ? "'v c' 'b c' 's c'" : "'v v' 'b b' 's c'",
+      cDisp: cardOpen ? 'flex' : 'none', cAbs: drawer ? 'position: absolute; top: 0; right: 0; bottom: 0; z-index: 26; background: var(--bg); box-shadow: -24px 0 60px -20px var(--shd)' : '',
+      drawer, scrim: drawer && cardOpen, closeCard: () => this.setState({ drw: false }), evMore: small ? 'none' : 'inline', rootCls: theme + (glass ? ' glass' : '') + (this.props.soft ? ' soft' : ''), dir: top ? 'column' : 'row', top, rail: !top && !small, ff, hdrCls: top ? '' : 'gh' };
+    let seed = 5; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const dots = [];
+    for (let i = 0; i < 149; i++) {
+      const pB = Math.max(-0.25, Math.min(1.25, 0.22 + ((rnd() + rnd() + rnd()) / 3 - 0.5) * 1.3));
+      const side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * 70, a = (rnd() - 0.5) * Math.PI * 0.9;
+      const edge = pB < 0.1 || pB > 0.9, hit = edge && rnd() < 0.05, sig = hit && !dots.some(q => q.ring !== 'none'), s = sig ? 8 : edge ? 6 : 4;
+      dots.push({ x: (98 + side * Math.cos(a) * d).toFixed(1), y: (98 + Math.sin(a) * d).toFixed(1), s, h: s / 2,
+        c: pB < 0.1 ? 'var(--up)' : pB > 0.9 ? 'var(--dn)' : 'var(--mid)', ring: sig ? '0 0 0 2px var(--bg), 0 0 0 3.5px var(--acc)' : 'none' });
+    }
+    const data = [
+      { s: 'REQ', p: '0.04670', r: '28.0%', sig: '▲ LONG', side: 1, f: 68, h: '5.2д', ch: '−2.1%' },
+      { s: 'KITE', p: '0.1292', r: '69.5%', sig: '▼ SHORT', side: -1, f: 42, h: '6.1д', ch: '+4.3%' },
+      { s: 'BTC', p: '64 922', r: '6.0%', sig: 'касание ↓ 14:00', side: 0, f: 45, h: 'тренд', ch: '−0.9%' },
+      { s: 'KAVA', p: '0.02920', r: '−6.7%', sig: 'за границей ↓', side: 0, f: 46, h: 'тренд', ch: '−5.2%' },
+      { s: 'BONK', p: '0.0000229', r: '−2.2%', sig: 'за границей ↓', side: 0, f: 17, h: '19.7д', ch: '−3.8%' },
+      { s: 'ASTER', p: '0.5498', r: '−1.9%', sig: 'за границей ↓', side: 0, f: 34, h: '20.6д', ch: '−4.0%' },
+      { s: 'UNI', p: '5.869', r: '−1.1%', sig: 'за границей ↓', side: 0, f: 41, h: 'тренд', ch: '−2.6%' },
+      { s: 'ETHFI', p: '0.4749', r: '−0.9%', sig: 'за границей ↓', side: 0, f: 39, h: 'тренд', ch: '−3.1%' },
+      { s: 'DOGE', p: '0.1594', r: '3.6%', sig: 'касание ↓ 10:00', side: 0, f: 27, h: 'тренд', ch: '−1.7%' },
+      { s: 'SOL', p: '72.37', r: '5.6%', sig: 'касание ↓ 10:00', side: 0, f: 25, h: '12.3д', ch: '−1.2%' },
+      { s: 'ETH', p: '1 816.4', r: '11.4%', sig: '—', side: 0, f: '—', h: 'тренд', ch: '−0.5%' },
+      { s: 'BNB', p: '590.14', r: '24.8%', sig: '—', side: 0, f: '—', h: '8.4д', ch: '−0.3%' },
+      { s: 'XRP', p: '0.9552', r: '33.1%', sig: '—', side: 0, f: '—', h: '9.9д', ch: '−0.2%' },
+      { s: 'LINK', p: '9.163', r: '18.7%', sig: '—', side: 0, f: '—', h: '7.2д', ch: '−0.8%' },
+      { s: 'AVAX', p: '13.84', r: '14.2%', sig: '—', side: 0, f: '—', h: 'тренд', ch: '−1.4%' },
+      { s: 'SUI', p: '1.052', r: '9.1%', sig: 'касание ↓ 06:00', side: 0, f: 22, h: 'тренд', ch: '−2.2%' },
+      { s: 'TON', p: '2.318', r: '41.6%', sig: '—', side: 0, f: '—', h: '11.0д', ch: '+0.4%' },
+      { s: 'ADA', p: '0.3341', r: '27.5%', sig: '—', side: 0, f: '—', h: '8.8д', ch: '−0.6%' }
+    ];
+    const pick = (this.state && this.state.pick) || 'REQ';
+    const tab = (this.state && this.state.tab) || 'Сигналы';
+    // volume: ×1.8 for REQ matches «Почему сигнал»; 24h turnover in $
+    const vol = { REQ: [1.8, '4.1M'], KITE: [2.6, '38M'], BTC: [0.9, '1.9B'], KAVA: [1.4, '6.3M'], BONK: [0.7, '22M'], ASTER: [1.1, '91M'], UNI: [0.8, '74M'], ETHFI: [1.2, '19M'], DOGE: [0.9, '410M'], SOL: [1.0, '880M'],
+      ETH: [0.8, '1.1B'], BNB: [0.6, '240M'], XRP: [0.7, '520M'], LINK: [0.9, '96M'], AVAX: [0.8, '61M'], SUI: [1.3, '150M'], TON: [0.5, '43M'], ADA: [0.6, '88M'] };
+    const T = (t, c, o = {}) => ({ t, c, cls: 'mono', al: 'right', pl: '0', pd: '0', fs: 'inherit', fw: 'inherit', bg: 'transparent', sh: 'none', ...o });
+    const num = v => parseFloat(String(v).replace('−', '-'));
+    const ext2 = data.map(d => { const rv = num(d.r), z = (rv / 100 - 0.5) * 6, [vx, v24] = vol[d.s];
+      return { ...d, rv, z, vx, v24,
+        rCell: T(d.r, rv < 10 ? 'var(--up)' : rv > 90 ? 'var(--dn)' : 'var(--t1)'),
+        sigCell: T(d.sig, d.side === 1 ? 'var(--up)' : d.side === -1 ? 'var(--dn)' : 'var(--t2)', { cls: '', al: 'left', pl: '18px', pd: d.sig === '—' ? '0' : '3px 9px', fs: '11px', fw: '500',
+          bg: d.f < 60 ? 'transparent' : d.side === 1 ? 'var(--upBg)' : d.side === -1 ? 'var(--dnBg)' : 'transparent', sh: (d.side && d.f >= 60) || d.sig === '—' ? 'none' : 'inset 0 0 0 1px var(--ln2)' }),
+        hCell: T(d.h, d.h === 'тренд' ? 'var(--t3)' : parseFloat(d.h) <= 7 ? 'var(--up)' : 'var(--t2)'),
+        chCell: T(d.ch, 'var(--t2)') }; });
+    const set = {
+      'Сигналы': { heads: [['Диапазон', 'right'], ['Сигнал', 'left'], ['Сила', 'right'], ['T½', 'right']], sort: null,
+        cells: d => [d.rCell, d.sigCell, T(String(d.f), typeof d.f === 'number' && d.f >= 60 ? 'var(--acc)' : 'var(--t2)'), d.hCell] },
+      'Диапазон': { heads: [['Диапазон ↑', 'right'], ['Отклонение', 'right'], ['T½', 'right'], ['24ч', 'right']], sort: (a, b) => a.rv - b.rv,
+        cells: d => [d.rCell, T((d.z < 0 ? '−' : '+') + Math.abs(d.z).toFixed(2) + 'σ', Math.abs(d.z) >= 3 ? (d.z < 0 ? 'var(--up)' : 'var(--dn)') : 'var(--t2)'), d.hCell, d.chCell] },
+      'Объём': { heads: [['К обычному ↓', 'right'], ['Сигнал', 'left'], ['За 24ч', 'right'], ['24ч', 'right']], sort: (a, b) => b.vx - a.vx,
+        cells: d => [T('×' + d.vx.toFixed(1), d.vx >= 1.5 ? 'var(--acc)' : d.vx < 1 ? 'var(--t3)' : 'var(--t1)'), d.sigCell, T('$' + d.v24, 'var(--t2)'), d.chCell] }
+    }[tab];
+    const list = set.sort ? ext2.slice().sort(set.sort) : ext2;
+    const LOGO = {REQ:"80b6cf1867b3ba6a592748ca3ddff8a1",KITE:"7946a983395ea375dd60b97caaa2c7ed",BTC:"1e4ea6bbbb64734d66aa2612e044c9f9",KAVA:"8568ac245697a92c3d7134a805af9573",BONK:"c3c28c50bab2b84b3a1dce4db601bf80",UNI:"1821d2a87e266b71d91c0b2963145529",ETHFI:"67d7454fdbbeacc73593a1ab6761b9b4",DOGE:"9611cd685387c750ab3c883f142631ef",SOL:"0da06d76667fcdd51b0af6f8838414c8",ETH:"19fbad8c62499a8dfd24d9a12058786b",BNB:"1b83a92300409dc7e1144539bd0e1903",XRP:"b92b13c9c71feb5664f1d898dfb5759d",LINK:"9016327301bbc56ff2353ce563e9a39b",AVAX:"07d5be16f6c874b06797ddf3e9cc2bcd",SUI:"65dcabdedb661afdd7c976369e193123",TON:"2eb222a47d19edb3c6fd848baad719b0",ADA:"fe8c0b29a7e774fd21501b0a24db8a63"}; const logo = s => LOGO[s] ? '/_blob/' + LOGO[s] : '';   // coin icons stored in this canvas (CoinCap)
+    const rows = list.map(d => ({ s: d.s, p: d.p, i: d.s[0], logo: logo(d.s), bg: d.s === pick && cardOpen ? 'var(--s2)' : 'transparent', cells: set.cells(d), pick: () => this.setState({ pick: d.s, drw: true }) }));
+    const tabs = ['Сигналы', 'Диапазон', 'Объём'].map(l => { const on = l === tab; return { l, on: String(on), c: on ? 'var(--t1)' : 'var(--t3)', w: on ? '500' : '400', sh: on ? 'var(--acc)' : 'transparent', pick: () => this.setState({ tab: l }) }; });
+    const heads = set.heads.map(([l, al]) => ({ l, al, pl: al === 'left' ? '18px' : '0' }));
+    const cd = data.find(d => d.s === pick) || data[0];
+    const base = parseFloat(cd.p.replace(/\s/g, ''));
+    // only cents shrink, and only from $1: under $1 every digit matters ($0.04670 stays whole)
+    const [pi, pf] = base >= 1 && cd.p.includes('.') ? [cd.p.split('.')[0], '.' + cd.p.split('.')[1]] : [cd.p, ''];
+    const fmt = v => base < 1 ? '$' + v.toPrecision(4) : '$' + v.toFixed(base > 100 ? 0 : 2);
+    const long = cd.side !== -1, side0 = !cd.side;
+    // candles: a gently curving channel; price drifts, slides to the band, pokes out and turns back in (the signal)
+    const chH = wide ? 210 : size === 'планшет 768' ? 300 : small ? 140 : top ? 90 : glass ? 108 : 150, chW = cardW - 48, plotW = chW - 52; const W = plotW - 4, H = chH - 22, n = 44, cw = W / n, bw = Math.max(3, cw * 0.62);
+    let s2 = 9 + cd.s.length; const r2 = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
+    const K = []; let pz = 0.1;
+    for (let i = 0; i < n; i++) {
+      const mz = Math.sin(i / 13) * 0.18 - i * 0.004;
+      const target = i < 26 ? mz + Math.sin(i / 3.5) * 0.45 : i < 36 ? mz - (long ? 1 : -1) * (0.4 + (i - 26) * 0.075) : mz - (long ? 1 : -1) * (1.15 - (i - 36) * 0.09);
+      const o = pz; pz = pz + (target - pz) * 0.55 + (r2() - 0.5) * 0.16;
+      const hi = Math.max(o, pz) + r2() * 0.14, lw = Math.min(o, pz) - r2() * 0.14;
+      K.push({ o, c: pz, h: hi, l: lw, m: mz });
+    }
+    const Y = z => 18 + (1.35 - z) / 2.7 * (H - 30), X = i => i * cw + cw / 2;
+    const line = a => a.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+    const up = K.map(k => k.m + 1), lo = K.map(k => k.m - 1);
+    const band = line(up) + ' ' + lo.slice().reverse().map((v, i) => 'L' + X(n - 1 - i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + ' Z';
+    const candles = K.map((k, i) => { const t = Y(Math.max(k.o, k.c)), b = Y(Math.min(k.o, k.c)), col = k.c >= k.o ? 'var(--up)' : 'var(--dn)';
+      return { wx: X(i).toFixed(1), wt: Y(k.h).toFixed(1), wh: Math.max(1, Y(k.l) - Y(k.h)).toFixed(1), bx: (X(i) - bw / 2).toFixed(1), bt: t.toFixed(1), bw: bw.toFixed(1), bh: Math.max(1, b - t).toFixed(1), col }; });
+    const z2p = z => base * (1 + (z - K[n - 1].c) * 0.035);   // the last candle closes at the card's price
+    const ext = K.reduce((a, k, i) => (long ? k.l < K[a].l : k.h > K[a].h) ? i : a, 26);
+    const ok = 'M5 12l5 5L20 7', no = 'M6 6l12 12M18 6L6 18';
+    return {
+      ...ui, theme, dots,
+      ...(() => { // the radar: a hint over the signal dot, and the radar opened big in a window
+        const rs = (this.state && this.state.rad) || this.props.radar || 'нет', sd = dots.find(d => d.ring !== 'none') || dots[0];
+        const t768 = size === 'планшет 768', rwR = t768 ? 520 : small ? 440 : 520, rwK = rwR / 196;
+        return { rDim: theme === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.62)', rTip: rs === 'подсказка', rWin: rs === 'окно', tipX: (sd.x * rad / 196).toFixed(1), tipY: (sd.y * rad / 196).toFixed(1),
+          rOpen: () => this.setState({ rad: 'окно' }), rClose: () => this.setState({ rad: 'нет' }),
+          rwR, rwK: rwK.toFixed(3), rwW: t768 ? 568 : rwR + 28 + 300 + 48, rwDir: t768 ? 'column' : 'row', wTipX: (sd.x * rwK).toFixed(1), wTipY: (sd.y * rwK).toFixed(1),
+          dotsW: dots.map(d => ({ ...d, s: (d.s * 0.6).toFixed(1), h: (d.s * 0.3).toFixed(1), ring: d.ring === 'none' ? 'none' : '0 0 0 .8px var(--s3), 0 0 0 1.5px var(--acc)' })) };
+      })(),
+      tfs: ['5м', '15м', '1ч', '4ч', '1д', '1н'].map(l => { const on = l === ((this.state && this.state.tf) || '4ч'); return { l, on: String(on), bg: on ? 'var(--s3)' : 'transparent', c: on ? 'var(--t1)' : 'var(--t2)', pick: () => this.setState({ tf: l }) }; }),
+      tfNow: (this.state && this.state.tf) || '4ч',
+      counts: [
+        { l: 'Дешевле обычного', n: 59, s: 'возможен отскок вверх', c: 'var(--up)', ring: 'none' }, { l: 'Дороже обычного', n: 1, s: 'возможен откат вниз', c: 'var(--dn)', ring: 'none' },
+        { l: 'Сигналы', n: 1, s: 'с силой от 60 · ещё 1 слабый', c: 'transparent', ring: 'inset 0 0 0 2px var(--acc)' }, { l: 'Затишье', n: 4, s: 'вдвое спокойнее обычного', c: 'var(--mid)', ring: 'none' }
+      ],
+      rows, tabs, heads,
+      bellOn: !!(this.state && this.state.bell), bellAria: String(!!(this.state && this.state.bell)), bellBg: this.state && this.state.bell ? 'var(--s2)' : 'transparent',
+      popT: top ? '56px' : '14px', popL: top ? 'auto' : small ? '64px' : '216px', popR: top ? '20px' : 'auto',
+      bellToggle: () => this.setState({ bell: !(this.state && this.state.bell) }),
+      notes: [
+        { g: '▲', ib: 'var(--upBg)', ic: 'var(--up)', t: 'LONG REQ/USDT — новый сигнал', s: 'сила 68', w: '12 мин', dot: 'var(--acc)', bg: 'rgba(242,179,61,.04)' },
+        { g: 'Σ', ib: 'var(--s2)', ic: 'var(--t2)', t: 'Мой бот: LONG SUI/USDT', s: 'вход $1.052 · тейк $1.094 · стоп $1.031', w: '1 ч', dot: 'var(--acc)', bg: 'rgba(242,179,61,.04)' },
+        { g: '—', ib: 'var(--s2)', ic: 'var(--acc)', t: 'BTC/USDT пересекла ваш уровень 65 000', s: 'цена $64870 → $65012 · снизу вверх', w: '3 ч', dot: 'var(--acc)', bg: 'rgba(242,179,61,.04)' },
+        { g: 'Σ', ib: 'var(--s2)', ic: 'var(--acc)', t: 'Общий бот: PROM/USDT закрыта — тейк', s: '+$184.09 (+1.84R)', w: '10 нояб', dot: 'transparent', bg: 'transparent' },
+        { g: 'Σ', ib: 'var(--s2)', ic: 'var(--t2)', t: 'Мой бот: профиль «Осторожный»', s: 'рынок сменился', w: '9 нояб', dot: 'transparent', bg: 'transparent' }
+      ],
+      c: { s: cd.s, i: cd.s[0], logo: logo(cd.s), pi, pf, ch: cd.ch, chc: 'var(--t2)', sig: cd.sig,
+        sb: cd.side === 1 ? 'var(--upBg)' : cd.side === -1 ? 'var(--dnBg)' : 'var(--s2)', sc: cd.side === 1 ? 'var(--up)' : cd.side === -1 ? 'var(--dn)' : 'var(--t2)',
+        say: cd.side === 1 ? 'Разворот вверх от нижней границы подтверждён' : cd.side === -1 ? 'Разворот вниз от верхней границы подтверждён' : 'Разворота пока нет — ждём закрытия свечи',
+        en: fmt(base), tp: fmt(base * (long ? 1.04 : 0.96)), sl: fmt(base * (long ? 0.98 : 1.02)),
+        why: [
+          { t: side0 ? 'Цена у границы, разворота ещё не было' : 'Цена вышла за ' + (long ? 'нижнюю' : 'верхнюю') + ' границу на 0.12σ', c: side0 ? 'var(--t3)' : 'var(--t1)', d: side0 ? no : ok },
+          { t: 'Объём ×' + vol[cd.s][0].toFixed(1) + ' к обычному' + (vol[cd.s][0] >= 1.4 ? '' : ' — нужен повышенный'), c: vol[cd.s][0] >= 1.4 ? 'var(--t1)' : 'var(--t3)', d: vol[cd.s][0] >= 1.4 ? ok : no },
+          { t: 'RSI ' + (long ? '31 — монету перепродали' : '71 — монету перекупили'), c: 'var(--t1)', d: ok },
+          { t: side0 ? 'Разворота пока нет' : 'Разворот подтверждён закрытием свечи', c: side0 ? 'var(--t3)' : 'var(--t1)', d: side0 ? no : ok },
+          { t: cd.h === 'тренд' ? 'Монета в тренде и к центру не тянется' : 'К центру возвращается медленно: наполовину за ' + cd.h, c: 'var(--t3)', d: no }
+        ] },
+      ttf, lastD: small ? 'none' : 'inline', evOn: opn === 'события', evAria: String(opn === 'события'), evBg: opn === 'события' ? 'var(--s2)' : 'transparent', evToggle: () => this.setState({ opn: opn === 'события' ? 'нет' : 'события' }),
+      ttOn: opn === 'таймфрейм', ttAria: String(opn === 'таймфрейм'), ttBg: opn === 'таймфрейм' ? 'var(--s2)' : 'transparent', ttToggle: () => this.setState({ opn: opn === 'таймфрейм' ? 'нет' : 'таймфрейм' }),
+      ttfs: ['5м', '15м', '1ч', '4ч', '1д', '1н'].map(l => { const on = l === ttf; return { l, on: String(on), bg: on ? tint : 'var(--s1)', c: on ? 'var(--t1)' : 'var(--t2)', sh: on ? ring : 'none', pick: () => this.setState({ ttf: l, opn: 'нет' }) }; }),
+      evs: [['Закрытие свечи 4ч', 'через 1:12', 'общий бот решает по ней', 'сегодня, 20:00'], ['Фандинг', 'через 3:40', 'фьючерсы Binance, три раза в сутки', '−0.0041%'], ['Решение ФРС по ставке', 'завтра', 'бывают резкие движения', '22:00'], ['Экспирация опционов', 'через 3 дня', 'Deribit, месячная', 'пт, 11:00'], ['Инфляция США', 'через 9 дней', 'индекс потребительских цен', '16:30']].map(([n, w, d, t]) => ({ n, w, d, t })),
+      chH, chW, plotW, isWhy: cardTab !== 'Стакан', isBook: cardTab === 'Стакан', src: cardTab === 'Стакан' ? 'спот Binance, вживую' : 'разбор по ' + ttf, srcDot: cardTab === 'Стакан' ? 'var(--up)' : 'var(--t3)',
+      ctabs: ['Разбор', 'Стакан'].map(l => { const on = l === cardTab; return { l, on: String(on), bg: on ? 'var(--s3)' : 'transparent', c: on ? 'var(--t1)' : 'var(--t2)', pick: () => this.setState({ card: l }) }; }),
+      wA: fmt(base * 1.0064).replace('$', ''), wB: fmt(base * 0.9936).replace('$', ''), wl: cardTab === 'Стакан' ? [{ y: Y(K[n - 1].c + 0.183).toFixed(1), c: 'var(--dn)' }, { y: Y(K[n - 1].c - 0.183).toFixed(1), c: 'var(--up)' }] : [],
+      ladder: [92, 21.5, 6.1, 0, 12.2, 33.9, 118].map((v, i) => { const at = i === 3, ask = i < 3, big = v > 80; return { p: fmt(base * (1 + (3 - i) * 0.00214)).replace('$', ''), v: at ? 'цена' : '$' + v + 'K', w: at ? 0 : Math.min(100, v / 1.2), bg: at ? 'var(--s2)' : 'transparent', bar: `color-mix(in srgb, var(--${ask ? 'dn' : 'up'}) ${big ? 34 : 14}%, transparent)`, pc: at || big ? 'var(--t1)' : ask ? 'var(--dn)' : 'var(--up)', vc: at ? 'var(--t3)' : 'var(--t1)' }; }),
+      rn: [['Рынок', 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM12 12l5.4-5.4M15.6 14.6h.01', 1], ['Журнал', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6'], ['Бэктест', 'M9 3.5h6M10 3.5v5.2l-4.9 8.6A2 2 0 0 0 6.8 20.3h10.4a2 2 0 0 0 1.7-3l-4.9-8.6V3.5M7.6 14.5h8.8'], ['Учёба', 'M12 6.8C10.4 5.4 8 4.8 4 4.8v13.4c4 0 6.4.6 8 2 1.6-1.4 4-2 8-2V4.8c-4 0-6.4.6-8 2zM12 6.8v13.4']].map(([l, d, on]) => ({ l, d, c: on ? 'var(--t1)' : 'var(--t2)', bg: on ? 'var(--s2)' : 'transparent' })),
+      rn2: [['Справка', 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.2-2.4 3.7M12 17.2h.01', 'none'], ['Что нового', 'M11 4l1.8 4.7 4.7 1.8-4.7 1.8L11 17l-1.8-4.7-4.7-1.8 4.7-1.8zM18.5 15v5M16 17.5h5', 'block']].map(([l, d, dot]) => ({ l, d, dot })),
+      band, upper: line(up), lower: line(lo), midl: line(K.map(k => k.m)), candles, ly: Y(K[n - 1].c).toFixed(1),
+      lastS: fmt(z2p(K[n - 1].c)).replace('$', ''),
+      pticks: [1.1, 0.4, -0.3, -1].filter(z => Math.abs(Y(z) - Y(K[n - 1].c)) > 12).map(z => ({ y: Y(z).toFixed(0), v: fmt(z2p(z)).replace('$', '') })),
+      sigX: cd.side ? X(ext + 2).toFixed(1) : '-200', sigY: long ? (Y(K[ext].l) + 8).toFixed(1) : (Y(K[ext].h) - 22).toFixed(1), sigMark: long ? '▲' : '▼'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Четыре графика · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.tb{all:unset;box-sizing:border-box;height:32px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--t2);cursor:pointer}
+.tool{all:unset;box-sizing:border-box;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--t2);cursor:pointer}
+.sep{width:1px;height:20px;background:var(--ln2);margin:0 4px}
+.lchip{all:unset;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--veil);box-shadow:inset 0 0 0 1px var(--ln2);font-size:11px;color:var(--t2);cursor:pointer}
+.cl{position:absolute;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;align-items:center;font:500 10px 'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div class="{{th}}" style="position: relative; width: 1440px; height: 900px; display: flex; flex-direction: column; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 48px; flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid var(--ln)">
+    <a class="tb" href="Market.dc.html" title="Выйти из полноэкранного режима (Esc)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Рынок</a>
+    <div class="sep"></div>
+    <button type="button" class="tb" style="color: var(--t1); font-weight: 500" title="Сменить монету (Ctrl K)"><span style="position: relative; width: 20px; height: 20px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 10px; color: var(--t2); overflow: hidden">B<i aria-hidden="true" style="position: absolute; inset: 0; background: url(/_blob/1e4ea6bbbb64734d66aa2612e044c9f9) center / cover no-repeat"></i></span>BTC/USDT<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    <span class="mono" style="font-size: 14px; padding: 0 6px">64 972</span><span class="mono" style="font-size: 12px; color: var(--t2)">−0.9% · 24ч</span>
+    <div class="sep"></div>
+    <button type="button" class="tb" title="Рынок: спот или фьючерсы">Фьючерсы<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    <div class="sep"></div>
+    <div style="position: relative">
+      <button type="button" class="tb" aria-haspopup="dialog" aria-expanded="false" title="Сколько времени в одной свече" style="color: var(--t1); background: transparent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V7M12 17v3.5M9 7h6v10H9zM6 12H2.5M4.5 10l-2 2 2 2M18 12h3.5M19.5 10l2 2-2 2"></path></svg>Свеча: 5м<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    </div>
+    <div style="position: relative">
+      <button type="button" class="tb" aria-haspopup="dialog" aria-expanded="false" title="Готовые и свои наборы" style="color: var(--t1); background: transparent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"></path></svg>Набор: Стакан<span style="display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--acc)" title="Набор изменён"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    </div>
+    <div class="sep"></div>
+    <button type="button" class="tb" title="Тип графика: свечи"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5v3M8 15.5v4M5.5 6.5h5v9h-5zM16 5v4.5M16 16v3.5M13.5 9.5h5V16h-5z"></path></svg></button>
+    <button type="button" class="tb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.5c2.4 0 2.6-7 5-7s2.8 9 5.2 9 2.8-5 6.8-5M3.5 20h17"></path></svg>Индикаторы<span style="padding: 0 6px; border-radius: 999px; background: var(--s3); font-size: 11px; color: var(--t1)">6</span></button>
+    <div style="flex: 1"></div>
+    <button type="button" class="tool" aria-label="Отменить"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5L4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3"></path></svg></button>
+    <button type="button" class="tool" aria-label="Повторить"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5L20 9.5 15.5 14M20 9.5H10a5.5 5.5 0 0 0 0 11h3"></path></svg></button>
+    <button type="button" class="tb" aria-pressed="true" title="Двигать графики вместе" style="color: var(--t1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 14.5l5-5M8.2 11l-2.6 2.6a3.5 3.5 0 0 0 4.9 4.9L13 16M15.8 13l2.6-2.6a3.5 3.5 0 0 0-4.9-4.9L11 8"></path></svg>вместе</button>
+    <button type="button" class="tool" aria-label="Раскладка: 1, 2 или 4 графика" style="background: var(--s3); color: var(--t1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"></path></svg></button>
+    <button type="button" class="tool" aria-label="Снимок графика"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 8h3l1.6-2.5h5.8L16.5 8h3v11h-15zM15.2 13.2a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0z"></path></svg></button>
+    <button type="button" class="tool" aria-pressed="false" aria-label="Панель справа: разбор, стакан, монеты" style="background: transparent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM14.5 5v14"></path></svg></button>
+    <a class="tool" href="Market.dc.html" aria-label="Выйти из полноэкранного режима"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5V9H4.5M15 4.5V9h4.5M9 19.5V15H4.5M15 19.5V15h4.5"></path></svg></a>
+  </header>
+  <div style="flex: 1; min-height: 0; display: flex">
+    <nav aria-label="Инструменты рисования" style="box-sizing: border-box; width: 48px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-right: 1px solid var(--ln)">
+      <sc-for list="{{tools}}" as="t" hint-placeholder-count="14"><button type="button" aria-label="{{t.l}}" title="{{t.l}}" style="all: unset; box-sizing: border-box; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; margin-top: {{t.mt}}; background: {{t.bg}}; color: {{t.c}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg></button></sc-for>
+    </nav>
+    <div style="flex: 1; min-width: 0; display: grid; grid-template-columns: 696px 696px; grid-template-rows: 408px 408px">
+      <sc-for list="{{panes}}" as="p" hint-placeholder-count="4"><section aria-label="График {{p.tf}}" style="position: relative; box-sizing: border-box; border-right: 1px solid var(--ln); border-bottom: 1px solid var(--ln); overflow: hidden; display: flex; flex-direction: column">
+        <div style="height: 36px; flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 12px"><span style="font-weight: 500">BTC/USDT</span><span style="padding: 2px 8px; border-radius: 6px; background: {{p.tb}}; color: {{p.tc}}; font-size: 11px">{{p.tf}}</span><span style="color: var(--t3)">{{p.m}}</span><span style="flex: 1"></span><sc-for list="{{p.ch}}" as="c" hint-placeholder-count="3"><span style="height: 22px; padding: 0 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2); display: inline-flex; align-items: center; font-size: 11px; color: var(--t2); white-space: nowrap">{{c}}</span></sc-for></div>
+        <dc-import name="IndChart" theme="{{th}}" show="{{p.show}}" w="695" h="371" seed="{{p.seed}}" tl="{{p.tl}}" hint-size="695px,371px"></dc-import>
+        <div style="position: absolute; inset: 0; box-shadow: {{p.ring}}; pointer-events: none"></div>
+      </section></sc-for>
+    </div>
+  </div>
+  <footer style="position: absolute; left: 0; right: 0; top: 864px; box-sizing: border-box; background: var(--bg); height: 36px; flex: 0 0 auto; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 50px; border-top: 1px solid var(--ln); font-size: 12px">
+    <div style="position: relative">
+      <button type="button" class="tb" aria-haspopup="dialog" aria-expanded="false" title="Сколько истории показать на экране" style="height: 28px; font-size: 12px; color: var(--t1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM12 7.2V12l3.2 2"></path></svg>История: авто<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button>
+    </div>
+    <div class="sep"></div>
+    <button type="button" class="tb" style="height: 26px; font-size: 12px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4"></path></svg>Перейти к дате</button>
+    <div style="flex: 1"></div>
+    <span class="mono" style="color: var(--t3); padding: 0 8px">16:42:08 UTC+3</span>
+    <div class="sep"></div>
+    <button type="button" class="tb" aria-pressed="false" title="Шкала в процентах" style="height: 28px; padding: 0 8px; font-size: 12px; color: var(--t3)">%</button><button type="button" class="tb" aria-pressed="true" title="Логарифмическая шкала" style="height: 28px; padding: 0 8px; font-size: 12px; color: var(--t1)">log</button><button type="button" class="tb" aria-pressed="true" title="Автомасштаб цены (A)" style="height: 28px; padding: 0 8px; font-size: 12px; color: var(--t1)">авто</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d';
+    const dot = (x, y, r) => `M${x + r} ${y}a${r} ${r} 0 1 1-${2 * r} 0 ${r} ${r} 0 0 1 ${2 * r} 0z`;
+    const tools = [
+      ['Перекрестие', 'M12 3.5v5.5M12 15v5.5M3.5 12H9M15 12h5.5M12 12h.01', 'on'], ['Свой уровень', 'M3 12h6.3M14.7 12H21M14.7 12a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z', 'gap'],
+      ['Трендовая линия', dot(5, 19, 1.7) + dot(19, 5, 1.7) + 'M6.3 17.7L17.7 6.3'], ['Луч', dot(5, 18, 1.7) + 'M6.4 17L20 6.5M14.6 6l5.4.5-1 5.3'],
+      ['Канал Раффа (K)', 'M3.5 14.5L15.5 4M8.5 20L20.5 9.5M6 17.2l1.8-1.6M11.1 12.8l1.8-1.6M16.2 8.4L18 6.8'], ['Уровни Фибоначчи (F)', 'M3.5 4.5h12.7M3.5 10.2H9M15.5 10.2h5M3.5 13.8h5M14 13.8h6.5M7.8 19.5h12.7M7.3 18.1L16.8 5.9M19.8 4.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zM7.8 19.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0z'],
+      ['Прямоугольник', 'M6.2 6.5h14.3v8.8M17.8 17.5H3.5V8.7M5.9 6.5a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0zM21.5 17.5a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0z'], ['Профиль участка (P)', 'M4.5 4v16M19.5 4v16M4.5 8h6M4.5 12h10M4.5 16h5', 'gap'],
+      ['VWAP от свечи (V)', dot(5, 17, 1.7) + 'M6.7 16.4c4.6-1 4-8.2 13.8-8.9M5 4v2M5 9.5v2'], ['Линейка (R)', 'M3.6 15.6l12-12 4.8 4.8-12 12zM7.6 11.6l1.9 1.9M10.6 8.6l2.6 2.6M13.6 5.6l1.9 1.9'],
+      ['Заметка (T)', 'M4.5 5h15v10.5h-8L7.5 19v-3.5h-3zM8 8.8h8M8 11.8h5'], ['Магнит к свечам', 'M6 4v7.5a6 6 0 0 0 12 0V4h-4v7.5a2 2 0 0 1-4 0V4zM6 8h4M14 8h4', 'gap'],
+      ['Скрыть построения', 'M2.8 12S6 6 12 6s9.2 6 9.2 6-3.2 6-9.2 6-9.2-6-9.2-6z' + dot(12, 12, 2.8)], ['Убрать всё', 'M8.5 19.5l-4.3-4.3a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.1 5.1a1.6 1.6 0 0 1 0 2.3l-7.4 7.4zM8.6 8.8l6.9 6.9M8.5 19.5h11']
+    ].map(([l, d, k]) => ({ l, d, mt: k === 'gap' ? '10px' : '0', bg: k === 'on' ? 'var(--s3)' : 'transparent', c: k === 'on' ? 'var(--t1)' : 'var(--t2)' }));
+    const P = (tf, m, show, ch, seed, tl, on) => ({ tf, m, show, ch, seed, tl, tb: on ? 'var(--acc)' : 'var(--s3)', tc: on ? 'var(--accT)' : 'var(--t2)', ring: on ? 'inset 0 0 0 1px color-mix(in srgb, var(--acc) 60%, transparent)' : 'none' });
+    return { th, tools, panes: [
+      P('5м', 'фьючерсы · вживую', 'heat,walls,bubbles,dom,imb,delta', ['Карта', 'Стены', 'Пузыри', 'Стакан', 'Дельта'], 6, '13:00,14:00,15:00,16:00,17:00', 1),
+      P('15м', 'спот', 'vp,poc,vwap,vol,cvd', ['Профиль', 'POC', 'VWAP', 'CVD'], 7, '16 ноя,06:00,12:00,18:00,17 ноя', 0),
+      P('1ч', 'фьючерсы · вживую', 'liqheat,liq,vol,oi', ['Ликвидации', 'Откр. интерес'], 5, '13 ноя,14 ноя,15 ноя,16 ноя,17 ноя', 0),
+      P('4ч', 'спот', 'bb,level,vol,rsi', ['Канал 210 / 3', 'RSI 14'], 8, '3 ноя,6 ноя,9 ноя,12 ноя,15 ноя', 0)
+    ] };
+  }
+}
+</script>
+</body>
+</html>

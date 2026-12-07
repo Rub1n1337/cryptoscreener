@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Индикаторы вместе: наборы · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.tile{border-radius:10px;background:var(--s1);overflow:hidden;box-shadow:inset 0 0 0 1px var(--ln)}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 1060px; box-sizing: border-box; padding: 32px 40px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: baseline; gap: 16px"><h1 style="margin: 0; font-size: 22px; font-weight: 500; ">Индикаторы вместе · готовые наборы</h1><span style="font-size: 13px; color: var(--t3)">набор ставит свечу, рынок, индикаторы и вкладку справа; дальше можно включать любые и сохранить свой</span><span style="flex: 1"></span><span style="font-size: 12px; color: var(--t3)">наборов на сайте сейчас нет</span></div>
+  <div style="display: grid; grid-template-columns: repeat(2, 672px); gap: 16px">
+    <sc-for list="{{sets}}" as="t" hint-placeholder-count="4"><div class="tile">
+      <div style="padding: 12px 16px; display: flex; align-items: baseline; gap: 12px"><span style="font-size: 15px; font-weight: 500">{{t.n}}</span><span style="font-size: 12px; color: var(--t2)">{{t.l}}</span><span style="flex: 1"></span><span style="font-size: 12px; color: var(--t3); white-space: nowrap">{{t.q}}</span></div>
+      <div style="position: relative; height: 400px"><dc-import name="IndChart" theme="{{th}}" show="{{t.id}}" w="672" h="400" seed="{{t.seed}}" hint-size="672px,400px"></dc-import></div>
+    </div></sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { th: this.props.theme ?? 'v4d', sets: [
+      { id: 'bb,vol,rsi,level', n: 'Канал', l: 'канал, объём, RSI; золотой — свой уровень', q: '4ч · спот · справа «Разбор»', seed: 5 },
+      { id: 'heat,walls,bubbles,dom,act,tape,imb,obsum,delta', n: 'Стакан', l: 'карта, стены, пузыри, стакан с лентой, дельта', q: '5м · фьючерсы · справа «Стакан»', seed: 6 },
+      { id: 'vp,poc,vwap,dpoc,vol,cvd', n: 'Объём', l: 'профиль, POC и dPOC, VWAP, CVD', q: '15м · спот · справа «Разбор»', seed: 7 },
+      { id: 'liqheat,liq,level,vol,oi', n: 'Фьючерсы', l: 'карта и метки ликвидаций, открытый интерес', q: '1ч · фьючерсы · справа «Разбор»', seed: 5 }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

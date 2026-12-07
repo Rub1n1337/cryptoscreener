@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Всплывающие окна · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:12px;color:var(--t3);margin-bottom:10px}
+.trig{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;color:var(--t1);background:var(--s2);box-shadow:inset 0 0 0 1px var(--ln2);margin-bottom:8px}
+.pop{width:100%;box-sizing:border-box;border-radius:12px;background:var(--s3);box-shadow:0 0 0 1px var(--ln2),0 24px 60px -16px var(--shd);padding:6px;display:flex;flex-direction:column}
+.op{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--t2)}
+.op.on{color:var(--t1);background:var(--s2)}
+.op .ck{margin-left:auto;color:var(--acc)}
+.op .n{margin-left:auto;font:12px 'JetBrains Mono',monospace;color:var(--t3)}
+.gh{padding:8px 10px 4px;font-size:12px;font-weight:500;color:var(--t3)}
+.inp{box-sizing:border-box;height:34px;padding:0 10px;border-radius:8px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);display:flex;align-items:center;font:14px 'JetBrains Mono',monospace;color:var(--t1)}
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:999px;background:var(--s2);color:var(--t1);font:500 13px Onest,sans-serif}
+.btn.a{background:var(--acc);color:var(--accT)}
+.gd{width:100%;box-sizing:border-box;border-radius:12px;background:var(--s3);box-shadow:0 0 0 1px var(--ln2),0 24px 60px -16px var(--shd);padding:16px;display:flex;flex-direction:column;gap:12px}
+.kv{display:flex;justify-content:space-between;font-size:13px;color:var(--t2)}.kv b{font-weight:400;color:var(--t1)}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 1040px; box-sizing: border-box; padding: 48px 56px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px 32px; align-content: start">
+
+  <div>
+    <div class="cap">Работа ботов · всё в порядке (из карточки бота в рейке)</div>
+    <div class="gd win">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--up)"></span>Боты работают</div>
+      <div style="font-size: 13px; color: var(--t2); line-height: 1.5">Общий бот работает 24/7, у всех позиций есть тейк и стоп.</div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--ln)"><div style="font-size: 12px; font-weight: 500">Общий бот</div><div class="kv">Проверка рынка<b>40 с назад</b></div><div class="kv">Открыто позиций<b class="mono">0</b></div><div class="kv">Итог за 24 ч<b class="mono">$0.00</b></div></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--ln)"><div style="font-size: 12px; font-weight: 500">Мой бот</div><div class="kv">Где работает<b>На сервере 24/7</b></div><div class="kv">Профиль<b>«Осторожный»</b></div><div class="kv">Открыто позиций<b class="mono">1</b></div></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="cap">Работа ботов · нужно внимание</div>
+    <div class="gd win" style="box-shadow: 0 0 0 1px rgba(240,108,126,.35), 0 24px 60px -16px var(--shd)">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--dn)"></span>Нужно внимание</div>
+      <div style="font-size: 13px; color: var(--t2); line-height: 1.5">Общий бот не отвечает уже 7 мин.</div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--ln)"><div style="font-size: 12px; font-weight: 500">Общий бот</div><div class="kv">Проверка рынка<b style="color: var(--dn)">7 мин назад</b></div><div class="kv">Открыто позиций<b class="mono">2</b></div></div>
+    </div>
+    <div class="cap" style="margin-top: 22px">Метка в рейке в этих состояниях</div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 200px">
+      <div style="padding: 10px 12px; border-radius: 10px; background: var(--s1); font-size: 12px; color: var(--t2); display: flex; align-items: center; gap: 8px"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--up)"></span>Общий бот · 0 поз.</div>
+      <div style="padding: 10px 12px; border-radius: 10px; background: rgba(240,108,126,.08); font-size: 12px; color: var(--dn); display: flex; align-items: center; gap: 8px"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--dn)"></span>Бот не отвечает</div>
+      <div style="padding: 10px 12px; border-radius: 10px; background: var(--s1); font-size: 12px; color: var(--t2); display: flex; align-items: center; gap: 8px"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--t3)"></span>Нет связи с сервером</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="cap">Фильтр «Сила» над таблицей</div>
+    <span class="trig">Сила ≥ 60 ▴</span>
+    <div class="pop win">
+      <div class="op">Любая сила</div><div class="op">Сила от 40</div><div class="op">Сила от 50</div><div class="op on">Сила от 60<span class="ck">✓</span></div><div class="op">Сила от 70</div><div class="op">Сила от 80</div>
+    </div>
+    <div class="cap" style="margin-top: 22px">Фильтр «Сторона»</div>
+    <span class="trig">Сторона ▴</span>
+    <div class="pop win"><div class="op on">LONG и SHORT<span class="ck">✓</span></div><div class="op">Только LONG</div><div class="op">Только SHORT</div></div>
+  </div>
+
+  <div>
+    <div class="cap">Ещё фильтры · зона и T½ (кнопка «Фильтры»)</div>
+    <span class="trig">Фильтры · 1 ▴</span>
+    <div class="pop win">
+      <div class="gh">Зона</div>
+      <div class="op on">Любая зона<span class="ck">✓</span></div><div class="op">У нижней границы<span class="n">59</span></div><div class="op">У верхней границы<span class="n">1</span></div><div class="op">За границей<span class="n">22</span></div><div class="op">Внутри диапазона<span class="n">67</span></div>
+      <div class="gh">T½ — как быстро возвращается к центру</div>
+      <div class="op">Любой T½</div><div class="op on">T½ ≤ 20 свечей<span class="ck">✓</span></div><div class="op">T½ ≤ 40 свечей</div>
+      <div style="display: flex; justify-content: space-between; padding: 8px 6px 4px; border-top: 1px solid var(--ln); margin-top: 6px"><button type="button" class="btn" style="background: transparent; color: var(--t2)">Сбросить</button><button type="button" class="btn a">Показать 31</button></div>
+    </div>
+  </div>
+
+  <div style="grid-column: span 2">
+    <div class="cap">Настройки канала (кнопка настроек у графика) — одни для графика, таблицы и сигналов</div>
+    <div class="gd win" style="width: 420px">
+      <div style="font-size: 14px; font-weight: 500">Канал</div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 12px; color: var(--t3)">Модель канала</div>
+        <div class="op on" style="background: var(--s2)">Лог-канал (в ln цены)<span class="ck">✓</span></div><div class="op">Классика (SMA ± σ)</div><div class="op">Робастная (медиана ± MAD)</div><div class="op">EWMA (экспон. σ)</div></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 12px; color: var(--t3)">N — свечей, 20–300</div><div class="inp">210</div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 12px; color: var(--t3)">k — ширина в σ, 1–5</div><div class="inp">3.0</div></div>
+      </div>
+      <div style="font-size: 12px; color: var(--t3); line-height: 1.5">Шире канал — реже сигналы и дальше от центра. Проверить, как настройка работала на истории, — в «Бэктесте».</div>
+      <div style="display: flex; justify-content: space-between"><button type="button" class="btn" style="background: transparent; color: var(--t2)">По умолчанию</button><button type="button" class="btn">Проверить в бэктесте</button></div>
+    </div>
+  </div>
+
+  <div style="grid-column: span 2">
+    <div class="cap">Подсказка к термину (наведение на заголовок колонки или слово с точечным подчёркиванием)</div>
+    <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+      <span style="font-size: 12px; color: var(--t2); border-bottom: 1px dotted var(--t3)">T½</span>
+      <div class="win" style="width: 320px; padding: 12px 14px; border-radius: 10px; background: var(--s3); box-shadow: 0 0 0 1px var(--ln2), 0 16px 40px -12px var(--shd); font-size: 13px; color: var(--t2); line-height: 1.5"><b style="color: var(--t1); font-weight: 500">T½</b> — за сколько монета обычно проходит половину пути обратно к центру канала. Короче — лучше «пружинит». «тренд» — к центру не тянется, отскок рискован.<div style="margin-top: 8px"><a href="#" style="color: var(--acc); text-decoration: none; font-size: 12px">В словаре →</a></div></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.6)', ...this.vals0() }; }
+  vals0() { return {}; }
+}
+</script>
+</body>
+</html>

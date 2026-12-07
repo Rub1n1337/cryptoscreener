@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Урок на телефоне · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+dfn{font-style:normal;text-decoration:underline dotted var(--t3);text-underline-offset:3px}
+</style>
+</helmet>
+<div class="{{th}}" style="width: {{w}}px; height: {{ph}}px; display: flex; flex-direction: column; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 56px; flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 0 8px">
+    <a href="#" aria-label="К модулю" style="width: 44px; height: 44px; display: grid; place-items: center; color: var(--t2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="min-width: 0; display: flex; font-size: 13px; color: var(--t3); white-space: nowrap"><span style="overflow: hidden; text-overflow: ellipsis">Как проверить идею</span><span style="flex: 0 0 auto; white-space: pre"> · 5 из 7</span></div>
+    <div style="flex: 1"></div>
+    <div style="width: 64px; height: 3px; border-radius: 999px; background: var(--s3); margin-right: 12px"><div style="width: 62%; height: 100%; border-radius: 999px; background: var(--acc)"></div></div>
+  </header>
+  <article style="flex: 1; min-height: 0; overflow: hidden; padding: 6px 20px 0; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.01em; line-height: 1.2">Шум и случайный вход</h1>
+    <div style="padding: 14px 16px; border-radius: 10px; background: var(--s1); display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 12px; font-weight: 500; color: var(--t3)">Главное</div>
+      <div style="font-size: 15px; line-height: 1.5">Плюс на истории ещё не преимущество. Сравните стратегию со входами в случайные моменты — с теми же монетами, стопами и комиссиями.</div>
+    </div>
+    <p style="margin: 0; font-size: 16px; line-height: 1.6; color: var(--t2)">Если <dfn>средний результат в R</dfn> не лучше, чем у 95% случайных прогонов, сайт пишет «не отличить от случая» — даже когда итог в плюсе.</p>
+    <div style="height: 120px; border-radius: 10px; background: var(--s1); position: relative; overflow: hidden">
+      <svg width="100%" height="120" viewBox="0 0 350 120" role="img" aria-label="Схема: распределение результатов случайных входов и результат стратегии справа от него"><path d="M20 100 C80 100 110 30 160 30 C210 30 240 100 300 100 Z" fill="var(--t1)" fill-opacity=".07"></path><line x1="20" x2="330" y1="100" y2="100" stroke="var(--ln2)"></line><line x1="290" x2="290" y1="34" y2="100" stroke="var(--acc)" stroke-width="2"></line></svg>
+      <div style="position: absolute; left: 16px; top: 10px; font-size: 11px; color: var(--t3)">300 прогонов</div>
+      <div style="position: absolute; right: 16px; top: 10px; font-size: 11px; color: var(--acc)">стратегия · лучше 97%</div>
+    </div>
+    <a href="#" style="height: 44px; border-radius: 999px; background: var(--s2); color: var(--t1); text-decoration: none; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: center">Проверить: бэктест «Отскок 1ч»</a>
+    <fieldset style="margin: 0; padding: 14px 16px; border: 0; border-radius: 10px; background: var(--s1); display: flex; flex-direction: column; gap: 8px">
+      <legend style="float: left; padding: 0 0 6px; font-size: 14px; font-weight: 500">Итог +12% за год. Это преимущество?</legend>
+      <button type="button" style="clear: both; text-align: left; min-height: 44px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--ln2); background: transparent; color: var(--t1); font: 14px Onest, sans-serif">Да, раз в плюсе</button>
+      <button type="button" style="text-align: left; min-height: 44px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--ln2); background: transparent; color: var(--t1); font: 14px Onest, sans-serif">Смотря что дали случайные входы</button>
+    </fieldset>
+  </article>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"w":{"editor":"number","default":390,"section":"Вид"},"h":{"editor":"number","default":844,"section":"Вид"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { w: +(this.props.w ?? 390), ph: +(this.props.h ?? 844), th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.6)', ...this.vals0() }; }
+  vals0() { return {}; }
+}
+</script>
+</body>
+</html>

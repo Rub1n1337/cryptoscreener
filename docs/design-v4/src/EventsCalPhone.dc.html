@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Ближайшие события листом снизу · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:20px 20px 0 0;background:var(--s2);color:var(--t1);box-shadow:0 -1px 0 var(--ln2),0 -30px 80px -20px var(--shd);display:flex;flex-direction:column;overflow:hidden}
+.v4l.sheet.sheet{--s1:#F1F1EE;--s2:#F1F1EE;--s3:#E7E7E3;background:#FFFFFF;box-shadow:0 -1px 0 var(--ln2),0 -24px 60px -20px rgba(10,11,13,.3)}
+.grab{width:40px;height:5px;border-radius:999px;background:var(--t3);opacity:.5;margin:8px auto 4px}
+.g{display:flex;flex-direction:column;gap:8px;padding:12px 16px}
+.l{font-size:12px;color:var(--t3)}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.c{height:38px;padding:0 14px;border-radius:999px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--t2)}
+.c.on{background:color-mix(in srgb,var(--acc) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent);color:var(--t1)}
+.c i{font-style:normal;font:12px 'JetBrains Mono',monospace;color:var(--t3)}
+/* «Мягко»: panels stay solid with a lit top edge; only what floats over content is glass (popovers, dialogs, bars, table head) */
+.soft .gp{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.soft .gp [style*="var(--s1)"]{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.soft .pop,.soft .gwin{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 34%),rgba(22,23,28,.58)!important;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.08),0 24px 60px -16px rgba(0,0,0,.7)!important;--s1:rgba(255,255,255,.05);--s2:rgba(255,255,255,.08);--s3:rgba(255,255,255,.12);--t2:#B4B8BE;--t3:#A3A7AE;--ln:rgba(255,255,255,.09)}
+.soft .thd{position:relative;z-index:2;padding:8px 16px!important;margin-bottom:-31px;background:rgba(10,11,13,.5);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);--t3:#A3A7AE}
+.soft .rws>:first-child{margin-top:10px}
+.soft.v4l .gp,.soft.v4l .gp [style*="var(--s1)"]{box-shadow:inset 0 1px 0 #fff}
+.soft.v4l .pop,.v4l .soft .gwin,.soft.v4l .gwin{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.3) 40%),rgba(250,250,248,.52)!important;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(10,11,13,.09),0 24px 60px -20px rgba(10,11,13,.32)!important;--s1:rgba(10,11,13,.04);--s2:rgba(10,11,13,.06);--s3:rgba(10,11,13,.09);--t2:#3A3F46;--t3:#4C5158;--dn:#9C2236;--acc:#745100;--up:#086039;--ln:rgba(10,11,13,.09)}
+.soft.v4l .thd{background:rgba(246,246,244,.66);--t3:#4C5158}
+</style>
+</helmet>
+<div class="{{cls}}" style="position: relative; width: {{w}}px; height: 844px; font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <dc-import name="MarketPhone" w="{{w}}" soft="{{soft}}" scr="{{soft}}" theme="{{th}}" hint-size="390px,844px"></dc-import>
+  <div style="position: absolute; inset: 0; background: {{dim}}"></div>
+  <div class="{{th}} sheet win gwin" role="dialog" aria-modal="true" aria-label="Ближайшие события" style="top: 392px">
+    <div class="grab" aria-hidden="true"></div>
+    <div style="display: flex; align-items: center; padding: 4px 16px 6px"><div style="font-size: 17px; font-weight: 500">Ближайшие события</div><div style="flex: 1"></div><a href="JournalPhone.dc.html" style="padding: 10px 0; font-size: 14px; color: var(--t2); text-decoration: none">Журнал бота</a></div>
+    <sc-for list="{{evs}}" as="e" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; padding: 12px 16px; border-top: 1px solid var(--ln)"><span style="font-size: 15px">{{e.n}}</span><span style="font: 14px 'JetBrains Mono', monospace; text-align: right">{{e.w}}</span><span style="font-size: 12px; color: var(--t3)">{{e.d}}</span><span style="font-size: 12px; color: var(--t3); text-align: right">{{e.t}}</span></div></sc-for>
+    <div style="padding: 12px 16px; border-top: 1px solid var(--ln); font-size: 12px; line-height: 1.45; color: var(--t3)">Даты ФРС и инфляции — из официальных календарей. Время — вашего устройства.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"soft":{"editor":"boolean","default":false,"section":"Вид"},"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"w":{"editor":"number","default":390,"section":"Вид"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d';
+    return { w: +(this.props.w ?? 390), th, soft: !!this.props.soft, cls: this.props.soft ? 'soft ' + th : '', dim: th === 'v4l' ? (this.props.soft ? 'rgba(20,22,26,.14)' : 'rgba(20,22,26,.3)') : (this.props.soft ? 'rgba(5,6,8,.35)' : 'rgba(5,6,8,.6)'), evs: [['Закрытие свечи 4ч', 'через 1:12', 'общий бот решает по ней', 'сегодня, 20:00'], ['Фандинг', 'через 3:40', 'фьючерсы Binance', '−0.0041%'], ['Решение ФРС по ставке', 'завтра', 'бывают резкие движения', '22:00'], ['Экспирация опционов', 'через 3 дня', 'Deribit, месячная', 'пт, 11:00'], ['Инфляция США', 'через 9 дней', 'индекс потребительских цен', '16:30']].map(([n, w, d, t]) => ({ n, w, d, t })) };
+  }
+}
+</script>
+</body>
+</html>

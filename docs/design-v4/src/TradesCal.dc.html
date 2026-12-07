@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сделки · календарь · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.nav{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;height:40px;border-radius:10px;font-size:14px;color:var(--t2);cursor:pointer}
+.ib{all:unset;box-sizing:border-box;width:36px;height:36px;border-radius:999px;display:grid;place-items:center;color:var(--t2);cursor:pointer}.ib:hover{background:var(--s2);color:var(--t1)}
+.seg{all:unset;box-sizing:border-box;padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;white-space:nowrap}
+.day{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;justify-content:space-between;border-radius:8px;padding:8px 10px;min-width:0}
+.day:focus-visible,.seg:focus-visible,.ib:focus-visible{outline:2px solid #6E9BFF;outline-offset:2px}
+.trow{display:grid;align-items:center;padding:9px 0;border-top:1px solid var(--ln);font-size:13px}
+</style>
+</helmet>
+<div class="{{th}}" style="width: {{bw}}px; height: {{bh}}px; display: flex; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <nav aria-label="Разделы" style="width: {{railW}}px; flex: 0 0 auto; box-sizing: border-box; padding: {{railPad}}; display: flex; flex-direction: column; gap: 4px; align-items: {{railAl}}; border-right: 1px solid var(--ln)">
+    <div style="display: flex; align-items: center; gap: 10px; padding: {{logoPad}}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 6px"><defs><linearGradient id="srLogoC" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoC)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="display: {{lblD}}; font-size: 15px; font-weight: 500; white-space: nowrap">Sigma Radar</span></div>
+    <sc-for list="{{rn}}" as="n" hint-placeholder-count="4"><a href="#" aria-label="{{n.l}}" class="nav" style="width: {{navW}}; justify-content: {{navJ}}; padding: {{navP}}; background: {{n.bg}}; color: {{n.c}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg><span style="display: {{lblD}}">{{n.l}}</span></a></sc-for>
+    <div style="flex: 1"></div>
+    <div title="Профиль" style="width: 28px; height: 28px; margin: {{meM}}; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 12px; font-weight: 500; color: var(--t2)">А</div>
+  </nav>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden">
+    <header style="height: 60px; flex: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: 0 28px; border-bottom: 1px solid var(--ln)">
+      <h1 style="margin: 0; font-size: 18px; font-weight: 500">{{title}}</h1>
+      <sc-if value="{{isJ}}" hint-placeholder-val="{{ true }}">
+        <div style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2)"><span class="seg" style="color: var(--t2)">Общий бот 24/7</span><span class="seg" style="background: var(--s3)">Мой бот</span></div>
+      </sc-if>
+      <div style="min-width: 0; font-size: 13px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sub}}</div>
+    </header>
+    <div style="flex: 1; min-height: 0; padding: 20px 28px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+      <div style="font-size: 12px; color: var(--t3)">{{above}}</div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="font-size: 15px; font-weight: 500">{{panelT}}</div>
+        <div style="flex: 1"></div>
+        <div role="group" aria-label="Вид" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2)"><sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button type="button" class="seg" aria-pressed="{{v.on}}" style="background: {{v.bg}}; color: {{v.c}}">{{v.l}}</button></sc-for></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <div style="width: 260px; height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 999px; background: var(--s1); box-shadow: inset 0 0 0 1px var(--ln2); display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t3)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Поиск монеты</div>
+        <div role="group" aria-label="Результат" style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2)"><span class="seg" style="background: var(--s3)">Все</span><span class="seg" style="color: var(--t2)">Прибыльные</span><span class="seg" style="color: var(--t2)">Убыточные</span></div>
+        <div style="flex: 1"></div>
+        <div style="font-size: 12px; color: var(--t3)">поиск и фильтр действуют и на календарь</div>
+      </div>
+      <div style="display: flex; gap: 24px; min-height: 0; flex-direction: {{dir}}">
+        <div style="flex: {{gridFlex}}; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; gap: 6px">
+            <button type="button" class="ib" aria-label="{{prevL}}" onClick="{{prev}}" style="opacity: {{prevO}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+            <div style="min-width: 150px; text-align: center; font-size: 18px; font-weight: 500">{{monthL}}</div>
+            <button type="button" class="ib" aria-label="{{nextL}}" onClick="{{next}}" style="opacity: {{nextO}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+            <div style="flex: 1"></div>
+            <div style="display: flex; align-items: baseline; gap: 16px; font-size: 13px; color: var(--t2)"><span class="mono" style="font-size: 18px; color: {{mC}}">{{mPnl}}</span><span>{{mN}}</span><span>{{mWr}}</span></div>
+          </div>
+          <div style="position: relative">
+            <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1.05fr); gap: 4px">
+              <sc-for list="{{wd}}" as="w" hint-placeholder-count="8"><div style="padding: 0 10px 2px; font-size: 12px; color: var(--t3)">{{w.l}}</div></sc-for>
+              <sc-for list="{{cells}}" as="c" hint-placeholder-count="40">
+                <button type="button" class="day" onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.on}}" style="height: {{cellH}}px; background: {{c.bg}}; box-shadow: {{c.sh}}; cursor: {{c.cur}}; opacity: {{c.op}}">
+                  <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: {{c.dc}}"><span style="font-weight: {{c.dw}}">{{c.d}}</span><span style="display: {{c.todayD}}; color: var(--acc)">сегодня</span></div>
+                  <div style="display: {{c.valD}}; flex-direction: column; gap: 1px"><span class="mono" style="font-size: 14px; color: {{c.pc}}">{{c.p}}</span><span style="font-size: 12px; color: var(--t2)">{{c.n}}</span></div>
+                  <div style="display: {{c.barD}}; position: absolute; left: 10px; bottom: 5px; height: 3px; border-radius: 2px; width: {{c.barW}}; background: {{c.pc}}; opacity: .75"></div>
+                </button>
+              </sc-for>
+            </div>
+            <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); padding: 18px 22px; border-radius: 12px; background: var(--s3); box-shadow: 0 0 0 1px var(--ln2), var(--sh); display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center">
+                <div style="font-size: 15px; font-weight: 500">{{emptyT}}</div>
+                <div style="font-size: 13px; color: var(--t2); max-width: 300px; line-height: 1.45">Пропуск сделок — норма: бот ждёт подтверждённых сигналов.</div>
+                <button type="button" onClick="{{prev}}" style="all: unset; height: 36px; padding: 0 16px; border-radius: 999px; background: var(--s2); font-size: 13px; cursor: pointer; display: grid; place-items: center">{{emptyB}}</button>
+              </div>
+            </sc-if>
+          </div>
+          <div style="display: flex; gap: 16px; font-size: 12px; color: var(--t3)"><span>Итог дня — после комиссий; дни — {{tz}}</span><span>Клик по дню — его сделки</span></div>
+        </div>
+        <div style="flex: {{dayFlex}}; min-width: 0; display: flex; flex-direction: column">
+          <sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+            <div style="padding: 16px 18px 8px; border-radius: 10px; background: var(--s1); display: flex; flex-direction: column">
+              <div style="display: flex; align-items: flex-start; gap: 10px; padding-bottom: 10px">
+                <div style="flex: 1"><div style="font-size: 15px; font-weight: 500">{{selT}}</div><div style="font-size: 13px; color: var(--t2); margin-top: 2px">{{selN}} · <span class="mono" style="color: {{selC}}">{{selP}}</span></div></div>
+                <button type="button" class="ib" aria-label="Закрыть день" onClick="{{unsel}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+              </div>
+              <div style="display: grid; grid-template-columns: {{tcols}}; padding: 0 0 6px; font-size: 12px; color: var(--t3)"><span>Монета</span><span>Сторона</span><span>Выход</span><span style="display: {{wideD}}">Длит.</span><span style="text-align: right">PnL</span><span style="text-align: right">R</span></div>
+              <sc-for list="{{selTr}}" as="t" hint-placeholder-count="4">
+                <div class="trow" title="Открыть карточку сделки" style="grid-template-columns: {{tcols}}; cursor: pointer"><span style="display: flex; align-items: center; gap: 8px; font-weight: 500"><span style="width: 20px; height: 20px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 11px; color: var(--t2)">{{t.l}}</span>{{t.s}}</span><span style="color: {{t.sc}}">{{t.side}}</span><span style="color: var(--t2)">{{t.r}}</span><span class="mono" style="display: {{wideD}}; color: var(--t3)">{{t.h}}</span><span class="mono" style="text-align: right; color: {{t.pc}}">{{t.p}}</span><span class="mono" style="text-align: right; color: var(--t2)">{{t.rr}}</span></div>
+              </sc-for>
+              <div style="padding: 10px 0 6px; border-top: 1px solid var(--ln); font-size: 12px; color: var(--t3)">Клик по сделке — карточка с графиком</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{noSel}}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 18px; border-radius: 10px; background: var(--s1); font-size: 13px; color: var(--t2); line-height: 1.5">{{noSelT}}</div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"where":{"editor":"enum","options":["Журнал","Бэктест"],"default":"Журнал","section":"Вид"},"size":{"editor":"enum","options":["1440","1180"],"default":"1440","section":"Вид"},"look":{"editor":"enum","options":["А · заливка","Б · полоска"],"default":"А · заливка","section":"Вид"},"state":{"editor":"enum","options":["день открыт","без дня","пустой месяц"],"default":"день открыт","section":"Вид"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = this.props, S = this.state || {};
+    const th = P.theme ?? 'v4d', isJ = (P.where ?? 'Журнал') === 'Журнал', w1440 = String(P.size ?? '1440') === '1440', lookB = String(P.look ?? '').startsWith('Б');
+    const st = P.state ?? 'день открыт';
+    const bw = w1440 ? 1440 : 1180, bh = w1440 ? 1000 : 1120;
+    const D = calData(isJ), { months, data, MON, MONG, WD, fmt0, fmt2, sdel } = D;
+    const defM = st === 'пустой месяц' ? 2 : 1;
+    const mi = S.mi ?? defM, [Y, Mo] = months[mi];
+    // the month grid: Monday first, the weeks the month touches; days of the next / previous month are blank
+    const lead = (new Date(Y, Mo, 1).getDay() + 6) % 7, dim = new Date(Y, Mo + 1, 0).getDate(), weeks = Math.ceil((lead + dim) / 7);
+    const all = []; for (let d = 1; d <= dim; d++) all.push(...data[Y + '-' + Mo + '-' + d]);
+    const mP = all.reduce((a, x) => a + x.pnl, 0), mW = all.filter(x => x.pnl > 0).length;
+    const dayP = d => data[Y + '-' + Mo + '-' + d].reduce((a, x) => a + x.pnl, 0);
+    const maxAbs = Math.max(1, ...Array.from({ length: dim }, (_, i) => Math.abs(dayP(i + 1))));
+    const busiest = Array.from({ length: dim }, (_, i) => i + 1).sort((a, b) => data[Y + '-' + Mo + '-' + b].length - data[Y + '-' + Mo + '-' + a].length)[0];
+    const defSel = st === 'день открыт' ? Y + '-' + Mo + '-' + busiest : null;
+    const sel = S.sel !== undefined ? S.sel : (mi === defM ? defSel : null);
+    const cells = [];
+    for (let w = 0; w < weeks; w++) {
+      let wp = 0, wn = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = w * 7 + i - lead + 1, inM = d >= 1 && d <= dim, k = Y + '-' + Mo + '-' + d, tr = inM ? data[k] : [];
+        const p = tr.reduce((a, x) => a + x.pnl, 0), n = tr.length, on = sel === k, isT = D.isToday(Y, Mo, d), dim2 = inM && D.dimDay(Y, Mo, d);
+        wp += p; wn += n;
+        const tint = n ? (p > 0 ? 'var(--upBg)' : p < 0 ? 'var(--dnBg)' : 'var(--s2)') : 'var(--s1)';
+        cells.push({
+          d: inM ? String(d) : '', on: String(on), pick: () => { if (n) this.setState({ sel: k, mi }); },
+          aria: inM ? d + ' ' + MONG[Mo] + (n ? ': ' + sdel(n) + ', ' + fmt0(p) : ', сделок нет') : '',
+          bg: !inM || dim2 ? 'transparent' : lookB ? 'var(--s1)' : tint, sh: on ? 'inset 0 0 0 1.5px var(--t1)' : isT ? 'inset 0 0 0 1.5px var(--acc)' : 'none',
+          cur: n ? 'pointer' : 'default', op: !inM ? '0' : '1', bd: dim2 ? 'inset 0 0 0 1px var(--ln2)' : '',
+          dc: n ? 'var(--t2)' : 'var(--t3)', dw: isT ? '600' : '400', todayD: isT && w1440 ? 'inline' : 'none',
+          valD: n ? 'flex' : 'none', p: fmt0(p), pc: p > 0 ? 'var(--up)' : p < 0 ? 'var(--dn)' : 'var(--t2)', n: sdel(n),
+          barD: lookB && n ? 'block' : 'none', barW: 'calc((100% - 20px) * ' + (Math.abs(p) / maxAbs).toFixed(3) + ')'
+        });
+      }
+      cells.push({ d: '', on: 'false', pick: () => {}, aria: 'Неделя: ' + sdel(wn) + ', ' + fmt0(wp), bg: 'var(--s2)', sh: 'none', cur: 'default', op: '1', dc: 'var(--t3)', dw: '400', todayD: 'none',
+        valD: wn ? 'flex' : 'none', p: fmt0(wp), pc: wp > 0 ? 'var(--up)' : wp < 0 ? 'var(--dn)' : 'var(--t2)', n: sdel(wn), barD: 'none', barW: '0' });
+    }
+    const selTr = sel && data[sel] ? data[sel] : [];
+    const [sy, sm, sd] = sel ? sel.split('-').map(Number) : [0, 0, 0], sP = selTr.reduce((a, x) => a + x.pnl, 0);
+    const act = isJ ? 'Журнал' : 'Бэктест', side = w1440, emptyM = all.length === 0;
+    const pm = months[Math.max(0, mi - 1)], pmN = Object.keys(data).filter(k => k.startsWith(pm.join('-') + '-')).reduce((a, k) => a + data[k].length, 0);
+    return {
+      th, bw, bh, isJ, railW: w1440 ? 224 : 64, railPad: w1440 ? '20px 14px' : '16px 0', railAl: w1440 ? 'stretch' : 'center', logoPad: w1440 ? '0 0 18px 10px' : '0 0 14px', lblD: w1440 ? 'inline' : 'none',
+      navW: w1440 ? 'auto' : '44px', navJ: w1440 ? 'flex-start' : 'center', navP: w1440 ? '0 12px' : '0', meM: w1440 ? '0 0 0 10px' : '0',
+      rn: RN.map(([l, d]) => ({ l, d, bg: l === act ? 'var(--s2)' : 'transparent', c: l === act ? 'var(--t1)' : 'var(--t2)' })),
+      title: isJ ? 'Журнал' : 'Бэктест', sub: isJ ? 'ваш бот, видите только вы' : 'Отскок от границы · 4ч · топ-50 на каждый момент · 1 сен — 30 ноя 2026',
+      above: isJ ? '↑ выше — баланс, график и сводка' : '↑ выше — итог, «Можно ли верить», разбивки',
+      panelT: isJ ? 'Закрытые сделки' : 'Сделки бэктеста',
+      views: ['Сделки', 'Календарь', 'По монетам'].map(l => { const on = l === 'Календарь'; return { l, on: String(on), bg: on ? 'var(--s3)' : 'transparent', c: on ? 'var(--t1)' : 'var(--t2)' }; }),
+      dir: side ? 'row' : 'column', gridFlex: side ? '1 1 auto' : '0 0 auto', dayFlex: side ? '0 0 420px' : '0 0 auto',
+      monthL: MON[Mo] + ' ' + Y, prev: () => { if (mi > 0) this.setState({ mi: mi - 1, sel: null }); }, next: () => { if (mi < 2) this.setState({ mi: mi + 1, sel: null }); },
+      prevO: mi > 0 ? '1' : '.35', nextO: mi < 2 ? '1' : '.35', prevL: mi > 0 ? MON[months[mi - 1][1]] : (isJ ? 'Раньше сделок нет' : 'Раньше — вне периода'), nextL: mi < 2 ? MON[months[mi + 1][1]] : (isJ ? 'Это текущий месяц' : 'Дальше — вне периода'),
+      mPnl: emptyM ? '$0.00' : fmt2(mP), mC: mP > 0 ? 'var(--up)' : mP < 0 ? 'var(--dn)' : 'var(--t2)', mN: sdel(all.length), mWr: all.length ? Math.round(mW / all.length * 100) + '% прибыльных' : '',
+      cellH: side ? 84 : 76, wd: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс', 'Неделя'].map(l => ({ l })),
+      cells, empty: emptyM, emptyT: isJ ? 'В ' + D.monLoc[Mo] + ' сделок пока нет' : 'В ' + D.monLoc[Mo] + ' сделок нет', emptyB: '← ' + MON[pm[1]] + ': ' + sdel(pmN),
+      tz: 'по вашему времени',
+      hasSel: selTr.length > 0, noSel: selTr.length === 0, noSelT: emptyM ? 'Выберите месяц со сделками.' : 'Выберите день — здесь появятся его сделки. Каждая открывается карточкой с графиком.',
+      selT: sel ? sd + ' ' + MONG[sm] + ', ' + WD[new Date(sy, sm, sd).getDay()] : '', selN: sdel(selTr.length), selP: fmt2(sP), selC: sP > 0 ? 'var(--up)' : sP < 0 ? 'var(--dn)' : 'var(--t2)',
+      unsel: () => this.setState({ sel: null, mi }),
+      tcols: side ? '1.25fr .85fr 1.05fr 1fr .8fr' : '1.3fr .8fr .9fr .7fr 1fr .8fr', wideD: side ? 'none' : 'block',
+      selTr: selTr.map(t => ({ s: t.s, l: t.s[0], side: t.side, sc: t.side === 'LONG' ? 'var(--up)' : 'var(--dn)', r: t.r, h: t.h, p: fmt2(t.pnl), pc: t.pnl > 0 ? 'var(--up)' : 'var(--t1)', rr: (t.R > 0 ? '+' : '−') + Math.abs(t.R).toFixed(2) + 'R' }))
+    };
+  }
+}
+const RN = [['Рынок', 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM12 12l5.4-5.4M15.6 14.6h.01'], ['Журнал', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6'], ['Бэктест', 'M9 3.5h6M10 3.5v5.2l-4.9 8.6A2 2 0 0 0 6.8 20.3h10.4a2 2 0 0 0 1.7-3l-4.9-8.6V3.5M7.6 14.5h8.8'], ['Учёба', 'M12 6.8C10.4 5.4 8 4.8 4 4.8v13.4c4 0 6.4.6 8 2 1.6-1.4 4-2 8-2V4.8c-4 0-6.4.6-8 2zM12 6.8v13.4']];
+// example data (seeded): the journal — Oct … 4 Dec 2026, today 4 Dec, no trades yet in December; the backtest — a run over 1 Sep … 30 Nov 2026
+function calData(isJ) {
+  const MON = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  const MONG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const monLoc = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
+  const WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+  const months = isJ ? [[2026, 9], [2026, 10], [2026, 11]] : [[2026, 8], [2026, 9], [2026, 10]];
+  const COINS = ['PROM', 'WIF', 'ENA', 'PEPE', 'ARB', 'TIA', 'OP', 'BMT', 'SOL', 'DOGE', 'AVAX', 'LINK', 'NEAR', 'SUI'];
+  let seed = isJ ? 11 : 29; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const today = new Date(2026, 11, 4), runFrom = new Date(2026, 8, 1), runTo = new Date(2026, 10, 30);
+  const data = {};
+  for (const [y, m] of months) {
+    const days = new Date(y, m + 1, 0).getDate();
+    for (let d = 1; d <= days; d++) {
+      const dt = new Date(y, m, d), live = isJ ? dt <= today && m !== 11 : dt >= runFrom && dt <= runTo;
+      const n = !live || rnd() < (isJ ? 0.42 : 0.3) ? 0 : 1 + Math.floor(rnd() * (isJ ? 4 : 6)), tr = [];
+      for (let i = 0; i < n; i++) {
+        const win = rnd() < 0.47, r = win ? 0.6 + rnd() * 1.5 : -(0.25 + rnd() * 0.8);
+        tr.push({ s: COINS[Math.floor(rnd() * COINS.length)], side: rnd() < 0.6 ? 'LONG' : 'SHORT', r: win ? (rnd() < 0.7 ? 'тейк' : 'тайм-стоп') : (rnd() < 0.75 ? 'стоп' : 'тайм-стоп'), pnl: Math.round(r * 10000) / 100, R: r, h: Math.ceil(rnd() * 30) + ' ч' });
+      }
+      data[y + '-' + m + '-' + d] = tr;
+    }
+  }
+  const sg = x => x > 0 ? '+' : x < 0 ? '−' : '';
+  const fmt0 = x => sg(x) + '$' + Math.round(Math.abs(x)).toLocaleString('ru');
+  const fmt2 = x => sg(x) + '$' + Math.abs(x).toLocaleString('ru', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(',', '.');
+  const fmtK = x => { const a = Math.abs(x); return sg(x) + (a >= 1000 ? (a / 1000).toFixed(1) + 'k' : String(Math.round(a))); };
+  const plural = (n, f) => f[(n % 10 === 1 && n % 100 !== 11) ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 1 : 2];
+  const sdel = n => n + ' ' + plural(n, ['сделка', 'сделки', 'сделок']);
+  const isToday = (y, m, d) => isJ && y === 2026 && m === 11 && d === 4;
+  const dimDay = (y, m, d) => { const dt = new Date(y, m, d); return isJ ? dt > today : dt < runFrom || dt > runTo; };
+  return { MON, MONG, monLoc, WD, months, data, fmt0, fmt2, fmtK, sdel, isToday, dimDay };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>График · стакан и поток сделок · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.tb{all:unset;box-sizing:border-box;height:32px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--t2);cursor:pointer}
+.tb:hover{background:var(--s2);color:var(--t1)}
+.tool{all:unset;box-sizing:border-box;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--t2);cursor:pointer}
+.sep{width:1px;height:20px;background:var(--ln2);margin:0 4px}
+.lchip{all:unset;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--veil);cursor:pointer;box-shadow:inset 0 0 0 1px var(--ln2);font-size:11px;color:var(--t2)}
+.lchip:hover{color:var(--t1)}
+.row{position:absolute;left:0;right:0;height:16px;display:flex;align-items:center;font:11px 'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 900px; display: flex; flex-direction: column; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+
+  <header style="height: 48px; flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid var(--ln)">
+    <a class="tb" href="Market.dc.html" title="Выйти из полноэкранного режима (Esc)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Рынок</a>
+    <div class="sep"></div>
+    <button type="button" class="tb" style="color: var(--t1); font-weight: 500" title="Сменить монету (Ctrl K)"><span style="position: relative; width: 20px; height: 20px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 10px; color: var(--t2); overflow: hidden">R<i aria-hidden="true" style="position: absolute; inset: 0; background: url(/_blob/80b6cf1867b3ba6a592748ca3ddff8a1) center / cover no-repeat"></i></span>REQ/USDT<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    <span class="mono" style="font-size: 14px; padding: 0 6px">0.04670</span><span class="mono" style="font-size: 12px; color: var(--t2)">−2.1% · 24ч</span>
+    <div class="sep"></div>
+    <button type="button" class="tb" title="Рынок: спот или фьючерсы">Фьючерсы<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    <div class="sep"></div>
+    <div style="position: relative">
+      <button type="button" class="tb" aria-haspopup="dialog" aria-expanded="false" title="Сколько времени в одной свече" style="color: var(--t1); background: transparent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V7M12 17v3.5M9 7h6v10H9zM6 12H2.5M4.5 10l-2 2 2 2M18 12h3.5M19.5 10l2 2-2 2"></path></svg>Свеча: 5м<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    </div>
+    <div style="position: relative">
+      <button type="button" class="tb" aria-haspopup="dialog" aria-expanded="false" title="Готовые и свои наборы" style="color: var(--t1); background: transparent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"></path></svg>Набор: Стакан<span style="display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--acc)" title="Набор изменён"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    </div>
+    <div class="sep"></div>
+    <button type="button" class="tb" title="Тип графика: свечи"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5v3M8 15.5v4M5.5 6.5h5v9h-5zM16 5v4.5M16 16v3.5M13.5 9.5h5V16h-5z"></path></svg></button>
+    <button type="button" class="tb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.5c2.4 0 2.6-7 5-7s2.8 9 5.2 9 2.8-5 6.8-5M3.5 20h17"></path></svg>Индикаторы<span style="padding: 0 6px; border-radius: 999px; background: var(--s3); font-size: 11px; color: var(--t1)">5</span></button>
+    <div style="flex: 1"></div>
+    <button type="button" class="tool" aria-label="Отменить"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5L4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3"></path></svg></button>
+    <button type="button" class="tool" aria-label="Повторить"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5L20 9.5 15.5 14M20 9.5H10a5.5 5.5 0 0 0 0 11h3"></path></svg></button>
+    <button type="button" class="tool" aria-label="Раскладка: 1, 2 или 4 графика"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"></path></svg></button>
+    <button type="button" class="tool" aria-label="Снимок графика"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 8h3l1.6-2.5h5.8L16.5 8h3v11h-15zM15.2 13.2a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0z"></path></svg></button>
+    <button type="button" class="tool" aria-pressed="true" aria-label="Панель справа: разбор, стакан, монеты" style="background: var(--s3)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM14.5 5v14"></path></svg></button>
+    <a class="tool" href="Market.dc.html" aria-label="Выйти из полноэкранного режима"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5V9H4.5M15 4.5V9h4.5M9 19.5V15H4.5M15 19.5V15h4.5"></path></svg></a>
+  </header>
+
+  <div style="flex: 1; min-height: 0; display: flex">
+    <nav aria-label="Инструменты рисования" style="box-sizing: border-box; width: 48px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-right: 1px solid var(--ln)">
+      <sc-for list="{{tools}}" as="t" hint-placeholder-count="14"><button type="button" aria-label="{{t.l}}" title="{{t.l}}" style="all: unset; box-sizing: border-box; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; margin-top: {{t.mt}}; background: {{t.bg}}; color: {{t.c}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg></button></sc-for>
+    </nav>
+
+    <div style="position: relative; flex: 1; min-width: 0">
+      <!-- the liquidity heat map under the candles: one picture, generated -->
+      <svg width="{{cw}}" height="{{mh}}" aria-hidden="true" style="position: absolute; left: 0; top: 0; opacity: .7"><image href="{{heat}}" x="0" y="0" width="{{cw}}" height="{{mh}}" preserveAspectRatio="none"></image></svg>
+      <div style="position: absolute; left: 0; top: 0; width: {{cw}}px; height: {{mh}}px; overflow: hidden">
+        <svg width="{{cw}}" height="{{mh}}" viewBox="0 0 {{cw}} {{mh}}" aria-hidden="true" style="position: absolute; inset: 0">
+          <sc-for list="{{walls}}" as="w" hint-placeholder-count="3"><line x1="0" x2="{{cw}}" y1="{{w.y}}" y2="{{w.y}}" stroke="{{w.c}}" stroke-width="2" stroke-opacity=".85"></line></sc-for>
+          <line x1="0" x2="{{cw}}" y1="{{lastY}}" y2="{{lastY}}" stroke="var(--t2)" stroke-opacity=".4" stroke-dasharray="1 3"></line>
+          <line x1="0" x2="{{cw}}" y1="{{lvlY}}" y2="{{lvlY}}" stroke="var(--acc)" stroke-opacity=".8"></line>
+          <sc-for list="{{candles}}" as="k" hint-placeholder-count="90"><line x1="{{k.x}}" x2="{{k.x}}" y1="{{k.h}}" y2="{{k.l}}" stroke="{{k.c}}"></line><rect x="{{k.bx}}" y="{{k.t}}" width="{{k.w}}" height="{{k.bh}}" fill="{{k.c}}"></rect></sc-for>
+          <sc-for list="{{bubbles}}" as="b" hint-placeholder-count="12"><circle cx="{{b.x}}" cy="{{b.y}}" r="{{b.r}}" fill="{{b.c}}" fill-opacity=".28" stroke="{{b.c}}" stroke-opacity=".9"></circle></sc-for>
+        </svg>
+        <sc-for list="{{walls}}" as="w" hint-placeholder-count="3"><div class="mono" style="position: absolute; left: 12px; top: {{w.y}}px; transform: translateY(-120%); font-size: 11px; text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg); color: {{w.c}}">стена {{w.p}} · {{w.v}}</div></sc-for>
+        <div class="mono" style="position: absolute; left: 12px; top: {{lvlY}}px; transform: translateY(-120%); font-size: 11px; text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg); color: var(--acc)">свой уровень 0.04580</div>
+      </div>
+      <div style="position: absolute; left: 12px; top: 8px; z-index: 2; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; gap: 10px; align-items: baseline; font-size: 12px"><span style="font-weight: 500">REQ/USDT · 5м · фьючерсы Binance</span><span class="mono" style="color: var(--t2)">О <span style="color: var(--up)">0.04667</span>  М <span style="color: var(--up)">0.04673</span>  Н <span style="color: var(--up)">0.04665</span>  З <span style="color: var(--up)">0.04670</span></span></div><div style="display: flex; gap: 6px">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="5"><button type="button" class="lchip" title="{{c.l}}: настройки"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: {{c.c}}"><path d="{{c.d}}"></path></svg>{{c.l}}</button></sc-for>
+      </div></div>
+      <div style="position: absolute; left: 0; top: {{mh}}px; width: {{cw}}px; height: 110px; border-top: 1px solid var(--ln)">
+        <div style="position: absolute; left: 8px; top: 4px; font-size: 11px; color: var(--t3)">Дельта объёма · покупки − продажи по рынку</div>
+        <svg width="{{cw}}" height="110" viewBox="0 0 {{cw}} 110" aria-hidden="true" style="position: absolute; inset: 0"><line x1="0" x2="{{cw}}" y1="62" y2="62" stroke="var(--ln2)"></line><sc-for list="{{delta}}" as="d" hint-placeholder-count="90"><rect x="{{d.x}}" y="{{d.y}}" width="{{d.w}}" height="{{d.h}}" fill="{{d.c}}" fill-opacity=".7"></rect></sc-for></svg>
+      </div>
+      <div class="mono" style="position: absolute; left: {{cw}}px; top: 0; width: 64px; height: {{fullH}}px; border-left: 1px solid var(--ln); font-size: 11px; color: var(--t3)">
+        <sc-for list="{{ticks}}" as="t" hint-placeholder-count="8"><div style="position: absolute; left: 8px; top: {{t.y}}px; transform: translateY(-50%)">{{t.v}}</div></sc-for>
+        <div style="position: absolute; left: 2px; top: {{lastY}}px; transform: translateY(-50%); padding: 2px 6px; border-radius: 4px; background: var(--t1); color: var(--bg)">0.04670</div>
+        <div style="position: absolute; left: 2px; top: {{lvlY}}px; transform: translateY(-50%); padding: 2px 6px; border-radius: 4px; background: var(--acc); color: var(--accT)">0.04580</div>
+      </div>
+      <div class="mono" style="position: absolute; left: 0; top: {{fullH}}px; width: {{cw}}px; height: 24px; border-top: 1px solid var(--ln); font-size: 11px; color: var(--t3)">
+        <sc-for list="{{xt}}" as="t" hint-placeholder-count="6"><div style="position: absolute; left: {{t.x}}px; top: 5px; transform: translateX(-50%)">{{t.v}}</div></sc-for>
+      </div>
+    </div>
+
+    <aside aria-label="Стакан" style="box-sizing: border-box; width: 300px; flex: 0 0 auto; border-left: 1px solid var(--ln); display: flex; flex-direction: column">
+      <div style="padding: 14px 16px 10px; display: flex; align-items: center"><div style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2); font-size: 12px"><a href="ChartFull.dc.html" style="padding: 5px 12px; color: var(--t2); text-decoration: none">Разбор</a><span style="padding: 5px 12px; border-radius: 999px; background: var(--s3)">Стакан</span><span style="padding: 5px 12px; color: var(--t2)">Монеты</span></div><div style="flex: 1"></div><span title="Живые данные — с открытия вкладки" style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--t3)"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--up)"></span>вживую</span></div>
+      <div style="padding: 10px 12px; border-bottom: 1px solid var(--ln); display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--t3)"><span>Дисбаланс · ±1% от цены</span><span class="mono">шаг $0.00002</span></div>
+        <div style="display: flex; height: 6px; border-radius: 999px; overflow: hidden"><div style="width: 58%; background: var(--up)"></div><div style="flex: 1; background: var(--dn)"></div></div>
+        <div style="display: flex; justify-content: space-between; font-size: 12px"><span style="color: var(--up)">покупатели 58%</span><span style="color: var(--dn)">42% продавцы</span></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 34px 1fr; padding: 4px 0 0; font-size: 11px; color: var(--t3)"><span style="text-align: center">лента</span><span style="display: flex; justify-content: space-between; padding: 0 12px 0 8px"><span>цена</span><span>заявки, $</span></span></div>
+      <div style="position: relative; flex: 1; min-height: 0; overflow: hidden">
+        <div style="position: absolute; left: 33px; top: 0; bottom: 0; width: 3px">
+          <sc-for list="{{act}}" as="a" hint-placeholder-count="34"><div style="position: absolute; left: 0; top: {{a.y}}px; width: 3px; height: 14px; background: {{a.c}}; opacity: {{a.o}}"></div></sc-for>
+        </div>
+        <sc-for list="{{tape}}" as="t" hint-placeholder-count="10"><div style="position: absolute; left: {{t.x}}px; top: {{t.y}}px; width: {{t.r}}px; height: {{t.r}}px; margin: -{{t.h}}px 0 0 -{{t.h}}px; border-radius: 50%; background: {{t.c}}; opacity: .75"></div></sc-for>
+        <sc-for list="{{book}}" as="r" hint-placeholder-count="34">
+          <div class="row" style="top: {{r.y}}px; left: 38px; background: {{r.rowBg}}">
+            <div style="position: absolute; right: 0; top: 1px; bottom: 1px; width: {{r.w}}%; background: {{r.c}}; opacity: {{r.o}}"></div>
+            <span style="position: relative; padding-left: 8px; color: {{r.pc}}; font-weight: {{r.fw}}">{{r.p}}</span>
+            <span style="position: relative; margin-left: auto; padding-right: 12px; color: {{r.vc}}">{{r.v}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding: 10px 12px; border-top: 1px solid var(--ln); display: flex; flex-direction: column; gap: 4px; font-size: 12px">
+        <div style="font-size: 11px; color: var(--t3)">Σ стакана · все известные заявки</div>
+        <div style="display: flex; justify-content: space-between"><span style="color: var(--dn)">продажа</span><span class="mono">$1.92M</span></div>
+        <div style="display: flex; justify-content: space-between"><span style="color: var(--up)">покупка</span><span class="mono">$2.64M</span></div>
+      </div>
+    </aside>
+  </div>
+  <footer style="height: 36px; flex: 0 0 auto; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 50px; border-top: 1px solid var(--ln); font-size: 12px">
+    <div style="position: relative">
+      <button type="button" class="tb" aria-haspopup="dialog" aria-expanded="false" title="Сколько истории показать на экране" style="height: 28px; font-size: 12px; color: var(--t1)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM12 7.2V12l3.2 2"></path></svg>История: авто<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button>
+    </div>
+    <div class="sep"></div>
+    <button type="button" class="tb" style="height: 26px; font-size: 12px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4"></path></svg>Перейти к дате</button>
+    <div style="flex: 1"></div>
+    <span class="mono" style="color: var(--t3); padding: 0 8px">16:42:08 UTC+3</span>
+    <div class="sep"></div>
+    <button type="button" class="tb" aria-pressed="false" title="Шкала в процентах" style="height: 28px; padding: 0 8px; font-size: 12px; color: var(--t3)">%</button><button type="button" class="tb" aria-pressed="true" title="Логарифмическая шкала" style="height: 28px; padding: 0 8px; font-size: 12px; color: var(--t1)">log</button><button type="button" class="tb" aria-pressed="true" title="Автомасштаб цены (A)" style="height: 28px; padding: 0 8px; font-size: 12px; color: var(--t1)">авто</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.6)', ...this.vals0() }; }
+  vals0() {
+    const dot = (x, y, r) => `M${x + r} ${y}a${r} ${r} 0 1 1-${2 * r} 0 ${r} ${r} 0 0 1 ${2 * r} 0z`;
+    // one icon per indicator — the same paths as on the «Иконки» board
+    const IC = {
+      'Биржевой стакан': 'M12 4v16M12 6.5h5M12 10h7.5M12 14H6M12 17.5H4.5', 'Дисбаланс стакана': 'M3.5 9.5h17v5h-17zM14 9.5v5', 'Динамика стакана': 'M7.5 19V6M4.5 9l3-3 3 3M16.5 5v13M13.5 15l3 3 3-3',
+      'Лента сделок': 'M4.5 6.5h.01M8.5 6.5h11M4.5 12h.01M8.5 12h7M4.5 17.5h.01M8.5 17.5h9', 'Σ стакана': 'M17.5 6.5v-2h-11l6 7.5-6 7.5h11v-2', 'Тепловая карта ликвидности': 'M3.5 6h5M12.5 6H16M3.5 10h10M17.5 10h3M3.5 14h17M3.5 18h3M10.5 18h6',
+      'Стены в стакане': 'M3.5 7h17v10h-17zM3.5 12h17M9.5 7v5M15.5 7v5M12.5 12v5', 'Пузыри крупных сделок': dot(8, 14, 4) + dot(16.5, 8, 2.5) + dot(17, 17, 1.5),
+      'Объём': 'M5 20v-6M10 20V9M15 20v-4.5M20 20V5', 'Дельта объёма': 'M3.5 12h17M7 12V6M12 12v6M17 12V4.5', 'CVD': 'M3.5 17.5c4 0 4.5-4 7.5-4S14 6.5 20.5 6M3.5 20.5h17',
+      'Сделки': [[6, 19], [6, 14.5], [12, 19], [12, 14.5], [12, 10], [18, 19], [18, 14.5], [18, 10], [18, 5.5]].map(p => dot(p[0], p[1], .8)).join(''), 'Подсветка дельты': 'M7 4.5v15M17 4v16M5 8.5h4v6.5H5zM15 7.5h4v8.5h-4z',
+      'Ликвидации': 'M12 3.5l7 8.5-7 8.5-7-8.5zM12 8.8v3.6M12 15.4h.01', 'Тепловая карта ликвидаций': 'M7 3l4 4.5L7 12 3 7.5zM17 12l4 4.5-4 4.5-4-4.5zM17 5.5l2 2-2 2-2-2zM7 14.5l2 2-2 2-2-2z', 'Открытый интерес': 'M12 4l8.5 4.3L12 12.6 3.5 8.3zM3.5 12.3l8.5 4.3 8.5-4.3M3.5 16.3l8.5 4.3 8.5-4.3',
+      'Таблицы кластеров (футпринт)': 'M5 4h14v16H5zM12 4v16M5 9.3h14M5 14.7h14', 'Маркеры кластеров': 'M8 3.5v3M8 17.5v3M5.5 6.5h5v11h-5z' + dot(17, 10, 3),
+      'Профиль объёма': 'M4.5 4v16M4.5 6.5h6M4.5 10h13M4.5 13.5h9M4.5 17h4', 'POC': 'M4.5 4v16M4.5 7.5h4M4.5 16.5h5M4.5 12h11' + dot(18.2, 12, 2.2), 'Динамический POC': 'M3.5 18h5v-4.5h5V9h4V5h3', 'Профиль участка': 'M4.5 4v16M19.5 4v16M4.5 8h6M4.5 12h10M4.5 16h5',
+      'VWAP сессии': 'M5 4v16M5 16c5.5 0 6-7.2 15.5-7.5', 'VWAP видимой части': 'M4 8V4.5h3.5M20 8V4.5h-3.5M4 16v3.5h3.5M20 16v3.5h-3.5M6 14.5c5 0 5.5-4.6 12-5',
+      'Канал Боллинджера': 'M3.5 5.5c5 0 5 3.5 8.5 3.5s4.5-4 8.5-4.5M3.5 18.5c5 0 5-3.5 8.5-3.5s4.5 4 8.5 4.5M5 12h.01M9.5 12h.01M14.5 12h.01M19 12h.01', 'RSI': 'M3.5 6.5h2M10 6.5h4M18.5 6.5h2M3.5 17.5h2M10 17.5h4M18.5 17.5h2M3.5 14c3.4 0 3-5.5 6-5.5s3 7 5.8 7 2.6-4 5.2-4',
+      'Уровни Фибоначчи': 'M3.5 4.5h12.7M3.5 10.2H9M15.5 10.2h5M3.5 13.8h5M14 13.8h6.5M7.8 19.5h12.7M7.3 18.1L16.8 5.9M19.8 4.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zM7.8 19.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0z', 'Регрессионный канал Раффа': 'M3.5 14.5L15.5 4M8.5 20L20.5 9.5M6 17.2l1.8-1.6M11.1 12.8l1.8-1.6M16.2 8.4L18 6.8'
+    };
+    // drawing tools; new ones, not on the site yet: trend line, ray, rectangle, magnet. The rest are its own (beta.js DRAW, own levels)
+    const tools = [
+      ['Перекрестие', 'M12 3.5v5.5M12 15v5.5M3.5 12H9M15 12h5.5M12 12h.01', 'on'], ['Свой уровень', 'M3 12h6.3M14.7 12H21M14.7 12a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z', 'gap'],
+      ['Трендовая линия', dot(5, 19, 1.7) + dot(19, 5, 1.7) + 'M6.3 17.7L17.7 6.3'], ['Луч', dot(5, 18, 1.7) + 'M6.4 17L20 6.5M14.6 6l5.4.5-1 5.3'],
+      ['Канал Раффа (K)', 'M3.5 14.5L15.5 4M8.5 20L20.5 9.5M6 17.2l1.8-1.6M11.1 12.8l1.8-1.6M16.2 8.4L18 6.8'], ['Уровни Фибоначчи (F)', 'M3.5 4.5h12.7M3.5 10.2H9M15.5 10.2h5M3.5 13.8h5M14 13.8h6.5M7.8 19.5h12.7M7.3 18.1L16.8 5.9M19.8 4.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zM7.8 19.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0z'],
+      ['Прямоугольник', 'M6.2 6.5h14.3v8.8M17.8 17.5H3.5V8.7M5.9 6.5a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0zM21.5 17.5a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0z'], ['Профиль участка (P)', 'M4.5 4v16M19.5 4v16M4.5 8h6M4.5 12h10M4.5 16h5', 'gap'],
+      ['VWAP от свечи (V)', dot(5, 17, 1.7) + 'M6.7 16.4c4.6-1 4-8.2 13.8-8.9M5 4v2M5 9.5v2'], ['Линейка (R)', 'M3.6 15.6l12-12 4.8 4.8-12 12zM7.6 11.6l1.9 1.9M10.6 8.6l2.6 2.6M13.6 5.6l1.9 1.9'],
+      ['Заметка (T)', 'M4.5 5h15v10.5h-8L7.5 19v-3.5h-3zM8 8.8h8M8 11.8h5'], ['Магнит к свечам', 'M6 4v7.5a6 6 0 0 0 12 0V4h-4v7.5a2 2 0 0 1-4 0V4zM6 8h4M14 8h4', 'gap'],
+      ['Скрыть построения', 'M2.8 12S6 6 12 6s9.2 6 9.2 6-3.2 6-9.2 6-9.2-6-9.2-6z' + dot(12, 12, 2.8)], ['Убрать всё', 'M8.5 19.5l-4.3-4.3a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.1 5.1a1.6 1.6 0 0 1 0 2.3l-7.4 7.4zM8.6 8.8l6.9 6.9M8.5 19.5h11']
+    ].map(([l, d, k]) => ({ l, d, mt: k === 'gap' ? '10px' : '0', bg: k === 'on' ? 'var(--s3)' : 'transparent', c: k === 'on' ? 'var(--t1)' : 'var(--t2)' }));
+    const cw = 1440 - 48 - 64 - 300, mh = 682, fullH = mh + 110;
+    const lo = 0.04560, hi = 0.04800, Y = p => (hi - p) / (hi - lo) * mh;
+    let s = 31; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    // 5m candles: a slide into the bid wall, a bounce off it, a grind up to the price
+    const n = 90, step = cw / n, K = []; let p = 0.04735;
+    for (let i = 0; i < n; i++) {
+      const t = i < 40 ? 0.04735 - i * 0.0000265 : i < 52 ? 0.04629 - Math.sin((i - 40) / 12 * Math.PI) * 0.00022 : 0.04620 + (i - 52) * 0.0000132;
+      const o = p; p = p + (t - p) * 0.5 + (r() - 0.5) * 0.00012; if (i === n - 1) p = 0.04670;
+      K.push({ o, c: p, h: Math.max(o, p) + r() * 0.00008, l: Math.min(o, p) - r() * 0.00008, v: 0.3 + r() + (i > 38 && i < 50 ? 1.6 : 0) });
+    }
+    const candles = K.map((k, i) => ({ x: (i * step + step / 2).toFixed(1), h: Y(k.h).toFixed(1), l: Y(k.l).toFixed(1), bx: (i * step + step * 0.2).toFixed(1), w: (step * 0.6).toFixed(1), t: Y(Math.max(k.o, k.c)).toFixed(1), bh: Math.max(1, Y(Math.min(k.o, k.c)) - Y(Math.max(k.o, k.c))).toFixed(1), c: k.c >= k.o ? 'var(--up)' : 'var(--dn)' }));
+    // liquidity heat: rows of resting orders that persist in time; walls are the brightest rows
+    // the same walls as in the ladder on the right (0.04700 and 0.04640), plus the one below its range the price bounced off
+    const wallsP = [[0.04700, '$92K', 'var(--dn)'], [0.04640, '$118K', 'var(--up)'], [0.04604, '$240K', 'var(--up)']];
+    // resting orders sit near the price of that moment: each column takes the price of its own candles, so the ask/bid edge
+    // follows the price; most levels are thin (dark), a few rows of size persist as streaks, walls are the brightest
+    const cols = 45, rows = 72; let rects = '';
+    const rowW = Array.from({ length: rows }, () => r() < 0.16 ? 0.35 + r() * 0.3 : 0);
+    for (let j = 0; j < rows; j++) {
+      const pr = hi - (j + 0.5) / rows * (hi - lo), near = wallsP.find(w => Math.abs(w[0] - pr) < 0.000018);
+      for (let c = 0; c < cols; c++) {
+        const k = K[Math.min(n - 1, Math.floor((c + 0.5) / cols * n))], pc = k.c, dist = Math.abs(pr - pc);
+        let a = Math.exp(-dist / 0.00018) * 0.55 * (0.5 + r() * 0.6) + rowW[j] * Math.exp(-dist / 0.0006);
+        if (near && c > (near[0] > 0.0467 ? 18 : near[0] > 0.0462 ? 30 : 26)) a = 0.95;
+        if (a < 0.1) continue;
+        const ask = near && a === 0.95 ? near[2] === 'var(--dn)' : pr > pc, col = (this.props.theme ?? 'v4d') === 'v4l' ? (ask ? '185,47,69' : '11,125,74') : (ask ? '240,108,126' : '59,212,138');
+        rects += `<rect x="${(c / cols * 1000).toFixed(1)}" y="${(j / rows * 1000).toFixed(1)}" width="${(1000 / cols + 0.5).toFixed(1)}" height="${(1000 / rows + 0.5).toFixed(1)}" fill="rgb(${col})" fill-opacity="${(a * 0.42).toFixed(2)}"/>`;
+      }
+    }
+    const heat = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">${rects}</svg>`);
+    const walls = wallsP.map(([pr, v, c]) => ({ y: Y(pr).toFixed(1), p: pr.toFixed(5), v, c }));
+    const bubbles = [[41, 0.04612, 9, 'var(--dn)'], [44, 0.04606, 13, 'var(--up)'], [46, 0.04611, 7, 'var(--up)'], [49, 0.04619, 11, 'var(--up)'], [23, 0.04680, 6, 'var(--dn)'], [63, 0.04640, 6, 'var(--up)'], [78, 0.04662, 8, 'var(--up)']]
+      .map(([i, pr, rr, c]) => ({ x: (i * step + step / 2).toFixed(1), y: Y(pr).toFixed(1), r: rr, c }));
+    const delta = K.map((k, i) => { const d = (k.c - k.o) / 0.0002 * k.v * 22; const h = Math.min(46, Math.abs(d)); return { x: (i * step + step * 0.2).toFixed(1), w: (step * 0.6).toFixed(1), y: (d >= 0 ? 62 - h : 62).toFixed(1), h: Math.max(1, h).toFixed(1), c: d >= 0 ? 'var(--up)' : 'var(--dn)' }; });
+    const ticks = [0.04780, 0.04740, 0.04700, 0.04660, 0.04620].map(v => ({ y: Y(v).toFixed(0), v: v.toFixed(5) }));
+    const xt = ['12:00', '13:00', '14:00', '15:00', '16:00', '17:00'].map((v, j) => ({ x: (cw * (j + 0.5) / 6).toFixed(0), v }));
+    // the ladder: 36 rows of $0.00002 around the price, asks on top
+    const book = [], top = 0.04704;
+    for (let j = 0; j < 33; j++) {
+      const pr = +(top - j * 0.00002).toFixed(5), ask = pr > 0.04670, at = pr === 0.04670;
+      let v = 4 + r() * 30; if (pr === 0.04700) v = 92; if (pr === 0.04640) v = 118;
+      book.push({ y: j * 18, p: pr.toFixed(5), v: at ? 'цена' : '$' + v.toFixed(1) + 'K', w: at ? 0 : Math.min(100, v / 1.2), c: ask ? 'var(--dn)' : 'var(--up)', o: v > 80 ? '.5' : '.22',
+        pc: at || v > 80 ? 'var(--t1)' : ask ? 'var(--dn)' : 'var(--up)', fw: at || v > 80 ? '500' : '400', vc: at ? 'var(--t2)' : v > 80 ? 'var(--t1)' : 'var(--t2)', rowBg: at ? 'var(--s3)' : 'transparent' });
+    }
+    const act = Array.from({ length: 34 }, (_, j) => ({ y: j * 18 + 1, c: r() > 0.5 ? 'var(--up)' : 'var(--dn)', o: (0.15 + r() * 0.8).toFixed(2) }));
+    const tape = Array.from({ length: 12 }, (_, j) => { const rr = 4 + Math.round(r() * 8); return { x: 8 + (j % 3) * 8, y: 17 * 18 + 9 + Math.round((r() - 0.5) * 70), r: rr, h: rr / 2, c: r() > 0.45 ? 'var(--up)' : 'var(--dn)' }; });
+    const chips = [['Тепловая карта ликвидности', 'var(--up)'], ['Стены в стакане', 'var(--up)'], ['Пузыри крупных сделок', 'var(--up)'], ['Дельта объёма', 'var(--t2)'], ['Биржевой стакан', 'var(--t2)']].map(([l, c]) => ({ l, c, d: IC[l] }));
+    return { tools, cw: cw.toFixed(0), mh, fullH, candles, heat, walls, bubbles, delta, ticks, xt, book, act, tape, chips, lastY: Y(0.04670).toFixed(1), lvlY: Y(0.04580).toFixed(1) };
+  }
+}
+</script>
+</body>
+</html>

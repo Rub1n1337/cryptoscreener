@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вход и пустые состояния · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 760px; box-sizing: border-box; padding: 48px 56px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 20px">
+  <section aria-label="Вход" style="border-radius: 10px; background: var(--s1); padding: 36px 32px; display: flex; flex-direction: column; gap: 18px">
+    <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 8px"><defs><linearGradient id="srLogoS" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <h2 style="margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.01em; line-height: 1.15">Сначала проверьте — потом рискуйте</h2>
+    <p style="margin: 0; font-size: 15px; color: var(--t2); line-height: 1.55">Сканер ~150 монет Binance, бумажные боты с журналом, бэктест с честной проверкой и уроки. Деньги виртуальные, сервис бесплатный и не даёт инвестиционных советов.</p>
+    <div style="flex: 1"></div>
+    <button type="button" style="height: 48px; border: 0; border-radius: 999px; background: var(--acc); color: var(--accT); font: 500 15px Onest, sans-serif">Войти через Telegram</button>
+    <div style="font-size: 12px; color: var(--t3); line-height: 1.5">Без пароля и почты: вход подтверждается кодом из двух эмодзи в нашем Telegram-боте.</div>
+  </section>
+  <section aria-label="Журнал без сделок" style="border-radius: 10px; background: var(--s1); padding: 28px; display: flex; flex-direction: column; gap: 12px">
+    <div style="font-size: 12px; color: var(--t3)">Журнал · Мой бот</div>
+    <div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding-top: 168px; gap: 12px">
+      <div style="font-size: 18px; font-weight: 500">Сделок пока нет</div>
+      <div style="font-size: 14px; color: var(--t2); line-height: 1.5">Бот торгует по вашему профилю, как только появится подходящий сигнал. Чтобы он торговал и при закрытом сайте — включите сервер.</div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" style="height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--s3); color: var(--t1); font: 500 13px Onest, sans-serif">На сервере 24/7</button><button type="button" style="height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--t2); font: 13px Onest, sans-serif">Выбрать профиль</button></div>
+    </div>
+  </section>
+  <section aria-label="Бэктест до запуска" style="border-radius: 10px; background: var(--s1); padding: 28px; display: flex; flex-direction: column; gap: 12px">
+    <div style="font-size: 12px; color: var(--t3)">Бэктест · результат</div>
+    <div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding-top: 168px; gap: 12px">
+      <div style="font-size: 18px; font-weight: 500">Выберите, что проверить</div>
+      <div style="font-size: 14px; color: var(--t2); line-height: 1.5">Самое быстрое — правила общего бота. Первый запуск загружает историю ~20 секунд, повторные — сразу.</div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <button type="button" style="height: 40px; border: 0; border-radius: 999px; background: var(--acc); color: var(--accT); font: 500 13px Onest, sans-serif">Правила общего бота</button>
+        <button type="button" style="height: 40px; border: 0; border-radius: 999px; background: var(--s3); color: var(--t1); font: 500 13px Onest, sans-serif">Настройки «Рынка»</button>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Ошибка загрузки" style="border-radius: 10px; background: var(--s1); padding: 28px; display: flex; flex-direction: column; gap: 12px">
+    <div style="font-size: 12px; color: var(--t3)">Рынок · скринер</div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="height: 12px; border-radius: 999px; background: var(--s2); width: 90%"></div>
+      <div style="height: 12px; border-radius: 999px; background: var(--s2); width: 76%"></div>
+      <div style="height: 12px; border-radius: 999px; background: var(--s2); width: 84%"></div>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding-top: 104px; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--dn)"></span>Binance не ответил</div>
+      <div style="font-size: 14px; color: var(--t2); line-height: 1.5">Показаны данные 3 мин назад — они могли устареть. Пробуем снова через 30 с.</div>
+      <button type="button" style="align-self: flex-start; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--s3); color: var(--t1); font: 500 13px Onest, sans-serif">Повторить сейчас</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.6)', ...this.vals0() }; }
+  vals0() { return {}; }
+}
+</script>
+</body>
+</html>

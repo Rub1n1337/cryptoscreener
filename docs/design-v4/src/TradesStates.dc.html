@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сделки: загрузка и пустые экраны · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11)}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08)}
+.ts-card{border-radius:10px;background:var(--s1);padding:20px 24px;display:flex;flex-direction:column;gap:12px;min-width:0;height:336px;box-sizing:border-box;overflow:hidden}
+.ts-cap{font-size:12px;color:var(--t3);line-height:1.45}
+.ts-tt{font-size:14px;font-weight:500;line-height:1.45}
+.ts-hd{display:grid;grid-template-columns:1.1fr .8fr .9fr 1fr .8fr;gap:8px;font-size:12px;color:var(--t3);padding-bottom:8px;border-bottom:1px solid var(--ln)}
+.ts-hd>:nth-child(n+4){text-align:right}
+.ts-r{display:grid;grid-template-columns:1.1fr .8fr .9fr 1fr .8fr;gap:8px;align-items:center;height:36px;border-bottom:1px solid var(--ln);font-size:13px}
+.ts-r>:nth-child(n+4){text-align:right}
+.ts-sk{height:10px;border-radius:999px;background:var(--s2)}
+.ts-mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.ts-emp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font-size:14px;color:var(--t2);line-height:1.5;padding:0 24px}
+.ts-b{all:unset;box-sizing:border-box;height:36px;padding:0 16px;border-radius:999px;background:var(--s2);color:var(--t1);font:500 13px Onest,sans-serif;display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}
+.ts-seg{display:inline-flex;padding:3px;gap:2px;border-radius:999px;background:var(--s2);font-size:12px}.ts-seg span{padding:5px 10px;border-radius:999px;color:var(--t2)}.ts-seg .on{background:var(--s3);color:var(--t1)}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 1260px; box-sizing: border-box; padding: 48px 56px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.01em; line-height: 1.15">Сделки: загрузка и пустые экраны</h1>
+    <p style="margin: 0; font-size: 14px; color: var(--t2); line-height: 1.5; max-width: 1000px">Тексты — как на сайте (app/backtest.js, app/journal.js). Пустая таблица оставляет шапку на месте, чтобы было видно, какой это список; кнопка сброса — только когда пусто из-за фильтра. На телефоне те же тексты, по центру карточки.</p>
+  </header>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+    <section class="ts-card" aria-label="Бэктест: загрузка">
+      <div class="ts-cap">Бэктест · сделки · идёт запуск</div>
+      <div style="display: flex; align-items: center; gap: 12px"><span class="ts-tt" style="flex: 1">Загружаю историю: 12/50 пар…</span><button type="button" class="ts-b">Остановить</button></div>
+      <div style="height: 4px; border-radius: 999px; background: var(--s2); overflow: hidden"><div style="width: 24%; height: 100%; background: var(--acc)"></div></div>
+      <div class="ts-hd"><span>Монета</span><span>Сторона</span><span>Выход</span><span>Итог</span><span>R</span></div>
+      <sc-for list="{{sk}}" as="s" hint-placeholder-count="5"><div class="ts-r"><span class="ts-sk" style="width: {{s.a}}"></span><span class="ts-sk" style="width: 60%"></span><span class="ts-sk" style="width: {{s.b}}"></span><span class="ts-sk" style="width: 70%; justify-self: end"></span><span class="ts-sk" style="width: 60%; justify-self: end"></span></div></sc-for>
+      <div class="ts-cap">«Остановить» — загруженная история сохранится, следующий запуск продолжит с неё.</div>
+    </section>
+
+    <section class="ts-card" aria-label="Бэктест: сделок нет">
+      <div class="ts-cap">Бэктест · сделки · запуск без сделок</div>
+      <div class="ts-hd"><span>Монета</span><span>Сторона</span><span>Выход</span><span>Итог</span><span>R</span></div>
+      <div class="ts-emp"><span>Сделок нет — сигналов с такой силой за период не было</span></div>
+    </section>
+
+    <section class="ts-card" aria-label="Бэктест: пусто из-за фильтра">
+      <div style="display: flex; align-items: center; gap: 8px"><span class="ts-cap" style="flex: 1">Бэктест · сделки · фильтр</span><span class="ts-seg"><span>Все</span><span class="on">Прибыльные</span><span>Убыточные</span></span></div>
+      <div class="ts-hd"><span>Монета</span><span>Сторона</span><span>Выход</span><span>Итог</span><span>R</span></div>
+      <div class="ts-emp"><span>Прибыльных сделок нет</span><button type="button" class="ts-b">Сбросить фильтр</button></div>
+    </section>
+
+    <section class="ts-card" aria-label="Бэктест: больше 300 сделок">
+      <div class="ts-cap">Бэктест · сделки · длинный запуск: первые 300 строк</div>
+      <div class="ts-hd"><span>Монета</span><span>Сторона</span><span>Выход</span><span>Итог</span><span>R</span></div>
+      <sc-for list="{{last}}" as="t" hint-placeholder-count="4"><div class="ts-r"><span>{{t.s}}</span><span style="color: {{t.sc}}">{{t.d}}</span><span style="color: var(--t2)">{{t.x}}</span><span class="ts-mono" style="color: {{t.pc}}">{{t.p}}</span><span class="ts-mono" style="color: var(--t2)">{{t.r}}</span></div></sc-for>
+      <div style="display: flex; justify-content: center; padding-top: 4px"><button type="button" class="ts-b">Показать все 1 284 сделки</button></div>
+      <div class="ts-cap" style="text-align: center">Остальные строки — по нажатию, чтобы телефон не замирал.</div>
+    </section>
+
+    <section class="ts-card" aria-label="Бэктест: сводка по монетам пуста">
+      <div style="display: flex; align-items: center; gap: 8px"><span class="ts-cap" style="flex: 1">Бэктест · по монетам · фильтр</span><span class="ts-seg"><span>Все</span><span>Прибыльные</span><span class="on">Убыточные</span></span></div>
+      <div class="ts-hd"><span>Монета</span><span>Сделок</span><span>Винрейт</span><span>Итог</span><span>R</span></div>
+      <div class="ts-emp"><span>Убыточных монет нет</span><button type="button" class="ts-b">Сбросить фильтр</button></div>
+    </section>
+
+    <section class="ts-card" aria-label="Журнал: сделок нет">
+      <div class="ts-cap">Журнал · закрытые сделки · новый бот</div>
+      <div class="ts-hd"><span>Монета</span><span>Сторона</span><span>Выход</span><span>Итог</span><span>R</span></div>
+      <div class="ts-emp"><span>Сделок пока нет. Пропуск сделок — норма: бот ждёт подтверждённых сигналов.</span></div>
+    </section>
+
+    <section class="ts-card" aria-label="Журнал: поиск без результата">
+      <div style="display: flex; align-items: center; gap: 8px"><div style="flex: 1; height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 999px; background: var(--s1); box-shadow: inset 0 0 0 1px var(--ln2); display: flex; align-items: center; font-size: 13px">DOGE</div><span class="ts-seg"><span>Все</span><span class="on">Прибыльные</span></span></div>
+      <div class="ts-hd"><span>Монета</span><span>Сторона</span><span>Выход</span><span>Итог</span><span>R</span></div>
+      <div class="ts-emp"><span>По запросу «DOGE» прибыльных сделок нет</span><button type="button" class="ts-b">Сбросить фильтры</button></div>
+    </section>
+
+    <section class="ts-card" aria-label="Журнал: загрузка">
+      <div class="ts-cap">Журнал · загрузка с сервера · новое для v4</div>
+      <div style="display: flex; flex-direction: column; gap: 8px"><span class="ts-sk" style="width: 30%; height: 12px"></span><span class="ts-sk" style="width: 55%; height: 32px; border-radius: 8px"></span></div>
+      <div class="ts-sk" style="height: 96px; border-radius: 10px"></div>
+      <sc-for list="{{sk3}}" as="s" hint-placeholder-count="3"><div class="ts-r"><span class="ts-sk" style="width: {{s.a}}"></span><span class="ts-sk" style="width: 60%"></span><span class="ts-sk" style="width: {{s.b}}"></span><span class="ts-sk" style="width: 70%; justify-self: end"></span><span class="ts-sk" style="width: 60%; justify-self: end"></span></div></sc-for>
+    </section>
+
+    <section class="ts-card" aria-label="Журнал: сервер не ответил">
+      <div class="ts-cap">Журнал · ошибка загрузки · новое для v4</div>
+      <div class="ts-hd"><span>Монета</span><span>Сторона</span><span>Выход</span><span>Итог</span><span>R</span></div>
+      <div class="ts-emp"><span style="display: flex; align-items: center; gap: 8px; color: var(--t1); font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--dn)"></span>Журнал не загрузился</span><span>Проверьте интернет. Сделки бота сохранены на сервере.</span><button type="button" class="ts-b">Повторить</button></div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d';
+    const sk = [['70%', '80%'], ['55%', '60%'], ['80%', '70%'], ['60%', '85%'], ['75%', '55%']].map(([a, b]) => ({ a, b }));
+    const last = [['ARB', 'LONG', 'стоп', '−$100.40', '−1.00R'], ['TIA', 'LONG', 'тайм-стоп', '+$12.60', '+0.13R'], ['OP', 'SHORT', 'стоп', '−$98.90', '−0.99R'], ['WIF', 'SHORT', 'тейк', '+$151.20', '+1.51R']]
+      .map(([s, d, x, p, r]) => ({ s, d, x, p, r, sc: d === 'LONG' ? 'var(--up)' : 'var(--dn)', pc: p[0] === '+' ? 'var(--up)' : 'var(--t1)' }));
+    return { th, sk, sk3: sk.slice(0, 3), last };
+  }
+}
+</script>
+</body>
+</html>

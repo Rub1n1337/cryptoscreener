@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Дизайн-система Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8}
+</style>
+</helmet>
+<div class="v4d" style="width: 1440px; height: 1180px; box-sizing: border-box; padding: 56px 64px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px">
+  <div style="display: flex; align-items: flex-end; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 12px; font-weight: 500; color: var(--t3)">Sigma Radar · v4</div>
+      <h1 style="margin: 0; font-size: 40px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1">Тихий терминал</h1>
+      <p style="margin: 0; font-size: 15px; color: var(--t2); max-width: 640px; line-height: 1.5">Почти чёрная поверхность, четыре серых, один золотой акцент. Цвет — только направление и то, что ждёт внимания. Глубина — ступенями поверхности, тень — только у всплывающего.</p>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="font-size: 12px; color: var(--t3)">Тёмная тема — основная</div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{dark}}" as="c" hint-placeholder-count="14">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="height: 48px; border-radius: 6px; background: {{c.v}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08)"></div>
+            <div style="font-size: 11px; color: var(--t2)">{{c.n}}</div>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--t3)">{{c.v}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div class="v4l" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; margin: -16px; border-radius: 10px; background: var(--bg)">
+      <div style="font-size: 12px; color: var(--t3)">Светлая тема — полноценная</div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{light}}" as="c" hint-placeholder-count="14">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="height: 48px; border-radius: 6px; background: {{c.v}}; box-shadow: inset 0 0 0 1px rgba(10,11,13,.08)"></div>
+            <div style="font-size: 11px; color: var(--t2)">{{c.n}}</div>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--t3)">{{c.v}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <div style="font-size: 12px; color: var(--t3)">Шрифт — Onest (интерфейс) и JetBrains Mono (только столбцы цифр). 7 размеров, 3 веса.</div>
+      <div style="display: flex; align-items: baseline; gap: 20px; border-bottom: 1px solid var(--ln); padding-bottom: 12px"><span style="width: 120px; font-size: 11px; color: var(--t3)">40 · 400 · −0.02em</span><span style="font-size: 40px; font-weight: 400; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums"><span style="color: var(--t3)">$</span>9 681<span style="font-size: 24px; color: var(--t2)">,05</span></span></div>
+      <div style="display: flex; align-items: baseline; gap: 20px"><span style="width: 120px; font-size: 11px; color: var(--t3)">24 · 500</span><span style="font-size: 24px; font-weight: 500; letter-spacing: -.01em; ">Распродажа</span></div>
+      <div style="display: flex; align-items: baseline; gap: 20px"><span style="width: 120px; font-size: 11px; color: var(--t3)">18 · 500</span><span style="font-size: 18px; font-weight: 500; ">Разбор сигнала</span></div>
+      <div style="display: flex; align-items: baseline; gap: 20px"><span style="width: 120px; font-size: 11px; color: var(--t3)">15 · 400</span><span style="font-size: 15px; color: var(--t2)">Основной текст: пояснения, уроки, подписи действий.</span></div>
+      <div style="display: flex; align-items: baseline; gap: 20px"><span style="width: 120px; font-size: 11px; color: var(--t3)">13 · 400</span><span style="font-size: 13px">Таблицы и плотные данные</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">$64 922.10  −1.3σ  ×2.14</span></div>
+      <div style="display: flex; align-items: baseline; gap: 20px"><span style="width: 120px; font-size: 11px; color: var(--t3)">12 · 500</span><span style="font-size: 12px; font-weight: 500; color: var(--t2)">Подписи метрик и шапки колонок</span></div>
+      <div style="display: flex; align-items: baseline; gap: 20px"><span style="width: 120px; font-size: 11px; color: var(--t3)">11 · 400 · только оси</span><span style="font-size: 11px; color: var(--t3)">Единицы, время, пометки</span></div>
+      <div style="font-size: 12px; color: var(--t3); padding-top: 14px">Худшие случаи — перенос проверять на них</div>
+      <div style="border-radius: 10px; background: var(--s1); overflow: hidden">
+        <div style="display: grid; grid-template-columns: 1.3fr 1.2fr 0.9fr 1.7fr 0.5fr 0.8fr; column-gap: 12px; padding: 8px 14px; font-size: 11px; color: var(--t3); border-bottom: 1px solid var(--ln)"><span>Монета</span><span style="text-align: right">Цена</span><span style="text-align: right">Диапазон</span><span>Сигнал</span><span style="text-align: right">Сила</span><span style="text-align: right">T½</span></div>
+        <div style="display: grid; grid-template-columns: 1.3fr 1.2fr 0.9fr 1.7fr 0.5fr 0.8fr; column-gap: 12px; align-items: center; padding: 8px 14px; font-size: 13px; border-bottom: 1px solid var(--ln)"><span style="font-weight: 500">PEPE</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace"><span style="color: var(--t3)">$</span>0.000005077</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--dn)">112.4%</span><span><span style="padding: 2px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2); color: var(--t2); font-size: 11px; white-space: nowrap">касание ↑ 15:45</span></span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--t3)">7</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--t3)">тренд</span></div>
+        <div style="display: grid; grid-template-columns: 1.3fr 1.2fr 0.9fr 1.7fr 0.5fr 0.8fr; column-gap: 12px; align-items: center; padding: 8px 14px; font-size: 13px; border-bottom: 1px solid var(--ln)"><span style="font-weight: 500">FARTCOIN</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace"><span style="color: var(--t3)">$</span>0.1483</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--up)">−24.6%</span><span><span style="padding: 2px 8px; border-radius: 999px; background: var(--upBg); color: var(--up); font-size: 11px; font-weight: 500; white-space: nowrap">▲ LONG ⏳</span></span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--acc)">100</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--t2)">29.8д</span></div>
+        <div style="display: grid; grid-template-columns: 1.3fr 1.2fr 0.9fr 1.7fr 0.5fr 0.8fr; column-gap: 12px; align-items: center; padding: 8px 14px; font-size: 13px"><span style="font-weight: 500">PENGU</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace"><span style="color: var(--t3)">$</span>0.009713</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace">88.0%</span><span><span style="padding: 2px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2); color: var(--dn); font-size: 11px; font-weight: 500; white-space: nowrap">▼ SHORT · ослаб</span></span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--t3)">38</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--t2)">12.0ч</span></div>
+      </div>
+      <div style="font-size: 12px; line-height: 1.55; color: var(--t2)">⏳ — свеча ещё не закрылась; «ослаб» — разворот был подтверждён, но последняя свеча против него; слабый сигнал (сила ниже порога) — контуром, без заливки.</div>
+      <div style="font-size: 12px; line-height: 1.55; color: var(--t2)"><b style="font-weight: 500; color: var(--t1)">Текст на заливке — только свой цвет темы:</b> на золоте <span style="padding: 1px 8px; border-radius: 999px; background: #F2B33D; color: #1A1404">тёмный</span> в тёмной теме и <span style="padding: 1px 8px; border-radius: 999px; background: #8A6100; color: #FFFFFF">белый</span> в светлой (--accT), на красном --dnT. Не меньше 4.5 : 1.</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <div style="font-size: 12px; color: var(--t3)">Компоненты · радиусы 6 / 10 / таблетка</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+        <button type="button" style="height: 36px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--acc); color: var(--accT); font: 500 13px Onest, sans-serif">Запустить бэктест</button>
+        <button type="button" style="height: 36px; padding: 0 16px; border: 1px solid var(--ln2); border-radius: 999px; background: var(--s2); color: var(--t1); font: 500 13px Onest, sans-serif">Подставить</button>
+        <button type="button" style="height: 36px; padding: 0 16px; border: 1px solid var(--ln2); border-radius: 999px; background: var(--s3); color: var(--t1); font: 500 13px Onest, sans-serif">Наведение</button>
+        <button type="button" style="height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--t2); font: 500 13px Onest, sans-serif; box-shadow: 0 0 0 2px #6E9BFF">Фокус</button>
+        <button type="button" disabled="" style="height: 36px; padding: 0 16px; border: 1px solid var(--ln); border-radius: 999px; background: transparent; color: var(--t3); font: 500 13px Onest, sans-serif; opacity: .5; cursor: not-allowed">Недоступно</button>
+        <button type="button" style="height: 36px; padding: 0 16px; border: 1px solid var(--ln2); border-radius: 999px; background: var(--s2); color: var(--t2); font: 500 13px Onest, sans-serif; display: inline-flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>Считаю…</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+        <div style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2)">
+          <span style="padding: 6px 14px; border-radius: 999px; background: var(--s3); font-size: 13px; font-weight: 500">Разбор</span>
+          <span style="padding: 6px 14px; border-radius: 999px; font-size: 13px; color: var(--t2)">Стакан</span>
+        </div>
+        <span style="padding: 4px 10px; border-radius: 999px; background: var(--upBg); color: var(--up); font-size: 12px; font-weight: 500">▲ LONG</span>
+        <span style="padding: 4px 10px; border-radius: 999px; background: var(--dnBg); color: var(--dn); font-size: 12px; font-weight: 500">▼ SHORT</span>
+        <span style="padding: 3px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2); color: var(--t2); font-size: 12px">касание ↓ 14:00</span>
+        <span style="padding: 3px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2); color: var(--t3); font-size: 12px">слабый</span>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--t2); max-width: 320px">Депозит, $
+        <input value="10 000" style="height: 38px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--ln2); background: var(--s1); color: var(--t1); font: 15px 'JetBrains Mono', monospace">
+      </label>
+      <div style="border-radius: 10px; background: var(--s1); overflow: hidden">
+        <div style="display: grid; grid-template-columns: 1.1fr 1fr 0.9fr 1.3fr 0.5fr; column-gap: 14px; padding: 8px 14px; font-size: 11px; color: var(--t3); border-bottom: 1px solid var(--ln)"><span>Монета</span><span style="text-align: right">Цена</span><span style="text-align: right">Диапазон</span><span>Сигнал</span><span style="text-align: right">Сила</span></div>
+        <div style="display: grid; grid-template-columns: 1.1fr 1fr 0.9fr 1.3fr 0.5fr; column-gap: 14px; align-items: center; padding: 9px 14px; font-size: 13px; background: var(--s2)"><span style="font-weight: 500">REQ</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace"><span style="color: var(--t3)">$</span>0.04670</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace">28.0%</span><span><span style="padding: 2px 8px; border-radius: 999px; background: var(--upBg); color: var(--up); font-size: 11px; font-weight: 500">▲ LONG</span></span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--acc)">68</span></div>
+        <div style="display: grid; grid-template-columns: 1.1fr 1fr 0.9fr 1.3fr 0.5fr; column-gap: 14px; align-items: center; padding: 9px 14px; font-size: 13px"><span style="font-weight: 500">KAVA</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace"><span style="color: var(--t3)">$</span>0.02920</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--up)">−6.7%</span><span style="color: var(--t2); font-size: 12px">за границей ↓</span><span style="text-align: right; font-family: 'JetBrains Mono', monospace; color: var(--t3)">46</span></div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+        <div style="flex: 1 1 100%; padding: 14px 16px; border-radius: 10px; background: var(--s3); box-shadow: 0 16px 40px -12px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 10px">
+          <div style="font-size: 15px; font-weight: 500">Закрыть LONG BTC/USDT?</div>
+          <div style="font-size: 13px; color: var(--t2); line-height: 1.5">Сейчас это ≈ <span style="color: var(--up)">+$45.16</span> (+0.90R) после комиссии, по цене $65 000.</div>
+          <div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" style="height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--t2); font: 500 13px Onest, sans-serif">Отмена</button><button type="button" style="height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--dn); color: #1A0508; font: 500 13px Onest, sans-serif">Закрыть</button></div>
+        </div>
+        <div style="padding: 10px 14px; border-radius: 999px; background: var(--s3); box-shadow: 0 16px 40px -12px rgba(0,0,0,.6); font-size: 13px; display: flex; gap: 8px; align-items: center"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--up)"></span>Профиль сохранён</div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      dark: [
+        { n: 'Фон', v: '#0A0B0D' }, { n: 'Поверхность 1', v: '#111215' }, { n: 'Поверхность 2', v: '#17181C' }, { n: 'Поверхность 3', v: '#1E2025' },
+        { n: 'Текст 1', v: '#ECEDEF' }, { n: 'Текст 2', v: '#A3A7AE' }, { n: 'Текст 3', v: '#7D828A' },
+        { n: 'Акцент', v: '#F2B33D' }, { n: 'Рост / LONG', v: '#3BD48A' }, { n: 'Падение / SHORT', v: '#F06C7E' }, { n: 'Середина', v: '#5B616B' },
+        { n: 'Линия', v: '#FFFFFF0F' }, { n: 'Линия 2', v: '#FFFFFF1C' }, { n: 'Фокус', v: '#6E9BFF' }
+      ],
+      light: [
+        { n: 'Фон', v: '#F6F6F4' }, { n: 'Поверхность 1', v: '#FFFFFF' }, { n: 'Поверхность 2', v: '#F1F1EE' }, { n: 'Поверхность 3', v: '#E7E7E3' },
+        { n: 'Текст 1', v: '#111214' }, { n: 'Текст 2', v: '#474C53' }, { n: 'Текст 3', v: '#61666E' },
+        { n: 'Акцент', v: '#8A6100' }, { n: 'Рост / LONG', v: '#0A7142' }, { n: 'Падение / SHORT', v: '#B92F45' }, { n: 'Середина', v: '#9AA0A8' },
+        { n: 'Линия', v: '#0A0B0D12' }, { n: 'Линия 2', v: '#0A0B0D21' }, { n: 'Фокус', v: '#2F5FD0' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>График на телефоне боком · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lk{all:unset;cursor:pointer;height:34px;padding:0 12px;border-radius:999px;background:var(--s2);font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pb{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;color:var(--t2)}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 844px; height: 390px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden; display: flex">
+  <nav aria-label="Инструменты графика" style="width: 52px; flex: 0 0 auto; box-sizing: border-box; border-right: 1px solid var(--ln); display: flex; flex-direction: column; align-items: center; padding: 4px 0"><sc-for list="{{bar}}" as="b" hint-placeholder-count="5"><button type="button" class="pb" aria-label="{{b.l}}" title="{{b.l}}" style="color: {{b.c}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.d}}"></path></svg></button></sc-for></nav>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 44px; flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-bottom: 1px solid var(--ln)"><span style="font-size: 14px; font-weight: 500">BTC/USDT</span><span class="mono" style="font-size: 14px">64 972</span><span class="mono" style="font-size: 12px; color: var(--t2)">−0.9%</span><span style="flex: 1"></span><button type="button" class="lk">Свеча: 5м<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><button type="button" class="lk">Набор: Стакан<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><button type="button" class="lk">История: авто<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><span style="font-size: 11px; color: var(--t3); display: inline-flex; align-items: center; gap: 5px"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--up)"></span>вживую</span></header>
+    <dc-import name="IndChart" theme="{{th}}" show="heat,walls,bubbles,dom,imb,delta" w="792" h="346" seed="6" hint-size="792px,346px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dot = (x, y, r) => `M${x + r} ${y}a${r} ${r} 0 1 1-${2 * r} 0 ${r} ${r} 0 0 1 ${2 * r} 0z`;
+    return { th: this.props.theme ?? 'v4d',
+      bar: [['Назад', 'M15 6l-6 6 6 6'], ['Индикаторы', 'M3.5 13.5c2.4 0 2.6-7 5-7s2.8 9 5.2 9 2.8-5 6.8-5M3.5 20h17'], ['Рисование', dot(5, 19, 1.7) + dot(19, 5, 1.7) + 'M6.3 17.7L17.7 6.3'], ['Разбор', 'M4 5h16v14H4zM14.5 5v14'], ['Монеты', 'M4 6.5h16M4 12h16M4 17.5h10'], ['Ещё', 'M6 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM20 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0z']].map(([l, d]) => ({ l, d, c: 'var(--t2)' })),
+      tfs: ['1м', '5м', '15м', '30м', '1ч', '4ч', '1д', '1н'].map(l => ({ l, bg: l === '5м' ? 'var(--s3)' : 'transparent', c: l === '5м' ? 'var(--t1)' : 'var(--t2)' })) };
+  }
+}
+</script>
+</body>
+</html>

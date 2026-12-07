@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Бэктест · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.bt-res>*{flex-shrink:0}.bt-sub{flex-wrap:wrap}.bt-sub>span{white-space:nowrap}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.nav{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--t2);cursor:pointer}.nav:hover{background:var(--s2);color:var(--t1)}
+.ib{all:unset;box-sizing:border-box;position:relative;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;color:var(--t2);cursor:pointer}.ib:hover{background:var(--s2);color:var(--t1)}
+.bdg{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--acc);color:var(--accT);font:600 10px/16px Onest,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--t2)}
+.in{box-sizing:border-box;height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--ln2);background:var(--s1);color:var(--t1);font:14px Onest,sans-serif;display:flex;align-items:center;justify-content:space-between}
+.seg{all:unset;padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+</style>
+</helmet>
+<div class="{{th}}" style="width: {{bw}}px; height: {{bh}}px; display: flex; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <sc-if value="{{tabl}}" hint-placeholder-val="{{ false }}">
+  <nav aria-label="Разделы" class="gh" style="width: 64px; flex: 0 0 auto; box-sizing: border-box; padding: 16px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; border-right: 1px solid var(--ln)">
+    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 6px"><defs><linearGradient id="srLogoS" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <button type="button" class="ib" aria-label="События: 3 новых" style="margin: 8px 0 6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"></path></svg><span class="bdg">3</span></button>
+    <sc-for list="{{rn}}" as="n" hint-placeholder-count="4"><a href="{{n.h}}" title="{{n.l}}" aria-label="{{n.l}}" style="width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: {{n.c}}; background: {{n.bg}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg></a></sc-for>
+    <div style="flex: 1"></div>
+    <sc-for list="{{rn2}}" as="n" hint-placeholder-count="2"><a href="{{n.h}}" title="{{n.l}}" aria-label="{{n.l}}" style="position: relative; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: var(--t2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg><span style="display: {{n.dot}}; position: absolute; top: 10px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span></a></sc-for>
+    <a href="#" title="Общий бот ждёт · 0 позиций" aria-label="Общий бот ждёт, 0 позиций" style="width: 44px; height: 36px; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--acc)"></span></a>
+    <div title="Профиль" style="width: 28px; height: 28px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 12px; font-weight: 500; color: var(--t2)">А</div>
+  </nav>
+  </sc-if>
+  <sc-if value="{{wideNav}}" hint-placeholder-val="{{ true }}">
+  <nav aria-label="Разделы" style="width: 224px; flex: 0 0 auto; box-sizing: border-box; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--ln)">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 0 18px 10px"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 6px"><defs><linearGradient id="srLogoS" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg><div style="font-size: 15px; font-weight: 500; white-space: nowrap">Sigma Radar</div><div style="flex: 1"></div><a class="ib" href="Market.dc.html" aria-label="События: 3 новых"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"></path></svg><span class="bdg">3</span></a></div>
+    <a class="nav" href="Market.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM12 12l5.4-5.4M15.6 14.6h.01"></path></svg>Рынок</a>
+    <a class="nav" href="Journal.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"></path></svg>Журнал</a>
+    <a class="nav" href="#" style="background: var(--s2); color: var(--t1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6M10 3.5v5.2l-4.9 8.6A2 2 0 0 0 6.8 20.3h10.4a2 2 0 0 0 1.7-3l-4.9-8.6V3.5M7.6 14.5h8.8"></path></svg>Бэктест</a>
+    <a class="nav" href="Learn.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10.4 5.4 8 4.8 4 4.8v13.4c4 0 6.4.6 8 2 1.6-1.4 4-2 8-2V4.8c-4 0-6.4.6-8 2zM12 6.8v13.4"></path></svg>Учёба</a>
+    <div style="flex: 1"></div>
+    <a class="nav" href="#" style="font-size: 13px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.2-2.4 3.7M12 17.2h.01"></path></svg>Справка</a>
+    <a class="nav" href="#" style="font-size: 13px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.8 4.7 4.7 1.8-4.7 1.8L11 17l-1.8-4.7-4.7-1.8 4.7-1.8zM18.5 15v5M16 17.5h5"></path></svg>Что нового<span style="margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span></a>
+    <div style="margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--s1); display: flex; flex-direction: column; gap: 6px"><div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2)"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span>Общий бот ждёт</div><div style="font-size: 12px; color: var(--t3); line-height: 1.45">Открытых позиций нет.</div></div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 0"><div style="width: 28px; height: 28px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 12px; font-weight: 500; color: var(--t2)">А</div><div style="font-size: 13px; color: var(--t2)">Профиль</div></div>
+  </nav>
+  </sc-if>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 60px; flex: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: 0 28px; border-bottom: 1px solid var(--ln)">
+      <h1 style="margin: 0; font-size: 18px; font-weight: 500">Бэктест</h1>
+      <div style="display: {{subD}}; font-size: 12px; color: var(--t3)">История Binance с комиссией и проскальзыванием</div>
+      <div style="flex: 1"></div>
+    </header>
+    <div style="flex: 1; min-height: 0; display: flex; flex-direction: {{bDir}}">
+      <sc-if value="{{fSum}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Что проверяем" style="flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 14px 28px; border-bottom: 1px solid var(--ln); font-size: 13px; color: var(--t2)">
+        <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1"><span style="color: var(--t1); font-weight: 500; white-space: nowrap">Переключатель по режиму</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Топ-50 честно · 3 года · 4ч · риск 1% · тейк 1 : 2</span></span>
+        <button type="button" style="flex: 0 0 auto; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--s2); color: var(--t1); font: 500 13px Onest, sans-serif; white-space: nowrap">Изменить</button>
+        <button type="button" style="flex: 0 0 auto; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--acc); color: var(--accT); font: 500 13px Onest, sans-serif; white-space: nowrap">Запустить снова</button>
+      </section>
+      </sc-if>
+      <section aria-label="Что проверяем" style="width: {{fW}}px; flex: 0 0 auto; box-sizing: border-box; padding: 22px 24px; border-right: 1px solid var(--ln); display: {{fD}}; flex-direction: column; gap: 20px">
+        <div class="bt-sub" style="display: flex; gap: 8px"><span style="font-size: 12px; color: var(--t3); align-self: center">Подставить</span><span style="padding: 5px 11px; border-radius: 999px; background: var(--s2); font-size: 12px">общий бот</span><span style="padding: 5px 11px; border-radius: 999px; background: var(--s2); font-size: 12px">мой профиль</span><span style="padding: 5px 11px; border-radius: 999px; background: var(--s2); font-size: 12px">«Рынок»</span></div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="font-size: 13px; font-weight: 500">Что проверяем</div>
+          <div class="fl">Идея входа<div class="in">Переключатель по режиму рынка<span style="color: var(--t3)">▾</span></div></div>
+          <div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px"><div class="fl">Канал<div class="in">Лог-канал</div></div><div class="fl">N<div class="in mono">210</div></div><div class="fl">k<div class="in mono">3.5</div></div></div>
+          <div style="font-size: 12px; color: var(--t3); line-height: 1.5">В боковике — отскок от границы, в росте — пробой, только LONG; в падении — без сделок.</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 4px; border-top: 1px solid var(--ln)">
+          <div style="font-size: 13px; font-weight: 500; padding-top: 14px">На чём</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><div class="fl">Монеты<div class="in">Топ-50 честно</div></div><div class="fl">Период<div class="in">3 года · 4ч</div></div></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--ln)">
+          <div style="font-size: 13px; font-weight: 500; padding-top: 14px">Деньги и выход</div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><div class="fl">Депозит<div class="in mono">10 000</div></div><div class="fl">Риск<div class="in mono">1%</div></div><div class="fl">Тейк<div class="in mono">1 : 2</div></div></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid var(--ln); border-bottom: 1px solid var(--ln); font-size: 13px; color: var(--t2)">Фильтры входа · 2 включено<span>▾</span></div>
+        <button type="button" style="height: 44px; border: 0; border-radius: 999px; background: var(--acc); color: var(--accT); font: 500 14px Onest, sans-serif">Запустить</button>
+      </section>
+      <section aria-label="Результат" class="bt-res" style="flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 22px 28px; display: flex; flex-direction: column; gap: 20px">
+        <div style="padding: 18px 20px; border-radius: 10px; background: {{vBg}}; box-shadow: {{vRing}}; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{vDot}}"></span><span style="font-size: 12px; font-weight: 500; color: var(--t2)">Можно ли верить</span></div>
+          <div style="font-size: 22px; font-weight: 500; color: {{vC}}">{{vTitle}}</div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+            <sc-for list="{{checks}}" as="k" hint-placeholder-count="3">
+              <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: var(--t2)">{{k.l}}</span><span class="mono" style="font-size: 15px; color: {{k.c}}">{{k.v}}</span><span style="font-size: 12px; color: var(--t2)">{{k.s}}</span></div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px {{nGap}}px">
+          <div><div style="font-size: 12px; color: var(--t2)">Итоговый баланс · 3 года</div><div style="font-size: 40px; font-weight: 400; letter-spacing: -.02em; "><span style="color: var(--t2)">$</span>{{bal}}</div></div>
+          <sc-for list="{{nums}}" as="x" hint-placeholder-count="4"><div style="padding-bottom: 6px"><div style="font-size: 12px; color: var(--t2)">{{x.l}}</div><div class="mono" style="font-size: 18px">{{x.v}}</div></div></sc-for>
+        </div>
+        <div style="height: 220px; border-radius: 10px; background: var(--s1); overflow: hidden">
+          <svg width="{{cW}}" height="220" viewBox="0 0 {{cW}} 220" aria-hidden="true" style="display: block"><path d="{{rand}}" fill="var(--t1)" fill-opacity=".05"></path><line x1="0" x2="{{cW}}" y1="150" y2="150" stroke="var(--t3)" stroke-opacity=".5" stroke-dasharray="3 5"></line><path d="{{eq}}" fill="none" stroke="var(--t1)" stroke-width="1.8"></path><line x1="526" x2="526" y1="0" y2="220" stroke="var(--t3)" stroke-dasharray="2 4"></line></svg>
+        </div>
+        <div style="display: flex; gap: 20px; font-size: 12px; color: var(--t3)"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 14px; height: 2px; border-radius: 1px; background: var(--t1)"></span>баланс стратегии</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 14px; height: 10px; border-radius: 2px; background: var(--t1); opacity: .14"></span>разброс 300 случайных входов</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="width: 0; height: 12px; border-left: 1px dashed var(--t3)"></span>отложенный период (последние 30%)</span></div>
+        <div style="display: grid; grid-template-columns: {{botCols}}; gap: 0 28px; padding-top: 4px; border-top: 1px solid var(--ln)">
+          <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 16px">
+            <div style="font-size: 13px; font-weight: 500">По силе сигнала <span style="color: var(--t3); font-weight: 400">· средний результат</span></div>
+            <sc-for list="{{bySig}}" as="b" hint-placeholder-count="4">
+              <div style="display: grid; grid-template-columns: 70px 1fr 64px 52px; align-items: center; gap: 10px; font-size: 13px">
+                <span style="color: var(--t2)">{{b.l}}</span>
+                <div style="height: 8px; border-radius: 999px; background: var(--s2); position: relative"><div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--ln2)"></div><div style="position: absolute; top: 0; bottom: 0; left: {{b.x}}%; width: {{b.w}}%; border-radius: 999px; background: {{b.c}}"></div></div>
+                <span class="mono" style="text-align: right; color: {{b.tc}}">{{b.r}}</span>
+                <span class="mono" style="text-align: right; color: var(--t3); font-size: 12px">{{b.n}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 16px">
+            <div style="font-size: 13px; font-weight: 500">По причине выхода</div>
+            <sc-for list="{{byExit}}" as="e" hint-placeholder-count="3">
+              <div style="display: grid; grid-template-columns: 1fr 60px 70px 60px; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ln); font-size: 13px">
+                <span>{{e.l}}</span><span class="mono" style="text-align: right; color: var(--t2)">{{e.n}}</span><span class="mono" style="text-align: right; color: var(--t2)">{{e.p}}</span><span class="mono" style="text-align: right; color: {{e.c}}">{{e.r}}</span>
+              </div>
+            </sc-for>
+            <div style="font-size: 12px; color: var(--t3)">сделок · доля · средний R</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"result":{"editor":"enum","options":["преимущество","случай"],"default":"преимущество","section":"Вид"},"size":{"editor":"enum","options":["обычный","узкий","широкий","планшет 1024","планшет 768"],"default":"обычный","section":"Вид"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.6)', ...this.vals0() }; }
+  vals0() {
+    const good = (this.props.result ?? 'преимущество') !== 'случай';
+    // sizes: 1440 (rail 224) and tablets 1024 / 768 (icon rail 64; at 768 the form folds into a summary line above the result)
+    const SZ = { 'обычный': [1440, 1000], 'узкий': [1180, 820], 'широкий': [1920, 1080], 'планшет 1024': [1024, 768], 'планшет 768': [768, 1024] };
+    const size = SZ[this.props.size] ? this.props.size : 'обычный', [bw, bh] = SZ[size], wide = size === 'широкий', tabl = size !== 'обычный' && !wide, t768 = size === 'планшет 768';
+    const fW = wide ? 440 : tabl ? 360 : 400, W = size === 'обычный' ? 752 : t768 ? bw - 64 - 56 : bw - (tabl ? 64 : 224) - fW - 56;
+    const RN = [['Рынок', 'Market.dc.html', 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM12 12l5.4-5.4M15.6 14.6h.01'], ['Журнал', 'Journal.dc.html', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6'], ['Бэктест', '#', 'M9 3.5h6M10 3.5v5.2l-4.9 8.6A2 2 0 0 0 6.8 20.3h10.4a2 2 0 0 0 1.7-3l-4.9-8.6V3.5M7.6 14.5h8.8'], ['Учёба', 'Learn.dc.html', 'M12 6.8C10.4 5.4 8 4.8 4 4.8v13.4c4 0 6.4.6 8 2 1.6-1.4 4-2 8-2V4.8c-4 0-6.4.6-8 2zM12 6.8v13.4']];
+    const lay = { bw, bh, tabl, wideNav: !tabl, cW: W, fW, fD: t768 ? 'none' : 'flex', fSum: t768, bDir: t768 ? 'column' : 'row', subD: tabl ? 'none' : 'block', nGap: tabl ? 28 : 40, botCols: tabl ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))',
+      rn: RN.map(([l, h, d]) => ({ l, h, d, c: l === 'Бэктест' ? 'var(--t1)' : 'var(--t2)', bg: l === 'Бэктест' ? 'var(--s2)' : 'transparent' })),
+      rn2: [['Справка', 'Help.dc.html', 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.2-2.4 3.7M12 17.2h.01', 'none'], ['Что нового', 'Changes.dc.html', 'M11 4l1.8 4.7 4.7 1.8-4.7 1.8L11 17l-1.8-4.7-4.7-1.8 4.7-1.8zM18.5 15v5M16 17.5h5', 'block']].map(([l, h, d, dot]) => ({ l, h, d, dot })) };
+    const n = 90; let s = good ? 4 : 13; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const eq = []; let b = 150;
+    for (let i = 0; i < n; i++) { b -= (r() - (good ? 0.42 : 0.5)) * 9; eq.push(b); }
+    const X = i => i / (n - 1) * W, line = a => a.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + v.toFixed(1)).join(' ');
+    const top = [], bot = []; for (let i = 0; i < n; i++) { const w = 6 + i * 0.6; top.push(150 - w - i * 0.05); bot.push(150 + w); }
+    const rand = line(top) + ' ' + bot.slice().reverse().map((v, i) => 'L' + X(n - 1 - i).toFixed(1) + ' ' + v.toFixed(1)).join(' ') + ' Z';
+    return {
+      ...lay, vBg: good ? 'var(--upBg)' : 'var(--s1)', vRing: good ? 'inset 0 0 0 1px color-mix(in srgb, var(--up) 25%, transparent)' : 'inset 0 0 0 1px var(--ln2)', vDot: good ? 'var(--up)' : 'var(--t3)', vC: good ? 'var(--up)' : 'var(--t1)',
+      vTitle: good ? 'Похоже на преимущество: все три проверки сходятся' : 'Не отличить от случая — по этим правилам торговать не стоит',
+      checks: good
+        ? [{ l: 'Против случайных входов', v: 'лучше 97%', c: 'var(--up)', s: 'нужно ≥ 95%' }, { l: 'Отложенный период', v: '+0.11R', c: 'var(--up)', s: 'подбор +0.14R' }, { l: 'С поправкой на перебор', v: '93%', c: 'var(--up)', s: '8 вариантов настроек' }]
+        : [{ l: 'Против случайных входов', v: 'лучше 61%', c: 'var(--t1)', s: 'нужно ≥ 95%' }, { l: 'Отложенный период', v: '−0.06R', c: 'var(--t1)', s: 'подбор +0.09R — подгонка' }, { l: 'С поправкой на перебор', v: '38%', c: 'var(--t1)', s: '23 варианта настроек' }],
+      bal: good ? '13 284' : '9 412',
+      nums: good ? [{ l: 'Сделок', v: '412' }, { l: 'Средний', v: '+0.12R' }, { l: 'Винрейт', v: '41%' }, { l: 'Просадка', v: '11.2%' }] : [{ l: 'Сделок', v: '388' }, { l: 'Средний', v: '−0.02R' }, { l: 'Винрейт', v: '33%' }, { l: 'Просадка', v: '17.8%' }],
+      eq: line(eq), rand,
+      bySig: (good ? [['40–50', -0.04, 96], ['50–60', 0.09, 141], ['60–70', 0.21, 112], ['70+', 0.27, 63]] : [['40–50', -0.08, 104], ['50–60', -0.03, 131], ['60–70', 0.02, 98], ['70+', -0.01, 55]]).map(([l, r, n]) => {
+        const w = Math.min(50, Math.abs(r) / 0.3 * 50);
+        return { l, n, r: (r >= 0 ? '+' : '−') + Math.abs(r).toFixed(2) + 'R', x: r >= 0 ? 50 : 50 - w, w, c: r >= 0 ? 'var(--up)' : 'var(--dn)', tc: r >= 0 ? 'var(--up)' : 'var(--t1)' };
+      }),
+      byExit: good
+        ? [{ l: 'Тейк', n: 169, p: '41%', r: '+1.92R', c: 'var(--up)' }, { l: 'Стоп', n: 198, p: '48%', r: '−1.02R', c: 'var(--t1)' }, { l: 'Тайм-стоп', n: 45, p: '11%', r: '−0.18R', c: 'var(--t1)' }]
+        : [{ l: 'Тейк', n: 128, p: '33%', r: '+1.88R', c: 'var(--up)' }, { l: 'Стоп', n: 214, p: '55%', r: '−1.03R', c: 'var(--t1)' }, { l: 'Тайм-стоп', n: 46, p: '12%', r: '−0.22R', c: 'var(--t1)' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

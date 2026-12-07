@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Диалоги и сообщения · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.cap{font-size:12px;color:var(--t3);margin-bottom:10px}
+.dl{width:400px;box-sizing:border-box;padding:20px 22px;border-radius:14px;background:var(--s3);box-shadow:0 0 0 1px var(--ln2),0 30px 80px -24px var(--shd);display:flex;flex-direction:column;gap:12px}
+.dl h3{margin:0;font-size:16px;font-weight:500}
+.dl p{margin:0;font-size:13px;color:var(--t2);line-height:1.55}
+.ac{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;border-radius:999px;background:var(--s2);color:var(--t1);font:500 13px Onest,sans-serif}
+.btn.g{background:transparent;color:var(--t2)}.btn.a{background:var(--acc);color:var(--accT)}.btn.d{background:var(--dn);color:var(--dnT)}
+.inp{box-sizing:border-box;height:38px;padding:0 12px;border-radius:8px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);display:flex;align-items:center;font-size:13px;color:var(--t3)}
+.ts{width:360px;box-sizing:border-box;padding:12px 14px;border-radius:12px;background:var(--s3);box-shadow:0 0 0 1px var(--ln2),0 16px 40px -12px var(--shd);display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.ts .d{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:0 0 auto}
+.ts .b{display:flex;flex-direction:column;gap:2px;flex:1}.ts .b span{color:var(--t3);font-size:12px}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 900px; box-sizing: border-box; padding: 48px 56px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px 40px; align-content: start">
+
+  <div><div class="cap">Подтверждение с последствиями («Мой бот» → «Закрыть все»)</div>
+    <div class="dl win"><h3>Закрыть все 3 позиции?</h3><p>Сейчас это ≈ <span class="mono" style="color: var(--dn)">−$12.40</span> после комиссии; итог — по цене в момент закрытия и с проскальзыванием. Бот не будет входить в эти монеты, пока не пройдёт пауза после сделки.</p><div class="ac"><button type="button" class="btn g">Отмена</button><button type="button" class="btn d">Закрыть</button></div></div></div>
+
+  <div><div class="cap">Опасное действие (Профиль → «Удалить профиль»)</div>
+    <div class="dl win"><h3>Удалить профиль?</h3><p>Удалятся профиль, сохранённые в нём настройки и серверный бот профиля со сделками — на всех устройствах. Данные в этом браузере останутся. Отменить нельзя.</p><div class="ac"><button type="button" class="btn g">Отмена</button><button type="button" class="btn d">Удалить</button></div></div></div>
+
+  <div><div class="cap">С полем ввода («Добавить профиль по ссылке»)</div>
+    <div class="dl win"><h3>Добавить профиль по ссылке</h3><p>Вставьте ссылку, которой с вами поделились.</p><div class="inp" style="box-shadow: inset 0 0 0 1px var(--acc); color: var(--t1)">https://sigma-radar…#p=<span style="display: inline-block; width: 1.5px; height: 16px; background: var(--acc); margin-left: 1px"></span></div><div class="ac"><button type="button" class="btn g">Отмена</button><button type="button" class="btn a">Продолжить</button></div></div></div>
+
+  <div><div class="cap">Выбор из двух (вход на новом устройстве)</div>
+    <div class="dl win"><h3>Настройки в профиле</h3><p>В профиле уже есть настройки с другого устройства: монеты, профили бота, вид графиков. Взять их или заменить настройками этого устройства? Журнал этого устройства не меняется.</p><div class="ac"><button type="button" class="btn g">Оставить эти</button><button type="button" class="btn a">Взять из профиля</button></div></div></div>
+
+  <div><div class="cap">Несохранённые правки (форма профиля бота)</div>
+    <div class="dl win"><h3>Не сохранять изменения?</h3><p>Правки в этом профиле пропадут.</p><div class="ac"><button type="button" class="btn g">Отмена</button><button type="button" class="btn d">Не сохранять</button></div></div></div>
+
+  <div><div class="cap">Ошибка входа (в окне «Вход через Telegram»)</div>
+    <div class="dl win"><h3>Вход через Telegram</h3><p>Время на вход вышло.</p><div class="ac"><button type="button" class="btn a">Начать заново</button></div></div></div>
+
+  <div><div class="cap">Всплывающие сообщения — справа внизу, стопкой, 5 с; повтор — в «Событиях»</div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div class="ts win"><span class="d" style="background: var(--up)"></span><div class="b">Вы вошли<span>Профиль: Алексей</span></div></div>
+      <div class="ts win"><span class="d" style="background: var(--acc)"></span><div class="b">▲ LONG REQ/USDT — новый сигнал<span>Сила 68 · 4ч</span></div><span style="font-size: 12px; color: var(--acc)">Открыть</span></div>
+      <div class="ts win"><span class="d" style="background: var(--dn)"></span><div class="b">Не удалось сохранить на сервере<span>Нет связи — правки остались в браузере</span></div><span style="font-size: 12px; color: var(--t2)">Повторить</span></div>
+    </div></div>
+
+  <div style="grid-column: span 2"><div class="cap">«Пока вас не было» — одна строка над вердиктом рынка, закрывается крестиком</div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; background: var(--s1); font-size: 13px; color: var(--t2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--t2)" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span><b style="color: var(--t1); font-weight: 500">Пока вас не было</b> <span style="color: var(--t3)">14 ч</span> · <b style="color: var(--t1); font-weight: 500">Общий бот</b>: 1 сделка закрыта, итог <span class="mono" style="color: var(--up)">+$184.09</span> · <b style="color: var(--t1); font-weight: 500">Мой бот</b>: сделок не закрывал, открыл 1</span><div style="flex: 1"></div><span style="color: var(--t3)">✕</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.6)', ...this.vals0() }; }
+  vals0() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Настроение рынка: все состояния · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.mc{display:flex;gap:22px;align-items:center;padding:20px 22px;border-radius:10px;background:var(--s1);min-height:204px;box-sizing:border-box}
+.mc p{margin:0;font-size:14px;line-height:1.5;color:var(--t2)}
+.lnk{all:unset;cursor:pointer;font-size:12px;color:var(--t3);text-decoration:underline dotted;text-underline-offset:3px}
+.rbtn{all:unset;box-sizing:border-box;height:34px;padding:0 14px;border-radius:999px;background:var(--s3);color:var(--t1);font:500 13px/34px Onest,sans-serif;align-self:flex-start;cursor:pointer}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 1200px; box-sizing: border-box; padding: 40px 56px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; display: flex; flex-direction: column; gap: 20px; overflow: hidden">
+  <div style="display: flex; align-items: baseline; gap: 16px"><h1 style="margin: 0; font-size: 22px; font-weight: 500; ">Настроение рынка — все состояния</h1><span style="font-size: 13px; color: var(--t3)">слово, предложение и строка бота собираются из данных</span></div>
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 320px; gap: 16px; align-items: start">
+    <sc-for list="{{cols}}" as="col" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 16px">
+      <sc-for list="{{col}}" as="m" hint-placeholder-count="4">
+        <section class="mc" aria-label="{{m.cap}}">
+          <div style="position: relative; width: 132px; height: 132px; flex: 0 0 auto; opacity: {{m.op}}">
+            <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="66" cy="66" r="63" fill="none" stroke="var(--ln2)"></circle><circle cx="66" cy="66" r="47" fill="var(--s2)" stroke="var(--t3)" stroke-opacity=".5" stroke-dasharray="2 4"></circle><circle cx="66" cy="66" r="24" fill="none" stroke="var(--ln2)"></circle><line x1="66" y1="4" x2="66" y2="128" stroke="var(--ln2)"></line></svg>
+            <sc-for list="{{m.dots}}" as="d" hint-placeholder-count="60"><div style="position: absolute; left: {{d.x}}px; top: {{d.y}}px; width: {{d.s}}px; height: {{d.s}}px; margin: -{{d.h}}px 0 0 -{{d.h}}px; border-radius: 50%; background: {{d.c}}; box-shadow: {{d.ring}}"></div></sc-for>
+          </div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 12px; color: {{m.capC}}">{{m.cap}}</span>
+            <sc-if value="{{m.skel}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="display: flex; flex-direction: column; gap: 10px"><div style="width: 56%; height: 24px; border-radius: 6px; background: var(--s3)"></div><div style="width: 96%; height: 12px; border-radius: 6px; background: var(--s2)"></div><div style="width: 78%; height: 12px; border-radius: 6px; background: var(--s2)"></div></div></sc-if>
+            <sc-if value="{{m.full}}" hint-placeholder-val="{{ true }}"><div style="font-size: 24px; font-weight: 500; letter-spacing: -.01em; line-height: 1.15">{{m.t}}</div><div style="display: {{m.rd}}; align-items: baseline; gap: 7px; margin-top: -4px"><span style="font-size: 12px; color: var(--t3)">Режим</span><span style="font-size: 14px; font-weight: 500">{{m.reg}}</span></div><p>{{m.p}}</p></sc-if>
+            <sc-if value="{{m.bot}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px; align-items: baseline; font-size: 13px; line-height: 1.45; color: var(--t2)"><span style="width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: {{m.bd}}"></span><span><b style="font-weight: 500; color: var(--t1)">Общий бот</b> {{m.bt}}</span></div></sc-if>
+            <sc-if value="{{m.retry}}" hint-placeholder-val="{{ false }}"><button type="button" class="rbtn">Повторить</button></sc-if>
+            <sc-if value="{{m.how}}" hint-placeholder-val="{{ true }}"><button type="button" class="lnk" style="align-self: flex-start">Как считается</button></sc-if>
+          </div>
+        </section>
+      </sc-for>
+    </div></sc-for>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <div style="font-size: 12px; line-height: 1.45; color: var(--t3)">По нажатию «Как считается»: на компьютере окошко, на телефоне — лист снизу по нажатию на строку</div>
+      <div class="win" role="dialog" aria-label="Как считается настроение" style="padding: 16px 18px; border-radius: 12px; background: var(--s3); box-shadow: 0 0 0 1px var(--ln2), 0 24px 60px -24px var(--shd); display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.5; color: var(--t2)">
+        <div style="font-size: 15px; font-weight: 500; color: var(--t1)">Как считается</div>
+        <div>Берём место каждой монеты в её обычном диапазоне: 0% — нижняя граница, 100% — верхняя. Середина по всем монетам:</div>
+        <div style="display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px"><span class="mono">ниже 35%</span><span>Распродажа</span><span class="mono">35–65%</span><span>Спокойный</span><span class="mono">выше 65%</span><span>Разогрет</span></div>
+        <div style="height: 1px; background: var(--ln)"></div>
+        <div><b style="font-weight: 500; color: var(--t1)">Дешевле обычного</b> — монета ниже 10% диапазона, <b style="font-weight: 500; color: var(--t1)">дороже</b> — выше 90%.</div>
+        <div><b style="font-weight: 500; color: var(--t1)">Сильный разворот</b> — подтверждён, и его сила не ниже порога (сейчас 60). Слабые считаются отдельно.</div>
+        <div style="height: 1px; background: var(--ln)"></div>
+        <div><b style="font-weight: 500; color: var(--t1)">Режим</b> — есть ли направление: BTC, ETH и SOL за 7 дней. У всех трёх ниже границы правил общего бота — боковик, иначе импульс вверх или вниз по BTC.</div>
+        <div style="height: 1px; background: var(--ln)"></div>
+        <div style="display: flex; align-items: baseline; gap: 8px"><span style="flex: 1">Индекс страха и жадности</span><span class="mono" style="color: var(--t1)">31 · страх</span></div>
+        <div style="display: flex; align-items: baseline; gap: 8px; margin-top: -6px; font-size: 12px; color: var(--t3)"><span style="flex: 1">Источник: alternative.me, раз в сутки</span><span style="padding: 0 7px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2)">после 4.0</span></div>
+        <div style="color: var(--t3)">Это описание рынка, а не прогноз.</div>
+      </div>
+      <div style="font-size: 12px; color: var(--t3); padding-top: 6px">Правила строки</div>
+      <div style="font-size: 13px; line-height: 1.5; color: var(--t2); display: flex; flex-direction: column; gap: 8px">
+        <div>Один сильный разворот — монета по имени, два — обе, от трёх — число.</div>
+        <div>Ни одного — «Сильных разворотов нет»; слабые видны в плитке «Сигналы».</div>
+        <div>Режим — отдельно от настроения: первое о месте монет в диапазоне, второе о направлении. Нет свечей трёх монет — «Нет данных».</div>
+        <div>Бот и события — отдельной полосой под блоком; здесь строка бота только для состояний. Нет данных сервера — строки нет.</div>
+        <div>Индекс страха не загрузился — его строки нет.</div>
+        <div>Плитка «Сигналы» считает сильные: «1», под ней «ещё 1 слабый».</div>
+        <div>Радар: от 1440 — 160 px, 1100–1439 — 132 px, уже — 92 px рядом со словом.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d';
+    const dots = (seed, mid, strong) => {
+      let s = seed; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; const out = []; let left = strong;
+      for (let i = 0; i < 149; i++) {
+        const pB = Math.max(-0.25, Math.min(1.25, mid + ((r() + r() + r()) / 3 - 0.5) * 1.3)), side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * 47, a = (r() - 0.5) * Math.PI * 0.9;
+        const edge = pB < 0.1 || pB > 0.9, sig = edge && left > 0 && i > 20; if (sig) left--; const z = sig ? 6 : edge ? 4 : 3;
+        out.push({ x: (66 + side * Math.cos(a) * d).toFixed(1), y: (66 + Math.sin(a) * d).toFixed(1), s: z, h: z / 2, c: pB < 0.1 ? 'var(--up)' : pB > 0.9 ? 'var(--dn)' : 'var(--mid)', ring: sig ? '0 0 0 2px var(--s1), 0 0 0 3.5px var(--acc)' : 'none' });
+      } return out; };
+    const wait = { reg: 'Импульс вниз', bot: true, bd: 'var(--acc)', bt: 'ждёт: в падающем рынке в сделки не входит' }, look = { reg: 'Боковик', bot: true, bd: 'var(--t3)', bt: 'ждёт сигнала: 4ч, сила от 60' };
+    const M = o => ({ op: 1, skel: false, full: true, bot: false, retry: false, how: true, capC: 'var(--t3)', dots: [], t: '', p: '', bd: '', bt: '', reg: '', ...o, rd: o.reg ? 'flex' : 'none' });
+    const all = [
+      M({ cap: 'Один сильный разворот', t: 'Распродажа', p: '59 из 149 монет дешевле обычного, дороже — одна. Сильный разворот один — REQ.', dots: dots(5, .22, 1), ...wait }),
+      M({ cap: 'Сильных нет', t: 'Распродажа', p: '47 из 149 монет дешевле обычного, дороже — две. Сильных разворотов нет.', dots: dots(11, .25, 0), ...wait }),
+      M({ cap: 'Много сильных', t: 'Распродажа', p: '83 из 149 монет дешевле обычного. Сильных разворотов 7 — они вверху таблицы.', dots: dots(23, .12, 7), reg: 'Боковик', bot: true, bd: 'var(--up)', bt: 'в сделке: REQ LONG, SOL LONG, UNI LONG' }),
+      M({ cap: 'Рост', t: 'Разогрет', p: '52 из 149 монет дороже обычного, дешевле — три. Сильных разворотов 2 — KITE и INJ.', dots: dots(31, .77, 2), ...look, reg: 'Импульс вверх' }),
+      M({ cap: 'Обычный день', t: 'Спокойный', p: '9 из 149 монет дешевле обычного, 11 — дороже. Сильных разворотов нет.', dots: dots(41, .5, 0), ...look }),
+      M({ cap: 'Первая загрузка', skel: true, full: false, how: false }),
+      M({ cap: 'Данные устарели · обновлено 4 мин назад', reg: 'Нет данных', capC: 'var(--acc)', t: 'Распродажа', p: '59 из 149 монет были дешевле обычного. Пробуем обновить снова.', op: .45, dots: dots(5, .22, 0) }),
+      M({ cap: 'Binance не ответил, показать нечего', capC: 'var(--dn)', t: 'Нет данных', p: 'Не удалось загрузить монеты с Binance. Повторим сами через минуту — или сейчас.', op: .45, how: false, retry: true })
+    ];
+    return { th, cols: [all.slice(0, 4), all.slice(4)] };
+  }
+}
+</script>
+</body>
+</html>

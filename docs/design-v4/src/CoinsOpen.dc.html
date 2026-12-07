@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>По монетам · строка раскрыта · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--veil:rgba(10,11,13,.72);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--veil:rgba(20,22,26,.3);--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.nav{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--t2)}
+.seg{all:unset;box-sizing:border-box;padding:6px 12px;border-radius:999px;font-size:13px;white-space:nowrap}
+.crow{all:unset;box-sizing:border-box;width:100%;display:grid;align-items:center;cursor:pointer;font-size:13px}
+.crow:focus-visible{outline:2px solid #6E9BFF;outline-offset:-2px}
+</style>
+</helmet>
+<div class="{{th}}" style="position: relative; width: {{bw}}px; height: {{bh}}px; display: flex; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}">
+  <nav aria-label="Разделы" style="width: 224px; flex: 0 0 auto; box-sizing: border-box; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--ln)">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 0 18px 10px"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 6px"><defs><linearGradient id="srLogoO" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoO)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-size: 15px; font-weight: 500">Sigma Radar</span></div>
+    <sc-for list="{{rn}}" as="n" hint-placeholder-count="4"><a href="#" class="nav" style="background: {{n.bg}}; color: {{n.c}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.l}}</a></sc-for>
+  </nav>
+  </sc-if>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden">
+    <header style="height: {{hh}}px; flex: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: 0 {{padX}}px; border-bottom: 1px solid {{hb}}">
+      <h1 style="margin: 0; font-size: 18px; font-weight: 500">{{title}}</h1>
+      <div style="font-size: 13px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sub}}</div>
+    </header>
+    <div style="flex: 1; min-height: 0; padding: {{padY}}px {{padX}}px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+      <div style="font-size: 12px; color: var(--t3)">{{above}}</div>
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+        <div style="font-size: 15px; font-weight: 500">{{panelT}}</div>
+        <div style="flex: 1"></div>
+        <div role="group" aria-label="Вид" style="display: {{segD}}; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2)"><span class="seg" style="color: var(--t2)">Сделки</span><span class="seg" style="color: var(--t2)">Календарь</span><span class="seg" style="background: var(--s3)">По монетам</span></div>
+      </div>
+      <div role="group" aria-label="Вид" style="display: {{segPD}}; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2); font-size: 13px"><span style="text-align: center; padding: 9px 0; color: var(--t2)">Сделки</span><span style="text-align: center; padding: 9px 0; color: var(--t2)">Календарь</span><span style="text-align: center; padding: 9px 0; border-radius: 999px; background: var(--s3); white-space: nowrap">По монетам</span></div>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <div style="flex: {{qFlex}}; height: {{qH}}px; box-sizing: border-box; padding: 0 12px; border-radius: 999px; background: var(--s1); box-shadow: inset 0 0 0 1px var(--ln2); display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t3)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Поиск монеты</div>
+        <div role="group" aria-label="Результат" style="display: {{segD}}; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s2)"><span class="seg" style="color: var(--t2)">Все</span><span class="seg" style="background: var(--s3)">Прибыльные</span><span class="seg" style="color: var(--t2)">Убыточные</span></div>
+        <span style="display: {{segPD}}; height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; background: var(--s3); font-size: 13px; place-items: center; white-space: nowrap">Прибыльные ▾</span>
+        <span style="display: {{sortPD}}; height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 999px; background: var(--s2); font-size: 13px; color: var(--t2); place-items: center; white-space: nowrap">PnL ↓</span>
+        <div style="flex: 1; display: {{segD}}"></div>
+        <div style="display: {{segD}}; font-size: 12px; color: var(--t3)">Показано 5 из 14 монет · <span style="color: var(--t1); text-decoration: underline">Сбросить</span></div>
+      </div>
+      <div style="display: {{headD}}; grid-template-columns: {{cols}}; padding: 0 12px 6px; font-size: 12px; color: var(--t3)"><span>Монета</span><span style="text-align: right">Сделок</span><span style="text-align: right">Прибыльных</span><span style="text-align: right">Убыточных</span><span style="text-align: right; color: var(--t1)">PnL ↓</span><span style="text-align: right">R</span><span></span></div>
+      <div style="display: flex; flex-direction: column">
+        <sc-for list="{{coins}}" as="g" hint-placeholder-count="5">
+          <div style="border-radius: 10px; background: {{g.bg}}; box-shadow: {{g.sh}}; margin: {{g.m}}">
+            <button type="button" class="crow" onClick="{{g.tog}}" aria-expanded="{{g.open}}" title="{{g.tip}}" style="grid-template-columns: {{cols}}; padding: {{rowP}}; border-top: 1px solid {{g.bt}}">
+              <span style="display: flex; align-items: center; gap: 8px; font-weight: 500"><span style="width: 22px; height: 22px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 11px; color: var(--t2)">{{g.l}}</span>{{g.s}}<span style="display: {{phD}}; font-weight: 400; color: var(--t3); font-size: 12px">· {{g.n}} {{g.nw}}</span></span>
+              <span class="mono" style="display: {{deskD}}; text-align: right">{{g.n}}</span><span class="mono" style="display: {{deskD}}; text-align: right; color: var(--t2)">{{g.w}}</span><span class="mono" style="display: {{deskD}}; text-align: right; color: var(--t2)">{{g.x}}</span>
+              <span class="mono" style="text-align: right; color: {{g.c}}">{{g.p}}</span><span class="mono" style="display: {{deskD}}; text-align: right; color: var(--t2)">{{g.r}}</span>
+              <span style="display: grid; place-items: center; color: var(--t3); transform: rotate({{g.rot}}deg)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span>
+            </button>
+            <sc-if value="{{g.isOpen}}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 0 12px 10px">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 4px 0 8px; font-size: 12px; color: var(--t3)"><span>{{g.cap}}</span></div>
+                <div style="display: {{deskG}}; grid-template-columns: {{subCols}}; padding: 0 0 6px; font-size: 12px; color: var(--t3)"><span>Закрыта</span><span>Сторона</span><span style="text-align: right">Вход</span><span style="text-align: right">Выход</span><span style="padding-left: 16px">Причина</span><span>Длит.</span><span style="text-align: right">PnL</span><span style="text-align: right">R</span></div>
+                <sc-for list="{{g.tr}}" as="t" hint-placeholder-count="6">
+                  <div title="Открыть карточку сделки" style="display: {{deskG}}; grid-template-columns: {{subCols}}; align-items: center; padding: 8px 0; border-top: 1px solid var(--ln); font-size: 13px; cursor: pointer"><span class="mono" style="color: var(--t2)">{{t.d}}</span><span style="color: {{t.sc}}">{{t.side}}</span><span class="mono" style="text-align: right">{{t.e}}</span><span class="mono" style="text-align: right">{{t.x}}</span><span style="padding-left: 16px; color: var(--t2)">{{t.r}}</span><span class="mono" style="color: var(--t3)">{{t.h}}</span><span class="mono" style="text-align: right; color: {{t.pc}}">{{t.p}}</span><span class="mono" style="text-align: right; color: var(--t2)">{{t.rr}}</span></div>
+                  <div style="display: {{phF}}; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--ln)"><div style="flex: 1; min-width: 0"><div style="font-size: 14px"><span style="color: {{t.sc}}">{{t.side}}</span> <span style="color: var(--t2)">· {{t.r}}</span></div><div class="mono" style="font-size: 12px; color: var(--t3)">{{t.d}} · {{t.h}}</div></div><div style="text-align: right"><div class="mono" style="font-size: 14px; color: {{t.pc}}">{{t.p}}</div><div class="mono" style="font-size: 12px; color: var(--t3)">{{t.rr}}</div></div></div>
+                </sc-for>
+                <div style="display: flex; gap: 16px; padding-top: 8px; border-top: 1px solid var(--ln); font-size: 12px; color: var(--t3)"><span>{{g.sum}}</span><span style="flex: 1"></span><span>{{hint}}</span></div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <sc-if value="{{phone}}" hint-placeholder-val="{{ false }}">
+      <nav aria-label="Разделы" style="height: 64px; flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--ln); font-size: 12px; color: var(--t3)">
+        <sc-for list="{{bn}}" as="n" hint-placeholder-count="5"><a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: {{n.c}}; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.l}}</a></sc-for>
+      </nav>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"where":{"editor":"enum","options":["Журнал","Бэктест"],"default":"Журнал","section":"Вид"},"w":{"editor":"number","default":1440,"section":"Вид"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = this.props, S = this.state || {};
+    const th = P.theme ?? 'v4d', isJ = (P.where ?? 'Журнал') === 'Журнал', bw = +(P.w ?? 1440), desk = bw >= 1100, phone = !desk;
+    const open = S.open !== undefined ? S.open : 'PROM';
+    // example: the filter «Прибыльные» is on, so the summary lists the 5 coins with PnL > 0; PROM is opened and lists ALL its 6 trades
+    // (the losing ones too): the filter picks coins, it does not cut the coin's own list
+    const C = [['PROM', 6, 4, 2, 412.2, 4.12], ['SOL', 4, 3, 1, 236.4, 2.36], ['WIF', 5, 3, 2, 118.85, 1.19], ['PEPE', 3, 2, 1, 61.3, 0.61], ['LINK', 2, 1, 1, 12.4, 0.12]];
+    const T = [['01.12 14:00', 'LONG', '0.08412', '0.08861', 'тейк', '18 ч', 184.09, 1.84], ['28.11 06:00', 'LONG', '0.08870', '0.08773', 'стоп', '9 ч', -101.3, -1.01], ['24.11 20:00', 'SHORT', '0.09214', '0.08951', 'тейк', '30 ч', 151.2, 1.51], ['19.11 10:00', 'LONG', '0.08533', '0.08655', 'тайм-стоп', '48 ч', 47.16, 0.47], ['12.11 02:00', 'SHORT', '0.08120', '0.08201', 'стоп', '6 ч', -99.8, -1.0], ['05.11 16:00', 'LONG', '0.07612', '0.07941', 'тейк', '22 ч', 230.85, 2.31]];
+    const sg = x => x > 0 ? '+' : x < 0 ? '−' : '';
+    const fmt2 = x => sg(x) + '$' + Math.abs(x).toLocaleString('ru', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(',', '.');
+    const rr = x => sg(x) + Math.abs(x).toFixed(2) + 'R';
+    const plural = (n, f) => f[(n % 10 === 1 && n % 100 !== 11) ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 1 : 2];
+    const act = isJ ? 'Журнал' : 'Бэктест';
+    return {
+      th, bw, bh: desk ? 1000 : 844, desk, phone, hh: desk ? 60 : 56, padX: desk ? 28 : (bw < 360 ? 12 : 16), padY: desk ? 20 : 4, hb: desk ? 'var(--ln)' : 'transparent',
+      title: isJ ? 'Журнал' : 'Бэктест', sub: desk ? (isJ ? 'Мой бот · ваш бот, видите только вы' : 'Отскок от границы · 4ч · топ-50 · 1 сен — 30 ноя 2026') : '',
+      above: isJ ? '↑ выше — баланс, график и сводка' : '↑ выше — итог и «Можно ли верить»', panelT: isJ ? 'Закрытые сделки' : 'Сделки бэктеста',
+      segD: desk ? 'inline-flex' : 'none', segPD: desk ? 'none' : 'grid', sortPD: desk ? 'none' : 'grid', qFlex: desk ? '0 0 260px' : '1 1 auto', qH: desk ? 32 : 40,
+      headD: desk ? 'grid' : 'none', deskD: desk ? 'block' : 'none', phD: desk ? 'none' : 'inline', deskG: desk ? 'grid' : 'none', phF: desk ? 'none' : 'flex',
+      cols: desk ? '1.4fr .7fr .9fr .9fr 1fr .8fr 32px' : 'minmax(0, 1fr) auto 28px', rowP: desk ? '10px 12px' : '0 4px 0 8px; min-height: 52px',
+      subCols: '1.1fr .7fr .8fr .8fr 1fr .6fr .9fr .7fr',
+      hint: desk ? 'Клик по сделке — карточка с графиком' : 'Нажмите на сделку — карточка',
+      coins: C.map(([s, n, w, x, p, r], i) => {
+        const on = open === s;
+        return { s, l: s[0], n, nw: plural(n, ['сделка', 'сделки', 'сделок']), w, x, p: fmt2(p), r: rr(r), c: p > 0 ? 'var(--up)' : 'var(--t1)', open: String(on), isOpen: on, rot: on ? 180 : 0,
+          tip: on ? 'Свернуть' : 'Показать все сделки ' + s,
+          bg: on ? 'var(--s1)' : 'transparent', sh: on ? '0 0 0 1px var(--ln2)' : 'none', m: on ? '4px 0' : '0', bt: on || i === 0 || C[i - 1][0] === open ? 'transparent' : 'var(--ln)',
+          tog: () => this.setState({ open: on ? null : s }),
+          cap: 'Все ' + n + ' ' + plural(n, ['сделка', 'сделки', 'сделок']) + ' ' + s + ' — без фильтра «Прибыльные», новые сверху',
+          sum: w + ' в плюс · ' + x + ' в минус · итог ' + fmt2(p),
+          tr: (s === 'PROM' ? T : T.slice(0, n)).map(([d, side, e, xx, r2, h, pp, R]) => ({ d, side, sc: side === 'LONG' ? 'var(--up)' : 'var(--dn)', e, x: xx, r: r2, h, p: fmt2(pp), pc: pp > 0 ? 'var(--up)' : 'var(--t1)', rr: rr(R) })) };
+      }),
+      rn: RN.map(([l, d]) => ({ l, d, bg: l === act ? 'var(--s2)' : 'transparent', c: l === act ? 'var(--t1)' : 'var(--t2)' })),
+      bn: RN.concat([['Ещё', 'M6 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM20 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0z']]).map(([l, d]) => ({ l, d, c: l === act ? 'var(--acc)' : 'inherit' }))
+    };
+  }
+}
+const RN = [['Рынок', 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM12 12l5.4-5.4M15.6 14.6h.01'], ['Журнал', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6'], ['Бэктест', 'M9 3.5h6M10 3.5v5.2l-4.9 8.6A2 2 0 0 0 6.8 20.3h10.4a2 2 0 0 0 1.7-3l-4.9-8.6V3.5M7.6 14.5h8.8'], ['Учёба', 'M12 6.8C10.4 5.4 8 4.8 4 4.8v13.4c4 0 6.4.6 8 2 1.6-1.4 4-2 8-2V4.8c-4 0-6.4.6-8 2zM12 6.8v13.4']];
+</script>
+</body>
+</html>

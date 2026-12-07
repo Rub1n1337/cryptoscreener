@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Справка · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.nav{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--t2);cursor:pointer}.nav:hover{background:var(--s2);color:var(--t1)}.nav.on{background:var(--s2);color:var(--t1)}
+.ib{all:unset;box-sizing:border-box;position:relative;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;color:var(--t2);cursor:pointer}.ib:hover{background:var(--s2);color:var(--t1)}
+.bdg{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--acc);color:var(--accT);font:600 10px/16px Onest,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.toc{all:unset;display:block;padding:6px 0 6px 14px;font-size:13px;color:var(--t3);border-left:1px solid var(--ln2);cursor:pointer}.toc.on{color:var(--t1);border-left:2px solid var(--acc);padding-left:13px}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.st{display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:10px;background:var(--s1)}
+.st b{font-weight:500;font-size:15px}.st p{margin:0;font-size:13px;color:var(--t2);line-height:1.5}
+.lr{display:grid;grid-template-columns:200px 1fr;gap:16px;padding:12px 0;border-top:1px solid var(--ln);font-size:14px;color:var(--t2);line-height:1.5}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 1000px; display: flex; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <nav aria-label="Разделы" style="width: 224px; flex: 0 0 auto; box-sizing: border-box; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--ln)">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 0 18px 10px"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 6px"><defs><linearGradient id="srLogoS" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg><div style="font-size: 15px; font-weight: 500; white-space: nowrap">Sigma Radar</div><div style="flex: 1"></div><a class="ib" href="Market.dc.html" aria-label="События: 3 новых"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"></path></svg><span class="bdg">3</span></a></div>
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="4"><a class="nav" href="{{n.h}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.l}}</a></sc-for>
+    <div style="flex: 1"></div>
+    <a class="nav on" href="#" style="font-size: 13px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.2-2.4 3.7M12 17.2h.01"></path></svg>Справка</a>
+    <a class="nav" href="Changes.dc.html" style="font-size: 13px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.8 4.7 4.7 1.8-4.7 1.8L11 17l-1.8-4.7-4.7-1.8 4.7-1.8zM18.5 15v5M16 17.5h5"></path></svg>Что нового<span style="margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span></a>
+    <div style="margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--s1); display: flex; flex-direction: column; gap: 6px"><div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2)"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span>Общий бот ждёт</div><div style="font-size: 12px; color: var(--t3); line-height: 1.45">Открытых позиций нет.</div></div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 0"><div style="width: 28px; height: 28px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 12px; font-weight: 500; color: var(--t2)">А</div><div style="font-size: 13px; color: var(--t2)">Профиль</div></div>
+  </nav>
+  <main style="flex: 1; min-width: 0; display: flex; gap: 56px; padding: 48px 56px 0; overflow: hidden">
+    <div style="width: 200px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; padding-top: 6px">
+      <div style="height: 34px; margin-bottom: 14px; border-radius: 999px; background: var(--s1); box-shadow: inset 0 0 0 1px var(--ln2); display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 13px; color: var(--t3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Найти в справке</div>
+      <sc-for list="{{toc}}" as="t" hint-placeholder-count="12"><a class="{{t.cls}}" href="#">{{t.l}}</a></sc-for>
+    </div>
+    <div style="flex: 1; min-width: 0; max-width: 760px; display: flex; flex-direction: column; gap: 22px">
+      <div><h1 style="margin: 0 0 8px; font-size: 32px; font-weight: 500; letter-spacing: -.01em; ">Как это работает</h1><p style="margin: 0; font-size: 15px; color: var(--t2)">Коротко о том, что делает сервис и как им пользоваться. Подробно — в «Учёбе».</p></div>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px">
+        <div class="st"><span style="font-size: 12px; color: var(--acc)">1</span><b>Ищем перекосы</b><p>У каждой монеты есть обычный диапазон цены. Сервис каждую минуту проверяет 150 самых популярных монет Binance и замечает, когда цена ушла за его границу.</p></div>
+        <div class="st"><span style="font-size: 12px; color: var(--acc)">2</span><b>Ждём разворот</b><p>Сигнал появляется, только когда цена вернулась в диапазон и это подтвердил объём торгов. Сила сигнала от 0 до 100 показывает, насколько он убедителен: это оценка условий, а не вероятность прибыльной сделки.</p></div>
+        <div class="st"><span style="font-size: 12px; color: var(--acc)">3</span><b>Бот торгует</b><p>По сильным сигналам бот открывает сделку с заранее заданными тейком и стопом. Деньги виртуальные — это учебный режим, без риска.</p></div>
+        <div class="st"><span style="font-size: 12px; color: var(--acc)">4</span><b>Честный итог</b><p>В журнале видно каждую сделку с комиссиями. В «Бэктесте» — как правила сработали бы в прошлом.</p></div>
+      </div>
+      <div>
+        <h2 style="margin: 8px 0 6px; font-size: 18px; font-weight: 500">Метки в таблице</h2>
+        <div class="lr"><span><span class="tag" style="background: var(--upBg); color: var(--up)">▲ LONG</span> <span class="tag" style="background: var(--dnBg); color: var(--dn)">▼ SHORT</span></span><span>LONG — монета подешевела сильнее обычного и разворачивается вверх. SHORT — подорожала и разворачивается вниз.</span></div>
+        <div class="lr"><span><span class="tag" style="box-shadow: inset 0 0 0 1px var(--ln2); color: var(--t2)">за границей ↓</span></span><span>Цена прямо сейчас за границей диапазона, разворота ещё нет.</span></div>
+        <div class="lr"><span><span class="tag" style="box-shadow: inset 0 0 0 1px var(--ln2); color: var(--t2)">касание ↓ 15:45</span></span><span>Цена недавно выходила за границу (время свечи), но подтверждения пока не хватает.</span></div>
+        <div class="lr"><span><span class="tag" style="box-shadow: inset 0 0 0 1px var(--ln2); color: var(--t2)">сжатие</span></span><span>Монета вдвое спокойнее обычного; часто это затишье перед резким движением.</span></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 10px; background: var(--s1); font-size: 13px; color: var(--t2)"><span style="flex: 1">Не нашли ответ? Связь с владельцем — в Telegram.</span><a href="#" style="color: var(--acc); text-decoration: none">Написать</a></div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.6)', ...this.vals0() }; }
+  vals0() {
+    const nav = [['Рынок', 'Market.dc.html', 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM12 12l5.4-5.4M15.6 14.6h.01'], ['Журнал', 'Journal.dc.html', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6'], ['Бэктест', 'Backtest.dc.html', 'M9 3.5h6M10 3.5v5.2l-4.9 8.6A2 2 0 0 0 6.8 20.3h10.4a2 2 0 0 0 1.7-3l-4.9-8.6V3.5M7.6 14.5h8.8'], ['Учёба', 'Learn.dc.html', 'M12 6.8C10.4 5.4 8 4.8 4 4.8v13.4c4 0 6.4.6 8 2 1.6-1.4 4-2 8-2V4.8c-4 0-6.4.6-8 2zM12 6.8v13.4']].map(([l, h, d]) => ({ l, h, d }));
+    // the help sections of the site, in its order
+    const toc = ['Как это работает', 'Метки в таблице', 'Два бота', 'Бэктест: почему это должно приносить деньги', 'Уведомления', 'Telegram', 'График', 'Стакан и поток сделок', 'Быстрый поиск', 'Словарь терминов', 'Методика', 'Правила сделок'].map((l, i) => ({ l, cls: i === 0 ? 'toc on' : 'toc' }));
+    return { nav, toc };
+  }
+}
+</script>
+</body>
+</html>

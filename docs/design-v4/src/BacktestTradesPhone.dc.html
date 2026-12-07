@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сделки бэктеста · 390 · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.k{display:flex;flex-direction:column;gap:2px}.k span{font-size:11px;color:var(--t3)}.k b{font:400 16px 'JetBrains Mono',monospace}
+.set{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--ln);font-size:14px}.set span{color:var(--t3);font-size:13px}
+.sg{display:flex;padding:3px;gap:2px;border-radius:999px;background:var(--s2);font-size:13px}.sg button{all:unset;box-sizing:border-box;height:38px;padding:0 8px;flex:1 1 auto;display:grid;place-items:center;border-radius:999px;cursor:pointer;white-space:nowrap}
+</style>
+</helmet>
+<div class="{{th}}" style="width: {{w}}px; height: {{ph}}px; display: flex; flex-direction: column; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <header style="height: 56px; flex: 0 0 auto; display: flex; align-items: center; padding: 0 16px 0 6px"><a href="BacktestPhone.dc.html" aria-label="К результату" style="width: 44px; height: 44px; display: grid; place-items: center; color: var(--t2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a><h1 style="margin: 0; font-size: 17px; font-weight: 500">Сделки бэктеста</h1></header>
+  <div style="flex: 0 0 auto; padding: 4px 16px 2px; display: flex; flex-direction: column; gap: 8px">
+    <div class="sg" role="group" aria-label="Вид"><sc-for list="{{vs}}" as="v" hint-placeholder-count="2"><button type="button" onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="background: {{v.bg}}; color: {{v.c}}">{{v.l}}</button></sc-for></div>
+    <div class="sg" role="group" aria-label="Результат"><sc-for list="{{rs}}" as="v" hint-placeholder-count="3"><button type="button" onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="background: {{v.bg}}; color: {{v.c}}">{{v.l}}</button></sc-for></div>
+    <div style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: var(--t3)"><sc-if value="{{on}}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap">{{shown}} из {{total}}</span><button type="button" onClick="{{clear}}" style="all: unset; padding: 12px 4px; color: var(--t2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px">Сбросить</button></sc-if><span style="flex: 1"></span><button type="button" aria-label="Сортировка" style="all: unset; box-sizing: border-box; height: 44px; padding: 0 2px; display: flex; align-items: center; color: var(--t2); white-space: nowrap; cursor: pointer">{{sort}} ▾</button></div>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow: hidden; border-top: 1px solid var(--ln)">
+    <sc-if value="{{isList}}" hint-placeholder-val="{{ true }}"><sc-for list="{{rows}}" as="t" hint-placeholder-count="10"><a href="TradeDetail.dc.html" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 11px 16px; border-bottom: 1px solid var(--ln); color: inherit; text-decoration: none"><span style="font-size: 14px"><b style="font-weight: 500">{{t.s}}</b> <span style="color: var(--up)">LONG</span> <span style="color: var(--t2)">· {{t.re}}</span></span><span class="mono" style="font-size: 14px; text-align: right; color: {{t.pc}}">{{t.p}}</span><span style="font-size: 12px; color: var(--t3); white-space: nowrap">{{t.d}} · <span class="mono">{{t.en}} → {{t.ex}}</span></span><span class="mono" style="font-size: 12px; text-align: right; color: var(--t2)">{{t.r}}</span></a></sc-for></sc-if>
+    <sc-if value="{{isCoins}}" hint-placeholder-val="{{ false }}"><sc-for list="{{coins}}" as="g" hint-placeholder-count="8"><div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 11px 16px; border-bottom: 1px solid var(--ln)"><span style="font-size: 14px; font-weight: 500">{{g.s}}</span><span class="mono" style="font-size: 14px; text-align: right; color: {{g.c}}">{{g.p}}</span><span style="font-size: 12px; color: var(--t3)">сделок <span class="mono" style="color: var(--t2)">{{g.n}}</span> · <span class="mono" style="color: var(--t2)">{{g.w}}</span> в плюс, <span class="mono" style="color: var(--t2)">{{g.x}}</span> в минус</span><span class="mono" style="font-size: 12px; text-align: right; color: var(--t2)">{{g.r}}</span></div></sc-for></sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"w":{"editor":"number","default":390,"section":"Вид"},"h":{"editor":"number","default":844,"section":"Вид"},"view":{"editor":"enum","options":["Сделки","По монетам"],"default":"Сделки","section":"Вид"},"res":{"editor":"enum","options":["Все","Прибыльные","Убыточные"],"default":"Все","section":"Вид"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = this.state || {}, view = S.view || this.props.view || 'Сделки', res = S.res || this.props.res || 'Все', list = view === 'Сделки';
+    const seg = (o, cur, k) => o.map(l => { const on = l === cur; return { l, on: String(on), bg: on ? 'var(--s3)' : 'transparent', c: on ? 'var(--t1)' : 'var(--t2)', pick: () => this.setState({ [k]: l }) }; });
+    const rs = seg(['Все', 'Прибыльные', 'Убыточные'], res, 'res'), vs = seg(['Сделки', 'По монетам'], view, 'view');
+    const usd = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2), rr = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R', fp = v => v >= 1000 ? Math.round(v).toLocaleString('ru-RU') : v.toPrecision(4);
+    const ok = p => res === 'Все' || (p > 0) === (res === 'Прибыльные');
+    const all = [['14.11 20:00', 'SOL', 148.2, .031, 2, 'тейк', '1.2д', 71], ['12.11 08:00', 'LINK', 14.06, .034, -1, 'стоп', '16ч', 58], ['09.11 16:00', 'BTC', 64120, .019, 2, 'тейк', '2.5д', 66], ['06.11 04:00', 'AVAX', 27.31, .038, -1, 'стоп', '8ч', 52], ['03.11 12:00', 'DOGE', .1487, .042, -.22, 'тайм-стоп', '5д', 47], ['30.10 00:00', 'ETH', 2514, .024, 2, 'тейк', '1.8д', 69], ['27.10 20:00', 'SUI', 1.742, .045, -1, 'стоп', '12ч', 61], ['24.10 08:00', 'NEAR', 4.618, .037, 2, 'тейк', '20ч', 73], ['21.10 16:00', 'INJ', 19.84, .041, -1, 'стоп', '1.1д', 49], ['18.10 04:00', 'ADA', .3512, .035, -1, 'стоп', '4ч', 55], ['15.10 12:00', 'BNB', 571.4, .022, 2, 'тейк', '3.1д', 64], ['11.10 20:00', 'ARB', .5483, .043, -.14, 'тайм-стоп', '5д', 44], ['08.10 00:00', 'XRP', .5291, .029, 2, 'тейк', '2.2д', 62], ['04.10 16:00', 'ATOM', 4.377, .036, -1, 'стоп', '20ч', 57], ['01.10 08:00', 'APT', 8.146, .044, 2, 'тейк', '1.5д', 68], ['28.09 04:00', 'FIL', 3.702, .04, -1, 'стоп', '8ч', 51], ['25.09 12:00', 'OP', 1.604, .046, -1, 'стоп', '1.3д', 46], ['22.09 20:00', 'TRX', .1512, .018, 2, 'тейк', '2.8д', 65], ['19.09 00:00', 'LTC', 64.35, .027, 2, 'тейк', '1.9д', 60], ['16.09 08:00', 'UNI', 6.581, .039, -1, 'стоп', '16ч', 53], ['13.09 16:00', 'TON', 5.447, .033, 2, 'тейк', '3.4д', 63], ['10.09 04:00', 'DOT', 4.213, .035, 2, 'тейк', '2.1д', 59], ['07.09 12:00', 'SEI', .2731, .047, 2, 'тейк', '1.4д', 70], ['04.09 08:00', 'ETH', 2391, .023, 2, 'тейк', '2.6д', 61], ['31.08 16:00', 'SOL', 139.7, .03, 2, 'тейк', '1.1д', 67], ['28.08 04:00', 'NEAR', 4.102, .038, 2, 'тейк', '1.7д', 64], ['25.08 12:00', 'INJ', 18.21, .04, 2, 'тейк', '20ч', 72], ['22.08 20:00', 'BNB', 553.9, .021, 2, 'тейк', '3.3д', 58], ['19.08 00:00', 'LINK', 11.47, .035, 2, 'тейк', '2.4д', 63]]
+      .map(([d, s, e, st, R, re, h, q], i) => { const risk = 126 - i * .9, size = risk / st, fee = size * .0015, g = risk * R, p = g - fee; return { d, s, en: fp(e), ex: fp(e * (1 + st * R)), sz: '$' + Math.round(size).toLocaleString('ru-RU'), re, h, g: usd(g), gc: g > 0 ? 'var(--up)' : 'var(--dn)', f: '−$' + fee.toFixed(2), pv: p, p: usd(p), pc: p > 0 ? 'var(--up)' : 'var(--dn)', r: rr(p / risk), q }; });
+    const rows = all.filter(x => ok(x.pv));
+    const allC = [['SOL', 14, 8, 9.1], ['ETH', 13, 6, 3.4], ['AVAX', 13, 4, -2.6], ['LINK', 12, 6, 4.2], ['NEAR', 12, 5, 1.9], ['DOGE', 11, 3, -3.8], ['BTC', 11, 6, 5.6], ['SUI', 10, 4, .8], ['INJ', 10, 5, 3.1], ['ADA', 10, 3, -2.2], ['BNB', 9, 5, 4.7], ['XRP', 9, 4, 1.5], ['ATOM', 9, 2, -4.1], ['APT', 9, 4, 1.2], ['ARB', 8, 2, -2.9], ['FIL', 8, 3, -.6]].map(([s, n, w, r]) => ({ s, n, w, x: n - w, v: r, p: usd(r * 81), r: rr(r), c: r > 0 ? 'var(--up)' : 'var(--dn)' }));
+    const coins = allC.filter(x => ok(x.v)), total = list ? 412 : 50, shown = res === 'Прибыльные' ? (list ? 169 : 29) : (list ? 243 : 21);
+    return { th: this.props.theme ?? 'v4d', w: +(this.props.w ?? 390), ph: +(this.props.h ?? 844), rows, coins, isList: list, isCoins: !list, rs, vs, on: res !== 'Все', shown, total, clear: () => this.setState({ res: 'Все' }), sort: list ? 'Новые сначала' : 'Сделок: больше сначала' };
+  }
+}
+</script>
+</body>
+</html>

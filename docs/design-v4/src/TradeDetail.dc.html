@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Карточка сделки · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--ln);font-size:13px;color:var(--t2)}
+.kv b{font:400 13px 'JetBrains Mono',monospace;color:var(--t1)}
+.why{display:flex;gap:10px;font-size:13px;line-height:1.45}
+</style>
+</helmet>
+<div style="position: relative; width: {{bw}}px; height: {{bh}}px; font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <dc-import name="Journal" theme="{{th}}" size="{{size}}" hint-size="1440px,1000px"></dc-import>
+  <div style="position: absolute; inset: 0; background: {{dim}}"></div>
+  <div class="{{th}} win" role="dialog" aria-modal="true" aria-labelledby="mt" style="position: absolute; {{winPos}}; box-sizing: border-box; background: var(--s3); color: var(--t1); box-shadow: 0 0 0 1px var(--ln2), 0 40px 100px -30px var(--shd); display: flex; flex-direction: column; overflow: hidden">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 18px 22px; border-bottom: 1px solid var(--ln)">
+      <span style="position: relative; width: 28px; height: 28px; border-radius: 50%; background: var(--s1); display: grid; place-items: center; font-size: 12px; color: var(--t2); overflow: hidden">P<i aria-hidden="true" style="position: absolute; inset: 0; background: url(/_blob/6839d717097aaa4fdc05513c138aff8a) center / cover no-repeat"></i></span>
+      <h2 id="mt" style="margin: 0; font-size: 18px; font-weight: 500">PROM/USDT — сделка</h2>
+      <span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--upBg); color: var(--up)">LONG</span>
+      <span style="font-size: 13px; color: var(--t3)">общий бот · 10 ноя, 14:00 → 11 ноя, 06:00 · 4ч</span>
+      <div style="flex: 1"></div>
+
+      <button type="button" aria-label="Закрыть" style="all: unset; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; color: var(--t2); margin-left: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div style="flex: 1; min-height: 0; display: flex; flex-direction: {{bDir}}; overflow: hidden">
+      <div style="flex: {{mFlex}}; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 18px 22px">
+        <div style="display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--t3)"><span>4ч · канал на настройках, с которыми бот входил: лог-канал 210 / 3</span></div>
+        <div role="img" aria-label="График сделки: вход у нижней границы, выход по тейку" style="position: relative; flex: {{chFlex}}; border-radius: 10px; background: var(--s1); overflow: hidden">
+          <svg width="100%" height="100%" viewBox="0 0 640 560" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0">
+            <path d="{{band}}" fill="var(--t1)" fill-opacity=".035"></path>
+            <path d="{{upper}}" fill="none" stroke="var(--dn)" stroke-opacity=".5" stroke-width="1.2" vector-effect="non-scaling-stroke"></path>
+            <path d="{{lower}}" fill="none" stroke="var(--up)" stroke-opacity=".5" stroke-width="1.2" vector-effect="non-scaling-stroke"></path>
+            <path d="{{midl}}" fill="none" stroke="var(--t3)" stroke-opacity=".6" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"></path>
+            <rect x="{{ex}}" y="{{tpY}}" width="{{ew}}" height="{{gain}}" fill="var(--up)" fill-opacity=".08"></rect>
+            <rect x="{{ex}}" y="{{enY}}" width="{{ew}}" height="{{loss}}" fill="var(--dn)" fill-opacity=".08"></rect>
+            <line x1="{{ex}}" x2="{{exEnd}}" y1="{{tpY}}" y2="{{tpY}}" stroke="var(--up)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></line>
+            <line x1="{{ex}}" x2="{{exEnd}}" y1="{{enY}}" y2="{{enY}}" stroke="var(--t1)" stroke-opacity=".6" vector-effect="non-scaling-stroke"></line>
+            <line x1="{{ex}}" x2="{{exEnd}}" y1="{{slY}}" y2="{{slY}}" stroke="var(--dn)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></line>
+            <sc-for list="{{candles}}" as="k" hint-placeholder-count="60"><line x1="{{k.x}}" x2="{{k.x}}" y1="{{k.h}}" y2="{{k.l}}" stroke="{{k.c}}" vector-effect="non-scaling-stroke"></line><rect x="{{k.bx}}" y="{{k.t}}" width="{{k.w}}" height="{{k.bh}}" fill="{{k.c}}"></rect></sc-for>
+          </svg>
+          <div style="position: absolute; left: {{exPct}}%; top: {{enPct}}%; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; background: var(--t1); box-shadow: 0 0 0 3px var(--s1)"></div>
+          <div style="position: absolute; left: {{xoPct}}%; top: {{tpPct}}%; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 3px var(--s1)"></div>
+          <div style="position: absolute; right: 10px; top: {{tpPct}}%; transform: translateY(-50%); padding: 2px 6px; border-radius: 4px; background: var(--s1); box-shadow: 0 0 0 1px var(--ln2); font: 11px 'JetBrains Mono', monospace; color: var(--up)">тейк 0.1171</div>
+          <div style="position: absolute; right: 10px; top: {{enPct}}%; transform: translateY(-50%); padding: 2px 6px; border-radius: 4px; background: var(--s1); box-shadow: 0 0 0 1px var(--ln2); font: 11px 'JetBrains Mono', monospace; color: var(--t2)">вход 0.1126</div>
+          <div style="position: absolute; right: 10px; top: {{slPct}}%; transform: translateY(-50%); padding: 2px 6px; border-radius: 4px; background: var(--s1); box-shadow: 0 0 0 1px var(--ln2); font: 11px 'JetBrains Mono', monospace; color: var(--dn)">стоп 0.11025</div>
+        </div>
+        <div style="display: flex; gap: 16px; font-size: 12px; color: var(--t3)"><span><span style="color: var(--t1)">●</span> вход</span><span><span style="color: var(--up)">●</span> выход</span><span style="color: var(--up)">— — тейк</span><span style="color: var(--dn)">— — стоп</span><div style="flex: 1"></div><span>колёсико — масштаб · двойной клик — сброс</span></div>
+        <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--ln)">
+          <div style="font-size: 13px; font-weight: 500">Почему бот вошёл</div>
+          <div style="display: grid; grid-template-columns: 1fr 250px; gap: 28px">
+            <div style="display: flex; flex-direction: column; gap: 7px">
+              <div style="font-size: 13px; color: var(--t2)">Сила сигнала <span class="mono" style="color: var(--acc)">61</span> из 100 · объём <span class="mono" style="color: var(--t1)">×1.6</span> к обычному</div>
+              <sc-for list="{{comps}}" as="c" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 130px 1fr 56px; align-items: center; gap: 12px; font-size: 12px; color: var(--t2)"><span>{{c.n}}</span><span style="height: 4px; border-radius: 999px; background: var(--s1); overflow: hidden"><i style="display: block; height: 100%; width: {{c.w}}%; background: var(--acc)"></i></span><span class="mono" style="text-align: right; color: var(--t3)">{{c.v}}</span></div></sc-for>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--up); padding-top: 2px"><span>✓ свеча закрылась</span><span>✓ цена развернулась</span><span>✓ вернулась в диапазон</span><span>✓ объём выше обычного</span></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <div style="padding: 12px 14px; border-radius: 10px; background: var(--s1); font-size: 13px; line-height: 1.5; color: var(--t2)">До середины канала на входе оставалось <span class="mono" style="color: var(--t1)">3.90%</span> при стопе 2.09%.</div>
+              <div style="font-size: 12px; line-height: 1.5; color: var(--t3)">Настройки на входе: лог-канал (210, 3), 4ч, мин. сила 60.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside style="width: {{asW}}; flex: 0 0 auto; box-sizing: border-box; padding: 18px 22px; border-left: {{asBL}}; border-top: {{asBT}}; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 12px; color: var(--t3)">PnL после комиссий</div>
+          <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 32px; letter-spacing: -.01em; line-height: 1; color: var(--up)">+$184.09</span><span class="mono" style="font-size: 14px; color: var(--up)">+1.84R</span></div>
+          <div style="font-size: 12px; color: var(--t3)">до комиссий <span class="mono" style="color: var(--t2)">+$191.42</span> · комиссия <span class="mono" style="color: var(--t2)">−$7.33</span></div>
+          <div role="img" aria-label="Цена между стопом и тейком" style="position: relative; height: 6px; margin-top: 8px; border-radius: 999px; background: var(--s1)"><i style="position: absolute; left: 34.3%; right: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--up); opacity: .55"></i><u style="position: absolute; left: 34.3%; top: -3px; width: 2px; height: 12px; background: var(--t1)"></u><u style="position: absolute; right: 0; top: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--up)"></u></div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--t3)"><span>стоп <span class="mono" style="color: var(--dn)">−2.09%</span></span><span>выход <span class="mono" style="color: var(--up)">+4.00%</span></span><span>тейк <span class="mono" style="color: var(--up)">+4.00%</span></span></div>
+        </div>
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--ln)">
+            <div style="font-size: 12px; font-weight: 500; color: var(--t3)">{{g.h}}</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px"><sc-for list="{{g.t}}" as="x" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: var(--t3)">{{x.k}}</span><span class="mono" style="font-size: 14px; color: {{x.c}}">{{x.v}}</span><span class="mono" style="font-size: 12px; color: var(--t3); white-space: nowrap">{{x.s}}</span></div></sc-for></div>
+          </div>
+        </sc-for>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"size":{"editor":"enum","options":["обычный","планшет 1024","планшет 768"],"default":"обычный","section":"Вид"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.66)', ...this.lay(), ...this.vals0() }; }
+  // on a tablet the window takes the whole screen; at 768 the right column goes under the chart
+  lay() {
+    const SZ = { 'обычный': [1440, 1000], 'планшет 1024': [1024, 768], 'планшет 768': [768, 1024] };
+    const size = SZ[this.props.size] ? this.props.size : 'обычный', [bw, bh] = SZ[size], tabl = size !== 'обычный', t768 = size === 'планшет 768';
+    return { size, bw, bh, winPos: tabl ? 'left: 0; top: 0; width: 100%; height: 100%; border-radius: 0' : 'left: 50%; top: 60px; transform: translateX(-50%); width: 1180px; height: 880px; border-radius: 16px',
+      bDir: t768 ? 'column' : 'row', mFlex: t768 ? '0 0 auto' : '1', chFlex: t768 ? '0 0 380px' : '1', asW: t768 ? '100%' : tabl ? '320px' : '360px',
+      asBL: t768 ? '0' : '1px solid var(--ln)', asBT: t768 ? '1px solid var(--ln)' : '0' };
+  }
+  vals0() {
+    const W = 640, H = 560, n = 60, cw = W / n; let s = 21; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const K = []; let pz = 0.2;
+    for (let i = 0; i < n; i++) {
+      const m = Math.sin(i / 14) * 0.15;
+      const t = i < 30 ? m + Math.sin(i / 3.2) * 0.4 : i < 38 ? m - (0.5 + (i - 30) * 0.08) : i < 40 ? m - 1.05 : m - 1 + (i - 40) * 0.075;
+      const o = pz; pz = pz + (t - pz) * 0.55 + (r() - 0.5) * 0.14;
+      K.push({ o, c: pz, h: Math.max(o, pz) + r() * 0.12, l: Math.min(o, pz) - r() * 0.12, m });
+    }
+    const Y = z => 40 + (1.4 - z) / 2.8 * (H - 80), X = i => i * cw + cw / 2;
+    const line = a => a.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+    const up = K.map(k => k.m + 1), lo = K.map(k => k.m - 1);
+    const ei = 40, xi = 52, en = K[ei].c, tp = en + 0.95, sl = en - 0.496;
+    const G = (h, t) => ({ h, t: t.map(([k, v, s, c]) => ({ k, v, s: s || '', c: c || 'var(--t1)' })) });
+    const groups = [
+      G('Цены', [['Вход', '0.11260'], ['Выход', '0.11710', '+4.00%', 'var(--up)'], ['Тейк', '0.11710', '+4.00%', 'var(--up)'], ['Стоп', '0.11025', '−2.09%', 'var(--dn)']]),
+      G('Сделка', [['Открыта', '10 ноя, 14:00'], ['Закрыта', '11 ноя, 06:00'], ['Длительность', '16 ч'], ['Причина выхода', 'тейк', '', 'var(--up)']]),
+      G('Размер и риск', [['Позиция', '$4 790.34'], ['Монет', '42 543'], ['Риск (1R)', '$100.00', '1.00% баланса'], ['Плечо', '0.48×'], ['Комиссия', '−$7.33'], ['Комиссия в R', '−0.07R']])
+    ];
+    const comps = [['Выход за границу', 19, 25], ['Объём торгов', 12, 25], ['Перепроданность', 2, 15], ['Разворот', 20, 20], ['Скорость возврата', 8, 15]].map(([n, v, w]) => ({ n, w: Math.round(v / w * 100), v: v + ' / ' + w }));
+    return {
+      groups, comps,
+      upper: line(up), lower: line(lo), midl: line(K.map(k => k.m)),
+      band: line(up) + ' ' + lo.slice().reverse().map((v, i) => 'L' + X(n - 1 - i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ') + ' Z',
+      candles: K.map((k, i) => ({ x: X(i).toFixed(1), h: Y(k.h).toFixed(1), l: Y(k.l).toFixed(1), bx: (X(i) - cw * 0.31).toFixed(1), w: (cw * 0.62).toFixed(1), t: Y(Math.max(k.o, k.c)).toFixed(1), bh: Math.max(1, Y(Math.min(k.o, k.c)) - Y(Math.max(k.o, k.c))).toFixed(1), c: k.c >= k.o ? 'var(--up)' : 'var(--dn)' })),
+      ex: X(ei).toFixed(1), exEnd: X(xi).toFixed(1), ew: (X(xi) - X(ei)).toFixed(1),
+      tpY: Y(tp).toFixed(1), enY: Y(en).toFixed(1), slY: Y(sl).toFixed(1), gain: (Y(en) - Y(tp)).toFixed(1), loss: (Y(sl) - Y(en)).toFixed(1),
+      exPct: (X(ei) / W * 100).toFixed(2), xoPct: (X(xi) / W * 100).toFixed(2),
+      enPct: (Y(en) / H * 100).toFixed(2), tpPct: (Y(tp) / H * 100).toFixed(2), slPct: (Y(sl) / H * 100).toFixed(2)
+    };
+  }
+}
+</script>
+</body>
+</html>

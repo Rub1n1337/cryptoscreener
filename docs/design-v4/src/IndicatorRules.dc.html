@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Индикаторы вместе: правила · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.tile{border-radius:10px;background:var(--s1);overflow:hidden;box-shadow:inset 0 0 0 1px var(--ln)}
+.h{font-size:13px;font-weight:500}.r{display:flex;gap:10px;font-size:12px;line-height:1.45;color:var(--t2)}
+.nw{flex:0 0 auto;align-self:flex-start;padding:0 6px;border-radius:999px;font-size:10px;line-height:17px;color:var(--acc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 1060px; box-sizing: border-box; padding: 32px 40px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: baseline; gap: 16px"><h1 style="margin: 0; font-size: 22px; font-weight: 500; ">Индикаторы вместе · правила</h1><span style="font-size: 13px; color: var(--t3)">пример — худший случай: 13 индикаторов сразу</span><span style="flex: 1"></span><span style="font-size: 12px; color: var(--t3); display: inline-flex; align-items: center; gap: 6px"><span class="nw">новое</span>на сайте сейчас иначе</span></div>
+  <div style="display: grid; grid-template-columns: 900px 1fr; gap: 24px; align-items: start">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div class="tile" style="height: 700px"><dc-import name="IndChart" theme="{{th}}" show="heat,bb,vp,poc,vwap,dpoc,level,walls,bubbles,dom,imb,vol,delta,rsi" w="900" h="700" seed="6" hint-size="900px,700px"></dc-import></div>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 28px">
+        <sc-for list="{{rules}}" as="x" hint-placeholder-count="8"><div class="r"><span style="flex: 1"><b style="font-weight: 500; color: var(--t1)">{{x.b}}</b> {{x.t}}</span><span class="nw" style="display: {{x.nw}}">новое</span></div></sc-for>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <div class="h">Слои, снизу вверх</div>
+      <div style="display: flex; flex-direction: column; gap: 7px"><sc-for list="{{layers}}" as="x" hint-placeholder-count="7"><div class="r"><span style="flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: var(--s2); display: grid; place-items: center; font-size: 11px; color: var(--t2)">{{x.i}}</span><span><b style="font-weight: 500; color: var(--t1)">{{x.b}}</b> {{x.t}}</span></div></sc-for></div>
+      <div style="height: 1px; background: var(--ln); margin: 4px 0"></div>
+      <div class="h">Цвет — по смыслу, а не по очереди</div>
+      <div style="display: flex; flex-direction: column; gap: 9px"><sc-for list="{{cols}}" as="x" hint-placeholder-count="5"><div class="r"><span style="flex: 0 0 auto; width: 34px; height: 12px; margin-top: 3px; border-radius: 3px; background: {{x.c}}"></span><span style="flex: 1"><b style="font-weight: 500; color: var(--t1)">{{x.b}}</b> {{x.t}}</span><span class="nw" style="display: {{x.nw}}">новое</span></div></sc-for></div>
+      <div style="height: 1px; background: var(--ln); margin: 4px 0"></div>
+      <div class="h">Линии одного цвета различает рисунок</div>
+      <div style="display: flex; flex-direction: column; gap: 9px"><sc-for list="{{dash}}" as="x" hint-placeholder-count="6"><div class="r" style="align-items: center"><svg width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" style="flex: 0 0 auto"><path d="{{x.d}}" fill="none" stroke="{{x.c}}" stroke-width="{{x.w}}" stroke-dasharray="{{x.da}}"></path></svg><span>{{x.t}}</span></div></sc-for></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d', d = th !== 'v4l', vol = d ? '#8FA8FF' : '#3F58C4', vw = d ? '#56C7D6' : '#0C7483', dr = d ? '#B79CFF' : '#6A4CC0';
+    const nw = x => x ? 'inline-block' : 'none';
+    return { th,
+      layers: [['Фон:', 'карта ликвидности, карта ликвидаций или подсветка дельты'], ['Области:', 'профиль объёма и полоса канала'], ['Свечи', 'или таблица кластеров вместо них'], ['Линии:', 'VWAP, POC, dPOC'], ['Ваше:', 'свои уровни и построения'], ['Метки:', 'стены, маркеры, пузыри, ликвидации'], ['Подписи:', 'цена, перекрестие, заметки']].map(([b, t], i) => ({ i: i + 1, b, t })),
+      cols: [['linear-gradient(90deg, var(--up) 50%, var(--dn) 50%)', 'Направление:', 'свечи, стакан, карта, стены, пузыри, дельта, ликвидации, границы канала', 0], ['var(--acc)', 'Ваше и сигнал:', 'только свои уровни, сигнал и цена в стакане; на сайте золотые POC и VWAP, а свой уровень синий', 1], [vol, 'Объём по ценам:', 'профиль, POC, dPOC, профиль участка, POC свечи; в своих панелях — RSI и открытый интерес', 1], [vw, 'Средняя цена:', 'VWAP сессии, видимой части и от свечи', 1], [dr, 'Построения:', 'Фибоначчи, Рафф, линии, линейка', 0]].map(([c, b, t, n]) => ({ c, b, t, nw: nw(n) })),
+      dash: [['M1 6H45', vw, 2, '', 'VWAP сессии, полосы ±σ — мелкий пунктир'], ['M1 6H45', vw, 1.6, '5 4', 'VWAP видимой части'], ['M1 6H45', vol, 1.4, '4 3', 'POC'], ['M1 10H16V5H30V2H45', vol, 1.6, '', 'Динамический POC — ступенька'], ['M1 6H45', 'var(--acc)', 1.4, '', 'Свой уровень'], ['M1 6H45', 'var(--up)', 2.2, '', 'Стена: толстая, только в правой трети']].map(([dd, c, w, da, t]) => ({ d: dd, c, w, da, t })),
+      rules: [
+        ['Фон один.', 'Карта ликвидности, карта ликвидаций и подсветка дельты заменяют друг друга: два фона нельзя прочитать.', 1],
+        ['Нижних панелей до двух.', 'Объём не в счёт. Третья заменяет самую старую; сейчас панель одна.', 1],
+        ['Подписи не накрывают друг друга.', 'У шкалы они раздвигаются и сейчас; новое — цена остаётся на своём месте, сдвигаются остальные.', 1],
+        ['Таблица кластеров — вместо свечей.', 'Пока цифры видны, пузыри и маркеры гаснут: это те же сделки.', 1],
+        ['Стакан, динамика, лента — в панели «Стакан».', 'Панель закрыта или графиков несколько — колонкой у шкалы, как сейчас.', 1],
+        ['Стены — короткие линии.', 'Только в правой трети; на узком графике подпись — одна сумма.', 0],
+        ['Объём без своей панели.', 'Профиль слева занимает до 24% ширины и не заходит под стакан.', 0],
+        ['Телефон:', 'одна нижняя панель, без профиля участка и таблиц кластеров на узкой свече.', 1]
+      ].map(([b, t, n]) => ({ b, t, nw: nw(n) })) };
+  }
+}
+</script>
+</body>
+</html>

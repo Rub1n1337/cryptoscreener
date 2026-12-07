@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Фильтры листом снизу · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:20px 20px 0 0;background:var(--s2);color:var(--t1);box-shadow:0 -1px 0 var(--ln2),0 -30px 80px -20px var(--shd);display:flex;flex-direction:column;overflow:hidden}
+.v4l.sheet.sheet{--s1:#F1F1EE;--s2:#F1F1EE;--s3:#E7E7E3;background:#FFFFFF;box-shadow:0 -1px 0 var(--ln2),0 -24px 60px -20px rgba(10,11,13,.3)}
+.grab{width:40px;height:5px;border-radius:999px;background:var(--t3);opacity:.5;margin:8px auto 4px}
+.g{display:flex;flex-direction:column;gap:8px;padding:12px 16px}
+.l{font-size:12px;color:var(--t3)}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.c{height:38px;padding:0 14px;border-radius:999px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--t2)}
+.c.on{background:color-mix(in srgb,var(--acc) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent);color:var(--t1)}
+.c i{font-style:normal;font:12px 'JetBrains Mono',monospace;color:var(--t3)}
+</style>
+</helmet>
+<div style="position: relative; width: {{w}}px; height: {{ph}}px; font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <dc-import name="MarketPhone" w="{{w}}" h="{{ph}}" theme="{{th}}" hint-size="390px,844px"></dc-import>
+  <div style="position: absolute; inset: 0; background: {{dim}}"></div>
+  <div class="{{th}} sheet win" role="dialog" aria-modal="true" aria-label="Фильтры" style="top: 112px">
+    <div class="grab" aria-hidden="true"></div>
+    <div style="display: flex; align-items: center; padding: 4px 16px 4px"><div style="font-size: 17px; font-weight: 500">Фильтры</div><div style="flex: 1"></div><button type="button" style="all: unset; height: 40px; padding: 0 4px; font-size: 14px; color: var(--t2)">Сбросить</button></div>
+    <div style="flex: 1; min-height: 0; overflow: hidden">
+      <div class="g"><span class="l">Сила сигнала</span><div class="wrap"><span class="c">Любая</span><span class="c">от 40</span><span class="c">от 50</span><span class="c on">от 60</span><span class="c">от 70</span><span class="c">от 80</span></div></div>
+      <div class="g"><span class="l">Сторона</span><div class="wrap"><span class="c on">LONG и SHORT</span><span class="c">Только LONG</span><span class="c">Только SHORT</span></div></div>
+      <div class="g"><span class="l">Зона</span><div class="wrap"><span class="c on">Любая</span><span class="c">У нижней <i>59</i></span><span class="c">У верхней <i>1</i></span><span class="c">За границей <i>22</i></span><span class="c">Внутри <i>67</i></span></div></div>
+      <div class="g"><span class="l">T½ — как быстро возвращается к центру</span><div class="wrap"><span class="c">Любой</span><span class="c on">≤ 20 свечей</span><span class="c">≤ 40 свечей</span></div></div>
+    </div>
+    <div style="padding: 12px 16px 26px; border-top: 1px solid var(--ln)">
+      <button type="button" style="all: unset; box-sizing: border-box; width: 100%; height: 50px; border-radius: 999px; background: var(--acc); color: var(--accT); display: grid; place-items: center; font: 500 15px Onest, sans-serif">Показать 31 монету</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"w":{"editor":"number","default":390,"section":"Вид"},"h":{"editor":"number","default":844,"section":"Вид"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { w: +(this.props.w ?? 390), ph: +(this.props.h ?? 844), th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.6)', ...this.vals0() }; }
+  vals0() { return {}; }
+}
+</script>
+</body>
+</html>

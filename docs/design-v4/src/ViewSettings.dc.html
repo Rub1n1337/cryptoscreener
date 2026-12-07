@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Настройки вида · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.opt{all:unset;box-sizing:border-box;flex:1;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;cursor:pointer;font-size:13px}
+.opt:focus-visible{outline:2px solid #6E9BFF}
+</style>
+</helmet>
+<div class="{{th}} win" style="{{root}}; color: var(--t1); font-family: Onest, system-ui, sans-serif">
+  <div role="group" aria-label="Вид" style="{{card}}; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center"><div style="font-size: 13px; font-weight: 500">Вид <span style="font-weight: 400; color: var(--t3)">· на этом устройстве</span></div></div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 12px; color: var(--t3)">Тема</div>
+      <div style="display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--s1); font-size: 13px">
+        <sc-for list="{{themes}}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="all: unset; flex: 1; text-align: center; padding: 7px 0; border-radius: 999px; background: {{t.bg}}; color: {{t.c}}; box-shadow: {{t.sh}}; cursor: pointer">{{t.l}}</button></sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 12px; color: var(--t3)">Навигация</div>
+      <div style="display: flex; gap: 10px">
+        <sc-for list="{{navs}}" as="n" hint-placeholder-count="2">
+          <button type="button" class="opt" onClick="{{n.pick}}" aria-pressed="{{n.on}}" style="background: {{n.bg}}; box-shadow: {{n.ring}}">
+            <div style="height: 58px; border-radius: 6px; background: var(--bg); display: flex; flex-direction: {{n.dir}}; overflow: hidden; gap: 3px; padding: 4px; box-sizing: border-box">
+              <div style="flex: 0 0 {{n.bar}}; border-radius: 3px; background: var(--s3)"></div>
+              <div style="flex: 1; display: grid; grid-template-columns: 1.4fr 1fr; gap: 3px"><div style="border-radius: 3px; background: var(--s2)"></div><div style="border-radius: 3px; background: var(--s2)"></div></div>
+            </div>
+            <span>{{n.l}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 12px; color: var(--t3)">Стекло</div>
+      <div style="display: flex; gap: 10px">
+        <sc-for list="{{glasses}}" as="g" hint-placeholder-count="3">
+          <button type="button" class="opt" onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="background: {{g.bg}}; box-shadow: {{g.ring}}">
+            <div style="height: 54px; border-radius: 6px; background: {{g.back}}; display: grid; place-items: center">
+              <div style="width: 70%; height: 30px; border-radius: 6px; background: {{g.pane}}; box-shadow: {{g.edge}}; backdrop-filter: blur(8px)"></div>
+            </div>
+            <span>{{g.l}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="font-size: 12px; color: var(--t2); line-height: 1.5">{{gHint}}</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"bare":{"editor":"boolean","default":false,"section":"Вид"},"$preview":{"width":440,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {}, theme = st.theme || ((this.props.theme ?? 'v4d') === 'v4l' ? 'Светлая' : 'Тёмная'), nav = st.nav || 'Рейка слева', glass = st.glass || 'Мягко'; const th = this.props.theme ?? 'v4d', bare = !!this.props.bare, lt = th === 'v4l';
+    const sel = on => ({ bg: on ? 'var(--s2)' : 'transparent', ring: on ? 'inset 0 0 0 1.5px var(--acc)' : 'inset 0 0 0 1px var(--ln2)', on: String(on) });
+    const back = 'radial-gradient(60px 40px at 20% 10%, rgba(242,179,61,.35), transparent 70%), radial-gradient(60px 40px at 90% 100%, rgba(92,140,255,.3), transparent 70%), ' + (lt ? '#F1F1EE' : '#0A0B0D');
+    return {
+      th, root: bare ? 'font-size: 13px; box-sizing: border-box' : 'width: 440px; height: 560px; box-sizing: border-box; padding: 24px; background: var(--bg)', card: bare ? 'gap: 12px' : 'border-radius: 14px; background: var(--s3); padding: 18px; gap: 16px',
+      themes: ['Тёмная', 'Светлая'].map(l => ({ l, on: String(l === theme), bg: l === theme ? 'var(--s3)' : 'transparent', sh: l === theme ? '0 0 0 1px var(--ln2)' : 'none', c: l === theme ? 'var(--t1)' : 'var(--t2)', pick: () => this.setState({ theme: l }) })),
+      navs: [{ l: 'Рейка слева', dir: 'row', bar: '22%' }, { l: 'Вкладки сверху', dir: 'column', bar: '10px' }].map(n => ({ ...n, ...sel(n.l === nav), pick: () => this.setState({ nav: n.l }) })),
+      glasses: [
+        { l: 'Выкл', back: lt ? '#F1F1EE' : '#0A0B0D', pane: lt ? '#FFFFFF' : '#17181C', edge: 'none' },
+        { l: 'Мягко', back: lt ? '#F1F1EE' : '#0A0B0D', pane: lt ? '#FFFFFF' : '#17181C', edge: lt ? '0 0 0 1px rgba(10,11,13,.1), 0 4px 10px -6px rgba(10,11,13,.3)' : 'inset 0 1px 0 rgba(255,255,255,.12)' },
+        { l: 'Стекло', back, pane: lt ? 'rgba(255,255,255,.6)' : 'rgba(14,15,18,.5)', edge: lt ? 'inset 0 1px 0 #fff, 0 0 0 1px rgba(255,255,255,.8)' : 'inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1px rgba(255,255,255,.12)' }
+      ].map(g => ({ ...g, ...sel(g.l === glass), pick: () => this.setState({ glass: g.l }) })),
+      gHint: glass === 'Выкл' ? 'Плоские панели: глубина ступенями фона. Быстрее всего на слабых телефонах.'
+        : glass === 'Мягко' ? 'Плоские панели со светлой кромкой; стеклянные — шапка, меню и окна.'
+        : 'Свет за страницей, матовые панели с размытием и кромкой-бликом. Красивее всего; на слабых устройствах может подтормаживать прокрутка.'
+    };
+  }
+}
+</script>
+</body>
+</html>

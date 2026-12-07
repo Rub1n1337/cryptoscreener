@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Состояния элементов · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--focus:#6E9BFF;--hov:rgba(255,255,255,.05);--prs:rgba(255,255,255,.09)}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--focus:#2F5FD0;--hov:rgba(10,11,13,.04);--prs:rgba(10,11,13,.08)}
+.st-h{font-size:12px;color:var(--t3);line-height:1.45}
+.st-l{font-size:13px;color:var(--t1);line-height:1.45}
+.st-cell{display:flex;align-items:center;min-height:56px;padding:8px 0;border-top:1px solid var(--ln)}
+.st-f{outline:2px solid var(--focus);outline-offset:2px}
+.st-d{opacity:.4;cursor:default}
+.st-btn{box-sizing:border-box;height:36px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;font:500 13px Onest,sans-serif;white-space:nowrap}
+.st-chip{box-sizing:border-box;height:32px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;font-size:12px;white-space:nowrap}
+.st-in{box-sizing:border-box;width:180px;height:36px;padding:0 12px;border-radius:8px;display:flex;align-items:center;font-size:14px}
+.st-row{box-sizing:border-box;width:200px;height:40px;padding:0 12px;display:grid;grid-template-columns:1fr auto;align-items:center;font-size:13px;border-bottom:1px solid var(--ln)}
+.st-ib{box-sizing:border-box;width:36px;height:36px;border-radius:999px;display:grid;place-items:center}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 1080px; box-sizing: border-box; padding: 48px 56px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.01em; line-height: 1.15">Состояния элементов</h1>
+    <p style="margin: 0; font-size: 14px; color: var(--t2); line-height: 1.5; max-width: 1000px">Одни правила для всех кнопок, чипов, вкладок, строк и полей. Наведение — подложка на ступень светлее (--hov). Нажатие — ещё на ступень (--prs), без сдвигов и масштаба. Фокус с клавиатуры — синяя рамка 2 px снаружи с отступом 2 (--focus), только при :focus-visible. Недоступно — прозрачность 40%, без наведения, причина — в подсказке рядом, а не только серым цветом.</p>
+  </header>
+  <div style="display: grid; grid-template-columns: 200px repeat(5, minmax(0, 1fr)); column-gap: 24px">
+    <span class="st-h" style="padding-bottom: 8px">Элемент</span><span class="st-h">Обычное</span><span class="st-h">Наведение</span><span class="st-h">Фокус с клавиатуры</span><span class="st-h">Нажатие</span><span class="st-h">Недоступно</span>
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+      <div class="st-cell"><span class="st-l">{{r.l}}<br><span class="st-h">{{r.n}}</span></span></div>
+      <sc-for list="{{r.c}}" as="c" hint-placeholder-count="5"><div class="st-cell"><span class="{{c.cls}}" style="{{c.st}}">{{c.t}}</span></div></sc-for>
+    </sc-for>
+  </div>
+  <section aria-label="Не удалось сохранить" style="display: flex; align-items: center; gap: 32px; padding: 20px 24px; border-radius: 10px; background: var(--s1)">
+    <div style="display: flex; flex-direction: column; gap: 6px; width: 340px"><span class="st-l" style="font-weight: 500">Не удалось сохранить — откат</span><span class="st-h">Новое для v4. Звёздочка загорается сразу; если сервер не принял, она гаснет обратно и снизу появляется сообщение с «Повторить». Так же — у любого переключателя, который сохраняется на сервере.</span></div>
+    <div style="display: flex; align-items: center; gap: 12px"><span class="st-h">1 · нажали</span><span class="st-ib" style="background: var(--s2); color: var(--acc)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path></svg></span></div>
+    <div style="display: flex; align-items: center; gap: 12px"><span class="st-h">2 · не сохранилось</span><span class="st-ib" style="color: var(--t2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path></svg></span></div>
+    <div role="status" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--s3); box-shadow: 0 0 0 1px var(--ln2); font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--dn)"></span><span>REQ не добавлена в избранное — нет связи с сервером</span><span class="st-btn" style="height: 32px; padding: 0 12px; background: var(--s2); color: var(--t1)">Повторить</span></div>
+  </section>
+  <div class="st-h" style="max-width: 1100px">Выбранное (вкладка, сегмент, чип фильтра) — не путать с фокусом: у выбранного своя заливка --s3 или золотая кромка, фокус всегда синий и снаружи. На телефоне наведения нет: нажатие — подложка --prs на 100 мс. Строка таблицы с фокусом — рамка внутри строки (offset −2), чтобы не залезать на соседние.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d';
+    // one row: base class, label, text, and the background / colour / shadow of each state
+    const S = (cls, t, base, hov, prs, extra = '') => ['', 'h', 'f', 'p', 'd'].map(k => ({
+      cls: cls + (k === 'f' ? ' st-f' : '') + (k === 'd' ? ' st-d' : ''), t,
+      st: extra + (k === 'h' ? hov : k === 'p' ? prs : base)
+    }));
+    const rows = [
+      { l: 'Главная кнопка', n: 'одна на экран', c: S('st-btn', 'Запустить', 'background: var(--acc); color: var(--accT)', 'background: color-mix(in srgb, var(--acc) 88%, var(--t1)); color: var(--accT)', 'background: var(--acc); color: var(--accT); box-shadow: inset 0 0 0 100px var(--prs)') },
+      { l: 'Кнопка', n: 'обычное действие', c: S('st-btn', 'Изменить', 'background: var(--s2); color: var(--t1)', 'background: var(--s3); color: var(--t1)', 'background: var(--s3); color: var(--t1); box-shadow: inset 0 0 0 100px var(--prs)') },
+      { l: 'Тихая кнопка', n: 'без подложки', c: S('st-btn', 'Выбрать профиль', 'background: transparent; color: var(--t2)', 'background: var(--hov); color: var(--t1)', 'background: var(--prs); color: var(--t1)') },
+      { l: 'Чип фильтра', n: 'контур', c: S('st-chip', 'Сила ▾', 'box-shadow: inset 0 0 0 1px var(--ln2); color: var(--t2)', 'box-shadow: inset 0 0 0 1px var(--ln2); background: var(--hov); color: var(--t1)', 'box-shadow: inset 0 0 0 1px var(--ln2); background: var(--prs); color: var(--t1)') },
+      { l: 'Чип выбранный', n: 'заливка', c: S('st-chip', 'Все 149', 'background: var(--s3); color: var(--t1)', 'background: var(--s3); color: var(--t1); box-shadow: inset 0 0 0 100px var(--hov)', 'background: var(--s3); color: var(--t1); box-shadow: inset 0 0 0 100px var(--prs)') },
+      { l: 'Вкладка', n: 'выбранная — золотая черта', c: S('st-chip', 'Диапазон', 'padding: 0 2px; color: var(--t3); border-bottom: 2px solid transparent; border-radius: 0', 'padding: 0 2px; color: var(--t1); border-bottom: 2px solid var(--ln2); border-radius: 0', 'padding: 0 2px; color: var(--t1); border-bottom: 2px solid var(--acc); border-radius: 0') },
+      { l: 'Строка таблицы', n: 'нажатие открывает монету', c: S('st-row mono', 'REQ  $0.04670', 'background: transparent', 'background: var(--s2)', 'background: var(--s3)') },
+      { l: 'Поле ввода', n: 'рамка --ln2', c: S('st-in', '10 000', 'background: var(--s1); box-shadow: inset 0 0 0 1px var(--ln2); color: var(--t1)', 'background: var(--s1); box-shadow: inset 0 0 0 1px var(--t3); color: var(--t1)', 'background: var(--s1); box-shadow: inset 0 0 0 1px var(--t2); color: var(--t1)') },
+      { l: 'Кнопка-иконка', n: 'колокольчик, закрыть', c: S('st-ib', '✕', 'background: transparent; color: var(--t2)', 'background: var(--s2); color: var(--t1)', 'background: var(--s3); color: var(--t1)') }
+    ];
+    // a focused row keeps its outline inside, so it does not cover the neighbours
+    rows[6].c[2].st += '; outline-offset: -2px';
+    return { th, rows };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рынок на телефоне · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+/* glass on a phone: the glow sized for 390 px (two small spots, not desktop-wide washes), a lighter blur (16/20 px, a phone
+   GPU scrolls a list under it), and only two layers — the bars that float over the list, and one pane for the list */
+.glass{background:radial-gradient(260px 220px at 18% 6%,rgba(242,179,61,.34),transparent 70%),radial-gradient(300px 280px at 92% 62%,rgba(92,140,255,.28),transparent 70%),radial-gradient(240px 200px at 30% 100%,rgba(45,190,170,.18),transparent 72%),var(--bg)!important}
+.glass .pb{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent),rgba(10,11,13,.45)!important;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
+.glass .pl{margin:0 8px;border:1px solid transparent!important;border-radius:16px 16px 0 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 30%) padding-box,linear-gradient(rgba(12,13,16,.42),rgba(12,13,16,.42)) padding-box,linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 30%,rgba(255,255,255,.03)) border-box;
+  backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);--ln:rgba(255,255,255,.07)}
+.glass .chip{background:rgba(255,255,255,.07)!important}.glass .chip.on{background:rgba(255,255,255,.16)!important}
+/* the page a little scrolled: the list and the mood block go under the bars */
+.scr .hero{flex:0 0 auto;margin-top:-38px}.scr .pb{position:relative;z-index:3;background:var(--bg)}.scr .pl{margin-bottom:-64px}
+/* «Мягко» on a phone: the two bars are glass, the rest is solid with a lit edge */
+.soft .pb{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),rgba(10,11,13,.5)!important;backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%);--s2:rgba(255,255,255,.09);--s3:rgba(255,255,255,.14);--t3:#A3A7AE}
+.soft header.pb{box-shadow:0 1px 0 rgba(255,255,255,.09)}.soft nav.pb{border-top-color:rgba(255,255,255,.12)!important}
+.soft>a{box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.soft.v4l .pb{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.2)),rgba(246,246,244,.6)!important;--s2:rgba(10,11,13,.06);--s3:rgba(10,11,13,.05);--t3:#4C5158}
+.soft.v4l header.pb{box-shadow:0 1px 0 rgba(10,11,13,.08)}.soft.v4l nav.pb{border-top-color:rgba(10,11,13,.1)!important}.soft.v4l>a{box-shadow:inset 0 1px 0 #fff}
+</style>
+</helmet>
+<div class="{{rootCls}}" style="isolation: isolate; width: {{w}}px; height: {{ph}}px; display: flex; flex-direction: column; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <header class="pb" style="height: 56px; flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 0 16px">
+    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style="flex: 0 0 auto; border-radius: 6px"><defs><linearGradient id="srLogoS" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" stop-color="#dc5465"></stop><stop offset=".34" stop-color="#f3a44a"></stop><stop offset=".5" stop-color="#f8d376"></stop><stop offset=".66" stop-color="#f3a44a"></stop><stop offset=".8" stop-color="#49b67f"></stop></linearGradient></defs><rect width="24" height="24" rx="5.25" fill="#1a1b1e"></rect><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#srLogoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <div style="font-size: 17px; font-weight: 500">Рынок</div>
+    <div style="font-size: 12px; color: var(--t3); display: flex; align-items: center; gap: 5px"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--up)"></span>12 с назад</div>
+    <div style="flex: 1"></div>
+    <button type="button" aria-label="Поиск" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--s2); color: var(--t2); display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+    <button type="button" aria-label="События: 3 новых" style="position: relative; width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--s2); color: var(--t2); display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"></path></svg><span style="position: absolute; top: 4px; right: 3px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--acc); color: var(--accT); font: 600 10px/16px Onest, sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--bg)">3</span></button>
+  </header>
+  <sc-if value="{{botBad}}" hint-placeholder-val="{{ false }}"><a href="#" style="flex: 0 0 auto; margin: 2px 16px 8px; min-height: 44px; box-sizing: border-box; padding: 8px 14px; border-radius: 10px; background: var(--dnBg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dn) 35%, transparent); display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--t1); text-decoration: none"><span style="width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--dn)"></span><span style="flex: 1">Общий бот не отвечает уже 7 мин</span><span style="color: var(--t2)">Подробнее</span></a></sc-if>
+
+  <section class="hero" style="display: flex; align-items: center; gap: 16px; padding: 4px 16px 14px">
+    <a href="RadarPhone.dc.html" aria-label="Открыть радар на весь экран" style="position: relative; display: block; width: 92px; height: 92px; flex: 0 0 auto; color: inherit">
+      <svg width="92" height="92" viewBox="0 0 92 92" role="img" aria-label="Радар рынка" style="position: absolute; inset: 0"><circle cx="46" cy="46" r="44" fill="none" stroke="var(--ln2)"></circle><circle cx="46" cy="46" r="33" fill="var(--s1)" stroke="var(--t3)" stroke-opacity=".5" stroke-dasharray="2 3"></circle><circle cx="46" cy="46" r="16.5" fill="none" stroke="var(--ln2)"></circle><line x1="46" y1="3" x2="46" y2="89" stroke="var(--ln2)"></line></svg>
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="40"><div style="position: absolute; left: {{d.x}}px; top: {{d.y}}px; width: {{d.s}}px; height: {{d.s}}px; margin: -{{d.h}}px 0 0 -{{d.h}}px; border-radius: 50%; background: {{d.c}}"></div></sc-for>
+    </a>
+    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+      <div style="font-size: 24px; font-weight: 500; letter-spacing: -.01em; ">Распродажа</div>
+      <div style="display: flex; align-items: baseline; gap: 7px; margin-top: -3px"><span style="font-size: 12px; color: var(--t3)">Режим</span><span style="font-size: 14px; font-weight: 500">Импульс вниз</span></div>
+      <div style="font-size: 13px; color: var(--t2); line-height: 1.45">59 из 149 дешевле обычного. Сильный разворот — REQ.</div>
+    </div>
+  </section>
+  <sc-if value="{{botOk}}" hint-placeholder-val="{{ true }}"><a href="EventsCalPhone.dc.html" style="flex: 0 0 auto; margin: 0 16px 10px; padding: 9px 14px; border-radius: 10px; background: var(--s1); display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none"><span style="width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--acc)"></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px">Общий бот ждёт: рынок падает</span><span style="font-size: 12px; color: var(--t3)">свеча 4ч через <span class="mono" style="color: var(--t2)">1:12</span> · ещё 4</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a></sc-if>
+
+  <div style="display: flex; gap: 8px; padding: 0 16px 12px"><div style="flex: 1; min-width: 0; display: flex; gap: 5px; overflow: hidden">
+    <span class="chip" style="flex: 0 0 auto; height: 32px; padding: 0 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ln2); font-size: 13px; display: inline-flex; align-items: center" title="Таймфрейм таблицы и разбора">4ч ▾</span>
+    <span class="chip on" style="flex: 0 0 auto; height: 32px; padding: 0 9px; border-radius: 999px; background: var(--s3); font-size: 13px; display: inline-flex; align-items: center">Все</span>
+    <span class="chip" style="flex: 0 0 auto; height: 32px; padding: 0 9px; border-radius: 999px; background: var(--s2); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; color: var(--t2)"><span style="width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--acc)"></span>Сигналы <span class="mono">2</span></span>
+    <span class="chip" style="flex: 0 0 auto; height: 32px; padding: 0 9px; border-radius: 999px; background: var(--s2); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; color: var(--t2)"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--up)"></span>Дешевле <span class="mono">59</span></span>
+    </div><button type="button" aria-label="Фильтры" style="all: unset; flex: 0 0 auto; width: 36px; height: 32px; border-radius: 999px; background: var(--s2); color: var(--t2); display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"></path></svg></button>
+  </div>
+
+  <div class="pl" style="flex: 1; min-height: 0; overflow: hidden; border-top: 1px solid var(--ln)">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+      <a href="CoinSheetPhone.dc.html" style="display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 12px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--ln); color: inherit; text-decoration: none">
+        <span style="grid-row: span 2; position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-size: 12px; color: var(--t2); overflow: hidden">{{r.i}}<i aria-hidden="true" style="position: absolute; inset: 0; background: url({{r.logo}}) center / cover no-repeat"></i></span>
+        <span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 500">{{r.s}}</span><span style="padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; background: {{r.sb}}; color: {{r.sc}}; box-shadow: {{r.so}}">{{r.sig}}</span></span>
+        <span class="mono" style="text-align: right; font-size: 15px"><span style="color: var(--t3)">$</span>{{r.p}}</span>
+        <span style="font-size: 12px; color: var(--t3); white-space: nowrap"><span style="display: {{wl}}">диапазон </span><span class="mono" style="color: {{r.rc}}">{{r.r}}</span> · T½ {{r.h}}</span>
+        <span class="mono" style="text-align: right; font-size: 12px; color: {{r.fc}}">сила {{r.f}}</span>
+      </a>
+    </sc-for>
+  </div>
+
+  <nav aria-label="Разделы" class="pb" style="height: 64px; flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--ln); background: var(--bg)">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+      <a href="{{t.h}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; color: {{t.c}}; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg>{{t.l}}</a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"glass":{"editor":"boolean","default":false,"section":"Вид"},"soft":{"editor":"boolean","default":false,"section":"Вид"},"scr":{"editor":"boolean","default":false,"section":"Вид"},"bot":{"editor":"enum","options":["в порядке","молчит"],"default":"в порядке","section":"Вид"},"w":{"editor":"number","default":390,"section":"Вид"},"h":{"editor":"number","default":844,"section":"Вид"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    let seed = 5; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const dots = [];
+    for (let i = 0; i < 149; i++) {
+      const pB = Math.max(-0.25, Math.min(1.25, 0.22 + ((rnd() + rnd() + rnd()) / 3 - 0.5) * 1.3));
+      const side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * 33, a = (rnd() - 0.5) * Math.PI * 0.9, edge = pB < 0.1 || pB > 0.9, s = edge ? 4 : 3;
+      dots.push({ x: (46 + side * Math.cos(a) * d).toFixed(1), y: (46 + Math.sin(a) * d).toFixed(1), s, h: s / 2, c: pB < 0.1 ? 'var(--up)' : pB > 0.9 ? 'var(--dn)' : 'var(--mid)' });
+    }
+    const data = [
+      ['REQ', '0.04670', '28.0%', '▲ LONG', 1, 68, '5.2д'], ['KITE', '0.1292', '69.5%', '▼ SHORT', -1, 42, '6.1д'],
+      ['BTC', '64 922', '6.0%', 'касание ↓', 0, 45, 'тренд'], ['KAVA', '0.02920', '−6.7%', 'за границей', 0, 46, 'тренд'],
+      ['BONK', '0.0000229', '−2.2%', 'за границей', 0, 17, '19.7д'], ['ASTER', '0.5498', '−1.9%', 'за границей', 0, 34, '20.6д'],
+      ['UNI', '5.869', '−1.1%', 'за границей', 0, 41, 'тренд'], ['DOGE', '0.1594', '3.6%', 'касание ↓', 0, 27, 'тренд'], ['SOL', '72.37', '5.6%', 'касание ↓', 0, 25, '12.3д'], ['ETHFI', '0.4749', '−0.9%', 'за границей', 0, 39, 'тренд']
+    ];
+    const rows = data.map(([s, p, r, sig, side, f, h]) => {
+      const rv = parseFloat(r.replace('−', '-'));
+      return { s, p, r, sig, f, h, i: s[0], logo: ({REQ:'80b6cf1867b3ba6a592748ca3ddff8a1',KITE:'7946a983395ea375dd60b97caaa2c7ed',BTC:'1e4ea6bbbb64734d66aa2612e044c9f9',KAVA:'8568ac245697a92c3d7134a805af9573',BONK:'c3c28c50bab2b84b3a1dce4db601bf80',UNI:'1821d2a87e266b71d91c0b2963145529',DOGE:'9611cd685387c750ab3c883f142631ef',SOL:'0da06d76667fcdd51b0af6f8838414c8'})[s] ? '/_blob/' + ({REQ:'80b6cf1867b3ba6a592748ca3ddff8a1',KITE:'7946a983395ea375dd60b97caaa2c7ed',BTC:'1e4ea6bbbb64734d66aa2612e044c9f9',KAVA:'8568ac245697a92c3d7134a805af9573',BONK:'c3c28c50bab2b84b3a1dce4db601bf80',UNI:'1821d2a87e266b71d91c0b2963145529',DOGE:'9611cd685387c750ab3c883f142631ef',SOL:'0da06d76667fcdd51b0af6f8838414c8'})[s] : '', rc: rv < 10 ? 'var(--up)' : rv > 90 ? 'var(--dn)' : 'var(--t2)',
+        sb: f < 60 ? 'transparent' : side === 1 ? 'var(--upBg)' : side === -1 ? 'var(--dnBg)' : 'transparent', sc: side === 1 ? 'var(--up)' : side === -1 ? 'var(--dn)' : 'var(--t2)',
+        so: side && f >= 60 ? 'none' : 'inset 0 0 0 1px var(--ln2)', fc: f >= 60 ? 'var(--acc)' : 'var(--t3)' };
+    });
+    const tabs = [
+      { l: 'Рынок', h: '#', c: 'var(--acc)', d: 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM12 12l5.4-5.4M15.6 14.6h.01' },
+      { l: 'Журнал', h: 'JournalPhone.dc.html', c: 'var(--t3)', d: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6' },
+      { l: 'Бэктест', h: 'BacktestPhone.dc.html', c: 'var(--t3)', d: 'M9 3.5h6M10 3.5v5.2l-4.9 8.6A2 2 0 0 0 6.8 20.3h10.4a2 2 0 0 0 1.7-3l-4.9-8.6V3.5M7.6 14.5h8.8' },
+      { l: 'Учёба', h: 'LearnPhone.dc.html', c: 'var(--t3)', d: 'M12 6.8C10.4 5.4 8 4.8 4 4.8v13.4c4 0 6.4.6 8 2 1.6-1.4 4-2 8-2V4.8c-4 0-6.4.6-8 2zM12 6.8v13.4' },
+      { l: 'Ещё', h: 'MorePhone.dc.html', c: 'var(--t3)', d: 'M6 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM20 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0z' }
+    ];
+    return { w: +(this.props.w ?? 390), ph: +(this.props.h ?? 844), wl: +(this.props.w ?? 390) < 360 ? "none" : "inline", dots, rows, tabs, botOk: this.props.bot !== 'молчит', botBad: this.props.bot === 'молчит', botTail: this.props.bot === 'молчит' ? '' : ', бот ждёт', rootCls: (this.props.theme ?? 'v4d') + (this.props.glass ? ' glass' : '') + (this.props.soft ? ' soft' : '') + (this.props.scr ? ' scr' : '') };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>График индикаторов · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div class="{{th}}" style="position: relative; width: {{W}}px; height: {{H}}px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <svg width="{{W}}" height="{{H}}" viewBox="0 0 {{W}} {{H}}" aria-hidden="true" style="position: absolute; inset: 0"><image href="{{src}}" x="0" y="0" width="{{W}}" height="{{H}}"></image></svg>
+  <sc-for list="{{labels}}" as="l" hint-placeholder-count="8"><div class="{{l.cls}}" style="position: absolute; left: {{l.x}}px; top: {{l.y}}px; transform: translate({{l.tx}}, -50%); padding: {{l.pd}}; border-radius: 4px; font-size: {{l.fs}}px; line-height: 1.35; white-space: nowrap; color: {{l.c}}; background: {{l.bg}}; box-shadow: {{l.sh}}; text-shadow: {{l.ts}}">{{l.t}}</div></sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"show":{"editor":"text","default":"bb,vol,rsi","section":"Вид"},"w":{"editor":"number","default":700,"section":"Вид"},"h":{"editor":"number","default":420,"section":"Вид"},"seed":{"editor":"number","default":7,"section":"Вид"},"$preview":{"width":700,"height":420}}'>
+class Component extends DCLogic {
+  // one chart for every indicator of the catalogue (beta.js CATS), drawn the way v4 shows it: layers, colours and labels
+  // follow the rules on the «Индикаторы вместе» board. show: ids through a comma
+  renderVals() {
+    const th = this.props.theme ?? 'v4d', dark = th !== 'v4l', W = +(this.props.w ?? 700), H = +(this.props.h ?? 420);
+    const set = new Set(String(this.props.show ?? 'bb,vol,rsi').split(',').map(x => x.trim()).filter(Boolean)), on = k => set.has(k);
+    const C = dark ? { bg: '#0A0B0D', s1: '#111215', s2: '#17181C', s3: '#1E2025', ln: '#1C1D20', t1: '#ECEDEF', t2: '#A3A7AE', t3: '#7D828A', acc: '#F2B33D', up: '#3BD48A', dn: '#F06C7E', vol: '#8FA8FF', vw: '#56C7D6', dr: '#B79CFF', tag: '#1E2025' }
+      : { bg: '#F6F6F4', s1: '#FFFFFF', s2: '#F1F1EE', s3: '#E7E7E3', ln: '#E4E4E1', t1: '#111214', t2: '#474C53', t3: '#61666E', acc: '#8A6100', up: '#0A7142', dn: '#B92F45', vol: '#3F58C4', vw: '#0C7483', dr: '#6A4CC0', tag: '#FFFFFF' };
+    let s = +(this.props.seed ?? 7) * 1009 + 17; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; for (let i = 0; i < 9; i++) r();
+    const f1 = v => v.toFixed(1), usd = v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.round(v / 1e3) + 'K', px = v => String(Math.round(v)).replace(/(\d)(?=(\d{3})+$)/g, '$1 ');
+    const small = W < 420, col = (on('tape') ? (small ? 40 : 52) : 0) + (on('act') ? 22 : 0) + (on('dom') ? (small ? 62 : 78) : 0) + (on('imb') && !on('dom') ? 30 : 0), PR = small ? 48 : on('walls') ? 78 : 56, axis = 18;
+    const subs = ['delta', 'cvd', 'trades', 'oi', 'rsi'].filter(on), subH = Math.round(Math.max(34, Math.min(70, H * 0.17))), volH = on('vol') ? Math.round(Math.max(26, H * 0.11)) : 0;
+    const T0 = 8, pH = H - axis - volH - subs.length * subH, PW = W - PR - col;
+    const fp = on('fp'), bw = fp ? Math.floor(PW / (small ? 4 : 9)) : Math.max(6, Math.min(11, PW / 58)), n = Math.floor(PW / bw);
+    // ---- candles: a fall, a turn, a rise — every indicator has something to show
+    const K = []; let p = 65060; const pre = 30;
+    for (let i = -pre; i < n; i++) { const q = i / n; const goal = i < 0 ? 65060 : q < .18 ? 65080 - q * 200 : q < .58 ? 65040 - (q - .18) * 620 : q < .72 ? 64790 + (q - .58) * 250 : 64830 + (q - .72) * 620; const o = p; p += (goal - p) * .42 + (r() - .5) * 34; const d = (p - o) / 40 + (r() - .5) * .9; K.push({ o, c: p, h: Math.max(o, p) + r() * 16, l: Math.min(o, p) - r() * 16, v: (.5 + r()) * (1 + (q > .55 && q < .68 ? 1.6 : 0)), d: Math.max(-1, Math.min(1, d)) }); }
+    const shf = 64972 - K[K.length - 1].c; K.forEach(k => { k.o += shf; k.c += shf; k.h += shf; k.l += shf; }); const A = K.slice(pre), last = A[n - 1].c;
+    let mn = Math.min(...A.map(k => k.l)), mx = Math.max(...A.map(k => k.h)); const pad = (mx - mn) * (fp ? .06 : .14); mn -= pad; mx += pad;
+    const Y = v => T0 + (mx - v) / (mx - mn) * (pH - T0), X = i => i * bw + bw / 2, V = y => mx - (y - T0) / (pH - T0) * (mx - mn);
+    const under = [], over = [], right = [], labels = [], tags = [];
+    const rect = (x, y, w, h, c, a = 1) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.max(.5, w))}" height="${f1(Math.max(.5, h))}" fill="${c}" fill-opacity="${a}"/>`;
+    const ln = (x1, y1, x2, y2, c, w = 1, dash = '', a = 1) => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${c}" stroke-width="${w}" stroke-opacity="${a}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+    const path = (arr, c, w = 1.4, dash = '', a = 1, from = 0) => { let d = '', pen = false; arr.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + f1(X(i + from)) + ' ' + f1(Y(v)); pen = true; }); return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${a}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`; };
+    const note = (x, y, t, c, o = {}) => labels.push({ x: f1(x), y: f1(y), t, c, cls: o.mono ? 'mono' : '', tx: o.tx || '0', pd: o.bg ? '1px 5px' : '0', fs: o.fs || 11, bg: o.bg || 'transparent', sh: o.bg && !o.flat ? 'inset 0 0 0 1px ' + (dark ? 'rgba(255,255,255,.11)' : 'rgba(10,11,13,.13)') : 'none', ts: o.bg ? 'none' : `0 0 3px ${C.bg}, 0 0 3px ${C.bg}` });
+    const tag = (v, t, c, ink, pr) => tags.push({ y: Y(v), t, c, ink, pr });
+    const mix = (c, a) => dark ? c + Math.round(a * 255).toString(16).padStart(2, '0') : c + Math.round(a * 255).toString(16).padStart(2, '0');
+    const wallsP = [[mx - (mx - mn) * .2, 1, 92e3], [last - (mx - mn) * .16, 0, 118e3], [mn + (mx - mn) * .08, 0, 240e3]];
+
+    // ================= under the candles
+    if (on('dtint')) A.forEach((k, i) => { const a = Math.min(.2, Math.max(0, Math.abs(k.d) - .25) * .3); if (a > .02) under.push(rect(i * bw, T0, bw + .5, pH - T0, k.d > 0 ? C.up : C.dn, a)); });
+    if (on('heat')) { const rows = Math.round((pH - T0) / 8), rh = (pH - T0) / rows;
+      for (let j = 0; j < rows; j++) { const v = V(T0 + (j + .5) * rh), w = wallsP.find(x => Math.abs(Y(x[0]) - (T0 + (j + .5) * rh)) < rh * .6), base = .03 + r() * .1; let i = 0;
+        while (i < n) { const len = 4 + Math.floor(r() * 12), e = Math.min(n, i + len), ask = v > A[Math.min(n - 1, i)].c, a = w && i > n * .35 ? .5 : base * (.4 + r()) ; if (a > .04) under.push(rect(i * bw, T0 + j * rh, (e - i) * bw + .4, rh + .3, ask ? C.dn : C.up, a.toFixed(2))); i = e; } } }
+    if (on('liqheat')) A.forEach((k, i) => { if (r() > .3) return; const long = k.c < k.o, y = Y(long ? k.l : k.h), f = .3 + r() * .7, len = Math.max(40, bw * 7); [1, .55, .3, .12].forEach((m, q) => under.push(rect(i * bw + q * len / 4, y - 2, len / 4 + .5, 4.5, long ? C.dn : C.up, ((.25 + .5 * f) * m).toFixed(2)))); });
+    // volume by price
+    const prof = (i0, i1, rows) => { const lo = Math.min(...A.slice(i0, i1 + 1).map(k => k.l)), hi = Math.max(...A.slice(i0, i1 + 1).map(k => k.h)), sz = (hi - lo) / rows, vp = Array(rows).fill(0); for (let i = i0; i <= i1; i++) { const a = Math.max(0, Math.floor((A[i].l - lo) / sz)), b = Math.min(rows - 1, Math.floor((A[i].h - lo) / sz)); for (let k = a; k <= b; k++) vp[k] += A[i].v / (b - a + 1); } const mxv = Math.max(...vp), poc = vp.indexOf(mxv), tot = vp.reduce((x, y) => x + y, 0); let va = poc, vb = poc, acc = vp[poc]; while (acc < tot * .7 && (va > 0 || vb < rows - 1)) { const da = va > 0 ? vp[va - 1] : -1, db = vb < rows - 1 ? vp[vb + 1] : -1; if (db >= da) acc += vp[++vb]; else acc += vp[--va]; } return { lo, sz, vp, mxv, poc, va, vb, at: k => lo + (k + .5) * sz }; };
+    const VP = on('vp') || on('poc') ? prof(0, n - 1, Math.round((pH - T0) / 6)) : null;
+    if (on('vp')) VP.vp.forEach((v, k) => { const y1 = Y(VP.lo + (k + 1) * VP.sz), y0 = Y(VP.lo + k * VP.sz); under.push(rect(0, y1, v / VP.mxv * PW * .24, y0 - y1 - 1, C.vol, k === VP.poc ? .8 : k >= VP.va && k <= VP.vb ? .42 : .18)); });
+    if (on('bb')) { const N = 24, mid = [], u = [], l = []; for (let i = 0; i < n; i++) { const w = K.slice(i + pre - N, i + pre).map(k => k.c), m = w.reduce((x, y) => x + y, 0) / N, sd = Math.sqrt(w.reduce((x, y) => x + (y - m) ** 2, 0) / N); mid.push(m); u.push(m + 2.1 * sd); l.push(m - 2.1 * sd); }
+      const cl = v => Math.max(mn, Math.min(mx, v)); const U = u.map(cl), Lw = l.map(cl); let d = ''; U.forEach((v, i) => d += (i ? 'L' : 'M') + f1(X(i)) + ' ' + f1(Y(v))); Lw.slice().reverse().forEach((v, i) => d += 'L' + f1(X(n - 1 - i)) + ' ' + f1(Y(v)));
+      under.push(`<path d="${d}Z" fill="${C.t1}" fill-opacity=".035"/>`, path(U, C.dn, 1.2, '', .65), path(Lw, C.up, 1.2, '', .65), path(mid, C.t3, 1, '3 5')); }
+    // ================= candles
+    const bodies = A.map((k, i) => { const c = k.c >= k.o ? C.up : C.dn, w = Math.max(2, bw * .6), t = Y(Math.max(k.o, k.c)), b = Y(Math.min(k.o, k.c)); return fp ? rect(i * bw + 1, Y(k.h), 2, Y(k.l) - Y(k.h), c) : ln(X(i), Y(k.h), X(i), Y(k.l), c) + rect(X(i) - w / 2, t, w, Math.max(1, b - t), c); }).join('');
+    // ================= over the candles
+    if (on('vwap')) { let pv = 0, vv = 0, p2 = 0; const a = [], sd = []; A.forEach(k => { const t = (k.h + k.l + k.c) / 3; pv += t * k.v; vv += k.v; p2 += t * t * k.v; const m = pv / vv; a.push(m); sd.push(Math.sqrt(Math.max(0, p2 / vv - m * m))); });
+      over.push(path(a.map((v, i) => i < 3 ? null : Math.min(mx, v + sd[i])), C.vw, 1, '2 4', .6), path(a.map((v, i) => i < 3 ? null : Math.max(mn, v - sd[i])), C.vw, 1, '2 4', .6), path(a, C.vw, 1.7)); tag(a[n - 1], 'VWAP', C.vw, 0, 4); }
+    if (on('vwapv')) { let pv = 0, vv = 0; const a = A.map((k, i) => { if (i < n * .3) return null; pv += (k.h + k.l + k.c) / 3 * k.v; vv += k.v; return pv / vv; }); over.push(path(a, C.vw, 1.4, '5 4')); tag(a[n - 1], 'экран', C.vw, 0, 5); }
+    if (on('dpoc')) { const a = []; let cur = null; A.forEach((k, i) => { if (i % 5 === 0 && i > 2) cur = prof(0, i, 26); a.push(cur ? cur.at(cur.poc) : null); }); let d = ''; a.forEach((v, i) => { if (v == null) return; d += d ? `L${f1(X(i))} ${f1(Y(a[i - 1] ?? v))}L${f1(X(i))} ${f1(Y(v))}` : `M${f1(X(i))} ${f1(Y(v))}`; }); over.push(`<path d="${d}" fill="none" stroke="${C.vol}" stroke-width="1.6"/>`); tag(a[n - 1], 'dPOC', C.vol, 0, 6); }
+    if (on('poc')) { const y = Y(VP.at(VP.poc)); over.push(ln(0, y, PW, y, C.vol, 1.2, '4 3')); tag(VP.at(VP.poc), 'POC', C.vol, 0, 3); }
+    if (on('vp') && !small) { note(3, Y(VP.lo + (VP.vb + 1) * VP.sz), 'VAH', C.vol, { fs: 10, bg: C.tag }); note(3, Y(VP.lo + VP.va * VP.sz), 'VAL', C.vol, { fs: 10, bg: C.tag }); }
+    if (on('frvp')) { const a = Math.floor(n * .28), b = Math.floor(n * .74), q = prof(a, b, 22), xa = a * bw, xb = (b + 1) * bw, yt = Y(q.lo + 22 * q.sz), yb = Y(q.lo); over.push(`<rect x="${f1(xa)}" y="${f1(yt)}" width="${f1(xb - xa)}" height="${f1(yb - yt)}" fill="${C.vol}" fill-opacity=".06" stroke="${C.vol}" stroke-opacity=".5"/>`); q.vp.forEach((v, k) => { const y1 = Y(q.lo + (k + 1) * q.sz), y0 = Y(q.lo + k * q.sz); over.push(rect(xa, y1, v / q.mxv * (xb - xa) * .5, y0 - y1 - 1, C.vol, k === q.poc ? .75 : .28)); }); over.push(ln(xa, Y(q.at(q.poc)), xb, Y(q.at(q.poc)), C.vol, 1, '3 3')); note(xa, yt - 10, 'Профиль · ' + (b - a + 1) + ' св. · POC ' + px(q.at(q.poc)), C.vol, { bg: C.tag, fs: 10 }); }
+    if (on('fibt')) { const i0 = Math.floor(n * .12), hi = Math.max(...A.slice(0, Math.floor(n * .4)).map(k => k.h)), lo = Math.min(...A.map(k => k.l)), P = q => lo + (hi - lo) * q; over.push(rect(i0 * bw, Y(P(.618)), PW - i0 * bw, Y(P(.382)) - Y(P(.618)), C.dr, .08)); [0, .236, .382, .5, .618, .786, 1].forEach(q => { const key = q === .5 || q === .618; over.push(ln(i0 * bw, Y(P(q)), PW, Y(P(q)), C.dr, key ? 1.6 : 1, '', key ? 1 : .55)); note(i0 * bw + 4, Y(P(q)) - 7, String(q), C.dr, { fs: 10, mono: 1 }); }); }
+    if (on('rafft')) { const a = Math.floor(n * .2), b = Math.floor(n * .58), m = b - a + 1; let sx = 0, sy = 0, sxx = 0, sxy = 0; for (let k = 0; k < m; k++) { const y = A[a + k].c; sx += k; sy += y; sxx += k * k; sxy += k * y; } const sl = (m * sxy - sx * sy) / (m * sxx - sx * sx), ic = (sy - sl * sx) / m, fit = i => ic + sl * (i - a); let dv = 0; for (let i = a; i <= b; i++) dv = Math.max(dv, A[i].h - fit(i), fit(i) - A[i].l); const e = Math.min(n - 1, b + 8); over.push(`<path d="M${f1(X(a))} ${f1(Y(fit(a) + dv))}L${f1(X(b))} ${f1(Y(fit(b) + dv))}L${f1(X(b))} ${f1(Y(fit(b) - dv))}L${f1(X(a))} ${f1(Y(fit(a) - dv))}Z" fill="${C.dr}" fill-opacity=".08"/>`); [[dv, ''], [-dv, ''], [0, '4 3']].forEach(([o, ds]) => over.push(ln(X(a), Y(fit(a) + o), X(b), Y(fit(b) + o), C.dr, o ? 1.4 : 1, ds), ln(X(b), Y(fit(b) + o), X(e), Y(fit(e) + o), C.dr, 1, '3 4', .55))); note(X(a), Y(fit(a) + dv) - 10, 'Рафф · ' + m + ' св.', C.dr, { bg: C.tag, fs: 10 }); }
+    if (on('level')) { const v = last - (mx - mn) * .07; over.push(ln(0, Y(v), PW, Y(v), C.acc, 1.2)); tag(v, px(v), C.acc, 1, 1); }
+    if (on('walls')) wallsP.forEach(([v, ask, u]) => { over.push(ln(PW * .7, Y(v), PW, Y(v), ask ? C.dn : C.up, 2, '', .9)); tag(v, small ? usd(u) : 'стена ' + usd(u), ask ? C.dn : C.up, 0, 2); });
+    if (fp) { const step = (mx - mn) / Math.floor((pH - T0) / 13); A.forEach((k, i) => { const a = Math.floor(k.l / step), b = Math.ceil(k.h / step), rows = []; for (let q = b; q >= a; q--) rows.push({ q, b: (20 + r() * 300) * 1e3, s: (20 + r() * 300) * 1e3 }); const top = Math.max(...rows.map(x => x.b + x.s)); rows.forEach(x => { const y = Y((x.q + 1) * step), h = Y(x.q * step) - y - 1, d = x.b - x.s, x0 = i * bw + 5, w = bw - 8; if (y < T0 || y + h > pH) return; over.push(rect(x0, y, w, h, C.bg), rect(x0, y, w, h, d >= 0 ? C.up : C.dn, (Math.min(1, Math.abs(d) / 3e5) * .34 + .06).toFixed(2))); if (x.b + x.s === top) over.push(`<rect x="${f1(x0 + .5)}" y="${f1(y + .5)}" width="${f1(w - 1)}" height="${f1(h - 1)}" fill="none" stroke="${C.vol}"/>`); note(x0 + w / 2 - 4, y + h / 2, usd(x.s), C.t1, { fs: 9.5, mono: 1, tx: '-100%' }); note(x0 + w / 2 + 4, y + h / 2, usd(x.b), C.t1, { fs: 9.5, mono: 1 }); }); }); }
+    if (on('mk')) [[.14, 1, 5], [.27, 0, 9, '−'], [.4, 0, 6], [.52, 0, 13, '980K'], [.6, 1, 14, '1.4M'], [.74, 1, 6], [.88, 1, 9]].forEach(([q, buy, rad, t]) => { const i = Math.floor(q * n), k = A[i], v = buy ? k.l + (k.h - k.l) * .3 : k.h - (k.h - k.l) * .3, c = buy ? C.up : C.dn; let j = i + 2; while (j < n && !(A[j].l <= v && A[j].h >= v)) j++; over.push(ln(X(i), Y(v), j >= n ? PW : X(j), Y(v), c, 1, '3 3', .55), `<circle cx="${f1(X(i))}" cy="${f1(Y(v))}" r="${rad}" fill="${C.bg}"/><circle cx="${f1(X(i))}" cy="${f1(Y(v))}" r="${rad}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="1.5"/>`); note(X(i), Y(v), t && rad > 11 ? t : buy ? '+' : '−', C.t1, { fs: rad > 11 ? 9.5 : 10, mono: 1, tx: '-50%' }); });
+    if (on('bubbles')) for (let q = 0; q < Math.max(8, n / 5); q++) { const i = Math.floor(r() * n), k = A[i], sell = k.c < k.o ? r() < .75 : r() < .25, rad = 3 + Math.pow(r(), 2.2) * 11, c = sell ? C.dn : C.up; over.push(`<circle cx="${f1(X(i))}" cy="${f1(Y(k.l + (k.h - k.l) * r()))}" r="${f1(rad)}" fill="${c}" fill-opacity=".25" stroke="${c}"/>`); }
+    if (on('liq')) [[.22, 1, 5], [.36, 1, 8, '$140K'], [.5, 1, 5], [.57, 1, 12, '$620K'], [.78, 0, 6], [.9, 0, 9, '$180K']].forEach(([q, long, rad, t]) => { const i = Math.floor(q * n), k = A[i], y = Y(long ? k.l : k.h) + (long ? 5 : -5), x = X(i), c = long ? C.dn : C.up; over.push(`<path d="M${f1(x)} ${f1(y - rad)}L${f1(x + rad)} ${f1(y)}L${f1(x)} ${f1(y + rad)}L${f1(x - rad)} ${f1(y)}Z" fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="1.3"/>`); if (t) { const lft = x + rad + 54 > PW; note(lft ? x - rad - 4 : x + rad + 4, y, t, c, { fs: 10, mono: 1, bg: C.tag, tx: lft ? '-100%' : '0' }); } });
+    // ================= the column at the scale
+    let cx0 = PW;
+    if (on('tape')) { const w = small ? 40 : 52; right.push(rect(cx0, T0, w - 2, pH - T0, C.t1, .03)); for (let q = 0; q < 16; q++) { const c = r() > .45 ? C.up : C.dn, rad = 2 + r() * 4.5; right.push(`<circle cx="${f1(cx0 + 7 + (15 - q) / 15 * (w - 16))}" cy="${f1(Y(last + (r() - .5) * (mx - mn) * .12))}" r="${f1(rad)}" fill="${c}" fill-opacity="${(.75 - q * .035).toFixed(2)}" stroke="${c}"/>`); } cx0 += w; }
+    if (on('act')) { const c = cx0 + 10; right.push(rect(cx0, T0, 20, pH - T0, C.t1, .03), ln(c, T0, c, pH, C.ln)); for (let y = T0; y < pH - 8; y += 9) if (r() > .35) { const v = (r() - .48) * 2, w = Math.max(1.5, Math.abs(v) * 9); right.push(rect(v >= 0 ? c : c - w, y, w, 7.5, v >= 0 ? C.up : C.dn, .75)); } cx0 += 22; }
+    if (on('dom')) { const w = small ? 62 : 78, sumH = on('obsum') ? 34 : 0, im = on('imb') ? 6 : 0, rh = 13, bot = pH - sumH, yP = Y(last); right.push(rect(cx0, T0, w, pH - T0, C.t1, .03));
+      for (let y = yP - rh; y > T0; y -= rh) row(y, 1); for (let y = yP; y < bot - rh + 2; y += rh) row(y, 0);
+      function row(y, ask) { const v = V(y + rh / 2), wl = wallsP.find(q => Math.abs(Y(q[0]) - y - rh / 2) < rh * .5), big = wl ? 1 : .1 + r() * .5, bwid = big * (w - im - 4); right.push(rect(cx0 + w - im - bwid, y + .5, bwid, rh - 1, ask ? C.dn : C.up, wl ? .6 : .26)); if (y > T0 && y + rh < bot) note(cx0 + 4, y + rh / 2, usd(wl ? wl[2] : big * 60e3 + 3e3), wl ? C.t1 : C.t2, { fs: 9.5, mono: 1 }); }
+      right.push(ln(cx0, yP, cx0 + w, yP, C.acc, 1)); if (im) right.push(rect(cx0 + w - 5, T0, 4, (bot - T0) * .42, C.dn, .9), rect(cx0 + w - 5, T0 + (bot - T0) * .42, 4, (bot - T0) * .58, C.up, .9));
+      if (sumH) { right.push(rect(cx0, bot, w, sumH, C.s2), rect(cx0 + 3, bot + 4, (w - 6) * .42, 4, C.dn, .9), rect(cx0 + 3 + (w - 6) * .42, bot + 4, (w - 6) * .58, 4, C.up, .9)); note(cx0 + 4, bot + 16, 'Σ 1.92M', C.dn, { fs: 9.5, mono: 1 }); note(cx0 + 4, bot + 27, 'Σ 2.64M', C.up, { fs: 9.5, mono: 1 }); } cx0 += w; }
+    else if (on('imb')) { const y = T0 + (pH - T0) * .42; right.push(rect(cx0 + 10, T0, 8, y - T0, C.dn, .85), rect(cx0 + 10, y, 8, pH - y, C.up, .85)); note(cx0 + 14, y - 10, '42%', C.dn, { fs: 10, mono: 1, tx: '-50%', bg: C.tag }); note(cx0 + 14, y + 10, '58%', C.up, { fs: 10, mono: 1, tx: '-50%', bg: C.tag }); }
+    if (on('obsum') && !on('dom')) { const y = pH - 40; right.push(rect(PW - 110, y, 104, 34, C.s2), rect(PW - 104, y + 5, 92 * .42, 5, C.dn, .9), rect(PW - 104 + 92 * .42, y + 5, 92 * .58, 5, C.up, .9)); note(PW - 104, y + 22, 'Σ 1.92M', C.dn, { fs: 10, mono: 1 }); note(PW - 12, y + 22, '2.64M', C.up, { fs: 10, mono: 1, tx: '-100%' }); }
+    // ================= lower panes
+    const panes = []; let yy = pH;
+    if (volH) { panes.push(ln(0, yy, W, yy, C.ln)); const m = Math.max(...A.map(k => k.v)); A.forEach((k, i) => { const h = k.v / m * (volH - 6); panes.push(rect(X(i) - bw * .3, yy + volH - h, bw * .6, h, k.c >= k.o ? C.up : C.dn, .45)); }); note(4, yy + 9, 'Объём', C.t3, { fs: 10 }); yy += volH; }
+    subs.forEach(id => { panes.push(ln(0, yy, W, yy, C.ln)); const t = yy + 14, b = yy + subH - 3; let arr, kind = 'line', nm, c = C.t1, val;
+      if (id === 'delta') { arr = A.map(k => k.d * k.v); kind = 'bars'; nm = 'Дельта объёма'; val = '+318K'; } else if (id === 'cvd') { let q = 0; arr = A.map(k => q += k.d * k.v); nm = 'CVD'; val = '+1.2M'; } else if (id === 'trades') { arr = A.map(k => k.v * (.7 + r() * .6)); kind = 'up'; nm = 'Сделок в свече'; c = C.t3; val = '4.1K'; } else if (id === 'oi') { let q = 10; arr = A.map((k, i) => q += (i < n * .55 ? .06 : -.02) + (r() - .5) * .1); nm = 'Открытый интерес'; c = C.vol; val = '$412M'; } else { nm = 'RSI 14'; c = C.vol; arr = []; let g = 0, l = 0; K.forEach((k, i) => { if (!i) return; const d = k.c - K[i - 1].c; g = (g * 13 + Math.max(0, d)) / 14; l = (l * 13 + Math.max(0, -d)) / 14; if (i >= pre) arr.push(100 * g / (g + l || 1)); }); val = Math.round(arr[arr.length - 1]); }
+      let a = Math.min(...arr), z = Math.max(...arr); if (id === 'rsi') { a = 10; z = 90; } if (kind === 'bars') { const m = Math.max(-a, z); a = -m; z = m; } if (kind === 'up') a = 0; const SY = v => t + (z - v) / (z - a || 1) * (b - t);
+      if (id === 'rsi') panes.push(rect(0, SY(70), PW, SY(30) - SY(70), C.t1, .03), ln(0, SY(70), PW, SY(70), C.dn, 1, '2 4', .4), ln(0, SY(30), PW, SY(30), C.up, 1, '2 4', .4));
+      if (kind === 'bars') { panes.push(ln(0, SY(0), PW, SY(0), C.ln)); arr.forEach((v, i) => panes.push(rect(X(i) - bw * .3, Math.min(SY(0), SY(v)), bw * .6, Math.abs(SY(v) - SY(0)), v >= 0 ? C.up : C.dn, .75))); } else if (kind === 'up') arr.forEach((v, i) => panes.push(rect(X(i) - bw * .3, SY(v), bw * .6, b - SY(v), c, .6))); else panes.push(`<path d="${arr.map((v, i) => (i ? 'L' : 'M') + f1(X(i)) + ' ' + f1(SY(v))).join('')}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/>`);
+      note(4, yy + 8, nm, C.t3, { fs: 10 }); note(W - PR + 5, (t + b) / 2, String(val), c === C.t3 ? C.t2 : c, { fs: 10, mono: 1 }); yy += subH; });
+    // ================= price scale: one tag never covers another; the last price wins its place
+    const step = [20, 25, 50, 100, 200].find(q => (mx - mn) / q < (pH - T0) / 34) || 100; tag(last, px(last), C.t1, 2, 0);
+    tags.sort((a, b) => a.y - b.y); const fixed = tags.find(t => t.pr === 0); for (let it = 0; it < 30; it++) for (let i = 1; i < tags.length; i++) { const d = 17 - (tags[i].y - tags[i - 1].y); if (d > 0) { if (tags[i] === fixed) tags[i - 1].y -= d; else if (tags[i - 1] === fixed) tags[i].y += d; else { tags[i].y += d / 2; tags[i - 1].y -= d / 2; } } }
+    const grid = []; for (let v = Math.ceil(mn / step) * step; v < mx; v += step) { grid.push(ln(0, Y(v), PW, Y(v), C.ln, 1, '', .6)); if (!tags.some(t => Math.abs(t.y - Y(v)) < 14)) note(W - PR + 5, Y(v), px(v), C.t3, { fs: 10, mono: 1 }); }
+    tags.forEach(t => note(W - 2, Math.max(9, Math.min(pH - 9, t.y)), t.t, t.ink === 2 ? C.bg : t.ink === 1 ? (dark ? '#1A1404' : '#FFFFFF') : t.c, { bg: t.ink === 2 ? C.t1 : t.ink === 1 ? t.c : C.tag, flat: t.ink > 0, fs: 10, mono: 1, tx: '-100%' }));
+    const hrs = this.props.tl ? String(this.props.tl).split(',') : small ? ['12:00', '14:00', '16:00'] : ['11:00', '12:30', '14:00', '15:30', '17:00']; hrs.forEach((t, j) => note(PW * (j + .5) / hrs.length, H - 8, t, C.t3, { fs: 10, mono: 1, tx: '-50%' }));
+    const frame = ln(W - PR, T0 - 8, W - PR, H - axis, C.ln) + ln(0, H - axis, W, H - axis, C.ln) + ln(0, Y(last), PW, Y(last), C.t2, 1, '1 3', .5);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><clipPath id="p"><rect x="0" y="0" width="${PW}" height="${pH}"/></clipPath></defs>${grid.join('')}<g clip-path="url(#p)">${under.join('')}${bodies}${over.join('')}</g>${right.join('')}${panes.join('')}${frame}</svg>`;
+    return { th, W, H, labels, src: 'data:image/svg+xml;utf8,' + encodeURIComponent(svg) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Лист значений для кода · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.vs-card{border-radius:10px;background:var(--s1);padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.vs-h{margin:0;font-size:18px;font-weight:500;line-height:1.35}
+.vs-n{font-size:12px;color:var(--t3);line-height:1.45}
+.vs-t td.vs-mono{white-space:nowrap}
+.vs-mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.vs-t{width:100%;border-collapse:collapse;font-size:13px;line-height:1.45}
+.vs-t th{font-size:12px;font-weight:400;color:var(--t3);text-align:left;padding:0 8px 8px 0;border-bottom:1px solid var(--ln2)}
+.vs-t td{padding:8px 8px 8px 0;border-bottom:1px solid var(--ln);vertical-align:middle;color:var(--t2)}
+.vs-t td:first-child{color:var(--t1)}
+.vs-t tr:last-child td{border-bottom:0}
+.vs-sw{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:8px;box-shadow:inset 0 0 0 1px var(--ln2)}
+.vs-bar{height:12px;border-radius:2px;background:var(--acc)}
+.vs-r{width:56px;height:36px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--ln2)}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 2380px; box-sizing: border-box; padding: 48px 56px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.01em; line-height: 1.15">Лист значений для кода</h1>
+    <p style="margin: 0; font-size: 14px; color: var(--t2); line-height: 1.5; max-width: 980px">Итоговые числа для волны 1 плана v4. Где доски отличаются, в коде берётся значение из правой колонки. Решения владельца 30.11: кнопки и чипы — капсулы, отступы — строго по шкале 4, суммы — с точкой перед центами («$9 681.05», «+$184.09»).</p>
+  </header>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px">
+    <section class="vs-card" aria-label="Отступы">
+      <h2 class="vs-h">Отступы — шкала 4</h2>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{sp}}" as="s" hint-placeholder-count="11"><div style="display: flex; align-items: center; gap: 12px; font-size: 13px">
+          <span class="vs-mono" style="width: 64px; color: var(--t2)">{{s.k}}</span>
+          <span class="vs-mono" style="width: 32px; text-align: right">{{s.v}}</span>
+          <div class="vs-bar" style="width: {{s.px}}"></div>
+        </div></sc-for>
+      </div>
+      <table class="vs-t">
+        <tr><th>На досках</th><th>В коде</th></tr>
+        <tr><td class="vs-mono">1 px</td><td>это линия (рамка), не отступ</td></tr>
+        <tr><td class="vs-mono">2, 3, 5</td><td class="vs-mono">4</td></tr>
+        <tr><td class="vs-mono">6, 7, 9</td><td class="vs-mono">8</td></tr>
+        <tr><td class="vs-mono">10, 11, 13</td><td class="vs-mono">12</td></tr>
+        <tr><td class="vs-mono">14, 15</td><td class="vs-mono">16</td></tr>
+        <tr><td class="vs-mono">18, 22, 26</td><td class="vs-mono">20, 24, 28</td></tr>
+      </table>
+      <div class="vs-n">Правило: к ближайшему кратному 4, середина — вверх.</div>
+    </section>
+
+    <section class="vs-card" aria-label="Высота элементов">
+      <h2 class="vs-h">Высота элементов</h2>
+      <table class="vs-t">
+        <tr><th>Высота</th><th>Где</th></tr>
+        <tr><td class="vs-mono">28</td><td>маленький чип, сегмент в шапке таблицы</td></tr>
+        <tr><td class="vs-mono">32</td><td>чип фильтра, вкладка, кнопка на панели графика</td></tr>
+        <tr><td class="vs-mono">36</td><td>кнопка, поле ввода на компьютере</td></tr>
+        <tr><td class="vs-mono">40</td><td>главная кнопка в окне, строка таблицы</td></tr>
+        <tr><td class="vs-mono">44</td><td>минимум для касания на телефоне</td></tr>
+        <tr><td class="vs-mono">48</td><td>главная кнопка листа на телефоне, вход</td></tr>
+        <tr><td class="vs-mono">56</td><td>строка списка на телефоне, нижняя панель</td></tr>
+      </table>
+      <div class="vs-n">На телефоне всё, что нажимают, — не ниже 44 по зоне касания, даже если рисунок меньше.</div>
+    </section>
+
+    <section class="vs-card" aria-label="Скругления">
+      <h2 class="vs-h">Скругления</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 12px">
+        <sc-for list="{{rad}}" as="r" hint-placeholder-count="8"><div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--t2); line-height: 1.45">
+          <div class="vs-r" style="border-radius: {{r.css}}"></div>
+          <span><span class="vs-mono" style="color: var(--t1)">{{r.v}}</span> · {{r.w}}</span>
+        </div></sc-for>
+      </div>
+      <div class="vs-n">На досках ещё 3, 5, 6 и 14: в коде 3 и 5 → 4, 6 → 8, 14 → 16.</div>
+    </section>
+    <section class="vs-card" aria-label="Линии">
+      <h2 class="vs-h">Линии</h2>
+      <table class="vs-t">
+        <tr><th>Толщина</th><th>Где</th></tr>
+        <tr><td class="vs-mono">1.8</td><td>иконки 16–24 px (сетка 24, концы скруглены)</td></tr>
+        <tr><td class="vs-mono">2</td><td>иконки до 14 px</td></tr>
+        <tr><td class="vs-mono">1 · --ln</td><td>между строками и блоками</td></tr>
+        <tr><td class="vs-mono">1 · --ln2</td><td>рамки полей, окон, чипов</td></tr>
+        <tr><td class="vs-mono">2 · --focus</td><td>фокус с клавиатуры, снаружи, отступ 2</td></tr>
+        <tr><td class="vs-mono">1.5 · --acc</td><td>выбранное: активный график, текущий вариант</td></tr>
+        <tr><td class="vs-mono">1</td><td>графики: сетка, фитили свечей</td></tr>
+        <tr><td class="vs-mono">1.5</td><td>графики: линии индикаторов, свои уровни</td></tr>
+      </table>
+      <div class="vs-n">На графиках ещё 1.2, 1.3 и 1.6: в коде 1.2 и 1.3 → 1, 1.6 → 1.5.</div>
+    </section>
+  </div>
+
+  <section class="vs-card" aria-label="Шрифт">
+    <div style="display: flex; align-items: baseline; gap: 16px"><h2 class="vs-h">Шрифт</h2><span class="vs-n">Onest 400 / 500 / 600; цифры в таблицах и суммах — JetBrains Mono с ровными цифрами (tabular-nums). Разрядка: до 24 px — нет, 24–39 — −0.01em, от 40 — −0.02em.</span></div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 0 40px">
+      <sc-for list="{{fonts}}" as="f" hint-placeholder-count="14"><div style="display: grid; grid-template-columns: 56px 56px 1fr; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--ln)">
+        <span class="vs-mono" style="font-size: 13px">{{f.s}}</span>
+        <span class="vs-mono" style="font-size: 13px; color: var(--t2)">{{f.lh}}</span>
+        <span style="font-size: {{f.px}}; line-height: {{f.lh}}; font-weight: {{f.w}}; letter-spacing: {{f.ls}}; white-space: nowrap">{{f.use}}</span>
+      </div></sc-for>
+    </div>
+    <div class="vs-n">На досках ещё 10, 17, 19, 26, 30, 34, 36: в коде 10 → 11 (только графики), 17 → 18, 19 → 20, 26 → 28, 30 и 34 → 32, 36 → 40. Текст меньше 12 — только подписи на графиках.</div>
+  </section>
+
+    <section class="vs-card" aria-label="Цвета">
+      <div style="display: flex; align-items: baseline; gap: 16px"><h2 class="vs-h">Цвета</h2><span class="vs-n">:root — тёмная, :root[data-theme=light] — светлая; canvas берёт их через pal()</span></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px">
+        <div style="display: grid; grid-template-columns: 64px 1fr 1fr; gap: 0 12px; font-size: 12px; color: var(--t3); padding-bottom: 8px; border-bottom: 1px solid var(--ln2)"><span>Токен</span><span>Тёмная</span><span>Светлая</span></div>
+        <div style="display: grid; grid-template-columns: 64px 1fr 1fr; gap: 0 12px; font-size: 12px; color: var(--t3); padding-bottom: 8px; border-bottom: 1px solid var(--ln2)"><span>Токен</span><span>Тёмная</span><span>Светлая</span></div>
+        <sc-for list="{{colors}}" as="c" hint-placeholder-count="20"><div class="vs-mono" style="display: grid; grid-template-columns: 64px 1fr 1fr; gap: 0 12px; align-items: center; font-size: 12px; padding: 8px 0; border-bottom: 1px solid var(--ln); color: var(--t2)"><span style="color: var(--t1)">{{c.k}}</span><span style="white-space: nowrap"><span class="vs-sw" style="background: {{c.d}}"></span>{{c.d}}</span><span style="white-space: nowrap"><span class="vs-sw" style="background: {{c.l}}"></span>{{c.l}}</span></div></sc-for>
+      </div>
+      <div class="vs-n">В окнах: тёмная — --t3 #8B9098; светлая — --s1 #F1F1EE, --s2 #E7E7E3, --s3 #FFFFFF, листы на телефоне белые. Индикаторы: объём по ценам #8FA8FF / #3F58C4, VWAP #56C7D6 / #0C7483, построения #B79CFF / #6A4CC0; золото только у своих уровней, сигнала и цены в стакане.</div>
+    </section>
+
+  <section class="vs-card" aria-label="Стекло">
+    <div style="display: flex; align-items: baseline; gap: 16px"><h2 class="vs-h">Стекло — три ступени</h2><span class="vs-n">выбор в «Виде», хранится на устройстве (sr_glass)</span></div>
+    <table class="vs-t">
+      <tr><th style="width: 180px"></th><th>Выкл</th><th>Мягко</th><th>Стекло</th></tr>
+      <tr><td>Что стеклянное</td><td>ничего</td><td>то, что поверх содержимого: окошки, диалоги, небольшие листы, шапка таблицы при прокрутке; на телефоне — шапка и нижняя панель</td><td>то же и все панели страницы; свет за страницей</td></tr>
+      <tr><td>Размытие</td><td>—</td><td class="vs-mono">окна 20 · шапка таблицы 14 · телефон 16</td><td class="vs-mono">панели 24 · окна 28 · телефон 20</td></tr>
+      <tr><td>Насыщенность</td><td>—</td><td class="vs-mono">180% · 160% · 170%</td><td class="vs-mono">140% · 160% · 150%</td></tr>
+      <tr><td>Заливка окна</td><td>--s3</td><td class="vs-mono">rgba(22,23,28,.58) / rgba(250,250,248,.52)</td><td class="vs-mono">rgba(24,25,30,.72) / молочная, .74 → .42</td></tr>
+      <tr><td>Кромка сверху</td><td>—</td><td class="vs-mono">inset 0 1px 0 rgba(255,255,255,.18) / #fff</td><td class="vs-mono">светлая рамка-блик по краю</td></tr>
+      <tr><td>Текст на стекле</td><td>обычный</td><td class="vs-mono" style="white-space: normal">--t2 #B4B8BE, --t3 #A3A7AE / --t2 #3A3F46, --t3 #4C5158; в светлой ещё --up #086039, --dn #9C2236, --acc #745100</td><td>как в «Мягко»</td></tr>
+      <tr><td>Всегда непрозрачные</td><td colspan="3">большие листы с данными (монета, фильтры), рейка, карточки на компьютере; у страницы isolation: isolate, у липких шапок свой z-index</td></tr>
+    </table>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":2380}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d';
+    const sp = [4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64].map(v => ({ k: '--sp' + v / 4, v, px: v + 'px' }));
+    const rad = [
+      { v: '2', css: '2px', w: 'полосы, шкалы' }, { v: '4', css: '4px', w: 'метки, образцы' },
+      { v: '8', css: '8px', w: 'поля, плитки' }, { v: '10', css: '10px', w: 'карточки' },
+      { v: '12', css: '12px', w: 'окошки' }, { v: '16', css: '16px', w: 'диалоги' },
+      { v: '20', css: '20px 20px 0 0', w: 'лист снизу' }, { v: '999', css: '999px', w: 'кнопки, чипы' }
+    ];
+    const fonts = [
+      { s: 11, lh: 1.3, w: 400, ls: '0', use: 'только графики: оси, метки' },
+      { s: 12, lh: 1.45, w: 400, ls: '0', use: 'подписи, шапки таблиц, пояснения' },
+      { s: 13, lh: 1.45, w: 400, ls: '0', use: 'строки таблиц, чипы, малые кнопки' },
+      { s: 14, lh: 1.5, w: 400, ls: '0', use: 'основной текст, поля, кнопки' },
+      { s: 15, lh: 1.5, w: 400, ls: '0', use: 'текст на телефоне, крупные кнопки' },
+      { s: 16, lh: 1.5, w: 500, ls: '0', use: 'заголовок блока, число плитки' },
+      { s: 18, lh: 1.35, w: 500, ls: '0', use: 'заголовок карточки, пустой экран' },
+      { s: 20, lh: 1.3, w: 500, ls: '0', use: 'заголовок окна' },
+      { s: 22, lh: 1.25, w: 500, ls: '0', use: 'заголовок страницы' },
+      { s: 24, lh: 1.2, w: 500, ls: '-.01em', use: 'крупное число' },
+      { s: 28, lh: 1.15, w: 500, ls: '-.01em', use: 'заголовок урока' },
+      { s: 32, lh: 1.15, w: 500, ls: '-.01em', use: 'баланс $9 681.05' },
+      { s: 40, lh: 1.1, w: 500, ls: '-.02em', use: 'обложка' },
+      { s: 48, lh: 1.1, w: 500, ls: '-.02em', use: 'обложка, крупно' }
+    ];
+    const C = [
+      ['--bg', '#0A0B0D', '#F6F6F4'], ['--s1', '#111215', '#FFFFFF'], ['--s2', '#17181C', '#F1F1EE'], ['--s3', '#1E2025', '#E7E7E3'],
+      ['--ln', 'rgba(255,255,255,.06)', 'rgba(10,11,13,.07)'], ['--ln2', 'rgba(255,255,255,.11)', 'rgba(10,11,13,.13)'],
+      ['--t1', '#ECEDEF', '#111214'], ['--t2', '#A3A7AE', '#474C53'], ['--t3', '#7D828A', '#61666E'], ['--mid', '#5B616B', '#9AA0A8'],
+      ['--acc', '#F2B33D', '#8A6100'], ['--accT', '#1A1404', '#FFFFFF'], ['--up', '#3BD48A', '#0A7142'], ['--dn', '#F06C7E', '#B92F45'],
+      ['--dnT', '#1A0508', '#FFFFFF'], ['--upBg', 'rgba(59,212,138,.11)', 'rgba(11,125,74,.08)'], ['--dnBg', 'rgba(240,108,126,.11)', 'rgba(185,47,69,.08)'],
+      ['--warnBg', 'rgba(242,179,61,.08)', 'rgba(138,97,0,.08)'], ['--veil', 'rgba(10,11,13,.84)', 'rgba(246,246,244,.88)'], ['--shd', 'rgba(0,0,0,.85)', 'rgba(10,11,13,.3)'], ['--focus', '#6E9BFF', '#2F5FD0']
+    ].map(([k, d, l]) => ({ k, d, l }));
+    return { th, sp, rad, fonts: fonts.map(f => ({ ...f, px: f.s + 'px' })), colors: C };
+  }
+}
+</script>
+</body>
+</html>

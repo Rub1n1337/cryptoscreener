@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вид индикаторов · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.tile{border-radius:10px;background:var(--s1);overflow:hidden;display:flex;flex-direction:column;box-shadow:inset 0 0 0 1px var(--ln)}
+.pl{font-size:11px;color:var(--t3);white-space:nowrap}
+</style>
+</helmet>
+<div class="{{th}}" style="width: 1440px; height: 1130px; box-sizing: border-box; padding: 32px 40px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: baseline; gap: 16px"><h1 style="margin: 0; font-size: 22px; font-weight: 500; ">{{title}}</h1><span style="font-size: 13px; color: var(--t3)">{{sub}}</span></div>
+  <div style="display: grid; grid-template-columns: repeat(4, 328px); gap: 16px">
+    <sc-for list="{{tiles}}" as="t" hint-placeholder-count="13"><div class="tile">
+      <div style="position: relative; height: 168px"><dc-import name="IndChart" theme="{{th}}" show="{{t.id}}" w="328" h="168" seed="{{t.seed}}" hint-size="328px,168px"></dc-import></div>
+      <div style="padding: 9px 12px 11px; display: flex; flex-direction: column; gap: 3px"><div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 13px; font-weight: 500; white-space: nowrap">{{t.n}}</span><span style="flex: 1"></span><span class="pl">{{t.w}}</span></div><span style="font-size: 12px; line-height: 1.4; color: var(--t2)">{{t.d}}</span></div>
+    </div></sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"part":{"editor":"enum","options":["1","2"],"default":"1","section":"Вид"},"$preview":{"width":1440,"height":1130}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d', two = String(this.props.part ?? '1') === '2';
+    const one = [
+      ['dom', 'Биржевой стакан', 'у шкалы', 'Заявки по ценам: чем длиннее полоса, тем больше денег на уровне'],
+      ['imb', 'Дисбаланс стакана', 'у шкалы', 'Доля покупателей и продавцов рядом с ценой'],
+      ['dom,act', 'Динамика стакана', 'у стакана', 'Вправо — заявки ставят, влево — снимают, за 30 с'],
+      ['tape', 'Лента сделок', 'у стакана', 'Последние сделки кружками на своей цене, новые справа'],
+      ['dom,obsum', 'Σ стакана', 'низ стакана', 'Все известные заявки: сверху продажа, снизу покупка'],
+      ['heat', 'Тепловая карта ликвидности', 'фон', 'Где стояли заявки: ярче — плотнее, тонкая полоса — долго'],
+      ['walls', 'Стены в стакане', 'над свечами', 'Уровень, где заявок намного больше обычного; сумма у шкалы'],
+      ['bubbles', 'Пузыри крупных сделок', 'над свечами', 'Крупные рыночные сделки: больше круг — больше сумма'],
+      ['liq', 'Ликвидации', 'над свечами', 'Красный ромб — закрыли лонг, зелёный — шорт; фьючерсы'],
+      ['liqheat', 'Тепловая карта ликвидаций', 'фон', 'Полоса от свечи вправо: где закрывали принудительно'],
+      ['oi', 'Открытый интерес', 'под графиком', 'Сумма открытых позиций в $; фьючерсы, до 30 дней'],
+      ['fp', 'Таблицы кластеров (футпринт)', 'вместо свечей', 'Слева продажи, справа покупки; рамка — POC свечи'],
+      ['mk', 'Маркеры кластеров', 'над свечами', 'Круг — объём на уровне; линия — пока цена не вернулась']
+    ];
+    const sec = [
+      ['vol', 'Объём', 'под графиком', 'Оборот свечи; цвет — как закрылась свеча'],
+      ['delta', 'Дельта объёма', 'под графиком', 'Покупки минус продажи по рынку, по свечам'],
+      ['cvd', 'CVD', 'под графиком', 'Дельта нарастающим итогом: кто давит с начала графика'],
+      ['trades', 'Сделки', 'под графиком', 'Сколько сделок в свече: всплеск активности без цвета'],
+      ['dtint', 'Подсветка дельты', 'фон', 'Фон свечи: зелёный — перевес покупок, красный — продаж'],
+      ['vp', 'Профиль объёма', 'слева', 'Объём по ценам; ярче — зона 70% объёма (VAH–VAL)'],
+      ['poc', 'POC', 'над свечами', 'Цена с наибольшим объёмом на экране'],
+      ['dpoc', 'Динамический POC', 'над свечами', 'Ступенька: как смещался POC с начала дня'],
+      ['frvp', 'Профиль участка', 'построение', 'Профиль только выбранных свечей, с его POC'],
+      ['vwap', 'VWAP сессии', 'над свечами', 'Средняя цена с учётом объёма; пунктир — ±1σ'],
+      ['vwapv', 'VWAP видимой части', 'над свечами', 'То же от первой свечи на экране, пунктиром'],
+      ['bb', 'Канал Боллинджера', 'под свечами', 'Обычный диапазон цены; тот же, что у сигналов'],
+      ['rsi', 'RSI', 'под графиком', 'Ниже 30 — перепроданность, выше 70 — перекупленность'],
+      ['fibt', 'Уровни Фибоначчи', 'построение', 'Доли движения; 0.5–0.618 выделены полосой'],
+      ['rafft', 'Канал Раффа', 'построение', 'Линия тренда по закрытиям и её границы, с продолжением']
+    ];
+    return { th, title: two ? 'Вид индикаторов · поток, объём, цена' : 'Вид индикаторов · стакан, фьючерсы, кластеры', sub: two ? '15 из 28, в порядке каталога' : '13 из 28, в порядке каталога', tiles: (two ? sec : one).map(([id, n, w, d], i) => ({ id, n, w, d, seed: 5 + i % 3 })) };
+  }
+}
+</script>
+</body>
+</html>

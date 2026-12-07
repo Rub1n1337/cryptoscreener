@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Стекло · три ступени · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=Manrope:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.c{display:flex;flex-direction:column;gap:6px;width:390px}.c h2{margin:0;font-size:20px;font-weight:500}.c p{margin:0 0 10px;font-size:13px;line-height:1.45;color:#A3A7AE;min-height:57px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1100px; box-sizing: border-box; padding: 40px 60px; background: #0A0B0D; color: #ECEDEF; font-family: Onest, system-ui, sans-serif; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; align-items: baseline; gap: 14px"><div style="font-size: 22px; font-weight: 500">Стекло: три ступени</div><div style="font-size: 13px; color: #8B9098">один и тот же экран, чуть прокрученный; выбор в «Виде», для этого устройства</div></div>
+  <div style="display: flex; justify-content: space-between">
+    <div class="c"><h2>Выкл</h2><p>Всё плоское и непрозрачное. Глубина — ступенями фона. Самое быстрое.</p><dc-import name="MarketPhone" scr="{{ true }}" hint-size="390px,844px"></dc-import></div>
+    <div class="c"><h2>Мягко</h2><p>Стеклянное только то, что лежит поверх содержимого: шапка, нижняя панель, меню и окна. Карточки и таблица плоские, со светлой кромкой сверху.</p><dc-import name="MarketPhone" soft="{{ true }}" scr="{{ true }}" hint-size="390px,844px"></dc-import></div>
+    <div class="c"><h2>Стекло</h2><p>Свет за страницей, и сами панели матовые. Ярче всего, на слабых телефонах прокрутка может подтормаживать.</p><dc-import name="MarketPhone" glass="{{ true }}" scr="{{ true }}" hint-size="390px,844px"></dc-import></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

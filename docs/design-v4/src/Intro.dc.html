@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Первый визит · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:500}
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 18px;border-radius:999px;background:var(--s2);color:var(--t1);font:500 14px Onest,sans-serif}
+.btn.a{background:var(--acc);color:var(--accT)}
+.n{width:24px;height:24px;flex:0 0 auto;border-radius:50%;background:var(--s1);display:grid;place-items:center;font-size:12px;color:var(--acc)}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 1000px; font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <dc-import name="Market" theme="{{th}}" hint-size="1440px,1000px"></dc-import>
+  <div class="{{th}}" style="position: absolute; left: 224px; top: 394px; width: 715px; height: 40px; border-radius: 6px; box-shadow: 0 0 0 2px var(--acc), 0 0 0 9999px {{dim}}; pointer-events: none"></div>
+  <div class="{{th}} win" role="dialog" aria-label="Добро пожаловать" style="position: absolute; left: 962px; top: 306px; width: 420px; box-sizing: border-box; padding: 22px 24px; border-radius: 14px; background: var(--s3); color: var(--t1); box-shadow: 0 0 0 1px var(--ln2), 0 40px 100px -30px var(--shd); display: flex; flex-direction: column; gap: 16px">
+    <div style="position: absolute; left: -7px; top: 96px; width: 14px; height: 14px; background: var(--s3); transform: rotate(45deg); box-shadow: -1px 1px 0 var(--ln2)"></div>
+    <div style="font-size: 12px; color: var(--t3)">Добро пожаловать</div>
+    <div style="display: flex; gap: 12px; font-size: 14px; line-height: 1.55; color: var(--t2)"><span class="n">1</span><span>Зелёная метка <span class="tag" style="background: var(--upBg); color: var(--up)">▲ LONG</span> — монета подешевела сильнее обычного и разворачивается вверх. Красная <span class="tag" style="background: var(--dnBg); color: var(--dn)">▼ SHORT</span> — наоборот.</span></div>
+    <div style="display: flex; gap: 12px; font-size: 14px; line-height: 1.55; color: var(--t2)"><span class="n">2</span><span>Нажмите на монету, чтобы увидеть график и почему сигнал сильный или слабый.</span></div>
+    <div style="display: flex; gap: 12px; font-size: 14px; line-height: 1.55; color: var(--t2)"><span class="n">3</span><span>В «Журнале» — как по этим сигналам торгует бот. Деньги виртуальные.</span></div>
+    <div style="display: flex; align-items: center; gap: 8px; padding-top: 4px"><span style="font-size: 12px; color: var(--t3)">Не финансовый совет</span><div style="flex: 1"></div><button type="button" class="btn" style="background: transparent; color: var(--t2)">Справка</button><button type="button" class="btn a">Понятно</button></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.5)', ...this.vals0() }; }
+  vals0() { return {}; }
+}
+</script>
+</body>
+</html>

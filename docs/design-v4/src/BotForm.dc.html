@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Профиль бота · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.sec{display:flex;flex-direction:column;gap:12px;padding:16px 28px;border-top:1px solid var(--ln)}
+.h{font-size:13px;font-weight:500}.h i{font-style:normal;font-weight:400;color:var(--t3)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.l{font-size:12px;color:var(--t3)}
+.inp{box-sizing:border-box;height:36px;padding:0 12px;border-radius:8px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);display:flex;align-items:center;gap:8px;font-size:14px;color:var(--t1)}
+.inp .ar{margin-left:auto;color:var(--t3);font-size:12px}
+.seg{display:flex;padding:3px;gap:2px;border-radius:10px;background:var(--s1)}
+.seg span{flex:1;text-align:center;padding:6px 0;border-radius:8px;font-size:13px;color:var(--t2)}.seg .on{background:var(--s3);color:var(--t1);box-shadow:0 0 0 1px var(--ln2)}
+.tog{flex:0 0 auto;width:38px;height:22px;border-radius:999px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln2);position:relative}
+.tog::after{content:'';position:absolute;top:4px;left:4px;width:14px;height:14px;border-radius:50%;background:var(--t3)}
+.tog.on{background:var(--acc);box-shadow:none}.tog.on::after{left:20px;background:var(--accT)}
+.v4l .tog::after,.v4l .tog.on::after{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.ch{box-shadow:inset 0 0 0 1px var(--acc)!important}
+.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 18px;border-radius:999px;background:var(--s2);color:var(--t1);font:500 14px Onest,sans-serif}
+.btn.a{background:var(--acc);color:var(--accT)}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 1000px; font-family: Onest, system-ui, sans-serif; overflow: hidden">
+  <dc-import name="Journal" theme="{{th}}" hint-size="1440px,1000px"></dc-import>
+  <div style="position: absolute; inset: 0; background: {{dim}}"></div>
+  <aside class="{{th}} win" role="dialog" aria-modal="true" aria-label="Профиль бота" style="position: absolute; top: 0; right: 0; bottom: 0; width: 600px; background: var(--s3); color: var(--t1); box-shadow: -1px 0 0 var(--ln2), -40px 0 100px -30px var(--shd); display: flex; flex-direction: column; overflow: hidden">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 20px 28px">
+      <div style="display: flex; flex-direction: column; gap: 2px"><div style="font-size: 12px; color: var(--t3)">Мой бот · профиль</div><div style="font-size: 18px; font-weight: 500">Осторожный</div></div>
+      <div style="flex: 1"></div>
+      <a href="Backtest.dc.html" style="font-size: 13px; color: var(--acc); text-decoration: none">Проверить в бэктесте</a>
+      <button type="button" aria-label="Закрыть" style="all: unset; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; color: var(--t2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div style="flex: 1; min-height: 0; overflow: hidden">
+      <div class="sec">
+        <div class="h">Что торгует</div>
+        <div class="g2">
+          <div class="f"><span class="l">Название</span><div class="inp">Осторожный</div></div>
+          <div class="f"><span class="l">Монеты</span><div class="inp">Топ-50<span class="ar">▾</span></div></div>
+        </div>
+        <div class="f"><span class="l">Таймфрейм</span><div class="seg"><span>5м</span><span>15м</span><span>1ч</span><span class="on">4ч</span><span>1д</span></div></div>
+      </div>
+      <div class="sec">
+        <div class="h">Канал <i>· как на «Рынке», если не менять</i></div>
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px">
+          <div class="f"><span class="l">Модель</span><div class="inp">Лог-канал<span class="ar">▾</span></div></div>
+          <div class="f"><span class="l">N</span><div class="inp mono">210</div></div>
+          <div class="f"><span class="l">k</span><div class="inp mono ch">2.5</div></div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="h">Когда входить</div>
+        <div class="g2">
+          <div class="f"><span class="l">Идея входа</span><div class="inp">Отскок от границы<span class="ar">▾</span></div></div>
+          <div class="f"><span class="l">Мин. сила</span><div class="inp mono">60</div></div>
+          <div class="f"><span class="l">Входить</span><div class="inp">только во флэте<span class="ar">▾</span></div></div>
+          <div class="f"><span class="l">Тренд монеты</span><div class="inp">пропускать ER ≥ 0.3<span class="ar">▾</span></div></div>
+          <div class="f"><span class="l">Мин. ширина канала</span><div class="inp">≥ 3%<span class="ar">▾</span></div></div>
+          <div class="f"><span class="l">Фильтр T½</span><div class="inp">T½ ≤ 40<span class="ar">▾</span></div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--t2)"><span style="flex: 1">Только LONG</span><span class="tog"></span></div>
+      </div>
+      <div class="sec">
+        <div class="h">Деньги и выход</div>
+        <div class="f"><span class="l">Прибыль к риску — тейк к центру канала</span><div class="seg"><span>1 : 1.5</span><span class="on">1 : 2</span><span>1 : 3</span></div></div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px">
+          <div class="f"><span class="l">Риск на сделку</span><div class="inp">1%<span class="ar">▾</span></div></div>
+          <div class="f"><span class="l">Плечо до</span><div class="inp">2×<span class="ar">▾</span></div></div>
+          <div class="f"><span class="l">Позиций сразу</span><div class="inp">3<span class="ar">▾</span></div></div>
+          <div class="f"><span class="l">Тайм-стоп</span><div class="inp">48 свечей<span class="ar">▾</span></div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--t2)"><span style="flex: 1">Сложный процент <span style="font-size: 12px; color: var(--t3)">· риск от текущего баланса, а не от стартового</span></span><span class="tog on"></span></div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 16px 28px; border-top: 1px solid var(--ln); background: rgba(242,179,61,.05)">
+      <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--acc)"></span><span style="font-size: 13px; color: var(--t2)">Изменено: k <span class="mono">3.0 → 2.5</span></span>
+      <div style="flex: 1"></div>
+      <button type="button" class="btn" style="background: transparent; color: var(--t2)">Отмена</button><button type="button" class="btn a">Сохранить профиль<span class="mono" style="font-size: 12px; opacity: .85">Ctrl S</span></button>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { const th = this.props.theme ?? 'v4d'; return { th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.55)', ...this.vals0() }; }
+  vals0() { return {}; }
+}
+</script>
+</body>
+</html>

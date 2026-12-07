@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>График на телефоне · Sigma Radar v4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.v4d{--bg:#0A0B0D;--s1:#111215;--s2:#17181C;--s3:#1E2025;--ln:rgba(255,255,255,.06);--ln2:rgba(255,255,255,.11);--t1:#ECEDEF;--t2:#A3A7AE;--t3:#7D828A;--acc:#F2B33D;--accT:#1A1404;--up:#3BD48A;--dn:#F06C7E;--upBg:rgba(59,212,138,.11);--dnBg:rgba(240,108,126,.11);--mid:#5B616B;--warn:#F2B33D;--warnBg:rgba(242,179,61,.08);--sh:0 16px 40px -12px rgba(0,0,0,.6)}
+.v4d.win,.v4d .win,.v4d .pw,.v4d .pop,.v4d.sheet{--t3:#8B9098}
+.v4d{--dnT:#1A0508;--shd:rgba(0,0,0,.85);--veil:rgba(10,11,13,.84);--rsi:#8FA8FF}
+.v4l{--bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--ln:rgba(10,11,13,.07);--ln2:rgba(10,11,13,.13);--t1:#111214;--t2:#474C53;--t3:#61666E;--acc:#8A6100;--accT:#FFFFFF;--up:#0A7142;--dn:#B92F45;--upBg:rgba(11,125,74,.08);--dnBg:rgba(185,47,69,.08);--mid:#9AA0A8;--warn:#8A6100;--warnBg:rgba(138,97,0,.08);--dnT:#FFFFFF;--shd:rgba(10,11,13,.3);--veil:rgba(246,246,244,.88);--rsi:#3F58C4;--sh:0 16px 40px -16px rgba(10,11,13,.18)}
+.v4l.win,.v4l .win,.v4l .pw{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.pb{all:unset;cursor:pointer;min-width:44px;height:44px;display:grid;place-items:center;color:var(--t2)}
+.ptf{flex:0 0 auto;height:34px;padding:0 11px;border-radius:999px;display:grid;place-items:center;font-size:13px;color:var(--t2)}
+.pk{all:unset;box-sizing:border-box;cursor:pointer;height:46px;padding:0 12px;border-radius:10px;background:var(--s2);display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0}.pl{font-size:11px;color:var(--t3)}.pv{font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap}
+.lch{flex:0 0 auto;height:30px;padding:0 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--ln2);display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);white-space:nowrap}
+.bt{all:unset;cursor:pointer;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--t2)}
+.bt.on{color:var(--acc)}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:20px 20px 0 0;background:var(--s2);color:var(--t1);box-shadow:0 -1px 0 var(--ln2),0 -30px 80px -20px var(--shd);display:flex;flex-direction:column;overflow:hidden}
+.v4l.sheet.sheet{--s1:#F1F1EE;--s2:#F1F1EE;--s3:#E7E7E3;background:#FFFFFF;box-shadow:0 -1px 0 var(--ln2),0 -24px 60px -20px rgba(10,11,13,.3)}
+.grab{width:40px;height:5px;border-radius:999px;background:var(--t3);opacity:.5;margin:8px auto 4px}
+.ir{display:flex;align-items:center;gap:12px;height:46px;padding:0 16px;font-size:14px}
+.ck{margin-left:auto;width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--ln2);display:grid;place-items:center}
+.ck.on{background:var(--acc);color:var(--accT);box-shadow:none}
+.tl{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px 10px;border-radius:10px;background:var(--s1);font-size:11px;line-height:1.25;color:var(--t2);text-align:center;min-height:74px;box-sizing:border-box}
+</style>
+</helmet>
+<div class="{{th}}" style="position: relative; width: {{w}}px; height: {{ph}}px; background: var(--bg); color: var(--t1); font-family: Onest, system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column">
+  <header style="height: 52px; flex: 0 0 auto; display: flex; align-items: center; padding: 0 6px">
+    <a class="pb" href="CoinPhone.dc.html" aria-label="Назад к монете"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px">BTC/USDT<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span><span style="font-size: 11px; color: var(--t3)">{{mkt}}</span></div>
+    <div style="flex: 1"></div>
+    <div style="text-align: right; padding-right: 6px"><div class="mono" style="font-size: 15px">64 972</div><div class="mono" style="font-size: 11px; color: var(--t2)">−0.9% · 24ч</div></div>
+    <button type="button" class="pb" aria-label="В избранное"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path></svg></button>
+  </header>
+  <div style="flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1.35fr 1.25fr; gap: 8px; padding: 0 12px 8px">
+    <button type="button" class="pk" style="box-shadow: {{tfR}}"><span class="pl">Свеча</span><span class="pv">{{tfNow}}<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span></button>
+    <button type="button" class="pk" style="box-shadow: {{psR}}"><span class="pl">Набор</span><span class="pv">{{psNow}}<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span></button>
+    <button type="button" class="pk"><span class="pl">История</span><span class="pv">авто<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span></button>
+  </div>
+  <div style="flex: 0 0 auto; display: flex; gap: 6px; padding: 0 12px 8px; overflow: hidden"><span class="lch" style="color: var(--t1); background: var(--s2)" title="Свернуть список"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.5c2.4 0 2.6-7 5-7s2.8 9 5.2 9 2.8-5 6.8-5M3.5 20h17"></path></svg>{{cnt}}</span><sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><span class="lch">{{c}}</span></sc-for></div>
+  <sc-if value="{{isOne}}" hint-placeholder-val="{{ true }}"><div style="flex: 0 0 auto; height: {{cH}}px; border-top: 1px solid var(--ln)"><dc-import name="IndChart" theme="{{th}}" show="{{show}}" w="{{w}}" h="{{cH}}" seed="6" hint-size="390px,{{cH}}px"></dc-import></div></sc-if>
+  <sc-if value="{{isTwo}}" hint-placeholder-val="{{ false }}"><div style="flex: 0 0 auto; height: {{cH}}px; border-top: 1px solid var(--ln); position: relative">
+    <dc-import name="IndChart" theme="{{th}}" show="walls,bubbles,dom,imb" w="{{w}}" h="{{cH2}}" seed="6" hint-size="390px,312px"></dc-import>
+    <dc-import name="IndChart" theme="{{th}}" show="bb,level,rsi" w="{{w}}" h="{{cH2}}" seed="5" tl="10 ноя,12 ноя,14 ноя" hint-size="390px,312px"></dc-import>
+    <span style="position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 6px; background: var(--acc); color: var(--accT); font-size: 11px; font-weight: 500">5м</span>
+    <span style="position: absolute; left: 8px; top: {{cH2t}}px; padding: 2px 8px; border-radius: 6px; background: var(--s3); color: var(--t2); font-size: 11px">4ч</span>
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: {{cH2m}}px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 55%, transparent); pointer-events: none"></div>
+  </div></sc-if>
+  <nav aria-label="Инструменты графика" style="flex: 1; display: flex; justify-content: space-between; padding: 0 10px; border-top: 1px solid var(--ln); background: var(--bg)"><sc-for list="{{bar}}" as="b" hint-placeholder-count="5"><button type="button" class="{{b.cls}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.d}}"></path></svg>{{b.l}}</button></sc-for></nav>
+  <sc-if value="{{anySheet}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; background: {{dim}}"></div></sc-if>
+  <sc-if value="{{sInd}}" hint-placeholder-val="{{ false }}">
+  <div class="{{th}} sheet win" role="dialog" aria-modal="true" aria-label="Индикаторы" style="top: 76px">
+    <div class="grab" aria-hidden="true"></div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 16px 10px"><span style="font-size: 17px; font-weight: 500">Индикаторы</span><span style="padding: 1px 8px; border-radius: 999px; background: var(--s3); font-size: 12px; color: var(--t2)">3</span><div style="flex: 1"></div><button type="button" style="all: unset; padding: 8px 0; font-size: 14px; color: var(--t2)">Очистить</button></div>
+    <div style="margin: 0 16px 6px; height: 44px; border-radius: 10px; background: var(--s1); box-shadow: inset 0 0 0 1px var(--ln2); display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 14px; color: var(--t3)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Найти индикатор…</div>
+    <div style="flex: 1; min-height: 0; overflow: hidden"><sc-for list="{{groups}}" as="g" hint-placeholder-count="3"><div style="padding: 10px 16px 2px; font-size: 12px; color: var(--t3); display: flex; align-items: center; gap: 8px">{{g.n}}<span style="display: {{g.live}}; align-items: center; gap: 5px"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--up)"></span>вживую</span></div><sc-for list="{{g.items}}" as="i" hint-placeholder-count="4"><div class="ir"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: {{i.c}}"><path d="{{i.d}}"></path></svg>{{i.n}}<span style="font-size: 12px; color: var(--t3)">{{i.s}}</span><span class="{{i.ck}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{i.v}}"><path d="M5 12l5 5L20 7"></path></svg></span></div></sc-for></sc-for></div>
+    <div style="padding: 12px 16px 26px; border-top: 1px solid var(--ln)"><button type="button" style="all: unset; box-sizing: border-box; width: 100%; height: 48px; border-radius: 999px; background: var(--acc); color: var(--accT); display: grid; place-items: center; font: 500 15px Onest, sans-serif">Готово</button></div>
+  </div>
+  </sc-if>
+  <sc-if value="{{sMore}}" hint-placeholder-val="{{ false }}">
+  <div class="{{th}} sheet win" role="dialog" aria-modal="true" aria-label="Ещё: вид графика" style="top: 470px">
+    <div class="grab" aria-hidden="true"></div>
+    <div style="padding: 4px 16px 8px; font-size: 17px; font-weight: 500">График</div>
+    <div style="display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 0">
+      <sc-for list="{{segs}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; color: var(--t3)">{{g.n}}</span><div role="group" aria-label="{{g.n}}" style="display: flex; padding: 3px; border-radius: 999px; background: var(--s1)"><sc-for list="{{g.o}}" as="o" hint-placeholder-count="3"><span style="flex: 1; padding: 10px 0; text-align: center; font-size: 13px; border-radius: 999px; background: {{o.bg}}; color: {{o.c}}">{{o.l}}</span></sc-for></div></div></sc-for>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 2px"><span style="height: 46px; border-radius: 999px; background: var(--s3); display: grid; place-items: center; font-size: 14px">Перейти к дате</span><span style="height: 46px; border-radius: 999px; background: var(--s3); display: grid; place-items: center; font-size: 14px">Снимок</span></div>
+    </div>
+  </div>
+  </sc-if>
+  <sc-if value="{{sTf}}" hint-placeholder-val="{{ false }}">
+  <div class="{{th}} sheet win" role="dialog" aria-modal="true" aria-label="Сколько времени в одной свече" style="top: 634px">
+    <div class="grab" aria-hidden="true"></div>
+    <div style="padding: 4px 16px 12px; font-size: 17px; font-weight: 500">Сколько времени в одной свече</div>
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 16px"><sc-for list="{{tfs}}" as="t" hint-placeholder-count="8"><span style="height: 48px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; background: {{t.bg}}; color: {{t.c}}; box-shadow: {{t.sh}}">{{t.l}}</span></sc-for></div>
+    <div style="padding: 12px 16px 0; font-size: 12px; line-height: 1.45; color: var(--t3)">Индикаторы, построения и уровни остаются на месте.</div>
+  </div>
+  </sc-if>
+  <sc-if value="{{sSet}}" hint-placeholder-val="{{ false }}">
+  <div class="{{th}} sheet win" role="dialog" aria-modal="true" aria-label="Наборы" style="top: 306px">
+    <div class="grab" aria-hidden="true"></div>
+    <div style="padding: 4px 16px 10px; font-size: 17px; font-weight: 500">Наборы</div>
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 0 16px"><sc-for list="{{sets}}" as="p" hint-placeholder-count="4"><div style="padding: 11px 14px; border-radius: 10px; background: {{p.bg}}; box-shadow: {{p.sh}}; display: flex; flex-direction: column; gap: 3px"><span style="display: flex; align-items: baseline; font-size: 15px"><b style="font-weight: 500">{{p.n}}</b><span style="flex: 1"></span><span style="font-size: 12px; color: var(--t2)">{{p.m}}</span></span><span style="font-size: 13px; line-height: 1.35; color: var(--t2)">{{p.l}}</span></div></sc-for></div>
+    <div style="padding: 12px 16px 6px; font-size: 12px; color: var(--t3)">Свои</div>
+    <div style="margin: 0 16px; padding: 11px 14px; border-radius: 10px; background: var(--s1); display: flex; flex-direction: column; gap: 3px"><span style="display: flex; align-items: baseline; font-size: 15px"><b style="font-weight: 500">Утро BTC</b><span style="flex: 1"></span><span style="font-size: 12px; color: var(--t3)">1м</span></span><span style="font-size: 13px; color: var(--t2)">стакан, карта, дельта, VWAP</span></div>
+    <div style="margin: 12px 16px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><span style="height: 46px; border-radius: 999px; background: var(--s3); display: grid; place-items: center; font-size: 14px">Вернуть набор</span><span style="height: 46px; border-radius: 999px; background: var(--s3); display: grid; place-items: center; font-size: 14px">Сохранить свой</span></div>
+    <div style="padding: 10px 16px 0; font-size: 12px; line-height: 1.45; color: var(--t3)">Набор ставит свечу, рынок и индикаторы; дальше можно включать любые.</div>
+  </div>
+  </sc-if>
+  <sc-if value="{{sDraw}}" hint-placeholder-val="{{ false }}">
+  <div class="{{th}} sheet win" role="dialog" aria-modal="true" aria-label="Рисование" style="top: 452px">
+    <div class="grab" aria-hidden="true"></div>
+    <div style="display: flex; align-items: center; padding: 4px 16px 10px"><span style="font-size: 17px; font-weight: 500">Рисование</span><div style="flex: 1"></div><button type="button" style="all: unset; padding: 8px 0; font-size: 14px; color: var(--t2)">Отменить</button></div>
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 16px"><sc-for list="{{tools}}" as="t" hint-placeholder-count="13"><div class="tl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--t1)"><path d="{{t.d}}"></path></svg>{{t.l}}</div></sc-for></div>
+    <div style="padding: 14px 16px 0; font-size: 12px; line-height: 1.45; color: var(--t3)">Выбрали — лист закроется, на графике появится подсказка, что нажать. Построение хранится у монеты.</div>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["v4d","v4l"],"default":"v4d","section":"Вид"},"set":{"editor":"enum","options":["Канал","Стакан","Объём","Фьючерсы","Два графика"],"default":"Канал","section":"Вид"},"sheet":{"editor":"enum","options":["нет","свеча","набор","индикаторы","рисование","ещё"],"default":"нет","section":"Вид"},"w":{"editor":"number","default":390,"section":"Вид"},"h":{"editor":"number","default":844,"section":"Вид"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const th = this.props.theme ?? 'v4d', set = this.props.set ?? 'Канал', sh = this.props.sheet ?? 'нет';
+    const S = { 'Канал': ['bb,vol,rsi,level', ['Канал 210 / 3', 'Объём', 'RSI 14'], '4ч', 'спот Binance'], 'Стакан': ['heat,walls,bubbles,dom,imb,obsum,delta', ['Карта', 'Стены', 'Пузыри', 'Стакан', 'Дисбаланс'], '5м', 'фьючерсы · вживую'], 'Объём': ['vp,poc,vwap,dpoc,vol,cvd', ['Профиль', 'POC', 'VWAP', 'CVD'], '15м', 'спот Binance'], 'Фьючерсы': ['liqheat,liq,level,vol,oi', ['Карта ликвидаций', 'Ликвидации', 'Откр. интерес'], '1ч', 'фьючерсы · вживую'], 'Два графика': ['', ['Стены', 'Пузыри', 'Стакан', 'Дисбаланс'], '5м', 'фьючерсы · вживую'] }[set];
+    const tint = 'color-mix(in srgb, var(--acc) 11%, transparent)', ring = 'inset 0 0 0 1px color-mix(in srgb, var(--acc) 50%, transparent)';
+    const dot = (x, y, r) => `M${x + r} ${y}a${r} ${r} 0 1 1-${2 * r} 0 ${r} ${r} 0 0 1 ${2 * r} 0z`;
+    const I = (n, d, on, s) => ({ n, d, s: s || '', c: on ? 'var(--t1)' : 'var(--t2)', ck: 'ck' + (on ? ' on' : ''), v: on ? 'block' : 'none' });
+    return {
+      w: +(this.props.w ?? 390), ph: +(this.props.h ?? 844), cH: 624 + (+(this.props.h ?? 844) - 844), cH2: (624 + (+(this.props.h ?? 844) - 844)) / 2, cH2m: (624 + (+(this.props.h ?? 844) - 844)) / 2 - 1, cH2t: (624 + (+(this.props.h ?? 844) - 844)) / 2 + 8, th, dim: th === 'v4l' ? 'rgba(20,22,26,.3)' : 'rgba(5,6,8,.6)', show: S[0], chips: S[1], cnt: String(set === 'Стакан' ? 7 : set === 'Объём' ? 6 : set === 'Фьючерсы' ? 4 : set === 'Два графика' ? 4 : 3), mkt: S[3], isOne: set !== 'Два графика', isTwo: set === 'Два графика', anySheet: sh !== 'нет', sInd: sh === 'индикаторы', sDraw: sh === 'рисование', sMore: sh === 'ещё', segs: [['Рынок', ['Спот', 'Фьючерсы'], 0], ['Графиков', ['1', '2'], 0], ['Шкала цены', ['авто', 'log', '%'], 1]].map(([n, o, k]) => ({ n, o: o.map((l, i) => ({ l, bg: i === k ? 'var(--s3)' : 'transparent', c: i === k ? 'var(--t1)' : 'var(--t2)' })) })),
+      tfs: ['1м', '5м', '15м', '30м', '1ч', '4ч', '1д', '1н'].map(l => ({ l, bg: l === S[2] ? tint : 'var(--s1)', c: l === S[2] ? 'var(--t1)' : 'var(--t2)', sh: l === S[2] ? ring : 'none' })), tfNow: S[2], psNow: set === 'Два графика' ? 'Свой' : set, tfR: sh === 'свеча' ? ring : 'none', psR: sh === 'набор' ? ring : 'none', sTf: sh === 'свеча', sSet: sh === 'набор',
+      sets: [['Канал', '4ч · спот', 'канал, объём, RSI'], ['Стакан', '5м · фьючерсы', 'карта, стены, пузыри, стакан, дельта'], ['Объём', '15м · спот', 'профиль, POC и dPOC, VWAP, CVD'], ['Фьючерсы', '1ч · фьючерсы', 'ликвидации, открытый интерес']].map(([n, m, l]) => ({ n, m, l, bg: n === set ? tint : 'var(--s1)', sh: n === set ? ring : 'none' })),
+      bar: [['Индикаторы', 'M3.5 13.5c2.4 0 2.6-7 5-7s2.8 9 5.2 9 2.8-5 6.8-5M3.5 20h17', sh === 'индикаторы'], ['Рисование', dot(5, 19, 1.7) + dot(19, 5, 1.7) + 'M6.3 17.7L17.7 6.3', sh === 'рисование'], ['Разбор', 'M4 5h16v14H4zM4 14.5h16'], ['Монеты', 'M4 6.5h16M4 12h16M4 17.5h10'], ['Ещё', 'M6 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM20 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0z', sh === 'ещё']].map(([l, d, on]) => ({ l, d, cls: 'bt' + (on ? ' on' : '') })),
+      groups: [
+        { n: 'Выбрано', live: 'none', items: [I('Канал Боллинджера', 'M3.5 5.5c5 0 5 3.5 8.5 3.5s4.5-4 8.5-4.5M3.5 18.5c5 0 5-3.5 8.5-3.5s4.5 4 8.5 4.5M5 12h.01M9.5 12h.01M14.5 12h.01M19 12h.01', 1, '210 · 3'), I('RSI', 'M3.5 6.5h2M10 6.5h4M18.5 6.5h2M3.5 17.5h2M10 17.5h4M18.5 17.5h2M3.5 14c3.4 0 3-5.5 6-5.5s3 7 5.8 7 2.6-4 5.2-4', 1, '14'), I('Объём', 'M5 20v-6M10 20V9M15 20v-4.5M20 20V5', 1)] },
+        { n: 'Стакан и ликвидность', live: 'inline-flex', items: [I('Биржевой стакан', 'M12 4v16M12 6.5h5M12 10h7.5M12 14H6M12 17.5H4.5', 0), I('Дисбаланс стакана', 'M3.5 9.5h17v5h-17zM14 9.5v5', 0), I('Динамика стакана', 'M7.5 19V6M4.5 9l3-3 3 3M16.5 5v13M13.5 15l3 3 3-3', 0), I('Лента сделок', 'M4.5 6.5h.01M8.5 6.5h11M4.5 12h.01M8.5 12h7M4.5 17.5h.01M8.5 17.5h9', 0), I('Σ стакана', 'M17.5 6.5v-2h-11l6 7.5-6 7.5h11v-2', 0), I('Стены в стакане', 'M3.5 7h17v10h-17zM3.5 12h17M9.5 7v5M15.5 7v5M12.5 12v5', 0), I('Пузыри крупных сделок', dot(8, 14, 4) + dot(16.5, 8, 2.5) + dot(17, 17, 1.5), 0)] }
+      ],
+      tools: [['Свой уровень', 'M3 12h6.3M14.7 12H21M14.7 12a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z'], ['Трендовая линия', dot(5, 19, 1.7) + dot(19, 5, 1.7) + 'M6.3 17.7L17.7 6.3'], ['Луч', dot(5, 18, 1.7) + 'M6.4 17L20 6.5M14.6 6l5.4.5-1 5.3'], ['Канал Раффа', 'M3.5 14.5L15.5 4M8.5 20L20.5 9.5M6 17.2l1.8-1.6M11.1 12.8l1.8-1.6M16.2 8.4L18 6.8'], ['Уровни Фибоначчи', 'M3.5 4.5h12.7M3.5 10.2H9M15.5 10.2h5M3.5 13.8h5M14 13.8h6.5M7.8 19.5h12.7M7.3 18.1L16.8 5.9M19.8 4.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0zM7.8 19.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0z'], ['Прямо\u00ADугольник', 'M6.2 6.5h14.3v8.8M17.8 17.5H3.5V8.7M5.9 6.5a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0zM21.5 17.5a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0z'], ['VWAP от свечи', dot(5, 17, 1.7) + 'M6.7 16.4c4.6-1 4-8.2 13.8-8.9M5 4v2M5 9.5v2'], ['Линейка', 'M3.6 15.6l12-12 4.8 4.8-12 12zM7.6 11.6l1.9 1.9M10.6 8.6l2.6 2.6M13.6 5.6l1.9 1.9'], ['Заметка', 'M4.5 5h15v10.5h-8L7.5 19v-3.5h-3zM8 8.8h8M8 11.8h5'], ['Магнит', 'M6 4v7.5a6 6 0 0 0 12 0V4h-4v7.5a2 2 0 0 1-4 0V4zM6 8h4M14 8h4'], ['Скрыть', 'M2.8 12S6 6 12 6s9.2 6 9.2 6-3.2 6-9.2 6-9.2-6-9.2-6z' + dot(12, 12, 2.8)], ['Убрать всё', 'M8.5 19.5l-4.3-4.3a1.6 1.6 0 0 1 0-2.3l8.2-8.2a1.6 1.6 0 0 1 2.3 0l5.1 5.1a1.6 1.6 0 0 1 0 2.3l-7.4 7.4zM8.6 8.8l6.9 6.9M8.5 19.5h11']].map(([l, d]) => ({ l, d }))
+    };
+  }
+}
+</script>
+</body>
+</html>
