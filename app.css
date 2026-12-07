@@ -572,7 +572,7 @@ td.tbl-empty{padding:28px 16px;text-align:center;white-space:normal;line-height:
 .ttiles:has(>div:nth-child(odd):last-child)>div:last-child{grid-column:span 2}   /* an odd tile out takes the whole row */
 .aside h4{margin:14px 0 8px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 .foot{text-align:center;color:var(--faint);font-size:12px;margin-top:18px}.foot.quiet{display:none}   /* v4: only when coins failed to load (tickFoot) */
-@media(pointer:coarse){.doc a{padding:10px 0}}   /* a link inside text: the padding widens the tap area, not the line */
+@media(pointer:coarse){.doc a{padding:10px 0}#help>p.faint a,.gate a[href="#legal"]{display:inline-flex;align-items:center;min-height:36px}}   /* a link inside text: the padding widens the tap area, not the line; the legal / Telegram links that replaced the footer: 36 px */
 
 /* ---------- progressive disclosure ---------- */
 #hdr{display:none}
