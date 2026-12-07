@@ -630,9 +630,9 @@ CORE.startTips();   // tooltips on touch screens (app/core.js), at their old pla
 
 // ---------- auto-update: reload open tabs when a new version is deployed ----------
 // Journal and settings live in localStorage, so a reload loses nothing.
-// the page, its styles and every module it imports (the <link>s in <head>: one list for preloading and for this), plus beta.js,
+// the page, its styles and every module it imports (the <link>s in <head>: one list for preloading and for this), plus beta.js and its chart engine,
 // loaded on first use. Until 16.11 (after 2.129) a hand-kept list here missed history.js: a change to it alone reloaded no open tab
-const UPDATE_FILES = [location.pathname, ...[...document.querySelectorAll('link[rel=stylesheet], link[rel=modulepreload]')].map(l => l.href), './beta.js']
+const UPDATE_FILES = [location.pathname, ...[...document.querySelectorAll('link[rel=stylesheet], link[rel=modulepreload]')].map(l => l.href), './beta.js', './app/chart-pane.js', './app/chart-live.js']
   .map(p => new URL(p, location.href)).filter(u => u.origin === location.origin).map(u => u.pathname);
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
 const IS_DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // no auto-reload while developing locally
