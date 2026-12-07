@@ -309,6 +309,8 @@ function setTab(t) {
 }
 // «$4.1M», «$1.9B»: the 24-hour turnover
 const bigUsd = v => !isFinite(v) ? '—' : '$' + (v >= 1e9 ? (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : v.toFixed(0));
+// the table's price as on the canvas: a faint «$», thousands apart («$64 922»)
+const pxHtml = p => { const s = fp(p); return s[0] === '$' ? '<span class="cur">$</span>' + s.slice(1).replace(/^\d{4,}/, d => d.replace(/\B(?=(\d{3})+$)/g, ' ')) : s; };
 // one cell per column; data-l names it in the phone's two-line row
 function cell(c, r) {
   if (c === 'pB') return `<td class="num" data-l="диапазон">${gauge(r.pB)}</td>`;
@@ -377,7 +379,7 @@ function renderTableNow() {
   const cols = TABS[tabNow()].cols;
   const html = list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
-    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px ${tickCls(r.sym, r.price)}">${fp(r.price)}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
+    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px ${tickCls(r.sym, r.price)}">${pxHtml(r.price)}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
   html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
 }
 

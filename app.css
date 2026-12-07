@@ -1565,7 +1565,9 @@ html.win-open{overflow:hidden}
    «Настроение рынка» with the regime, four counts), the bot's line with the events, the table's column tabs and the small
    windows; ≥ 1100 the table on the left and the coin card on the right (400 / 500 / 560 px) ---------- */
 #market .mk-head{justify-content:flex-start;align-items:baseline;gap:var(--sp2) var(--sp4);margin:0 0 var(--sp2)}
-#market .mk-head h2{font-size:var(--fs-20);line-height:var(--lh-20);font-weight:500}
+#market .mk-head h2{font-size:var(--fs-18);line-height:var(--lh-18);font-weight:500}
+/* canvas «Рынок» (07.12 check): the heading is a bar with a line under it */
+@media(min-width:701px){#market .mk-head{margin:0;padding-bottom:var(--sp3);border-bottom:1px solid var(--line)}}
 #market .mk-head .live{font-size:var(--fs-12);color:var(--faint)}
 /* a phone: the live line always under the heading. Beside it, «обновлено 9 с назад» fitted at 375 px and «10 с» did not — the
    whole market jumped 29 px up and down as the seconds ticked (motion.js, 07.12) */
@@ -1591,7 +1593,7 @@ html.win-open{overflow:hidden}
 .mk-dl{display:grid;grid-template-columns:auto 1fr;gap:4px var(--sp4);margin:0 0 var(--sp2)}.mk-dl dt{color:var(--mute)}.mk-dl dd{margin:0}
 /* the four counts: a click filters the table, a second click clears it */
 .mk-cnt{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp2)}
-.mk-cnt .card{background:var(--s2);border:0;border-radius:var(--r-d,10px);padding:var(--sp3) var(--sp4);box-shadow:none;display:flex;flex-direction:column;gap:var(--sp1);min-width:0}
+.mk-cnt .card{background:var(--s2);border:0;border-radius:var(--r);padding:var(--sp3) var(--sp4);box-shadow:none;display:flex;flex-direction:column;gap:var(--sp1);min-width:0}
 .mk-cnt .card .t{font-size:var(--fs-12);font-weight:400;color:var(--mute);text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mk-cnt .card .t::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 var(--sp2) 1px 0;vertical-align:middle;background:var(--acc)}
 .mk-cnt .card[data-cf=lo] .t::before{background:var(--lo)}.mk-cnt .card[data-cf=hi] .t::before{background:var(--up)}.mk-cnt .card[data-cf=sq] .t::before{background:var(--faint)}
@@ -1612,12 +1614,13 @@ html.win-open{overflow:hidden}
 .mk-verd.err :is(.mk-cnt,.mk-note,.mk-reg){display:none}
 /* the bot's line and the events at its right */
 .mk-strip{display:flex;align-items:center;gap:var(--sp2) var(--sp4);min-height:44px;padding:var(--sp1) 0;border-bottom:1px solid var(--line);margin-bottom:var(--sp4)}
-#mkStrip .botnow{flex:1 1 auto;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:var(--fs-13);gap:var(--sp1) var(--sp3)}
+#mkStrip .botnow{flex:1 1 auto;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:var(--fs-12);color:var(--mute);gap:var(--sp1) var(--sp3)}
+#mkStrip .botnow b{font-weight:500;color:var(--text)}
 #mkStrip .botnow:hover{background:none}
 #mkStrip .bn-go{height:32px;padding:0 var(--sp2);margin-left:calc(-1 * var(--sp2))}
 .mk-quiet{background:transparent;border-color:transparent;color:var(--mute);font-weight:500}.mk-quiet:hover{background:var(--s2);color:var(--text)}
 .mk-ev{flex:0 0 auto;margin-left:auto}
-.mk-evb{height:32px;padding:0 var(--sp3);border-radius:var(--r-pill);background:transparent;border-color:transparent;color:var(--mute);font-size:var(--fs-12);display:inline-flex;align-items:center;gap:var(--sp2);white-space:nowrap}
+.mk-evb{height:var(--hc-xs);padding:0 var(--sp3);border-radius:var(--r-s);background:transparent;border-color:transparent;color:var(--mute);font-size:var(--fs-12);display:inline-flex;align-items:center;gap:var(--sp2);white-space:nowrap}
 .mk-evb:hover,.mk-evb[aria-expanded=true]{background:var(--s2)}
 .mk-evb .i{width:14px;height:14px;flex:none}.mk-evb .mk-chev{width:12px;height:12px}
 .mk-evb b{font-weight:500;color:var(--text)}.mk-evb i{font-style:normal;margin:0 var(--sp1);color:var(--faint)}
@@ -1669,10 +1672,10 @@ html.win-open{overflow:hidden}
 /* widths: the radar 92 / 132 / 160; the last trade and all the events from 1440 */
 @media(min-width:701px){.mk-verd{grid-template-columns:auto minmax(0,1fr)}}
 @media(min-width:1100px){.mk-verd{--rad:132px}}
-@media(min-width:1440px){.mk-verd{--rad:160px;grid-template-columns:auto minmax(0,1fr) minmax(300px,380px)}.mk-cnt{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:1440px){.mk-verd{--rad:160px;grid-template-columns:auto minmax(0,1fr) 400px}.mk-cnt{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
   .mk-evb .ev-x{display:inline}.mk-evb .ev-more{display:none}.mk-v{font-size:var(--fs-32);line-height:var(--lh-32)}}
 @media(max-width:1439px){#mkStrip .bn-last{display:none}}
-@media(min-width:1100px) and (max-width:1439px){.mk-cnt .card .s,.mk-cnt .mk-lx{display:none}}   /* «плитки без второй строки» (canvas 1180) */
+@media(min-width:1100px) and (max-width:1439px){.mk-cnt .card .s{display:none}}   /* «плитки без второй строки» (canvas 1180) */
 /* ≥ 1100: the table on the left, the card on the right; 1100–1439 the card runs from the top beside the verdict (canvas «узкий»),
    from 1440 under the verdict and the bot's line, beside the table. «Во всю ширину» (F) — one column, the card above the table */
 @media(min-width:1100px){
@@ -1692,7 +1695,7 @@ html.win-open{overflow:hidden}
   .mk-v{font-size:var(--fs-22);line-height:var(--lh-22)}.mk-s{font-size:var(--fs-14);line-height:var(--lh-14)}
   .mk-verd.err .mk-s{grid-column:1/-1}
   .mk-strip{flex-direction:column;align-items:stretch;gap:0;padding:var(--sp2) var(--sp3);border:1px solid var(--line);border-radius:var(--r);background:var(--s1);margin-bottom:var(--sp3)}
-  #mkStrip .botnow{display:block;font-size:var(--fs-13)}#mkStrip .bn-go{display:none}
+  #mkStrip .botnow{display:block;font-size:var(--fs-13);color:var(--text)}#mkStrip .bn-go{display:none}
   .mk-ev{margin:0}.mk-ev .mk-evb{width:100%;justify-content:flex-start;padding:0;height:36px;background:none}.mk-evb .mk-chev{margin-left:auto;transform:rotate(-90deg)}
   .mk-pw{position:static}
   .mkp,.mk-fpop{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:60;
@@ -1718,6 +1721,13 @@ html.win-open{overflow:hidden}
   #tb tr.row .gauge{display:none}
   #tb tr:not(.row)>td{display:block}
 }
+/* canvas «Рынок» (07.12 check): the column names quiet — 12 px, plain weight, no caps; the range column is the number alone
+   (the bar stays in «Разбор»); the price's «$» faint. The phone's mood block without its label, the word 24, the sentence 13 */
+#mtable th{font-size:var(--fs-12);font-weight:400;letter-spacing:0;text-transform:none;color:var(--faint)}
+#mtable th:hover{color:var(--text)}#mtable th.sorted{color:var(--acc)}
+#mtable .gauge{display:none}
+#tb .mc-px .cur{color:var(--faint)}
+@media(max-width:700px){.mk-verd .mk-t{display:none}.mk-v{font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-m)}.mk-s{font-size:var(--fs-13);line-height:var(--lh-13)}}
 /* a finger's targets on the market's new controls: 40 px tabs, 36 px pills, «Как считается» as a 36 px line */
 @media(pointer:coarse){.mk-tabs button{height:40px}.mk-ttf,.mk-evb,#mkStrip .bn-go{height:36px}#tb .star{min-width:36px;min-height:36px}.mk-how{display:inline-flex;align-items:center;min-height:36px}}
 /* ---------- «Сделки» v4 (waves 7 / 9): the journal's and the backtest's trades view is one (app/trades.js) ---------- */
