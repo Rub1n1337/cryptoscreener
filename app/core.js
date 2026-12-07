@@ -297,7 +297,9 @@ function tickLive() {
   document.querySelectorAll('.live[data-ts]').forEach(el => {
     const ts = +el.dataset.ts, age = Date.now() - ts, st = !ts ? 'wait' : age > +el.dataset.stale ? 'stale' : '';
     el.className = 'live ' + st;
-    el.lastChild.textContent = !ts ? 'ждём данные…' : `${el.dataset.l} ${ago(age)} назад${st ? ' · данные устарели' : ''}`;
+    // the label in its own span: a phone's market bar shows only «12 с назад» (canvas «Рынок на телефоне»)
+    if (!ts) el.lastChild.textContent = 'ждём данные…';
+    else el.lastChild.replaceChildren(Object.assign(document.createElement('span'), {className:'lv-l', textContent:el.dataset.l + ' '}), `${ago(age)} назад${st ? ' · данные устарели' : ''}`);
   });
 }
 

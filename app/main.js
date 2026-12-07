@@ -164,7 +164,7 @@ window.addEventListener('hashchange', () => {
   if (location.hash.startsWith('#p=')) { const r = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); go('journal', false); if (r.p) showImport(r.p); else toast('Не получилось открыть профиль', r.error, 'warn'); return; }
   const prev = chartSym; const t = readHash(); go(t, false); if (chartSym !== prev) loadChart(chartSym); coinLink(); });
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); go('market'); $('#fs').focus(); }
+  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); $('#cmdbtn').click(); }   // the table's own search is gone (canvas check 07.12): «/» opens the quick search
 });
 // a function, not $('#snd').click(): that click bubbled to the document and closed the bell's panel it was pressed in (found 01.12)
 const toggleSound = () => {

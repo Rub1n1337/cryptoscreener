@@ -432,10 +432,15 @@ function renderBotNow() {
   const reg = sharedReg(() => { renderBotNow(); if (!$('#journal').classList.contains('hidden')) renderJournal(); }), only = s.regimeOnly || (s.flatOnly ? 'flat' : 'any');
   hooks.renderCards?.();   // «Настроение рынка» shows the same regime (mktReg): redrawn whenever this line is
   const off = reg && ((only === 'flat' && reg !== 'flat') || (only === 'impulse' && reg === 'flat') || (s.strategy === 'switch' && reg === 'down'));
-  const pos = p => { const sg = p.side === 'LONG' ? 1 : -1, last = p.last ?? p.entry, u = sg * (last - p.entry) * p.qty - (p.entry + last) * p.qty * M.FEE;
+  const upl = p => { const sg = p.side === 'LONG' ? 1 : -1, last = p.last ?? p.entry; return sg * (last - p.entry) * p.qty - (p.entry + last) * p.qty * M.FEE; };
+  const pos = p => { const u = upl(p);
     return `<span class="bn-pos"><b>${pair(p.sym)}</b> <span class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</span> <span class="${cl(u)}">${usd(u)}</span></span>`; };
-  const now = open.length ? `в сделке: ${open.map(pos).join('')}`
-    : off ? (only === 'flat' ? `ждёт: торгует только в боковике, а сейчас ${regPlain(reg)}` : only === 'impulse' ? 'ждёт: торгует только в импульсе, а сейчас боковик' : 'ждёт: в падающем рынке в сделки не входит, а сейчас импульс вниз')
+  // one line, as on the canvas (07.12): up to two positions by name, more — their number and the total (the names in the tooltip)
+  const sum = open.reduce((a, p) => a + upl(p), 0);
+  el.title = open.length > 2 ? open.map(p => `${pair(p.sym)} ${p.side} ${usd(upl(p))}`).join('\n') + '\nОткрыть журнал общего бота' : 'Открыть журнал общего бота';
+  const now = open.length > 2 ? `в сделке: ${open.length} ${plural(open.length, ['позиция', 'позиции', 'позиций'])} · <span class="${cl(sum)}">${usd(sum)}</span>`
+    : open.length ? `в сделке: ${open.map(pos).join('')}`
+    : off ? (only === 'flat' ? `ждёт: торгует только в боковике, а сейчас ${regPlain(reg)}` : only === 'impulse' ? 'ждёт: торгует только в импульсе, а сейчас боковик' : 'ждёт: в падающем рынке в сделки не входит')
     : `ждёт сигнала: ${TF_PLAIN[s.tf] || s.tf}, сила от ${s.minScore}`;
   const last = [...(SJ.closed || [])].sort((a, b) => b.tclose - a.tclose)[0];
   el.innerHTML = `<span class="bn-dot${open.length ? ' on' : off ? ' wait' : ''}"></span><span class="bn-main"><b>Общий бот</b> ${now}</span>`

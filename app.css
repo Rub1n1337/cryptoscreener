@@ -1674,7 +1674,6 @@ html.win-open{overflow:hidden}
 @media(min-width:1100px){.mk-verd{--rad:132px}}
 @media(min-width:1440px){.mk-verd{--rad:160px;grid-template-columns:auto minmax(0,1fr) 400px}.mk-cnt{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
   .mk-evb .ev-x{display:inline}.mk-evb .ev-more{display:none}.mk-v{font-size:var(--fs-32);line-height:var(--lh-32)}}
-@media(max-width:1439px){#mkStrip .bn-last{display:none}}
 @media(min-width:1100px) and (max-width:1439px){.mk-cnt .card .s{display:none}}   /* «плитки без второй строки» (canvas 1180) */
 /* the full label («Дешевле обычного») where the tile has room for it, as at 1180; a narrower tile (1100) says «Дешевле» */
 .mk-cnt .card{container-type:inline-size}
@@ -1731,6 +1730,112 @@ html.win-open{overflow:hidden}
 #mtable .gauge{display:none}
 #tb .mc-px .cur{color:var(--faint)}
 @media(max-width:700px){.mk-verd .mk-t{display:none}.mk-v{font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-m)}.mk-s{font-size:var(--fs-13);line-height:var(--lh-13)}}
+/* ---------- canvas «Рынок», second pass (07.12, owner: «как в макете»): the search in the heading; the bar over the table — tabs,
+   «Таблица», quick chips, «Фильтры» at the right; no star column; the selected row on --s2; the bot's line one line ---------- */
+.mk-find{margin-left:auto;width:240px;height:var(--hc-s);padding:0 var(--sp3);border:1px solid var(--line2);border-radius:var(--r-pill);background:var(--s1);
+  color:var(--mute);font-size:var(--fs-13);font-weight:400;display:inline-flex;align-items:center;gap:10px;justify-content:flex-start}
+.mk-find .i{width:14px;height:14px;flex:none}.mk-find kbd{margin-left:auto;font-size:var(--fs-12);color:var(--faint);background:none;border:0;padding:0}
+#market .mk-head{align-items:center}
+.mk-bar{gap:var(--sp2);margin-bottom:var(--sp3)}
+.mk-tabs{gap:var(--sp4);margin-right:var(--sp2)}.mk-tabs button{font-size:var(--fs-13)}
+.mk-ttf{height:var(--hc-xs);background:transparent}
+.mk-qs{display:flex;align-items:center;gap:var(--sp2);flex-wrap:wrap;min-width:0}
+.mk-q{height:var(--hc-xs);padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--mute);
+  font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.mk-q:hover{background:var(--hov);color:var(--text)}
+.mk-q[aria-pressed=true],.mk-q.on{background:var(--s2);box-shadow:none;color:var(--text)}
+.mk-q .i{width:11px;height:11px;flex:none}.mk-qn:empty{display:none}
+.mk-qdot{width:7px;height:7px;border-radius:50%;flex:none}.mk-qdot.q-sig{box-shadow:inset 0 0 0 2px var(--acc)}.mk-qdot.q-lo{background:var(--lo)}
+.mk-qs .q-p{display:none}
+.mk-more{margin-left:auto}.mk-more #more{width:var(--hc-s);height:var(--hc-s);background:transparent;border-color:transparent}
+.mk-more #more:hover,.mk-more #more[aria-expanded=true]{background:var(--s2)}
+#mhead th[data-s=fav],#tb td.mc-fav{display:none}
+#tb tr.sel{background:var(--s2);box-shadow:none}
+#mkStrip{flex-wrap:nowrap;min-height:38px;padding:0}
+#mkStrip .botnow{flex-wrap:nowrap;white-space:nowrap;align-items:center}
+#mkStrip .bn-pos{margin-left:6px}
+#evNextT>.ev-x:nth-child(n+4){display:none}   /* the strip names three events at most, the window has them all */
+/* ≥ 1100: «Рынок» fits the window as on the canvas — the table scrolls inside, the card beside it scrolls by itself; flat panes
+   split by a line, no frames. A short window (under 680 px of room) scrolls the page as before */
+@media(min-width:1100px){
+  body:not(.wide) #market:not(.bx){height:max(640px,calc(100dvh - var(--top-h) - 58px));column-gap:0}
+  body:not(.wide) #market:not(.bx) .tpanel{position:static;display:flex;flex-direction:column;min-height:0;align-self:stretch;padding:var(--sp3) var(--sp6) 0 0;
+    background:none;border:0;border-radius:0;box-shadow:none}
+  body:not(.wide) #market:not(.bx) .tpanel .tablewrap{flex:1 1 auto;min-height:0;max-height:none;border:0;border-radius:0;background:none}
+  body:not(.wide) #market:not(.bx) #cpanel{align-self:stretch;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    background:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:var(--sp3) 0 var(--sp4) var(--sp6)}
+  body:not(.wide) #market:not(.bx) .mk-verd,body:not(.wide) #market:not(.bx) .mk-strip{padding-right:var(--sp6)}
+}
+@media(min-width:1440px){body:not(.wide) #market:not(.bx) .mk-verd,body:not(.wide) #market:not(.bx) .mk-strip{padding-right:0}}
+/* the radar big (canvas «Рынок · радар крупно»: 520 px radar, the side 300 px; «Радар на весь экран · телефон»: one column,
+   the picked coin at the bottom) and the hint over a dot of the small radar («Рынок · подсказка на радаре») */
+.mk-verd #c1r{cursor:zoom-in}.mk-verd #c1r [data-sym]{cursor:pointer}
+:is(.mk-verd,#radWin) .radar .rd-ring{fill:none;stroke:var(--line2);stroke-width:.6}
+#radWin .radar .rd-band{fill:var(--s1);stroke:var(--faint);stroke-opacity:.5;stroke-width:.3;stroke-dasharray:1 2}
+#radWin .radar .rd-ring{stroke-width:.3}
+#radWin .radar .rd-mid{fill:var(--mid)}#radWin .radar .rd-lo{fill:var(--lo)}#radWin .radar .rd-hi{fill:var(--up)}
+#radWin .radar .rd-sig{stroke:var(--acc);stroke-width:.8;paint-order:stroke}
+#radWin .radar [data-sym]{cursor:pointer}#radWin .radar{cursor:crosshair}
+.radbox{text-align:left;width:min(896px,100%);padding:var(--sp5) var(--sp6) var(--sp6);border-radius:var(--r-d);background:var(--s3,var(--s2));display:grid;
+  grid-template-columns:520px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"big h" "big lg" "big coin" "big hint";gap:var(--sp4) 28px;align-items:start}
+.rad-h{grid-area:h;display:flex;align-items:flex-start;gap:var(--sp2)}.rad-h>div{flex:1;min-width:0}
+.rad-h h3{margin:0;font-size:var(--fs-18);font-weight:500}.rad-sub{margin-top:2px;font-size:var(--fs-12);color:var(--faint)}
+.rad-x{width:var(--hc-s);height:var(--hc-s);border-radius:var(--r-pill);background:var(--s2);border:0;color:var(--mute)}
+.rad-lg{grid-area:lg;display:flex;flex-wrap:wrap;gap:6px;font-size:var(--fs-12)}
+.rad-k{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--r-pill);background:var(--s2);color:var(--mute)}
+.rad-k i{width:7px;height:7px;border-radius:50%}.rad-k .rd-lo{background:var(--lo)}.rad-k .rd-hi{background:var(--up)}.rad-k .rd-sig{box-shadow:inset 0 0 0 2px var(--acc)}
+.rad-big{grid-area:big;position:relative;width:520px;aspect-ratio:1}.rad-big .radar{width:100%;height:100%;display:block}
+.rad-l,.rad-r{position:absolute;top:0;font-size:var(--fs-12);color:var(--mute);pointer-events:none}.rad-l{left:0}.rad-r{right:0}
+.rad-pin{position:absolute;pointer-events:none}.rad-pin i{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--text)}
+.rad-pin b{position:absolute;transform:translate(14px,-30px);padding:2px 8px;border-radius:6px;background:var(--text);color:var(--bg);font-size:var(--fs-12);font-weight:500;white-space:nowrap}
+.rad-coin{grid-area:coin;padding:12px 14px;border-radius:var(--r);background:var(--s1);display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp2)}
+.rad-ch{display:flex;align-items:center;gap:var(--sp2)}.rad-ch b{font-size:var(--fs-15);font-weight:500;color:var(--text)}.rad-s{font-size:var(--fs-12);color:var(--acc)}
+.rad-cl{font-size:var(--fs-12);color:var(--faint)}
+.rad-go{height:var(--hc-s);padding:0 14px;border-radius:var(--r-pill);font-size:var(--fs-13)}
+.rad-hint{grid-area:hint;margin:0;font-size:var(--fs-12);color:var(--faint);line-height:1.5}
+.rad-tip{position:fixed;z-index:30;width:196px;box-sizing:border-box;padding:10px 12px;border-radius:var(--r);background:var(--s3,var(--s2));box-shadow:0 0 0 1px var(--line2),0 16px 40px -12px var(--shd);
+  display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12);color:var(--mute);pointer-events:none}
+.rad-tip .rad-ch b{font-size:var(--fs-14)}.rad-tn{color:var(--faint)}
+@media(max-width:1000px){.radbox{width:min(568px,100%);grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "lg" "big" "coin" "hint"}.rad-big{width:100%}}
+@media(max-width:700px){
+  #radWin{padding:0;align-items:stretch}
+  .radbox{width:100%;max-width:none;height:100dvh;border-radius:0;padding:var(--sp3) var(--sp4) calc(var(--sp3) + env(safe-area-inset-bottom));
+    grid-template-rows:auto auto auto 1fr auto;grid-template-areas:"h" "lg" "big" "hint" "coin";align-content:start;overflow-y:auto}
+  #radWin .radbox{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;animation:none}
+  .rad-big{margin-top:var(--sp5)}.rad-coin{align-self:end;flex-direction:row;flex-wrap:wrap;align-items:center}.rad-coin .rad-go{margin-left:auto;height:40px}
+  .rad-x{width:40px;height:40px}
+}
+/* the phone (canvas «Рынок на телефоне»): «Рынок» and «12 с назад» in the top bar; the bot as a card of two lines; one row of chips
+   («4ч», «Все», «Сигналы», «Дешевле», «Фильтры»); a row in two lines — the logo across both, the ticker and its signal, the price;
+   under them «диапазон · T½» and «сила» at the right */
+@media(max-width:700px){
+  #market .mk-head{position:fixed;top:0;left:56px;right:150px;height:var(--top-h);z-index:41;margin:0;display:flex;flex-wrap:nowrap;align-items:center;gap:var(--sp2);pointer-events:none}
+  #market .mk-head h2{font-size:17px;line-height:1.2}#market .mk-head #mlive{flex-basis:auto;min-width:0;white-space:nowrap}#market #mlive .lv-l{display:none}
+  .mk-find{display:none}
+  #market>.mk-verd{padding-top:0}
+  .mk-strip{border:0;padding:var(--sp2) var(--sp3)}#mkStrip .botnow{white-space:normal}
+  .mk-tabs,.mk-qs .q-d{display:none}.mk-qs .q-p{display:inline-flex}
+  .mk-bar{flex-wrap:nowrap;gap:5px}.mk-qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0}.mk-qs::-webkit-scrollbar{display:none}
+  .mk-ttf .mk-ttl{display:none}
+  .mk-q,.mk-ttf{height:var(--hc);padding:0 10px;font-size:var(--fs-13);flex:none}
+  .mk-more #more{width:var(--hc);height:var(--hc);background:var(--s2)}
+  #market .mk-note{display:none}
+  #market .tpanel{margin:0 -10px;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+  #market .tpanel .tablewrap{background:none;border:0;border-radius:0}
+  #market .mk-bar{padding:0 var(--sp4) var(--sp2)}
+  #tb tr.row{position:relative;padding:11px var(--sp4) 11px 58px;column-gap:var(--sp2);border-bottom:1px solid var(--line)}
+  #tb tr.row .coin i{position:absolute;left:var(--sp4);top:50%;width:30px;height:30px;margin-top:-15px;font-size:var(--fs-12)}
+  #tb tr.row .coin b{font-size:var(--fs-15);font-weight:500}
+  #tb tr.row>td{line-height:1.25;padding-top:0;padding-bottom:0}#tb tr.row{row-gap:var(--sp1)}
+  #tb tr.row>.mc-coin{flex:0 0 auto;position:static;background:none}
+  #tb tr.row>td.mc-sig{order:1;flex:1 1 auto;min-width:0}
+  #tb tr.row>.mc-px{order:2;font-size:var(--fs-15);font-weight:400}
+  #tb tr.row>td:nth-child(n+4){margin-left:0}
+  #tb tr.row>td[data-l="T½"]{order:5}#tb tr.row>td[data-l="T½"]::before{content:"· T½ "}
+  #tb tr.row>td[data-l="сила"]{order:6;margin-left:auto}
+  #tb tr.row>td[data-l="диапазон"]{order:4}
+}
+@media(max-width:359px){#tb tr.row>td[data-l="диапазон"]::before{content:none}#market .mk-head #mlive{display:none}}
 /* a finger's targets on the market's new controls: 40 px tabs, 36 px pills, «Как считается» as a 36 px line */
 @media(pointer:coarse){.mk-tabs button{height:40px}.mk-ttf,.mk-evb,#mkStrip .bn-go{height:36px}#tb .star{min-width:36px;min-height:36px}.mk-how{display:inline-flex;align-items:center;min-height:36px}}
 /* ---------- «Сделки» v4 (waves 7 / 9): the journal's and the backtest's trades view is one (app/trades.js) ---------- */

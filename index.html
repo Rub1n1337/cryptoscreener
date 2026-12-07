@@ -205,6 +205,15 @@
   <div class="navh"><h3 id="tcalSheetT"></h3><button class="icon" id="tcalSheetX" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div id="tcalSheetB"></div>
 </div></div>
+<!-- v4 wave 4 (canvas «Рынок · радар крупно», «Радар на весь экран · телефон»): the radar big; a dot picks its coin, an empty half filters the table -->
+<div id="radWin" class="cmdk dlgwrap hidden"><div class="dlgbox radbox" role="dialog" aria-modal="true" aria-labelledby="radT">
+  <div class="rad-h"><div><h3 id="radT">Радар</h3><div class="rad-sub" id="radSub"></div></div><button class="icon rad-x" id="radX" aria-label="Закрыть" title="Закрыть (Esc)"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="rad-lg" id="radLg"></div>
+  <div class="rad-big"><svg class="radar" id="radSvg" viewBox="0 0 100 100" role="img" aria-label="Радар крупно: точка — монета, слева дешевле обычного, справа дороже"></svg>
+    <span class="rad-l">← дешевле обычного</span><span class="rad-r">дороже →</span><span class="rad-pin hidden" id="radPin" aria-hidden="true"><i></i><b class="mono"></b></span></div>
+  <p class="rad-hint">Пунктир — граница канала. Нажмите на точку — монета появится здесь; на пустую половину — таблица покажет монеты у этой границы.</p>
+  <div class="rad-coin" id="radCoin"></div>
+</div></div>
 <div id="navSheet" class="cmdk dlgwrap hidden"><div class="dlgbox navbox" role="dialog" aria-modal="true" aria-labelledby="navSheetT">
   <div class="navh"><h3 id="navSheetT">Ещё</h3><button class="icon" id="navSheetX" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="navl">
@@ -238,7 +247,8 @@
 
   <!-- MARKET -->
   <section id="market">
-    <div class="phead mk-head"><h2>Рынок</h2><div id="mlive"></div></div>
+    <div class="phead mk-head"><h2>Рынок</h2><div id="mlive"></div>
+      <button class="mk-find" id="mkFind" aria-haspopup="dialog" title="Быстрый переход: монета, урок, термин (Ctrl K или /)"><svg class="i"><use href="#i-search"/></svg><span>Монета, урок, термин</span><kbd class="mono">Ctrl K</kbd></button></div>
     <div class="intro hidden" id="intro">
       <div><div class="h">Добро пожаловать</div>
         <ol>
@@ -252,6 +262,7 @@
     <!-- v4 wave 4: the verdict — the radar, «Настроение рынка» with the market's regime, four counts that filter the table -->
     <div class="mk-verd wait" id="cards" aria-label="Вердикт рынка" role="region">
       <svg class="radar" id="c1r" viewBox="0 0 100 100" role="img" aria-label="Радар рынка: точка — монета, слева дешевле обычного, справа дороже"></svg>
+      <div class="rad-tip hidden" id="radTip" role="tooltip"></div>
       <div class="mk-mood">
         <div class="mk-t" id="c1t">Настроение рынка</div>
         <div class="mk-v" id="c1">—</div>
@@ -359,13 +370,26 @@
           <span class="mk-pw"><button class="pick-btn mk-ttf" id="ttf" aria-haspopup="dialog" aria-expanded="false" aria-controls="ttfPop" title="Таймфрейм таблицы: сколько времени в одной свече"><span class="mk-ttl">Таблица: </span><b id="ttfL">4ч</b><svg class="i"><use href="#i-chev"/></svg></button>
             <div class="mkp" id="ttfPop" role="dialog" aria-label="Таймфрейм таблицы"><div class="mkp-h"><b>Таймфрейм таблицы</b></div><div class="mkp-b"><div class="mk-tfg" id="ttfG"><button data-ttf="5m">5м</button><button data-ttf="15m">15м</button><button data-ttf="1h">1ч</button><button data-ttf="4h">4ч</button><button data-ttf="1d">1д</button><button data-ttf="1w">1н</button></div>
               <p class="faint">По нему считаются диапазон, сигналы, настроение и «Разбор». Сейчас он общий с графиком карточки.</p></div></div></span>
-        </div>
-        <div class="filters">
-          <div class="search" style="flex:1 1 110px"><svg class="i"><use href="#i-search"/></svg><input id="fs" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" title="Горячая клавиша: /"><kbd class="skey" aria-hidden="true">/</kbd></div>
-          <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button><button class="tab" data-fl="bot" title="Монеты, которыми торгует «Мой бот»: свой список его профиля или топ монет из профиля">Бот <span class="cnt" id="cntBot"></span></button><button class="tab" data-fl="fav" title="Избранное" aria-label="Избранное">★ <span class="cnt" id="cntFav"></span></button></div>
-          <span class="mk-pw"><button id="more" class="icon" title="Фильтры" aria-label="Фильтры" aria-haspopup="dialog" aria-expanded="false" aria-controls="fPop"><svg class="i"><use href="#i-sliders"/></svg></button>
+          <!-- canvas «Рынок» (07.12): quick chips — «Все N», «Сила ▾», «Сторона ▾», «★ Избранное» on a computer; on a phone «Все»,
+               «Сигналы N», «Дешевле N». The rest (zone, T½, «Бот», «Затишье», how many coins) — in «Фильтры» at the right -->
+          <div class="mk-qs" id="mkQs" role="group" aria-label="Что показать в таблице">
+            <button class="mk-q" data-q="" aria-pressed="true">Все <span class="mk-qn" id="qAll"></span></button>
+            <button class="mk-q q-p" data-q="sig" aria-pressed="false"><i class="mk-qdot q-sig" aria-hidden="true"></i>Сигналы <span class="mk-qn" id="qSig"></span></button>
+            <button class="mk-q q-p" data-q="lo" aria-pressed="false"><i class="mk-qdot q-lo" aria-hidden="true"></i>Дешевле <span class="mk-qn" id="qLo"></span></button>
+            <span class="mk-pw q-d"><button class="mk-q" data-qp="#fmin" aria-haspopup="dialog" aria-expanded="false" aria-controls="qPop"><span class="mk-ql">Сила</span><svg class="i"><use href="#i-chev"/></svg></button></span>
+            <span class="mk-pw q-d"><button class="mk-q" data-qp="#fside" aria-haspopup="dialog" aria-expanded="false" aria-controls="qPop"><span class="mk-ql">Сторона</span><svg class="i"><use href="#i-chev"/></svg></button>
+              <div class="mkp" id="qPop" role="dialog" aria-labelledby="qPopT"><div class="mkp-h"><b id="qPopT"></b></div><div class="mkp-b"><div class="mk-chips" id="qPopB"></div></div></div></span>
+            <button class="mk-q q-d" data-q="fav" aria-pressed="false">★ Избранное</button>
+          </div>
+          <span class="mk-pw mk-more"><button id="more" class="icon" title="Фильтры" aria-label="Фильтры" aria-haspopup="dialog" aria-expanded="false" aria-controls="fPop"><svg class="i"><use href="#i-sliders"/></svg></button>
             <div class="mkp mkp-r mk-fpop" id="fPop" role="dialog" aria-label="Фильтры"><div class="mkp-h"><b>Фильтры</b><button class="mk-quiet" data-fclear>Сбросить</button></div><div class="mkp-b" id="fGroups"></div>
               <div class="mkp-f"><button class="primary" id="fShow">Показать</button></div></div></span>
+        </div>
+        <!-- the 3.x row (search, quick segment, refresh) stays for the code that reads it; hidden since the canvas check (07.12):
+             a coin is found with Ctrl K («/» opens it too), the segment's filters are in «Фильтры», the scan refreshes itself -->
+        <div class="filters hidden">
+          <div class="search" style="flex:1 1 110px"><svg class="i"><use href="#i-search"/></svg><input id="fs" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" title="Горячая клавиша: /"><kbd class="skey" aria-hidden="true">/</kbd></div>
+          <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button><button class="tab" data-fl="bot" title="Монеты, которыми торгует «Мой бот»: свой список его профиля или топ монет из профиля">Бот <span class="cnt" id="cntBot"></span></button><button class="tab" data-fl="fav" title="Избранное" aria-label="Избранное">★ <span class="cnt" id="cntFav"></span></button></div>
           <button id="refresh" class="icon" title="Обновить сейчас" aria-label="Обновить сейчас"><svg class="i"><use href="#i-refresh"/></svg></button>
         </div>
         <!-- the filters' values live in these selects (sr_tfilt, filtersChanged); the «Фильтры» window shows them as chips -->

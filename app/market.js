@@ -52,7 +52,7 @@ if (!MS || typeof MS !== 'object' || Array.isArray(MS)) {
   const t = Array.isArray(o) ? (okSort('sig', o[0]) ? 'sig' : okSort('vol', o[0]) ? 'vol' : okSort('rng', o[0]) ? 'rng' : null) : null;
   if (t && o[0] !== 'ext') { MS = {t, [t]:[o[0], o[1] > 0 ? 1 : -1]}; save('sr_msort2', MS); }
 }
-const tabNow = () => TABS[MS.t] ? MS.t : 'sig';
+const tabNow = () => TABS[MS.t] && !isPhone() ? MS.t : 'sig';   // a phone shows the «Сигналы» row only (canvas 07.12: no tabs there)
 const sortNow = () => { const t = tabNow(), s = MS[t]; return Array.isArray(s) && okSort(t, s[0]) ? [s[0], s[1] > 0 ? 1 : -1] : TABS[t].def; };
 let [sortKey, sortDir] = sortNow();
 async function scan() {
@@ -141,10 +141,50 @@ function radarSvg(list) {
     const pB = clamp(r.pB, -0.3, 1.3), side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * 36, a = ang(r.sym);
     const x = 50 + side * Math.cos(a) * d, y = 50 + Math.sin(a) * d, edge = pB < 0.1 || pB > 0.9;
     const sig = r.rev && r.score >= S.minScore;
-    return `<circle class="${pB < 0.1 ? 'rd-lo' : pB > 0.9 ? 'rd-hi' : 'rd-mid'}${sig ? ' rd-sig' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sig ? 2.6 : edge ? 2.1 : 1.5}" data-sym="${r.sym}"><title>${base(r.sym)} · ${(r.pB * 100).toFixed(0)}% диапазона</title></circle>`;
+    return `<circle class="${pB < 0.1 ? 'rd-lo' : pB > 0.9 ? 'rd-hi' : 'rd-mid'}${sig ? ' rd-sig' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sig ? 2.6 : edge ? 2.1 : 1.5}" data-sym="${r.sym}"/>`;   // the hint is #radTip (a native title would show a second one)
   });
   return `<circle class="rd-ring" cx="50" cy="50" r="48"/><circle class="rd-band" cx="50" cy="50" r="36"/><circle class="rd-ring" cx="50" cy="50" r="18"/>`
     + `<line class="rd-ring" x1="50" y1="3" x2="50" y2="97"/>` + dots.join('');
+}
+// the radar big (v4 wave 4, canvas «Рынок · радар крупно», «Радар на весь экран · телефон»): the same dots in a window; a dot picks
+// its coin into the box, «Открыть карточку» opens it; an empty half filters the table to the coins at that edge (#fz). The small
+// radar: a hint over a dot (canvas «Рынок · подсказка на радаре»), a click on a dot opens the coin, a click beside the dots — this window
+let radSel = null;
+const radWord = r => r.pB < 0.5 ? 'дешевле обычного' : 'дороже обычного';
+const radHl = r => isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5 ? dur(r.hl * TFMS[S.tf]) : 'тренд';
+const radHead = r => `<b>${base(r.sym)}</b>${r.label ? `<span class="tag ${r.cls}">${labelOf(r)}</span>` : ''}${r.score != null && r.rev ? `<span class="mono rad-s">сила ${r.score}</span>` : ''}`;
+const radLine = r => `${radWord(r)} · <span class="mono" style="color:${pbTxt(r.pB)}">${(r.pB * 100).toFixed(1)}%</span>`;
+function radRender() {
+  if (!rows.length) return;
+  const sig = rows.filter(r => r.rev && r.score >= S.minScore);
+  if (!radSel || !rows.some(r => r.sym === radSel)) radSel = (sig.sort((a, b) => b.score - a.score)[0] || rows[0]).sym;
+  $('#radSvg').innerHTML = radarSvg(rows);
+  $('#radSub').textContent = `${rows.length} ${plural(rows.length, ['монета', 'монеты', 'монет'])} · ${TFL[S.tf] || S.tf} · ${lastScan ? ago(Date.now() - lastScan) + ' назад' : 'ждём данные'}`;
+  $('#radLg').innerHTML = [['rd-lo', 'Дешевле', rows.filter(r => r.pB < 0.1).length], ['rd-hi', 'Дороже', rows.filter(r => r.pB > 0.9).length], ['rd-sig', 'Сигналы', sig.length]]
+    .map(([c, l, n]) => `<span class="rad-k"><i class="${c}"></i>${l} <span class="mono">${n}</span></span>`).join('');
+  const r = rows.find(x => x.sym === radSel), dot = $(`#radSvg [data-sym="${radSel}"]`);
+  $('#radCoin').innerHTML = `<div class="rad-ch">${radHead(r)}</div><div class="rad-cl">${radLine(r)} · T½ ${radHl(r)}</div>`
+    + `<button class="primary rad-go" data-open="${r.sym}">Открыть карточку</button>`;
+  const P = $('#radPin'); P.classList.toggle('hidden', !dot);
+  if (dot) { P.style.left = dot.getAttribute('cx') + '%'; P.style.top = dot.getAttribute('cy') + '%'; P.querySelector('b').textContent = base(r.sym); }
+}
+function radOpen() {
+  if (!rows.length) return;
+  radSel = null; radRender();
+  const W = $('#radWin'); W.classList.remove('hidden');
+  winOpen(W, $('#radWin .radbox'), radClose, null);   // full screen on a phone: no handle, «Назад» and ✕ close it
+  $('#radX').focus({preventScroll:true});
+}
+function radClose(then) {
+  const W = $('#radWin'); if (W.classList.contains('hidden')) return;
+  W.classList.add('hidden'); winClosed(W, typeof then === 'function' ? then : undefined);
+}
+function radTip(e) {
+  const T = $('#radTip'), d = e.target.closest?.('[data-sym]'), r = d && rows.find(x => x.sym === d.dataset.sym);
+  if (!r || isPhone()) return T.classList.add('hidden');
+  T.innerHTML = `<div class="rad-ch">${radHead(r)}</div><div>${radLine(r)}</div><div class="rad-tn">нажмите — откроется карточка</div>`;
+  const b = d.getBoundingClientRect(); T.classList.remove('hidden');
+  T.style.left = Math.min(innerWidth - T.offsetWidth - 8, b.right + 12) + 'px'; T.style.top = (b.top + b.height / 2 - T.offsetHeight / 2) + 'px';
 }
 // «Настроение рынка» (v4 wave 4, canvas «Настроение рынка · все состояния»): the word, the market's regime on its own line, one
 // sentence made from the data, the four counts. States: first load (.wait — a shimmer), stale (a failed scan with numbers kept:
@@ -180,7 +220,8 @@ function renderCards() {
     : `${a} ${ofN} ${aw} обычного, ${b < 5 ? `${bw} — ${NW[b]}` : `${b} — ${bw}`}. `
       + (!strong.length ? 'Сильных разворотов нет.' : strong.length === 1 ? `Сильный разворот один — ${names[0]}.`
         : strong.length === 2 ? `Сильных разворотов два — ${names[0]} и ${names[1]}.` : `Сильных разворотов ${strong.length}.`);
-  $('#c1r').innerHTML = radarSvg(rows);
+  $('#c1r').innerHTML = radarSvg(rows); $('#radTip').classList.add('hidden');
+  if (!$('#radWin').classList.contains('hidden')) radRender();
   $('#c2').textContent = cold; $('#c2s').textContent = 'возможен отскок вверх';
   $('#c3').textContent = hot; $('#c3s').textContent = 'возможен откат вниз';
   $('#c4').textContent = strong.length; $('#c4s').textContent = (strong.length ? `с силой от ${S.minScore}` : 'сильных нет — это нормально') + (weakN ? ` · ещё ${weakN} ${plural(weakN, ['слабый', 'слабых', 'слабых'])}` : '');
@@ -363,7 +404,7 @@ function renderTableNow() {
   $('#more').setAttribute('aria-label', $('#more').title);
   hlOpts('#fhl', S.tf);
   const list = fl && QUICK[fl] ? base0.filter(QUICK[fl]) : base0;
-  renderChips(list.length);
+  renderChips(list.length); qSync();
   if ($('#fPop').classList.contains('open')) renderFilters();
   const kindRank = {sig:4, out:3, touch:2, sq:1, '':0}, n = v => isFinite(v) ? v : -1e15;
   // 'ext': favourites, then confirmed signals by strength, then the coins furthest from the middle of their range
@@ -910,8 +951,23 @@ function popShow(btn, pop, fill) {
     winOpen(pop, pop, () => popClose(), pop.querySelector('.mkp-h'));
   }
 }
+// the quick chips over the table (canvas «Рынок», 07.12): «Все N» — no quick filter and no zone; «Сигналы N» / «Дешевле N» (a phone)
+// — the #fl «sig» filter and the «lo» zone; «★ Избранное» — #fl «fav»; «Сила ▾» / «Сторона ▾» open one small window with that
+// select's values and say the chosen one. The selects keep the values (sr_tfilt), as before
+const QN = {'#fmin':['Сила', 'Сила сигнала'], '#fside':['Сторона', 'Сторона']};
+function qSync() {
+  const fl = $('#fl').value, fz = $('#fz').value;
+  $('#qAll').textContent = rows.length || ''; $('#qSig').textContent = rows.filter(QUICK.sig).length || ''; $('#qLo').textContent = rows.filter(r => r.pB < 0.1).length || '';
+  document.querySelectorAll('#mkQs [data-q]').forEach(b => { const q = b.dataset.q; b.setAttribute('aria-pressed', String(q === '' ? !fl && !fz : q === 'lo' ? fz === 'lo' : fl === q)); });
+  document.querySelectorAll('#mkQs [data-qp]').forEach(b => { const s = $(b.dataset.qp), on = s.selectedIndex > 0;
+    b.classList.toggle('on', on); b.querySelector('.mk-ql').textContent = on ? s.options[s.selectedIndex].textContent : QN[b.dataset.qp][0]; });
+}
+function fillQ(s) {
+  $('#qPopT').textContent = QN[s][1];
+  $('#qPopB').innerHTML = [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}</button>`).join('');
+}
 // «Фильтры»: the four selects (and «Сколько монет проверять») as rows of chips; the selects keep the values (sr_tfilt)
-const FGROUPS = [['#fmin', 'Сила сигнала'], ['#fside', 'Сторона'], ['#fz', 'Зона'], ['#fhl', 'T½ — как быстро возвращается к центру'], ['#top', 'Сколько монет проверять']];
+const FGROUPS = [['#fl', 'Показать'], ['#fmin', 'Сила сигнала'], ['#fside', 'Сторона'], ['#fz', 'Зона'], ['#fhl', 'T½ — как быстро возвращается к центру'], ['#top', 'Сколько монет проверять']];
 const chipName = t => t.replace(/^Любая (сила|зона)$/, 'Любая').replace(/^Любой T½$/, 'Любой').replace(/^Сила /, '').replace(/^T½ /, '').replace(/ границы$/, '').replace(/^Внутри диапазона$/, 'Внутри');
 function renderFilters() {
   const zone = {lo:r => r.pB < 0.1, hi:r => r.pB > 0.9, out:r => r.pB < 0 || r.pB > 1, in:r => r.pB >= 0 && r.pB <= 1};
@@ -932,6 +988,12 @@ function renderEvents() {
   $('#evList').innerHTML = E.map(e => `<div class="mk-evr"><span>${e.name}</span><span class="mono">${e.left}</span><span class="faint">${e.sub}</span><span class="faint">${e.when}</span></div>`).join('')
     + `<p class="faint mk-evn">${E.some(e => e.k === 'fed') ? '' : 'Календарь ФРС на следующий год ещё не внесён. '}Даты ФРС и инфляции — из официальных календарей федерального резерва и бюро статистики США. Время — вашего устройства.</p>`;
 }
+// the bot's line and the events stay one line (canvas 07.12): «последняя сделка» goes when the line has no room for it
+function fitStrip() {
+  const s = $('#mkStrip'), l = s.querySelector('.bn-last'); if (!l || isPhone()) return;
+  const b = $('#botNow'), over = () => s.scrollWidth > s.clientWidth + 1 || (b && b.scrollWidth > b.clientWidth + 1);
+  l.style.display = ''; if (over()) l.style.display = 'none';
+}
 const marketInView = () => hooks.page() === 'market' && !document.hidden;
 export function start(h) {
 hooks = h;
@@ -941,6 +1003,8 @@ window.addEventListener('storage', otherTab);
 }
 // ...the market's part of UI wiring and the phone sheet's buttons...
 export function startWiring() {
+matchMedia('(max-width:700px)').addEventListener('change', () => { renderHead(); renderTable(); });   // the phone's row is «Сигналы» only
+new ResizeObserver(() => fitStrip()).observe($('#mkStrip')); new MutationObserver(() => fitStrip()).observe($('#mkStrip'), {childList:true, subtree:true});
 // timeframe segmented control drives the (hidden) #tf select
 document.querySelectorAll('#tfseg .tab').forEach(b => b.onclick = () => {
   $('#tf').value = b.dataset.tf; $('#tf').dispatchEvent(new Event('change'));
@@ -951,10 +1015,28 @@ $('#cset').onclick = () => { const open = $('#sheet').classList.toggle('hidden')
 // the column tabs show the columns; sr_more is no longer read)
 document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { setFl(b.dataset.fl); filtersChanged(); });
 $('#more').onclick = () => { popShow($('#more'), $('#fPop'), renderFilters); };
+$('#mkFind').onclick = () => $('#cmdbtn').click();
+$('#mkQs').onclick = e => {
+  if (e.target.closest('#qPop')) return;
+  const b = e.target.closest('[data-q]');
+  if (b) { const q = b.dataset.q;
+    if (q === '') { setFl(''); $('#fz').value = ''; } else if (q === 'lo') $('#fz').value = $('#fz').value === 'lo' ? '' : 'lo'; else setFl($('#fl').value === q ? '' : q);
+    filtersChanged(); return; }
+  const p = e.target.closest('[data-qp]'); if (!p) return;
+  const Q = $('#qPop');
+  if (popOpen?.pop === Q && popOpen.btn !== p) popClose();
+  if (popOpen?.pop !== Q) p.parentElement.append(Q);
+  popShow(p, Q, () => fillQ(p.dataset.qp));
+};
+$('#qPop').onclick = e => {
+  const c = e.target.closest('[data-fs]'); if (!c) return;
+  const sel = $(c.dataset.fs); if (sel.value !== c.dataset.v) { sel.value = c.dataset.v; sel.dispatchEvent(new Event('change')); }
+  popClose(null, true);
+};
 $('#fPop').onclick = e => {
   const c = e.target.closest('[data-fs]');
   if (c) { const sel = $(c.dataset.fs); if (sel.value !== c.dataset.v) { sel.value = c.dataset.v; sel.dispatchEvent(new Event('change')); } renderFilters(); $(`#fPop [data-fs="${c.dataset.fs}"][data-v="${c.dataset.v}"]`)?.focus(); return; }
-  if (e.target.closest('[data-fclear]')) { for (const s of ['#fz', '#fmin', '#fhl', '#fside']) $(s).selectedIndex = 0; filtersChanged(); renderFilters(); return; }
+  if (e.target.closest('[data-fclear]')) { for (const s of ['#fz', '#fmin', '#fhl', '#fside']) $(s).selectedIndex = 0; setFl(''); filtersChanged(); renderFilters(); return; }
   if (e.target.closest('#fShow')) popClose(null, true);
 };
 // the column tabs: a click or the arrows (a tablist), each tab with its own columns and sorting
@@ -1054,7 +1136,20 @@ document.querySelectorAll('.card[data-cf]').forEach(c => {
   };
   c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } };
 });
-$('#c1r').onclick = e => { const s = e.target.closest?.('[data-sym]')?.dataset.sym; if (s) openCoin(s); };   // a dot on the radar opens its coin
+// a dot on the radar opens its coin; beside the dots the radar opens big. On a phone the dots are too small to aim at: the radar opens
+$('#c1r').onclick = e => { $('#radTip').classList.add('hidden'); const s = e.target.closest?.('[data-sym]')?.dataset.sym; if (s && !isPhone()) openCoin(s); else radOpen(); };
+$('#c1r').onmouseover = radTip; $('#c1r').onmouseleave = () => $('#radTip').classList.add('hidden');
+$('#radX').onclick = () => radClose();
+$('#radWin').onclick = e => {
+  if (e.target.id === 'radWin') return radClose();
+  const o = e.target.closest('[data-open]'); if (o) return radClose(() => openCoin(o.dataset.open));
+  const d = e.target.closest('#radSvg [data-sym]'); if (d) { radSel = d.dataset.sym; return radRender(); }
+  const big = e.target.closest('#radSvg'); if (!big) return;
+  // an empty half: the coins at that edge in the table
+  const b = big.getBoundingClientRect(), z = e.clientX < b.left + b.width / 2 ? 'lo' : 'hi';
+  $('#fz').value = z; filtersChanged(); radClose(); toast(z === 'lo' ? 'В таблице — монеты у нижней границы' : 'В таблице — монеты у верхней границы');
+};
+$('#radWin').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); radClose(); } };
 $('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]')) { clearTimeout(scanTimer); scan(); } });   // «Нет данных» → «Повторить»
 }
 // ...the chart's pointer, zoom, wide mode, levels and second timeframe (before applyTheme)...
