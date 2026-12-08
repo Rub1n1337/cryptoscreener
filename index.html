@@ -92,8 +92,7 @@
   <symbol id="i-user" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5h9M4 9h13M4 13h6M4 17h11"/><path d="M20 4v16" opacity=".5"/></symbol>
   <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></symbol>
   <symbol id="i-heat" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1" opacity=".5"/><rect x="4" y="14" width="6" height="6" rx="1" opacity=".5"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
@@ -286,7 +285,7 @@
     </div>
     <!-- the shared bot's line (app/bot.js renderBotNow) and, on its right, the nearest events (app/events.js) -->
     <div class="mk-strip" id="mkStrip">
-      <div class="botnow hidden" id="botNow" title="Открыть журнал общего бота"></div>
+      <div class="botnow sk-bot" id="botNow" title="Открыть журнал общего бота"><span class="bn-dot"></span><span class="bn-main">&nbsp;</span></div>
       <div class="mk-ev mk-pw"><button class="mk-evb" id="evNext" aria-haspopup="dialog" aria-expanded="false" aria-controls="evPop" title="Ближайшие события"><svg class="i"><use href="#i-clock"/></svg><span id="evNextT">—</span><svg class="i mk-chev"><use href="#i-chev"/></svg></button>
         <div class="mkp mkp-r" id="evPop" role="dialog" aria-label="Ближайшие события"><div class="mkp-h"><b>Ближайшие события</b></div><div class="mkp-b" id="evList"></div></div></div>
     </div>

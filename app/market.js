@@ -151,7 +151,7 @@ function radarSvg(list) {
 // the radar big (v4 wave 4, canvas «Рынок · радар крупно», «Радар на весь экран · телефон»): the same dots in a window; a dot picks
 // its coin into the box, «Открыть карточку» opens it; an empty half filters the table to the coins at that edge (#fz). The small
 // radar: a hint over a dot (canvas «Рынок · подсказка на радаре»), a click on a dot opens the coin, a click beside the dots — this window
-let radSel = null;
+let radSel = null, radFrom = null;   // radFrom: what had focus when the big radar opened, focused again when it closes
 const radWord = r => r.pB < 0.5 ? 'дешевле обычного' : 'дороже обычного';
 const radHl = r => isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5 ? dur(r.hl * TFMS[S.tf]) : 'тренд';
 const radHead = r => `<b>${base(r.sym)}</b>${r.label ? `<span class="tag ${r.cls}">${labelOf(r)}</span>` : ''}${r.score != null && r.rev ? `<span class="mono rad-s">сила ${r.score}</span>` : ''}`;
@@ -186,7 +186,7 @@ function radZoom(f, fx, fy) {   // f > 1 enlarges; fx, fy — the fixed point, 0
 }
 function radOpen() {
   if (!rows.length) return;
-  radSel = null; radV = {x:0, y:0, w:100}; radRender();
+  radFrom = document.activeElement; radSel = null; radV = {x:0, y:0, w:100}; radRender();
   const W = $('#radWin'); W.classList.remove('hidden');
   winOpen(W, $('#radWin .radbox'), radClose, null);   // full screen on a phone: no handle, «Назад» and ✕ close it
   $('#radX').focus({preventScroll:true});
@@ -194,6 +194,8 @@ function radOpen() {
 function radClose(then) {
   const W = $('#radWin'); if (W.classList.contains('hidden')) return;
   W.classList.add('hidden'); winClosed(W, typeof then === 'function' ? then : undefined);
+  const to = radFrom?.isConnected && radFrom.getClientRects().length && radFrom !== document.body ? radFrom : null; radFrom = null;
+  if (typeof then !== 'function') to?.focus({preventScroll:true});   // a «then» (open a coin) moves focus itself
 }
 function radTip(e) {
   const T = $('#radTip'), d = e.target.closest?.('[data-sym]'), r = d && rows.find(x => x.sym === d.dataset.sym);
@@ -404,6 +406,8 @@ function patchRows(html) {
 // the pointer over the table (a mouse): a minute's scan keeps the rows where they are, new numbers in place; the new order comes
 // when the pointer leaves (DESIGN-RULES п. 22). Sorting and filters by hand redraw at once
 let tbHover = false, tickRender = false, resortDue = false;
+// a phone scrolled down into the list: a minute's scan must not move the rows under the finger (the new order comes back at the top)
+const rowsHeld = () => isPhone() && $('#tb').getBoundingClientRect().top < innerHeight * 0.25;
 function renderTableNow() {
   // before the first scan: keep the skeleton; if it failed: say so and offer a retry, never an empty table
   if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b>Не удалось загрузить монеты с Binance</b><span class="mute">${esc(scanErr)}. Повторим сами через минуту — или сейчас:</span><button data-retry>Повторить</button></div></td></tr>`; return; }
@@ -422,13 +426,20 @@ function renderTableNow() {
   const list = fl && QUICK[fl] ? base0.filter(QUICK[fl]) : base0;
   renderChips(list.length); qSync();
   if ($('#fPop').classList.contains('open')) renderFilters();
-  const kindRank = {sig:4, out:3, touch:2, sq:1, '':0}, n = v => isFinite(v) ? v : -1e15;
-  // 'ext': favourites, then confirmed signals by strength, then the coins furthest from the middle of their range
+  const kindRank = {sig:4, out:3, touch:2, sq:1, '':0};
+  // 'ext': favourites, then confirmed signals by strength, then the coins furthest from the middle of their range. null = no value:
+  // such a row goes to the end in both directions (until 08.12 an ascending sort put every «—» first). T½ longer is «worse», so its
+  // key is -T½ («тренд» = no return at all = the lowest)
   const key = r => sortKey === 'ext' ? (favs.has(r.sym) ? 1e3 : 0) + (r.rev ? 100 + (r.score || 0) / 10 : r.wasRev ? 50 : 0) + Math.min(Math.abs(r.pB - 0.5), 5) / 10
-    : sortKey === 'fav' ? (favs.has(r.sym) ? 1 : 0) : sortKey === 'vol' ? n(r.volX) : sortKey === 'score' ? (r.score ?? -1)
-    : sortKey === 'label' ? kindRank[r.kind] : sortKey === 'hl' ? (isFinite(r.hl) ? -r.hl : -1e9) : sortKey === 'sym' ? base(r.sym) : n(r[sortKey]);
-  list.sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
-  if (tickRender && tbHover && $('#mtable').matches(':hover')) {   // the rows under the pointer keep their places; newcomers go to the end
+    : sortKey === 'fav' ? (favs.has(r.sym) ? 1 : 0) : sortKey === 'vol' ? (isFinite(r.volX) ? r.volX : null) : sortKey === 'score' ? r.score ?? null
+    : sortKey === 'label' ? (kindRank[r.kind] || null) : sortKey === 'hl' ? (isFinite(r.hl) ? -r.hl : -1e9) : sortKey === 'sym' ? base(r.sym) : isFinite(r[sortKey]) ? r[sortKey] : null;
+  // equal keys (many «—», one signal kind) keep one order from minute to minute: the stronger signal, then the name
+  const tie = (a, b) => (b.score ?? -1) - (a.score ?? -1) || base(a.sym).localeCompare(base(b.sym));
+  list.sort((a, b) => { const x = key(a), y = key(b);
+    if (x == null || y == null) return x == null && y == null ? tie(a, b) : x == null ? 1 : -1;
+    return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir || tie(a, b); });
+  // the rows under the pointer — or under a phone's finger, scrolled into the list — keep their places; newcomers go to the end
+  if (tickRender && ((tbHover && $('#mtable').matches(':hover')) || rowsHeld())) {
     const pos = new Map([...$('#tb').rows].map((tr, i) => [tr.dataset.sym, i]));
     if (pos.size) { list.sort((a, b) => (pos.get(a.sym) ?? 1e9) - (pos.get(b.sym) ?? 1e9)); resortDue = true; }
   }
@@ -987,7 +998,13 @@ const FGROUPS = [['#fl', 'Показать'], ['#fmin', 'Сила сигнала
 const chipName = t => t.replace(/^Любая (сила|зона)$/, 'Любая').replace(/^Любой T½$/, 'Любой').replace(/^Сила /, '').replace(/^T½ /, '').replace(/ границы$/, '').replace(/^Внутри диапазона$/, 'Внутри');
 function renderFilters() {
   const zone = {lo:r => r.pB < 0.1, hi:r => r.pB > 0.9, out:r => r.pB < 0 || r.pB > 1, in:r => r.pB >= 0 && r.pB <= 1};
-  $('#fGroups').innerHTML = FGROUPS.map(([s, h]) => `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
+  // «Порядок»: the only way to sort on a phone (no column headers there) and a short one elsewhere. The chosen chip again — the other direction
+  const t = tabNow(), def = TABS[t].def[0], keys = [def, ...TABS[t].cols.filter(k => k !== def), 'sym', 'price'];
+  const sName = k => k === 'ext' ? 'Сначала сигналы' : k === 'sym' ? 'Монета' : k === 'price' ? 'Цена' : COLS[k].h;
+  const sortG = `<div class="mk-fg" role="group" aria-label="Порядок"><div class="mk-fh">Порядок</div><div class="mk-chips">`
+    + keys.map(k => { const on = k === sortKey, arr = on && k !== 'ext' ? ` <span aria-hidden="true">${sortDir > 0 ? '↑' : '↓'}</span>` : '';
+      return `<button class="mk-chip" data-sort="${k}" aria-pressed="${on}"${on && k !== 'ext' ? ` aria-label="${sName(k)}: ${sortDir > 0 ? 'по возрастанию' : 'по убыванию'}, нажмите — наоборот"` : ''}>${sName(k)}${arr}</button>`; }).join('') + '</div></div>';
+  $('#fGroups').innerHTML = sortG + FGROUPS.map(([s, h]) => `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
     + [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}${s === '#fz' && zone[o.value] && rows.length ? ` <span class="cnt">${rows.filter(zone[o.value]).length}</span>` : ''}</button>`).join('')
     + '</div></div>').join('');
   const n = $('#tb').querySelectorAll('tr.row').length;
@@ -1050,6 +1067,8 @@ $('#qPop').onclick = e => {
   popClose(null, true);
 };
 $('#fPop').onclick = e => {
+  const so = e.target.closest('[data-sort]');
+  if (so) { const k = so.dataset.sort; if (k !== sortKey || k !== 'ext') sortBy(k); renderFilters(); $(`#fPop [data-sort="${k}"]`)?.focus(); return; }
   const c = e.target.closest('[data-fs]');
   if (c) { const sel = $(c.dataset.fs); if (sel.value !== c.dataset.v) { sel.value = c.dataset.v; sel.dispatchEvent(new Event('change')); } renderFilters(); $(`#fPop [data-fs="${c.dataset.fs}"][data-v="${c.dataset.v}"]`)?.focus(); return; }
   if (e.target.closest('[data-fclear]')) { for (const s of ['#fz', '#fmin', '#fhl', '#fside']) $(s).selectedIndex = 0; setFl(''); filtersChanged(); renderFilters(); return; }
@@ -1076,6 +1095,7 @@ setInterval(() => { if (marketInView()) renderEvents(); }, 1000);
 // the pointer over the table holds the rows' places through a scan; leaving it lets the new order in
 $('#mtable').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tbHover = true; });
 $('#mtable').addEventListener('pointerleave', () => { tbHover = false; if (resortDue) { resortDue = false; renderTable(); } });
+addEventListener('scroll', () => { if (resortDue && isPhone() && !rowsHeld()) { resortDue = false; renderTable(); } }, {passive:true});
 $('#N').oninput = e => { S.N = +e.target.value; $('#Nv').value = S.N; computeChartSoon(); };
 $('#k').oninput = e => { S.k = +e.target.value; $('#kv').value = S.k; computeChartSoon(); };
 $('#cn').oninput = e => { S.candles = +e.target.value; $('#cnv').value = S.candles; chartView = null; drawChartSoon(); };

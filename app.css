@@ -1164,8 +1164,9 @@ details.dis>.dbody{padding:0 16px 16px}
   .top .tab{flex:1;flex-direction:column;height:auto;gap:3px;padding:6px 2px;font-size:11px;min-width:0}
   .top .tab svg.i{width:20px;height:20px}
   .top .tab .badge{display:none}.top .tab{position:relative}
-  /* the open section: gold name and a short gold line on the bar's top edge instead of a plate */
-  .top .tab.on,.top .tab.on-ph{background:transparent;color:var(--acc-t)}.top .tab.on-ph svg{stroke:var(--acc)}.top :is(.tab.on,.tab.on-ph)::before{content:"";position:absolute;top:-6px;left:50%;width:28px;height:2px;margin-left:-14px;border-radius:0 0 2px 2px;background:var(--acc)}
+  /* the open section: gold icon and name, no plate and no line (canvas «Рынок на телефоне»: the gold line on the bar's edge
+     read as a stray stroke over the list) */
+  .top .tab.on,.top .tab.on-ph{background:transparent;color:var(--acc-t)}.top .tab.on-ph svg{stroke:var(--acc)}
   /* a new version still shows as a dot over the «Новое» icon (the badge with the number is hidden here) */
   .top .tab #ver.fresh{display:block;position:absolute;top:4px;left:calc(50% + 7px);font-size:0;padding:0;background:none;min-width:0}.top .tab #ver.fresh::after{margin:0}
   .top .tab .tt.lg{display:none}.top .tab .ts{display:inline}
@@ -1269,8 +1270,6 @@ th{border-bottom-color:var(--glass-top)}
 }
 h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 @media(max-width:700px){
-  .top .tab.on::before{box-shadow:0 2px 8px var(--light-edge)}
-  .top .tabs .tab.on svg{filter:drop-shadow(0 0 5px var(--light-edge))}
   .mbox{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
   .mhead{background:var(--control-shine),var(--topbg);box-shadow:var(--glass-inset)}   /* the trade card's sticky head */
 }
@@ -1616,6 +1615,8 @@ html.win-open{overflow:hidden}
 #mkStrip .botnow{flex:1 1 auto;min-width:0;margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:var(--fs-12);color:var(--mute);gap:var(--sp1) var(--sp3)}
 #mkStrip .botnow b{font-weight:500;color:var(--text)}
 #mkStrip .botnow:hover{background:none}
+/* until the shared bot's state comes: a shimmer in the line's place, so the list below does not jump when it arrives */
+#mkStrip .botnow.sk-bot{pointer-events:none}#mkStrip .sk-bot .bn-main{display:inline-block;width:min(260px,70%);border-radius:var(--r-s);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.4s infinite linear}
 #mkStrip .bn-go{height:32px;padding:0 var(--sp2);margin-left:calc(-1 * var(--sp2))}
 .mk-quiet{background:transparent;border-color:transparent;color:var(--mute);font-weight:500}.mk-quiet:hover{background:var(--s2);color:var(--text)}
 .mk-ev{flex:0 0 auto;margin-left:auto}
@@ -1770,7 +1771,7 @@ html.win-open{overflow:hidden}
 @media(min-width:1440px){body:not(.wide) #market:not(.bx) .mk-verd,body:not(.wide) #market:not(.bx) .mk-strip{padding-right:0}}
 /* the radar big (canvas «Рынок · радар крупно»: 520 px radar, the side 300 px; «Радар на весь экран · телефон»: one column,
    the picked coin at the bottom) and the hint over a dot of the small radar («Рынок · подсказка на радаре») */
-.mk-verd #c1r{cursor:zoom-in}.mk-verd #c1r [data-sym]{cursor:pointer}
+.mk-verd #c1r{cursor:pointer}   /* the radar opens big on a click; a plain pointer, not the dated zoom-in magnifier (owner 08.12; no button on it — the canvas dropped one) */
 :is(.mk-verd,#radWin) .radar .rd-ring{fill:none;stroke:var(--line2);stroke-width:.6}
 #radWin .radar .rd-band{fill:var(--s1);stroke:var(--faint);stroke-opacity:.5;stroke-width:.3;stroke-dasharray:1 2}
 #radWin .radar .rd-ring{stroke-width:.3}
@@ -1847,6 +1848,11 @@ html.win-open{overflow:hidden}
   #market{margin:0 6px}
   #market .tpanel{margin:0 -16px}
   #mkStrip{padding:var(--sp2) var(--sp4);border-radius:10px}#mkStrip .botnow{line-height:17px}
+  /* no line under the verdict: on a phone it ran full width along the bot card's top edge (canvas: hero, then the card) */
+  #market .mk-verd{border-bottom:0}
+  /* the dot in its own column: a second line of the bot's state and «свеча через…» start under the text, not under the dot */
+  #mkStrip .botnow{position:relative;padding-left:20px}#mkStrip .bn-dot{position:absolute;left:0;top:4.5px;margin:0}
+  #mkStrip .mk-ev{padding-left:20px}
   .mk-ev .mk-evb{height:36px;margin:-4px 0 -10px;font-size:var(--fs-12);color:var(--faint)}.mk-ev .mk-evb>.i:first-child{display:none}
   /* chips stay 36 (a finger; the canvas draws 32) */
   #tb tr.row{padding:10px var(--sp4) 10px 58px;row-gap:2px}

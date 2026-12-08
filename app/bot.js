@@ -427,6 +427,7 @@ const allowsReg = (p, r) => { const x = profSet(p);
 // "Рынок": what the shared bot is doing right now, in one line — in a trade, waiting for its kind of market, or waiting for a signal
 function renderBotNow() {
   const el = $('#botNow'); if (!el) return;
+  el.classList.remove('sk-bot');   // the first answer (or its failure) replaces the shimmer that kept the line's place
   if (!SJ?.checked) { el.classList.add('hidden'); return; }
   const s = {...SJ.settings, regimeSrc:SJ.settings.regimeSrc || 'majors'}, open = SJ.open || [];
   const reg = sharedReg(() => { renderBotNow(); if (!$('#journal').classList.contains('hidden')) renderJournal(); }), only = s.regimeOnly || (s.flatOnly ? 'flat' : 'any');
