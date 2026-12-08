@@ -305,7 +305,7 @@ const closeGuard = () => { $('#guard').classList.remove('open'); $('#guardPill')
 document.addEventListener('click', e => { if (!e.target.closest('#guard')) closeGuard(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuard(); });
 // the strip over the page beside the narrow rail: the bots' trouble (anything but «all well» and loading) in the pill's words.
-// It follows the pill (bot.js renderGuard writes the pill only); CSS shows it at 1024–1439 with the rail, where the pill is a dot
+// It follows the pill (bot.js renderGuard writes the pill only); CSS shows it at 768–1439 with the rail, where the pill is a dot
 const syncGuardBar = () => {
   const g = $('#guardPill'), bad = !g.classList.contains('ok') && !g.classList.contains('load');
   $('#guardBar').classList.toggle('on', bad); $('#guardBar').classList.toggle('bad', g.classList.contains('bad'));
@@ -323,7 +323,7 @@ function navOpen() {
   evClose(); closeGuard();
   navBack = document.activeElement;
   const g = $('#guardPill'), me = $('#acct').dataset.l;
-  $('#navBot').textContent = $('#guardTxt').textContent;
+  $('#navBot').textContent = [$('#guardTxt').textContent, $('#guardSub').textContent].filter(Boolean).join(' · ').replace(/\.$/, '');
   $('#navBotDot').className = 'dot ' + ['ok', 'bad', 'idle'].filter(c => g.classList.contains(c)).join(' ');
   $('#navMe').textContent = $('#acctTxt').textContent === 'Войти' ? 'Войти через Telegram' : $('#acctTxt').textContent;
   $('#navAv').innerHTML = me ? `<b>${plainHtml(me)}</b>` : '<svg class="i"><use href="#i-user"/></svg>';
@@ -417,7 +417,7 @@ const GLASS_T = {0:'Без стекла: сплошные панели и мен
   3:'Стекло прозрачнее и сильнее размывает, у панелей страницы — отблеск. Нагружает слабые устройства.'};
 const glassNow = () => { const g = document.documentElement.dataset.glass; return g === '0' || g === '3' ? +g : 2; };
 const navNow = () => document.documentElement.dataset.nav === 'top' ? 'top' : 'rail';
-const NAV_T = {rail:'Разделы — в колонке слева, на экране от 1024 px; на узком экране — сверху, на телефоне — внизу.',
+const NAV_T = {rail:'Разделы — в колонке слева, на экране от 768 px; на узком экране — сверху, на телефоне — внизу.',
   top:'Разделы — в строке сверху; на телефоне — внизу.'};
 function syncPrefs() {
   const mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
@@ -568,7 +568,14 @@ function cmdClose() { $('#cmdk').classList.add('hidden'); document.documentEleme
 $('#cmdx').onclick = cmdClose;
 function cmdRun(i) { const it = cmdItems[i]; if (!it) return; cmdClose(); if (/^[cg]:/.test(it.id)) recentAdd(it.id); it.run(); }
 $('#cmdbtn').onclick = cmdOpen;
-if (/Mac|iPhone|iPad/.test(navigator.platform)) $('#cmdbtn').title = $('#cmdbtn').title.replace('Ctrl K', '⌘K');
+// the search field in every page's header, as the canvas draws it on «Рынок» (the rail has no search): a copy of the market's
+for (const h of document.querySelectorAll('section:not(#market)>.phead')) {
+  const f = $('#mkFind').cloneNode(true); f.removeAttribute('id'); f.classList.add('pfind'); f.onclick = cmdOpen; h.append(f);
+}
+if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+  $('#cmdbtn').title = $('#cmdbtn').title.replace('Ctrl K', '⌘K');
+  document.querySelectorAll('.mk-find').forEach(f => { f.title = f.title.replace('Ctrl K', '⌘K'); f.querySelector('kbd').textContent = '⌘K'; });
+}
 $('#cmdq').oninput = () => { cmdIdx = 0; cmdRender();
   // the lessons and the dictionary join the results once learn.js is here: loaded by the first word typed, not by the site's start
   if (!LEARN && $('#cmdq').value.trim().length >= 2) loadLearn().then(() => { if (!$('#cmdk').classList.contains('hidden')) cmdRender(); }, () => {}); };

@@ -151,7 +151,7 @@
     <button class="tab" id="navMore" title="Ещё: профиль, работа ботов, справка" aria-label="Ещё" aria-haspopup="dialog" aria-expanded="false"><svg class="i"><use href="#i-dots"/></svg><span class="tt">Ещё</span></button>
   </nav>
   <div class="tools">
-    <button class="pill load" id="guardPill" title="Работа ботов" aria-label="Работа ботов" aria-haspopup="dialog" aria-expanded="false"><span class="dot"></span><span class="pt" id="guardTxt">Загрузка…</span></button>
+    <button class="pill load" id="guardPill" title="Работа ботов" aria-label="Работа ботов" aria-haspopup="dialog" aria-expanded="false"><span class="dot"></span><span class="pt" id="guardTxt">Загрузка…</span><span id="guardSub" aria-hidden="true"></span></button>
     <div class="tgroup" role="group" aria-label="Инструменты">
       <button class="cmdbtn" id="cmdbtn" title="Быстрый переход: монета, раздел или настройка (Ctrl K)" aria-label="Быстрый переход" aria-haspopup="dialog"><svg class="i"><use href="#i-search"/></svg><span class="pt" aria-hidden="true">Поиск</span><kbd aria-hidden="true">Ctrl K</kbd></button>
       <button id="ntf" title="События: новые сигналы и сделки ботов" aria-label="События" aria-haspopup="dialog" aria-expanded="false"><svg class="i"><use href="#i-bell"/></svg></button>
@@ -242,7 +242,7 @@
       <div class="ind-body"><div id="bCats" class="ind-cats"></div><div class="ind-sel"><div class="ind-selh"><b>Выбрано · <span id="bIndN3">0</span></b><button id="bIndClear">Очистить</button></div><label class="ind-lbl" title="Текст у стен, VWAP, POC и подсказки на графике"><input type="checkbox" id="bLabels" checked> подписи на графике</label><div id="bSel"></div></div></div>
     </div></div>
 <div class="wrap">
-  <!-- beside the narrow rail (1024–1439) the bots' trouble in words, the dot alone is too little (the owner, 01.12) -->
+  <!-- beside the narrow rail (768–1439) the bots' trouble in words, the dot alone is too little (the owner, 01.12) -->
   <button class="guardbar" id="guardBar" aria-haspopup="dialog"><span class="dot"></span><span class="gbt" id="guardBarT"></span><span class="gbm">Подробнее</span></button>
   <div class="banner info away hidden" id="away" role="status"></div>
 

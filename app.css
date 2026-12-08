@@ -1269,6 +1269,7 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 .top .tools #guardPill[aria-expanded=true]:is(.ok,.load){background:var(--ui-selected);border-color:var(--line2)}
 @media (hover:hover){.top .tools #guardPill:is(.ok,.load):hover{background:var(--ui-selected);border-color:var(--line2)}}   /* no stuck pad after a tap (2.81) */
 #guardPill:is(.ok,.load) #guardTxt{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#guardSub{display:none}   /* the second line: only in the rail with names (1440+) */
 .top .tools #guardPill:not(.ok,.load){height:auto;padding:4px 9px;gap:7px;border-radius:var(--r);background:var(--s2);border-color:var(--line2);white-space:normal}
 .top .tools #guardPill.bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--up-t)}
 .top .tools #guardPill.idle:not(.load){color:var(--acc-t);border-color:var(--warn-line)}
@@ -1408,34 +1409,38 @@ html.win-open{overflow:hidden}
   .top .tab:is([data-t=help],[data-t=changes]){font-size:var(--fs-13)}
 }
 
-/* the rail: 64 px of icons from 1024 (canvas «…1024», «…1180», «…Mid»), 224 px with names from 1440 */
-@media(min-width:1024px){
+/* the rail: 64 px of icons from 768 (canvas «…768», «…1024», «…1180», «…Mid»), 224 px with names from 1440; no search in it:
+   the canvas puts the search field in the page's header (.pfind, every section) */
+@media(min-width:768px){
   :root[data-nav=rail]:not(.locked){--top-h:0px;--rail:64px}
   :root[data-nav=rail]:not(.locked) body{padding-left:var(--rail)}
   :root[data-nav=rail]:not(.locked) .top{position:fixed;top:0;left:0;bottom:0;width:var(--rail);border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
   :root[data-nav=rail]:not(.locked) .top::before{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
   :root[data-nav=rail]:not(.locked) .topin{max-width:none;min-height:100%;height:auto;margin:0;padding:var(--sp4) 10px;display:grid;gap:var(--sp1);
-    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto auto;grid-template-areas:"brand" "bell" "find" "nav" "bot" "me";justify-items:center}
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto auto;grid-template-areas:"brand" "bell" "nav" "bot" "me";justify-items:center}
   :root[data-nav=rail]:not(.locked) :is(.top .tools,.top .tgroup){display:contents}
   :root[data-nav=rail]:not(.locked) .brand{grid-area:brand;margin-bottom:var(--sp2)}
   :root[data-nav=rail]:not(.locked) .brand :is(.bt,small){display:none}
   :root[data-nav=rail]:not(.locked) .top #ntf{grid-area:bell}
-  :root[data-nav=rail]:not(.locked) .top #cmdbtn{grid-area:find}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn{display:none}
   :root[data-nav=rail]:not(.locked) .top #guardPill{grid-area:bot}
   :root[data-nav=rail]:not(.locked) .top #acct{grid-area:me}
-  :root[data-nav=rail]:not(.locked) .top .tabs{grid-area:nav;align-self:stretch;width:100%;flex:none;flex-direction:column;align-items:stretch;gap:var(--sp1);overflow:visible;padding:var(--sp2) 0}
+  :root[data-nav=rail]:not(.locked) .top .tabs{grid-area:nav;align-self:stretch;width:100%;flex:none;flex-direction:column;align-items:stretch;gap:var(--sp1);overflow:visible;padding:6px 0 0}
   :root[data-nav=rail]:not(.locked) .top .tab{position:relative;width:44px;height:44px;margin:0 auto;padding:0;justify-content:center;border-radius:var(--r);flex:none}
   :root[data-nav=rail]:not(.locked) .top .tab :is(.tt,.ts){display:none}
   :root[data-nav=rail]:not(.locked) .top .tab svg.i{width:19px;height:19px}
   :root[data-nav=rail]:not(.locked) .top .tab[data-t=help]{margin-top:auto}
-  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]) svg.i,:root[data-nav=rail]:not(.locked) .top :is(#ntf,#cmdbtn) svg.i{width:18px;height:18px}
+  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]) svg.i,:root[data-nav=rail]:not(.locked) .top #ntf svg.i{width:18px;height:18px}
   @media (hover:hover){:root[data-nav=rail]:not(.locked) .top .tab:not(.on):hover{background:var(--s2);color:var(--text)}}
   /* a new version: a gold dot on «Что нового» */
   :root[data-nav=rail]:not(.locked) .top #ver:not(.fresh){display:none}
   :root[data-nav=rail]:not(.locked) .top #ver.fresh{position:absolute;top:9px;right:8px;font-size:0;padding:0;min-width:0;background:none}
   :root[data-nav=rail]:not(.locked) .top #ver.fresh::after{margin:0}
-  /* the round tools of the rail: the bell, the search, the bots' status (a dot), the profile */
-  :root[data-nav=rail]:not(.locked) .top :is(#ntf,#cmdbtn,#acct,#guardPill){width:40px;height:40px;min-width:40px;min-height:40px;padding:0;justify-content:center;border-radius:var(--r-pill)}
+  /* the round tools of the rail: the bell, the bots' status (a dot), the profile */
+  :root[data-nav=rail]:not(.locked) .top :is(#ntf,#acct,#guardPill){width:40px;height:40px;min-width:40px;min-height:40px;padding:0;justify-content:center;border-radius:var(--r-pill)}
+  /* the canvas: the bots' dot 44×36, the avatar 28 (here in a 36 px button, a finger's minimum) */
+  :root[data-nav=rail]:not(.locked) .top #guardPill{width:44px;height:36px;min-width:44px;min-height:36px;border-radius:var(--r)}
+  :root[data-nav=rail]:not(.locked) .top #acct{width:36px;height:36px;min-width:36px;min-height:36px}
   :root[data-nav=rail]:not(.locked) .top #guardPill{background:transparent;border-color:transparent}
   :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   :root[data-nav=rail]:not(.locked) .top #guardPill .dot{width:8px;height:8px}
@@ -1446,38 +1451,36 @@ html.win-open{overflow:hidden}
 }
 /* the bots' trouble in words beside the narrow rail (the dot keeps its words in the tooltip) */
 .guardbar{display:none}
-@media(min-width:1024px) and (max-width:1439px){
+@media(min-width:768px) and (max-width:1439px){
   :root[data-nav=rail]:not(.locked) .guardbar.on{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 var(--sp3);padding:8px 14px;border:0;border-radius:var(--r);
     background:var(--warn-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent);color:var(--text);font-size:var(--fs-13);font-weight:400;text-align:left;justify-content:flex-start}
   :root[data-nav=rail]:not(.locked) .guardbar.bad{background:var(--up-tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--up) 35%,transparent)}
   .guardbar .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc)}.guardbar.bad .dot{background:var(--up)}
   .guardbar .gbt{flex:1;min-width:0}.guardbar .gbm{flex:none;color:var(--mute)}
 }
-/* 1440 and wider: the rail with names (224 px) — the logo and the bell in one row, the search as a field under them (the canvas
-   puts it in the page's header, which comes with the sections' waves); at the bottom «Справка», «Что нового», the bots' status
-   in words and the profile */
+/* 1440 and wider: the rail with names (224 px) — the logo and the bell in one row; at the bottom «Справка», «Что нового», the bots'
+   status as a card in two lines (canvas «Рынок»: «Общий бот ждёт» / «Открытых позиций нет.») and the profile */
 @media(min-width:1440px){
   :root[data-nav=rail]:not(.locked){--rail:224px}
-  :root[data-nav=rail]:not(.locked) .topin{padding:var(--sp5) 14px;column-gap:var(--sp2);grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr auto auto;
-    grid-template-areas:"brand bell" "find find" "nav nav" "bot bot" "me me";justify-items:stretch;align-items:center}
+  :root[data-nav=rail]:not(.locked) .topin{padding:var(--sp5) 14px;column-gap:var(--sp2);grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto auto;
+    grid-template-areas:"brand bell" "nav nav" "bot bot" "me me";justify-items:stretch;align-items:center}
   :root[data-nav=rail]:not(.locked) .brand{margin:0;padding-left:10px;min-width:0}
   :root[data-nav=rail]:not(.locked) .brand svg{flex:none}
-  :root[data-nav=rail]:not(.locked) .top #cmdbtn{width:auto;height:36px;min-height:36px;margin-top:var(--sp4);padding:0 12px;gap:10px;justify-content:flex-start;border:1px solid var(--line2);background:var(--s1);color:var(--mute);font-size:var(--fs-13);font-weight:400}
-  :root[data-nav=rail]:not(.locked) .top #cmdbtn :is(.pt,kbd){display:inline}
-  :root[data-nav=rail]:not(.locked) .top #cmdbtn kbd{margin-left:auto;font-size:var(--fs-12);color:var(--faint);background:none;border:0;padding:0}
   :root[data-nav=rail]:not(.locked) .brand .bt{display:inline;font-size:var(--fs-15);font-weight:500}
-  :root[data-nav=rail]:not(.locked) .top .tabs{align-self:stretch;padding-top:var(--sp4)}
+  :root[data-nav=rail]:not(.locked) .top .tabs{align-self:stretch;padding:18px 0 0}
   :root[data-nav=rail]:not(.locked) .top .tab{width:100%;height:40px;margin:0;padding:0 12px;gap:12px;justify-content:flex-start;font-size:var(--fs-14)}
   :root[data-nav=rail]:not(.locked) .top .tab .tt:not(.lg),:root[data-nav=rail]:not(.locked) .top .tab[data-t=help] .ts,:root[data-nav=rail]:not(.locked) .top .tab[data-t=changes] .tt.lg{display:inline}
   :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]){font-size:var(--fs-13)}
   :root[data-nav=rail]:not(.locked) .top .tab svg.i{width:18px;height:18px}
   :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]) svg.i{width:16px;height:16px}
-  :root[data-nav=rail]:not(.locked) .top #cmdbtn svg.i{width:14px;height:14px}
   :root[data-nav=rail]:not(.locked) .top #ver.fresh{position:static;margin-left:auto}
-  :root[data-nav=rail]:not(.locked) .top #guardPill{width:auto;height:auto;min-height:44px;margin-top:var(--sp2);padding:10px 12px;gap:8px;justify-content:flex-start;border-radius:var(--r);background:var(--s1);border-color:var(--line);white-space:normal;text-align:left}
+  :root[data-nav=rail]:not(.locked) .top #guardPill{width:auto;height:auto;min-height:44px;margin-top:10px;padding:11px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:center;justify-items:start;border-radius:var(--r);background:var(--s1);border-color:transparent;white-space:normal;text-align:left}
   :root[data-nav=rail]:not(.locked) .top #guardPill.bad{background:var(--bad-bg);border-color:var(--bad-line)}
-  :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:static;width:auto;height:auto;margin:0;clip-path:none;white-space:normal;overflow-wrap:anywhere;font-size:var(--fs-12);line-height:1.4;font-weight:500;display:inline}
-  :root[data-nav=rail]:not(.locked) .top #acct{width:auto;height:44px;margin-top:var(--sp2);padding:0 10px;gap:10px;justify-content:flex-start;border-radius:var(--r)}
+  :root[data-nav=rail]:not(.locked) .top #guardPill .dot{width:6px;height:6px}
+  :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:static;width:auto;height:auto;margin:0;clip-path:none;white-space:normal;overflow-wrap:anywhere;font-size:var(--fs-12);line-height:1.25;font-weight:400;display:inline}
+  :root[data-nav=rail]:not(.locked) .top #guardPill.ok #guardTxt{color:var(--mute)}
+  :root[data-nav=rail]:not(.locked) .top #guardPill #guardSub:not(:empty){display:block;grid-column:1/-1;font-size:var(--fs-12);line-height:1.45;font-weight:400;color:var(--faint);overflow-wrap:anywhere}
+  :root[data-nav=rail]:not(.locked) .top #acct{width:auto;height:44px;margin-top:var(--sp1);padding:0 10px;gap:10px;justify-content:flex-start;border-radius:var(--r)}
   :root[data-nav=rail]:not(.locked) .top #acct .pt{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-13);font-weight:500;color:var(--mute)}
 }
 
@@ -1721,6 +1724,15 @@ html.win-open{overflow:hidden}
   color:var(--mute);font-size:var(--fs-13);font-weight:400;display:inline-flex;align-items:center;gap:10px;justify-content:flex-start}
 .mk-find .i{width:14px;height:14px;flex:none}.mk-find kbd{margin-left:auto;font-size:var(--fs-12);color:var(--faint);background:none;border:0;padding:0}
 #market .mk-head{align-items:center}
+/* the same field in the other pages' headers (main.js), beside the rail only — with tabs on top the bar has its own search;
+   the title and lead keep the room left of it; a finger gets 36 px */
+.pfind{display:none}
+@media(min-width:768px){
+  :root[data-nav=rail]:not(.locked) .phead>.pfind{display:inline-flex;flex:none}
+  :root[data-nav=rail]:not(.locked) .phead:has(>.pfind){flex-wrap:nowrap;align-items:center}
+  :root[data-nav=rail]:not(.locked) .phead:has(>.pfind)>div{flex:1 1 auto;min-width:0}
+  @media (pointer:coarse){.phead>.pfind{height:var(--hc)}}
+}
 .mk-bar{gap:var(--sp2);margin-bottom:var(--sp3)}
 .mk-tabs{gap:var(--sp3);margin-right:0}.mk-tabs button{font-size:var(--fs-13)}
 .mk-ttf{height:var(--hc-xs);background:transparent;padding:0 11px}

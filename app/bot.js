@@ -718,7 +718,9 @@ function renderGuard() {
     : 'Мой бот: загружаю…';
   const open = el.classList.contains('open') ? ' open' : '';
   // with all well only a dot is shown, so the words go to the tooltip and to screen readers
-  const pill = (state, txt) => { const b = $('#guardPill'); b.className = 'pill ' + state; $('#guardTxt').textContent = txt; b.title = txt + ' — подробности'; b.setAttribute('aria-label', txt + ' — подробности'); };
+  // `sub`: the second line, shown only in the rail with names (1440+), as on the canvas
+  const pill = (state, txt, sub = '') => { const b = $('#guardPill'), t = (sub ? `${txt}. ${sub.replace(/\.$/, '')}` : txt) + ' — подробности';
+    b.className = 'pill ' + state; $('#guardTxt').textContent = txt; $('#guardSub').textContent = sub; b.title = t; b.setAttribute('aria-label', t); };
   if (!SJ) {
     el.className = 'guard idle' + open;
     el.innerHTML = `<b class="guard-heading">Работа ботов</b><p class="guard-message">${sharedErr ? `Нет связи с сервером, пробуем снова. ${esc(sharedErr.slice(0, 90))}` : 'Получаем данные общего бота…'}</p><div class="guard-bot"><span>${mineTxt}</span></div>`;
@@ -736,7 +738,10 @@ function renderGuard() {
     : stale ? `Общий бот не отвечает уже ${dur(age)}.` : SJ.error ? `Общий бот работает с ошибкой: ${esc(SJ.error)}` : 'Общий бот работает 24/7, у всех позиций есть тейк и стоп.';
   el.innerHTML = `<b class="guard-heading">${state === 'ok' ? 'Боты работают' : 'Нужно внимание'}</b><p class="guard-message">${msg}</p>
     <div class="guard-bot"><b>Общий бот</b><span>Проверка рынка ${SJ.checked ? ago(age) + ' назад' : '—'}</span><span>Открыто позиций: ${SJ.open.length} · Итог за 24 ч: ${usd(s.pnl24)}</span></div><div class="guard-bot"><span>${mineTxt}</span></div>`;
-  pill(state, state === 'ok' ? `Общий бот · ${SJ.open.length} поз.` : state === 'bad' ? (ok ? 'Бот не отвечает' : 'Нет тейка или стопа') : netErr ? 'Нет связи с сервером' : 'Ошибка бота');
+  const n = SJ.open.length;
+  if (state === 'ok') pill(state, n ? 'Общий бот в сделке' : 'Общий бот ждёт', n ? `Открыто позиций: ${n}.` : 'Открытых позиций нет.');
+  else if (state === 'bad') pill(state, ok ? 'Бот не отвечает' : 'Нет тейка или стопа', ok ? `Нет ответа ${dur(age)}.` : 'Проверьте защиту сделки.');
+  else pill(state, netErr ? 'Нет связи с сервером' : 'Ошибка бота', netErr ? `Показано состояние ${ago(age)} назад.` : 'Подробности — по нажатию.');
 }
 
 // server health of the shared bot: one cell per minute for the last 2 hours
