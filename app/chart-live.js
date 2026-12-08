@@ -341,7 +341,7 @@ class Live {
           const cx = G.X(i), sw2 = Math.max(1, s / (max || 1) * half), bw2 = Math.max(1, b / (max || 1) * half);
           g.fillStyle = PC.up + '99'; g.fillRect(cx - sw2, yT, sw2, h); g.fillStyle = PC.lo + '99'; g.fillRect(cx, yT, bw2, h);
         }
-        if (k === poc) { g.strokeStyle = PC.acc; g.lineWidth = 1; g.strokeRect(x0 + 0.5, yT + 0.5, w - 1, h - 1); }   // the candle's POC
+        if (k === poc) { g.strokeStyle = PC.vp; g.lineWidth = 1; g.strokeRect(x0 + 0.5, yT + 0.5, w - 1, h - 1); }   // the candle's POC
       }
       if (wide) { g.strokeStyle = (d.c[i] >= d.o[i] ? PC.lo : PC.up) + 'aa'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 1, G.Y(d.h[i])); g.lineTo(x0 + 1, G.Y(d.l[i])); g.stroke(); }   // the candle as a bar at the table's edge
     }

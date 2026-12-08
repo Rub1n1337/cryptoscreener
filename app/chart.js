@@ -128,11 +128,12 @@ function renderChart(cv, d, o = {}) {
     g.fillStyle = PC.tip; g.fillRect(lx - 3, ly - 7, w + 6, 14);   // a backing so the label reads over candles
     g.fillStyle = m.col; g.fillText(m.label, lx, ly);
   }
-  // the user's own horizontal levels: solid line across the view, price tag in the gutter
+  // the user's own horizontal levels: solid line across the view, price tag in the gutter; gold — the user's own (v4 IndicatorRules:
+  // gold only for own levels, the signal and the book's price; until v4 they were blue)
   for (const v of o.ulevels || []) {
     if (!(v >= mn && v <= mx)) continue;
-    g.strokeStyle = PC.rsi; g.lineWidth = 1.2; g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke();
-    tags.push({y:Y(v), text:`ур. ${fp(v)}`, col:PC.rsi, box:true});
+    g.strokeStyle = PC.acc; g.lineWidth = 1.4; g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke();
+    tags.push({y:Y(v), text:`ур. ${fp(v)}`, col:PC.acc, box:true, fill:!!o.solidTags});
   }
   if (o.fitPrice) g.restore();
   const cur = o.live ? c[n - 1] : c[e];
@@ -144,19 +145,29 @@ function renderChart(cv, d, o = {}) {
   if (isFinite(B.lo[e])) tags.push(!o.fitPrice || B.lo[e] >= mn ? {y:Y(B.lo[e]), text:fp(B.lo[e]), col:PC.lo} : {y:pH - 6, text:'↓ ' + fp(B.lo[e]), col:PC.lo});
   // extra price tags from the caller (Beta: VWAP, POC); with pin, a level off the visible range stays at the edge with an arrow
   for (const T of o.tags || []) { if (T.v >= mn && T.v <= mx) tags.push({y:Y(T.v), text:T.text, col:T.col, box:true}); else if (T.pin && isFinite(T.v)) tags.push({y:T.v > mx ? T0 : pH - 6, text:(T.v > mx ? '↑ ' : '↓ ') + T.text, col:T.col, box:true}); }
-  tags.push({y:Y(clamp(cur, mn, mx)), text:fp(cur) + (o.live && o.priceSub ? ' · ' + o.priceSub : ''), col:curCol, box:true});   // priceSub: e.g. time left in the candle
-  // spread tags so they never overlap: sort by y, push down, then shift the stack up if it ran past the bottom
-  tags.sort((a, b) => a.y - b.y);
-  for (let q = 0; q < tags.length; q++) tags[q].ty = Math.max(clamp(tags[q].y, T0, pH - 6), q ? tags[q-1].ty + 15 : T0);
-  const over = tags.length ? tags[tags.length - 1].ty - (pH - 6) : 0;
-  if (over > 0) for (let q = tags.length - 1; q >= 0; q--) tags[q].ty = Math.min(tags[q].ty - over, q < tags.length - 1 ? tags[q+1].ty - 15 : Infinity);
+  const pTag = {y:Y(clamp(cur, mn, mx)), text:fp(cur) + (o.live && o.priceSub ? ' · ' + o.priceSub : ''), col:curCol, box:true, fill:!!o.solidTags};   // priceSub: e.g. time left in the candle
+  // spread tags so they never overlap. v4 (IndicatorRules): the price's tag stays at the price — the others step away from it,
+  // up from it the ones above, down the ones below; a side that runs out of room is pushed back towards the price only as far as
+  // its own tags allow, and only then may it pass the edge (until v4 the whole stack moved, the price's tag too)
+  pTag.ty = clamp(pTag.y, T0, pH - 6);
+  const upT = tags.filter(t => t.y < pTag.y).sort((a, b) => b.y - a.y), dnT = tags.filter(t => t.y >= pTag.y).sort((a, b) => a.y - b.y);
+  // dir −1: the side above (towards T0), +1: below (towards pH − 6). Out from the price, back from the edge, out again
+  const side = (arr, dir, edge) => {
+    const away = (t, q) => { const prev = (q ? arr[q-1].ty : pTag.ty) + dir * 15; t.ty = dir < 0 ? Math.min(t.ty, prev) : Math.max(t.ty, prev); };
+    arr.forEach(t => { t.ty = clamp(t.y, T0, pH - 6); }); arr.forEach(away);
+    for (let q = arr.length - 1; q >= 0; q--) { const lim = q === arr.length - 1 ? edge : arr[q+1].ty - dir * 15; arr[q].ty = dir < 0 ? Math.max(arr[q].ty, lim) : Math.min(arr[q].ty, lim); }
+    arr.forEach(away);
+  };
+  side(upT, -1, T0); side(dnT, 1, pH - 6);
+  tags.push(pTag);
   g.font = '11px system-ui'; g.fillStyle = PC.axis;
   for (const v of gridV) if (!tags.some(tg => Math.abs(tg.ty - Y(v)) < 11)) g.fillText(fp(v), W - padR + RC + 8, Y(v));
   for (const tg of tags) {
     const tx = W - padR + RC + 4, w = g.measureText(tg.text).width + 8;
-    if (tg.box) { g.fillStyle = tg.col + '26'; g.fillRect(tx, tg.ty - 7, w, 14); }
+    // fill: a solid tag with the canvas's colour for text (v4: the price and the user's own levels, as on the ChartFull board)
+    if (tg.box) { g.fillStyle = tg.fill ? tg.col : tg.col + '26'; g.fillRect(tx, tg.ty - 7, w, 14); }
     if (Math.abs(tg.ty - tg.y) > 2) { g.strokeStyle = tg.col + '88'; g.lineWidth = 1; g.beginPath(); g.moveTo(W - padR + RC, tg.y); g.lineTo(tx, tg.ty); g.stroke(); }
-    g.fillStyle = tg.col; g.fillText(tg.text, tx + 4, tg.ty);
+    g.fillStyle = tg.fill ? PC.canvas : tg.col; g.fillText(tg.text, tx + 4, tg.ty);
   }
   // time axis
   g.font = '11px system-ui'; g.fillStyle = PC.axis;

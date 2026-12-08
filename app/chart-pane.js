@@ -492,10 +492,10 @@ class Pane {
     else if (hoverT && hoverT.src !== this && link) { hI = hoverT.t >= d.t[0] && hoverT.t < d.t[n - 1] + TFMS[this.tf] ? K.barAt(d.t, hoverT.t) : null; hY = null; mirror = true; }
     // VWAP lines get their value as a tag on the price scale (a text label next to the line collided with the price tags)
     const e = r.e, vv = on('vwapv') ? avwap(d, d.t[r.s]) : null, av = drw(this.sym).filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
-    const tags = [...(on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.acc, pin:true}] : []),
-      ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + K.fp(a.arr[e]), col:PC.trade, pin:true})),
-      ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + K.fp(vv[e]), col:PC.mid, pin:true}] : []),
-      ...(on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + K.fp(d.dpoc[e]), col:PC.rsi, pin:true}] : [])];
+    const tags = [...(on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.vwap, pin:true}] : []),
+      ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + K.fp(a.arr[e]), col:PC.vwap, pin:true})),
+      ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + K.fp(vv[e]), col:PC.vwap, pin:true}] : []),
+      ...(on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + K.fp(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
     // the column at the price scale, left to right: the tape's lane, the book dynamics strip, the book (or just the imbalance strip)
     const cw = this.cv.clientWidth;
     this.tw = on('tape') ? (cw < 400 ? 32 : cw < 520 ? 44 : 72) : 0; this.aw = on('act') && on('dom') ? (cw < 400 ? 16 : 24) : 0;
@@ -506,12 +506,14 @@ class Pane {
       under:(g, G) => { if (on('dtint')) this.drawTint(g, G); if (on('heat')) this.drawHeat(g, G); if (on('liqheat')) this.drawLiqHeat(g, G); if (on('vp') || on('poc')) this.drawProfile(g, G); },
       over:(g, G) => {
         if (on('vwap')) {
-          drawLine(g, G, d.vwap, PC.acc, [6, 3], d.vwapNew);
-          for (let m = 1; m <= C('vwapBand'); m++) for (const sg of [1, -1]) drawLine(g, G, d.vwap.map((v, i) => v + sg * m * d.vwapSd[i]), PC.acc + (m === 1 ? '80' : '4d'), [2, 3], d.vwapNew);
+          // v4 (IndicatorRules): the average price in its own colour, told apart by the pattern — the session's solid and thicker,
+          // its ±σ bands a fine dash, the visible part's dashed; gold is left to the user's levels, the signal and the book's price
+          drawLine(g, G, d.vwap, PC.vwap, [], d.vwapNew, 2);
+          for (let m = 1; m <= C('vwapBand'); m++) for (const sg of [1, -1]) drawLine(g, G, d.vwap.map((v, i) => v + sg * m * d.vwapSd[i]), PC.vwap + (m === 1 ? '80' : '4d'), [2, 3], d.vwapNew);
         }
-        if (vv) drawLine(g, G, vv, PC.mid, [2, 3]);
+        if (vv) drawLine(g, G, vv, PC.vwap, [5, 4], null, 1.6);
         for (const a of av) this.drawAvwap(g, G, a);
-        if (on('dpoc')) drawStep(g, G, d.dpoc, PC.rsi);
+        if (on('dpoc')) drawStep(g, G, d.dpoc, PC.vp);
         // Fibonacci's level labels stay at their lines; the profile and channel labels are placed after them, around what is taken
         const dr = drw(this.sym); for (const x of dr) if (x.type === 'fib') this.drawFib(g, G, x);
         for (const x of dr) if (x.type === 'frvp') this.drawFrvp(g, G, x);
@@ -566,21 +568,21 @@ class Pane {
     if (on('vp')) for (let k = 0; k < rows; k++) {
       if (!vp[k]) continue;
       const y0 = G.Y(lo + (k + 1) * sz), y1 = G.Y(lo + k * sz), w = Math.max(1, vp[k] / max * wMax);
-      g.fillStyle = k === poc ? PC.acc + 'b3' : k >= va && k <= vb ? PC.rsi + '59' : PC.rsi + '24';
+      g.fillStyle = k === poc ? PC.vp + 'b3' : k >= va && k <= vb ? PC.vp + '59' : PC.vp + '24';
       g.fillRect(x0, y0, w, Math.max(1, y1 - y0 - 1));
     }
-    if (on('poc')) { g.strokeStyle = PC.acc; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0, yOf(poc)); g.lineTo(G.W - G.padR, yOf(poc)); g.stroke(); g.setLineDash([]); }
+    if (on('poc')) { g.strokeStyle = PC.vp; g.lineWidth = 1.4; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0, yOf(poc)); g.lineTo(G.W - G.padR, yOf(poc)); g.stroke(); g.setLineDash([]); }
     g.restore();
     if (labels) {   // small pills at the left edge
       const pill = (t, y, col) => { if (y < G.T0 + 8 || y > G.pH - 8) return; g.font = '600 10px system-ui'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 10; g.fillStyle = PC.tip; g.fillRect(x0 + 2, y - 8, w, 16); g.strokeStyle = col; g.lineWidth = 1; g.strokeRect(x0 + 2.5, y - 7.5, w - 1, 15); g.fillStyle = col; g.fillText(t, x0 + 7, y); };
-      if (on('vp')) { pill('VAH', G.Y(lo + (vb + 1) * sz), PC.rsi); pill('VAL', G.Y(lo + va * sz), PC.rsi); }
-      pill('POC', yOf(poc), PC.acc);
+      if (on('vp')) { pill('VAH', G.Y(lo + (vb + 1) * sz), PC.vp); pill('VAL', G.Y(lo + va * sz), PC.vp); }
+      pill('POC', yOf(poc), PC.vp);
     }
   }
   drawAvwap(g, G, {x, arr}) {   // VWAP accumulated from the chosen candle on, with a dot at the anchor
     const d = this.d, i0 = K.barAt(d.t, x.t), PC = K.PC;
-    drawLine(g, G, arr, PC.trade);
-    const y0 = G.Y(arr[i0]); if (i0 >= G.s && i0 <= G.e && y0 >= G.T0 && y0 <= G.pH) { g.beginPath(); g.arc(G.X(i0), y0, 4, 0, 7); g.fillStyle = PC.trade; g.fill(); g.strokeStyle = PC.canvas; g.lineWidth = 1.5; g.stroke(); this.hits.push({x0:G.X(i0) - 9, x1:G.X(i0) + 9, y0:y0 - 9, y1:y0 + 9, obj:x}); }
+    drawLine(g, G, arr, PC.vwap);
+    const y0 = G.Y(arr[i0]); if (i0 >= G.s && i0 <= G.e && y0 >= G.T0 && y0 <= G.pH) { g.beginPath(); g.arc(G.X(i0), y0, 4, 0, 7); g.fillStyle = PC.vwap; g.fill(); g.strokeStyle = PC.canvas; g.lineWidth = 1.5; g.stroke(); this.hits.push({x0:G.X(i0) - 9, x1:G.X(i0) + 9, y0:y0 - 9, y1:y0 + 9, obj:x}); }
   }
   drawTint(g, G) {   // candle background by who won the bar: market buys (green) or sells (red), stronger = brighter
     const d = this.d, PC = K.PC;
@@ -599,15 +601,15 @@ class Pane {
     for (let i = i0; i <= i1; i++) { const a = clamp(Math.floor((d.l[i] - lo) / sz), 0, rows - 1), b = clamp(Math.floor((d.h[i] - lo) / sz), 0, rows - 1), sh = d.qv[i] / (b - a + 1); for (let k = a; k <= b; k++) vp[k] += sh; }   // in $, as the label and the visible-range profile
     const max = Math.max(...vp), poc = vp.indexOf(max), xa = G.X(i0) - G.bw / 2, xb = G.X(i1) + G.bw / 2, wMax = (xb - xa) * 0.6;
     g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
-    g.fillStyle = PC.rsi + '10'; g.fillRect(xa, G.Y(hi), xb - xa, G.Y(lo) - G.Y(hi)); g.strokeStyle = PC.rsi + '66'; g.lineWidth = 1; g.strokeRect(xa, G.Y(hi), xb - xa, G.Y(lo) - G.Y(hi));
-    for (let k = 0; k < rows; k++) { const y0 = G.Y(lo + (k + 1) * sz), y1 = G.Y(lo + k * sz); g.fillStyle = k === poc ? PC.acc + '99' : PC.rsi + '44'; g.fillRect(xa, y0, vp[k] / max * wMax, Math.max(1, y1 - y0 - 1)); }
-    const yp = G.Y(lo + (poc + 0.5) * sz); g.strokeStyle = PC.acc; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(xa, yp); g.lineTo(xb, yp); g.stroke(); g.setLineDash([]);
+    g.fillStyle = PC.vp + '10'; g.fillRect(xa, G.Y(hi), xb - xa, G.Y(lo) - G.Y(hi)); g.strokeStyle = PC.vp + '66'; g.lineWidth = 1; g.strokeRect(xa, G.Y(hi), xb - xa, G.Y(lo) - G.Y(hi));
+    for (let k = 0; k < rows; k++) { const y0 = G.Y(lo + (k + 1) * sz), y1 = G.Y(lo + k * sz); g.fillStyle = k === poc ? PC.vp + 'b3' : PC.vp + '44'; g.fillRect(xa, y0, vp[k] / max * wMax, Math.max(1, y1 - y0 - 1)); }
+    const yp = G.Y(lo + (poc + 0.5) * sz); g.strokeStyle = PC.vp; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(xa, yp); g.lineTo(xb, yp); g.stroke(); g.setLineDash([]);
     g.restore();
     // the label: as long as the plot allows (not under the book column), clear of the other drawings' labels
     const pp = K.fp(lo + (poc + 0.5) * sz), room = G.W - G.padR - G.padL; g.font = '600 11px system-ui'; g.textBaseline = 'middle';
     const lbl = [`Профиль · ${i1 - i0 + 1} св. · POC ${pp} · $${fmtUsd(vol)}`, `Профиль · POC ${pp}`, `POC ${pp}`].find(t => g.measureText(t).width + 10 <= room) || `POC ${pp}`;
     const lw = g.measureText(lbl).width + 10, lx = Math.max(G.padL, Math.min(xa, G.W - G.padR - lw)), ly = this.place(G, lx, Math.max(G.T0 + 9, G.Y(hi) - 10), lw);
-    g.fillStyle = PC.tip; g.fillRect(lx, ly - 9, lw, 18); g.fillStyle = PC.rsi; g.fillText(lbl, lx + 5, ly); g.font = '11px system-ui';
+    g.fillStyle = PC.tip; g.fillRect(lx, ly - 9, lw, 18); g.fillStyle = PC.vp; g.fillText(lbl, lx + 5, ly); g.font = '11px system-ui';
     this.hits.push({x0:lx, x1:lx + lw, y0:ly - 9, y1:ly + 9, obj:x});
   }
   // Fibonacci retracement: from the first point (0) to the second (1), levels drawn from the left point to the right edge
@@ -617,11 +619,11 @@ class Pane {
     const xa = Math.max(G.padL, G.X(Math.max(iA, G.s)) - G.bw / 2), xb = G.W - G.padR, L = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
     const P = r => x.p1 - (x.p1 - x.p0) * r;
     g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
-    g.fillStyle = PC.acc + '14'; g.fillRect(xa, Math.min(G.Y(P(0.382)), G.Y(P(0.618))), xb - xa, Math.abs(G.Y(P(0.382)) - G.Y(P(0.618))));   // the "golden" zone
+    g.fillStyle = PC.draw + '14'; g.fillRect(xa, Math.min(G.Y(P(0.382)), G.Y(P(0.618))), xb - xa, Math.abs(G.Y(P(0.382)) - G.Y(P(0.618))));   // the "golden" zone
     for (const r of L) {
       const y = G.Y(P(r)), key = r === 0.5 || r === 0.618;
-      g.strokeStyle = key ? PC.acc : PC.trade + (r === 0 || r === 1 ? 'ff' : '99'); g.lineWidth = key ? 1.3 : 1; g.beginPath(); g.moveTo(xa, y); g.lineTo(xb, y); g.stroke();
-      if (labels || preview) { const t = `${r} · ${K.fp(P(r))}`; g.font = '10.5px system-ui'; g.textBaseline = 'bottom'; g.fillStyle = key ? PC.acc : PC.trade; g.fillText(t, xa + 4, y - 2); if (!preview) this.lbls.push({x:xa + 4, y:y - 8, w:g.measureText(t).width, h:12}); }
+      g.strokeStyle = PC.draw + (key || r === 0 || r === 1 ? 'ff' : '99'); g.lineWidth = key ? 1.6 : 1; g.beginPath(); g.moveTo(xa, y); g.lineTo(xb, y); g.stroke();
+      if (labels || preview) { const t = `${r} · ${K.fp(P(r))}`; g.font = '10.5px system-ui'; g.textBaseline = 'bottom'; g.fillStyle = PC.draw; g.fillText(t, xa + 4, y - 2); if (!preview) this.lbls.push({x:xa + 4, y:y - 8, w:g.measureText(t).width, h:12}); }
     }
     g.restore();
     if (!preview) { const y = G.Y(P(0)); this.hits.push({x0:xa, x1:xa + 110, y0:y - 14, y1:y + 4, obj:x}); }
@@ -635,8 +637,8 @@ class Pane {
     let dev = 0; for (let i = i0; i <= i1; i++) dev = Math.max(dev, d.h[i] - fit(i), fit(i) - d.l[i]);
     const iEnd = Math.max(i1, Math.min(G.e + 5, Math.round(G.eView))), seg = (a, b, off, dash) => { g.setLineDash(dash); g.beginPath(); g.moveTo(G.X(a), G.Y(fit(a) + off)); g.lineTo(G.X(b), G.Y(fit(b) + off)); g.stroke(); };
     g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
-    g.fillStyle = PC.rsi + '12'; g.beginPath(); g.moveTo(G.X(i0), G.Y(fit(i0) + dev)); g.lineTo(G.X(i1), G.Y(fit(i1) + dev)); g.lineTo(G.X(i1), G.Y(fit(i1) - dev)); g.lineTo(G.X(i0), G.Y(fit(i0) - dev)); g.closePath(); g.fill();
-    g.strokeStyle = PC.rsi; g.lineWidth = 1.3; seg(i0, i1, dev, []); seg(i0, i1, -dev, []); g.lineWidth = 1; seg(i0, i1, 0, [4, 3]);
+    g.fillStyle = PC.draw + '12'; g.beginPath(); g.moveTo(G.X(i0), G.Y(fit(i0) + dev)); g.lineTo(G.X(i1), G.Y(fit(i1) + dev)); g.lineTo(G.X(i1), G.Y(fit(i1) - dev)); g.lineTo(G.X(i0), G.Y(fit(i0) - dev)); g.closePath(); g.fill();
+    g.strokeStyle = PC.draw; g.lineWidth = 1.3; seg(i0, i1, dev, []); seg(i0, i1, -dev, []); g.lineWidth = 1; seg(i0, i1, 0, [4, 3]);
     if (iEnd > i1) { g.globalAlpha = 0.55; seg(i1, iEnd, dev, [3, 4]); seg(i1, iEnd, -dev, [3, 4]); seg(i1, iEnd, 0, [2, 4]); g.globalAlpha = 1; }
     g.setLineDash([]); g.restore();
     // the label: as long as the plot allows (it must not slide under the book column), clear of the other drawings' labels
@@ -644,7 +646,7 @@ class Pane {
     if (labels || preview) { g.font = '600 10.5px system-ui'; g.textBaseline = 'middle';
       const lbl = [`Канал Раффа · ${n} св. · ${sg} за свечу`, `Рафф · ${n} св. · ${sg}/св.`, `Рафф ${sg}/св.`].find(t => g.measureText(t).width + 10 <= room) || `Рафф ${sg}/св.`;
       const w = g.measureText(lbl).width + 10, lx = Math.max(G.padL, Math.min(G.X(i0), G.W - G.padR - w)), y0 = clamp(G.Y(fit(i0) + dev) - 11, G.T0 + 9, G.pH - 9), ly = preview ? y0 : this.place(G, lx, y0, w);
-      g.fillStyle = PC.tip; g.fillRect(lx, ly - 9, w, 18); g.fillStyle = PC.rsi; g.fillText(lbl, lx + 5, ly); if (!preview) this.hits.push({x0:lx, x1:lx + w, y0:ly - 9, y1:ly + 9, obj:x}); }
+      g.fillStyle = PC.tip; g.fillRect(lx, ly - 9, w, 18); g.fillStyle = PC.draw; g.fillText(lbl, lx + 5, ly); if (!preview) this.hits.push({x0:lx, x1:lx + w, y0:ly - 9, y1:ly + 9, obj:x}); }
   }
   // labels of drawings must not cover each other: a new one moves down, then up, by its height until it is free
   place(G, x, y, w, h = 18) {
@@ -673,8 +675,8 @@ class Pane {
     if (ruler.kind === 'raff') { if (Math.abs(b.i - a.i) >= 2) this.drawRaff(g, G, {t0:Math.min(a.t, b.t), t1:Math.max(a.t, b.t)}, true); return; }
     if (ruler.kind === 'frvp') {   // while dragging a range: a band over the chosen candles
       const xa = Math.min(x0, x1) - G.bw / 2, xb = Math.max(x0, x1) + G.bw / 2, t = `Профиль · ${Math.abs(b.i - a.i) + 1} свеч.`;
-      g.fillStyle = PC.rsi + '1c'; g.fillRect(xa, G.T0, xb - xa, G.pH - G.T0); g.strokeStyle = PC.rsi; g.lineWidth = 1; g.strokeRect(xa, G.T0, xb - xa, G.pH - G.T0);
-      g.font = '600 12px system-ui'; g.textBaseline = 'middle'; g.fillStyle = PC.rsi; g.fillText(t, xa + 6, G.T0 + 12); return;
+      g.fillStyle = PC.vp + '1c'; g.fillRect(xa, G.T0, xb - xa, G.pH - G.T0); g.strokeStyle = PC.vp; g.lineWidth = 1; g.strokeRect(xa, G.T0, xb - xa, G.pH - G.T0);
+      g.font = '600 12px system-ui'; g.textBaseline = 'middle'; g.fillStyle = PC.vp; g.fillText(t, xa + 6, G.T0 + 12); return;
     }
     const up = b.p >= a.p, col = up ? PC.lo : PC.up, bars = b.i - a.i, pct = (b.p / a.p - 1) * 100;
     g.fillStyle = col + '22'; g.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) || 1, Math.abs(y1 - y0) || 1);
@@ -738,11 +740,11 @@ function calc(d, p) {
   for (const [t, h, l, , v] of pre) addP(t, h, l, v);
   d.dpoc = d.c.map((c, i) => { if (addP(d.t[i], d.h[i], d.l[i], d.v[i]) && i) okP = true; return okP && best != null ? best * bin : NaN; });
 }
-function drawLine(g, G, arr, col, dash = [], brk = null) {   // brk[i]: a new session starts here, don't join it to the previous one
+function drawLine(g, G, arr, col, dash = [], brk = null, lw = 1.4) {   // brk[i]: a new session starts here, don't join it to the previous one
   g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();   // stay inside the price pane
   g.beginPath(); g.setLineDash(dash); let s0 = false;
   for (let i = G.s; i <= G.e; i++) { if (!isFinite(arr[i])) continue; g[s0 && !brk?.[i] ? 'lineTo' : 'moveTo'](G.X(i), G.Y(arr[i])); s0 = true; }
-  g.strokeStyle = col; g.lineWidth = 1.4; g.stroke(); g.setLineDash([]); g.restore();
+  g.strokeStyle = col; g.lineWidth = lw; g.stroke(); g.setLineDash([]); g.restore();
 }
 const avwap = (d, t) => { const i0 = K.barAt(d.t, t), arr = Array(d.c.length).fill(NaN); let pv = 0, vv = 0; for (let i = i0; i < d.c.length; i++) { pv += (d.h[i] + d.l[i] + d.c[i]) / 3 * d.v[i]; vv += d.v[i]; arr[i] = vv ? pv / vv : NaN; } return arr; };
 function drawStep(g, G, arr, col) {   // a level that jumps between bars (developing POC)

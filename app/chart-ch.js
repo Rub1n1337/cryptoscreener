@@ -46,6 +46,8 @@ export function start(api) {
     if (!main(p) && d.c.length < d.N + 10) { clear(); return; }
     const r = K.viewRange(d.c.length, d.N - 1, p.view, p.defSpan()), {levels, zones} = api.layers(d.t);
     p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),
+      priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
+
       ...(main(p) ? {fitPrice:api.fit(d, r)} : {})});
     p.zs.sync();
     if (!main(p)) stat2(p);
