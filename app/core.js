@@ -175,12 +175,12 @@ function winClosed(el, then) {
   else then?.();
 }
 // the handle: a strip on top of the sheet (shown on a phone only); a drag down past a third of the sheet or a quick flick closes
-function grab(box, head, close) {
+function grab(box, head, close, when = () => true) {
   const g = document.createElement('div'); g.className = 'grab'; g.setAttribute('aria-hidden', 'true');
   head.prepend(g);
   let y0 = 0, t0 = 0, dy = 0, id = null;
   const down = e => {
-    if (!isPhone() || e.button > 0 || (e.target !== g && e.target.closest('button, a, input, select, textarea, [tabindex]'))) return;
+    if (!isPhone() || !when() || e.button > 0 || (e.target !== g && e.target.closest('button, a, input, select, textarea, [tabindex]'))) return;
     id = e.pointerId; y0 = e.clientY; t0 = performance.now(); dy = 0;
     head.setPointerCapture?.(id); box.style.transition = 'none';
   };
@@ -326,4 +326,4 @@ function tickLive() {
 }
 
 export {$, firstShow, DEF, SCAN_MS, load, save, setOnSaved, PC, pal, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, grab, start, startTips};

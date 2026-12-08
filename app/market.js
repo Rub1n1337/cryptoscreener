@@ -5,7 +5,7 @@
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {$, DEF, SCAN_MS, load, save, PC, fp, cl, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
-  hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed} from './core.js';
+  hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, grab} from './core.js';
 import {nextEvents, TFL} from './events.js';
 import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {renderChart, hoverIndex, priceAt, viewRange, perFrame, attachZoom, barAt} from './chart.js';
@@ -800,7 +800,7 @@ function openSheet() {
 // the sheet leaves quicker than it came (DESIGN-RULES §13): .sheet-out for --dur-1, then the list is back at the same place.
 // A rotation to a wide screen (now) or reduced motion closes it at once
 function closeSheet(now) {
-  const done = () => { sheetOut = 0; document.body.classList.remove('sheet', 'sheet-out'); document.documentElement.style.overflow = ''; scrollTo({top:sheetY, behavior:'instant'}); betaSync(); };
+  const done = () => { sheetOut = 0; document.body.classList.remove('sheet', 'sheet-out', 'sheet-full'); document.documentElement.style.overflow = ''; scrollTo({top:sheetY, behavior:'instant'}); betaSync(); };
   if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) { clearTimeout(sheetOut); return done(); }
   if (sheetOut) return;
   document.body.classList.add('sheet-out');
@@ -1268,12 +1268,25 @@ const sortBy = k => setSort(k, sortKey === k ? -sortDir : (k === 'sym' || (k ===
 $('#mhead').onclick = e => { const th = e.target.closest('th[data-s]'); if (th) sortBy(th.dataset.s); };
 $('#mhead').onkeydown = e => { const th = e.target.closest('th[data-s]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th.dataset.s); } };
 $('#sheetBack').onclick = () => history.state?.sheet ? history.back() : closeSheet();
-// a tablet's drawer: a click on the veil beside it (the body's ::after) closes it like «Назад»
-document.body.addEventListener('click', e => { if (e.target === document.body && document.body.classList.contains('sheet') && !isPhone()) $('#sheetBack').click(); });
+// a tablet's drawer and a phone's half sheet: a click on the veil beside it (the body's ::after) closes it like «Назад»
+document.body.addEventListener('click', e => { if (e.target === document.body && document.body.classList.contains('sheet')) $('#sheetBack').click(); });
+// a phone (canvas «Лист монеты»): the card opens as a sheet from 84 px over the dimmed list; ⌃ opens the coin's page
+// (the whole screen, ‹ back to the list), the handle or a swipe down on the head closes the half sheet
+$('#cOpen').onclick = () => { document.body.classList.add('sheet-full'); $('#sheetBack').focus({preventScroll:true}); };
+grab($('#cpanel'), $('#cpanel .chead'), () => $('#sheetBack').click(), () => document.body.classList.contains('sheet') && !document.body.classList.contains('sheet-full'));
+// Esc closes the sheet or drawer (as its ✕ says) — after a window, a popup or the level mode have taken theirs
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || levelMode || !document.body.classList.contains('sheet') || document.documentElement.classList.contains('win-open')) return;
+  if (!$('#sheet').classList.contains('hidden')) { $('#cset').click(); $('#cset').focus(); }   // the chart's settings first
+  else $('#sheetBack').click();
+});
 // Back closes the sheet, or folds «Развернуть» (its own history entry; on a phone it took the sheet's) when it lands on the
 // market. A link to another page (#legal in the footer) also fires popstate: the workspace waits for the return to the market
 window.addEventListener('popstate', () => {
   if (document.body.classList.contains('sheet')) closeSheet();
+  // back to the market from a section the card's «Бэктест» / «Telegram» led to: the sheet's step brings the sheet back
+  // (go() closed it without leaving that step, so «Назад» landed on a step that showed nothing)
+  else if (history.state?.sheet && isSheet() && !bexp) setTimeout(() => { if (hooks.page() === 'market' && history.state?.sheet && !document.body.classList.contains('sheet')) openSheet(); });
   // #coin/ and #charts/ links fold it themselves (readHash: the link's coin, the sheet after the address): folding here
   // too opened the phone's sheet first and left an extra step, so «Назад» brought the link back and reopened the card
   else if (bexp && history.state?.bexp !== bexpTok && /^(#market(\/.*)?)?$/.test(location.hash)) setExp(false);
