@@ -337,7 +337,7 @@ tr:last-child td{border-bottom:0}
 tr.row{cursor:pointer;transition:background var(--dur-1) var(--ease)}@media(hover:hover){tr.row:hover{background:var(--s2)}}
 /* a touch screen: the row answers the finger while it is on it (PLAN-V4-ALIVE п. 6) — no sticky hover left after the tap; a short
    delay keeps a flick of the list from flashing the rows it passes (core.js's touchstart listener turns :active on in iOS Safari) */
-@media(hover:none){tr.row{-webkit-tap-highlight-color:transparent}tr.row:active{background:var(--s2);transition-delay:60ms}}
+@media(hover:none){tr.row{-webkit-tap-highlight-color:transparent}tr.row:active{background:var(--s2);transition-delay:60ms}:root[data-theme=light] tr.row:active{background:var(--s3)}}   /* light: --s2 is almost the page */
 tr.row:focus{outline:none}tr.row:focus-visible{background:var(--s2)}tr.row:focus-visible>td:first-child{box-shadow:inset 3px 0 0 var(--focus)}   /* the row the arrows are on: an outline on a tr is cut or missing */
 tr.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
 .coin{display:inline-flex;align-items:center;gap:8px}td .coin b{font-weight:500}   /* a row's ticker: the price and signal carry the weight */
@@ -1737,7 +1737,7 @@ html.win-open{overflow:hidden}
 #tb tr.sel{background:var(--s2);box-shadow:none}
 /* phone and tablet: the card is a sheet / drawer, so a coin is «chosen» only while it is open; the list alone marks none (owner 08.12:
    a row looked picked with nothing picked — the last opened coin, or the one the page starts with) */
-@media(max-width:1099px){body:not(.sheet) #tb tr.sel:not(:focus-visible){background:none}}
+@media(max-width:1099px){body:not(.sheet) #tb tr.sel:not(:focus-visible):not(:active){background:none}}
 .coin i{background:var(--s2);color:var(--mute);font-weight:400}   /* canvas: a coin without a logo is a quiet letter, not a coloured circle */
 #mkStrip{flex-wrap:nowrap;min-height:38px;padding:0}
 #mkStrip .botnow{flex-wrap:nowrap;white-space:nowrap;align-items:center}
