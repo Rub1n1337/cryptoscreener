@@ -1197,6 +1197,9 @@ details.dis>.dbody{padding:0 16px 16px}
   .top .tools button:not(.primary,.on,.bad):hover,.ctools button:not(.on):hover,button.icon:not(.on):hover,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):hover{background-position:0 0,0 0}
 }
 .top .tools button:not(.primary):active,.seg .tab:active,.ctools button:active,button.icon:active,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):active{box-shadow:inset 0 0 0 100px var(--prs)}
+/* a toggle whose selected state is drawn with box-shadow (a ring, a gold edge) does not animate box-shadow: the press fill
+   (inset 100 px) shrank into the ring and the gold ring faded in — a change of selection only moves it (owner 08.12) */
+.seg .tab,.c-act,.tcal-d,.card[data-cf]{transition:background var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
 .top .tab.on::after{box-shadow:0 2px 8px var(--light-edge)}
 /* segmented controls (timeframes, filters, modes) are a glass track; the chosen tab sits in it as a lighter pane */
 .seg{background:var(--control-shine),var(--s2);border-color:var(--glass-line);box-shadow:var(--glass-inset)}
@@ -2097,7 +2100,11 @@ body.sheet #cpanel{overscroll-behavior:none}
    three levels (no «Риск : прибыль»); the actions «Бэктест» and «Сигналы в Telegram» 48 tall at the bottom */
 @media(max-width:700px){
   body.sheet #cpanel{display:flex;padding:0 var(--sp4)}
-  #cpanel .chead{position:sticky;top:0;z-index:4;height:56px;margin:0 calc(-1 * var(--sp4));padding:0 var(--sp2);gap:var(--sp2);background:var(--bg)}
+  #cpanel .chead{--ch-bg:var(--bg);position:sticky;top:0;z-index:4;height:56px;margin:0 calc(-1 * var(--sp4));padding:0 var(--sp2);gap:var(--sp2);background:var(--ch-bg)}
+  /* the card scrolled under the stuck head: a 24 px fade out of the head's colour instead of a hard cut (data-up, market.js), as over
+     the actions at the bottom; none at the top */
+  #cpanel .chead::after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--sp6);background:linear-gradient(to top,transparent,var(--ch-bg));pointer-events:none;visibility:hidden}
+  #cpanel[data-up] .chead::after{visibility:visible}
   #cpanel .c-back{display:inline-grid;order:-1;width:44px;height:44px;background:transparent;color:var(--mute)}#cpanel .c-back .i{width:20px;height:20px}
   #cpanel .chead .c-fav,#cpanel .chead .c-share{width:44px;height:44px;color:var(--mute)}#cpanel .chead .c-fav .i{width:18px;height:18px}
   #cpanel .ctitle .coin i{width:26px;height:26px}#cpanel .ctitle{font-size:var(--fs-16)}
@@ -2130,7 +2137,7 @@ body:not(.wide) #cpanel>.legend :is(.hint-mouse,.hint-touch){display:none}
   body.sheet:not(.sheet-full) #cpanel{top:84px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--sheet);
     box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd);animation:sheetup var(--dur-2) var(--ease)}
   :root[data-theme=light] body.sheet:not(.sheet-full) #cpanel{--s1:#F1F1EE;--s2:#F1F1EE;--s3:#E7E7E3}
-  body.sheet:not(.sheet-full) #cpanel .chead{height:auto;flex-wrap:wrap;padding:0 var(--sp4) var(--sp2);gap:0 var(--sp2);background:var(--sheet);touch-action:none}
+  body.sheet:not(.sheet-full) #cpanel .chead{height:auto;flex-wrap:wrap;padding:0 var(--sp4) var(--sp2);gap:0 var(--sp2);--ch-bg:var(--sheet);touch-action:none}
   body.sheet:not(.sheet-full) #cpanel :is(.c-back,.c-share){display:none}
   body.sheet:not(.sheet-full) #cpanel .chead :is(.c-fav,.c-open){width:40px;height:40px}
   body.sheet:not(.sheet-full) #cpanel .c-open{display:inline-grid;background:transparent;color:var(--mute)}

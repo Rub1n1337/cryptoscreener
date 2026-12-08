@@ -1289,7 +1289,8 @@ $('#cOpen').onclick = () => { document.body.classList.add('sheet-full'); $('#she
 grab($('#cpanel'), $('#cpanel .chead'), () => $('#sheetBack').click(), () => document.body.classList.contains('sheet') && !document.body.classList.contains('sheet-full'));
 // the actions at the card's bottom: a soft fade above them while more of the card is under them (data-more, app.css), none at the end;
 // ≥ 1100 the card's bottom is also under them while the page is not yet scrolled to the card (cardY, fitCard)
-{ const c = $('#cpanel'), more = perFrame(() => c.toggleAttribute('data-more', c.scrollHeight - c.scrollTop - c.clientHeight > 1 || scrollY < cardY - 1));
+// and under the phone's stuck head while the card is scrolled (data-up)
+{ const c = $('#cpanel'), more = perFrame(() => { c.toggleAttribute('data-more', c.scrollHeight - c.scrollTop - c.clientHeight > 1 || scrollY < cardY - 1); c.toggleAttribute('data-up', c.scrollTop > 1); });
   c.addEventListener('scroll', more, {passive:true}); addEventListener('scroll', more, {passive:true}); const ro = new ResizeObserver(more); [c, ...c.children].forEach(k => ro.observe(k)); }
 // Esc closes the sheet or drawer (as its ✕ says) — after a window, a popup or the level mode have taken theirs
 document.addEventListener('keydown', e => {
