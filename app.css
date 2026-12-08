@@ -1197,6 +1197,9 @@ details.dis>.dbody{padding:0 16px 16px}
   .top .tools button:not(.primary,.on,.bad):hover,.ctools button:not(.on):hover,button.icon:not(.on):hover,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):hover{background-position:0 0,0 0}
 }
 .top .tools button:not(.primary):active,.seg .tab:active,.ctools button:active,button.icon:active,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):active{box-shadow:inset 0 0 0 100px var(--prs)}
+/* a toggle whose selected state is drawn with box-shadow (a ring, a gold edge) does not animate box-shadow: the press fill
+   (inset 100 px) shrank into the ring and the gold ring faded in — a change of selection only moves it (owner 08.12) */
+.seg .tab,.c-act,.tcal-d,.card[data-cf]{transition:background var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
 .top .tab.on::after{box-shadow:0 2px 8px var(--light-edge)}
 /* segmented controls (timeframes, filters, modes) are a glass track; the chosen tab sits in it as a lighter pane */
 .seg{background:var(--control-shine),var(--s2);border-color:var(--glass-line);box-shadow:var(--glass-inset)}
@@ -2067,7 +2070,20 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .cw-w.ask{color:var(--up-t)}.cw-w.bid{color:var(--lo-t)}.cw-p{color:var(--faint)}.cw-w b{color:var(--text);font-weight:400}
 #cpanel.ob :is(#detail,#dmore,#cwalls){display:none}
 #cpanel .cbeta .bcm,#cpanel .cbeta #bExpBtn{display:none!important}   /* «Разбор | Стакан» is under the chart, full screen in the bar above */
-.cfoot{position:sticky;bottom:0;z-index:3;margin-top:auto!important;display:flex;gap:var(--sp2);padding:var(--sp3) 0 var(--sp4);background:var(--bg)}
+.cfoot{--cf-bg:var(--bg);position:sticky;bottom:0;z-index:3;margin-top:auto!important;display:flex;gap:var(--sp2);padding:var(--sp3) 0 var(--sp4);background:var(--cf-bg)}
+/* no line over the card running under the actions (a hard seam, owner 08.12): a 24 px fade into the bar's own colour while more of
+   the card is under it (data-more, market.js), nothing at the end — every width: the phone's sheet, the tablet's drawer, the card */
+.cfoot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--sp6);background:linear-gradient(to bottom,transparent,var(--cf-bg));pointer-events:none;visibility:hidden}
+#cpanel[data-more] .cfoot::before{visibility:visible}
+/* ≥ 1100 (html.cfpin, market.js fitCard): the card keeps the window's height; until the page is scrolled to it (--cy) its bottom is
+   under the window's edge, and the actions are held at the window's bottom by the page's own scroll — the browser moves them with
+   the scroll itself, no frame behind as the old height-from-script did (the actions «jumped»). A position, not a motion: it stays
+   with «reduce motion» (the !important longhands outrank that rule's «animation:none») */
+@keyframes cfpin{from{transform:translateY(calc(-1 * var(--cy,0px)))}to{transform:none}}
+@media(min-width:1100px){html.cfpin body:not(.wide) #market:not(.bx) #cpanel .cfoot{animation-name:cfpin!important;animation-duration:auto!important;
+  animation-timing-function:linear!important;animation-fill-mode:both!important;animation-timeline:scroll(root)!important;animation-range:0 max(1px,var(--cy,0px))!important}}
+/* the phone's sheet and the tablet's drawer: no bounce or stretch at their ends — it carried the stuck actions along */
+body.sheet #cpanel{overscroll-behavior:none}
 .c-act{height:var(--hc);padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s2);color:var(--text);font-size:var(--fs-13);font-weight:500;gap:var(--sp2);white-space:nowrap}
 .c-act .i{width:16px;height:16px;color:var(--mute)}@media(hover:hover){.c-act:hover{background:var(--hov)}}.c-act.on{background:var(--s3);box-shadow:inset 0 0 0 1px var(--acc)}
 .c-act.primary{flex:1;background:var(--acc);color:var(--on-acc)}.c-act.primary .i{color:inherit}@media(hover:hover){.c-act.primary:hover{background:var(--acc-h,var(--acc))}}
@@ -2084,7 +2100,11 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
    three levels (no «Риск : прибыль»); the actions «Бэктест» and «Сигналы в Telegram» 48 tall at the bottom */
 @media(max-width:700px){
   body.sheet #cpanel{display:flex;padding:0 var(--sp4)}
-  #cpanel .chead{position:sticky;top:0;z-index:4;height:56px;margin:0 calc(-1 * var(--sp4));padding:0 var(--sp2);gap:var(--sp2);background:var(--bg)}
+  #cpanel .chead{--ch-bg:var(--bg);position:sticky;top:0;z-index:4;height:56px;margin:0 calc(-1 * var(--sp4));padding:0 var(--sp2);gap:var(--sp2);background:var(--ch-bg)}
+  /* the card scrolled under the stuck head: a 24 px fade out of the head's colour instead of a hard cut (data-up, market.js), as over
+     the actions at the bottom; none at the top */
+  #cpanel .chead::after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--sp6);background:linear-gradient(to top,transparent,var(--ch-bg));pointer-events:none;visibility:hidden}
+  #cpanel[data-up] .chead::after{visibility:visible}
   #cpanel .c-back{display:inline-grid;order:-1;width:44px;height:44px;background:transparent;color:var(--mute)}#cpanel .c-back .i{width:20px;height:20px}
   #cpanel .chead .c-fav,#cpanel .chead .c-share{width:44px;height:44px;color:var(--mute)}#cpanel .chead .c-fav .i{width:18px;height:18px}
   #cpanel .ctitle .coin i{width:26px;height:26px}#cpanel .ctitle{font-size:var(--fs-16)}
@@ -2095,13 +2115,8 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
   #cpanel .ctbar .c-ico{width:44px;height:44px}#cpanel:not(.ob) #cExp{display:none}   /* «во всю ширину» has no meaning on a phone */
   #cpanel .why{gap:9px;font-size:var(--fs-14)}
   .cwalls{padding:10px var(--sp3)}
-  /* the actions: no hairline over the content running under them (a hard seam), a 24 px fade into the bar's own colour while more
-     of the card is under it (data-more, market.js), nothing at the end; a whole-pixel height and no bounce or stretch of the sheet
-     at its ends (overscroll-behavior:none), which carried the stuck bar along — it «jumped» while scrolling */
-  body.sheet #cpanel{overscroll-behavior:none}
-  .cfoot{--cf-bg:var(--bg);background:var(--cf-bg);margin:0 calc(-1 * var(--sp4))!important;margin-top:auto!important;padding:var(--sp3) var(--sp4) calc(20px + env(safe-area-inset-bottom))}
-  .cfoot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--sp6);background:linear-gradient(to bottom,transparent,var(--cf-bg));pointer-events:none;visibility:hidden}
-  #cpanel[data-more] .cfoot::before{visibility:visible}
+  /* the actions: no hairline (the fade above, every width); a whole-pixel height */
+  .cfoot{margin:0 calc(-1 * var(--sp4))!important;margin-top:auto!important;padding:var(--sp3) var(--sp4) calc(20px + env(safe-area-inset-bottom))}
   .c-act{height:var(--hc-xl);padding:0 var(--sp6);font-size:var(--fs-14)}.c-act.c-lv{display:none}.c-tgl{display:inline}
 }
 @media(max-width:360px){.csig-g{gap:var(--sp1)}.csig-g b{font-size:var(--fs-13)}#cpanel :is(#tfseg) .tab{padding:0 7px}.c-act{padding:0 var(--sp4)}}
@@ -2122,7 +2137,7 @@ body:not(.wide) #cpanel>.legend :is(.hint-mouse,.hint-touch){display:none}
   body.sheet:not(.sheet-full) #cpanel{top:84px;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--sheet);
     box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd);animation:sheetup var(--dur-2) var(--ease)}
   :root[data-theme=light] body.sheet:not(.sheet-full) #cpanel{--s1:#F1F1EE;--s2:#F1F1EE;--s3:#E7E7E3}
-  body.sheet:not(.sheet-full) #cpanel .chead{height:auto;flex-wrap:wrap;padding:0 var(--sp4) var(--sp2);gap:0 var(--sp2);background:var(--sheet);touch-action:none}
+  body.sheet:not(.sheet-full) #cpanel .chead{height:auto;flex-wrap:wrap;padding:0 var(--sp4) var(--sp2);gap:0 var(--sp2);--ch-bg:var(--sheet);touch-action:none}
   body.sheet:not(.sheet-full) #cpanel :is(.c-back,.c-share){display:none}
   body.sheet:not(.sheet-full) #cpanel .chead :is(.c-fav,.c-open){width:40px;height:40px}
   body.sheet:not(.sheet-full) #cpanel .c-open{display:inline-grid;background:transparent;color:var(--mute)}

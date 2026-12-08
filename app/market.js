@@ -1125,14 +1125,27 @@ matchMedia('(max-width:700px)').addEventListener('change', () => { renderHead();
 new ResizeObserver(() => fitStrip()).observe($('#mkStrip')); new MutationObserver(() => fitStrip()).observe($('#mkStrip'), {childList:true, subtree:true});
 // ≥ 1100 the card sticks at the top with the window's height; until the page is scrolled to it, it starts lower, and its bottom —
 // with the actions stuck there — was under the window's edge. Its height follows the part of the window it is in (canvas: the
-// card ends at the window's bottom)
+// card ends at the window's bottom).
+// Where the browser has scroll-driven animations (html.cfpin): the card keeps the window's height, and the actions are held at the
+// window's bottom by app.css (cfpin, on the page's own scroll); here only --cy, how far the card starts below its stuck place —
+// it changes with the layout, not with the scroll. Without them: the card's height follows the scroll from here, a frame behind
+// the browser's own scrolling, so the actions twitched (owner 08.12) — the fallback only
+const cfpin = CSS.supports('animation-timeline: scroll()');
+document.documentElement.classList.toggle('cfpin', cfpin);
+let cardY = 0;   // --cy: > 0 while the card starts below its stuck place (the fade above the actions shows then, the data-more below)
 fitCard = perFrame(() => {
   const c = $('#cpanel');
-  if (!matchMedia('(min-width:1100px)').matches || document.body.classList.contains('wide') || $('#market').classList.contains('bx') || hooks.page() !== 'market') { c.style.height = ''; return; }
-  const top = c.getBoundingClientRect().top, stick = parseFloat(getComputedStyle(c).top) || 0;
+  if (!matchMedia('(min-width:1100px)').matches || document.body.classList.contains('wide') || $('#market').classList.contains('bx') || hooks.page() !== 'market') { c.style.height = ''; cardY = 0; return; }
+  const stick = parseFloat(getComputedStyle(c).top) || 0;
+  if (cfpin) {   // the table's panel shares the card's row and does not stick: its place in the page is the card's unstuck place
+    cardY = Math.max(0, Math.round($('#market .tpanel').getBoundingClientRect().top + scrollY - stick));
+    c.style.setProperty('--cy', cardY + 'px'); c.style.height = ''; return;
+  }
+  const top = c.getBoundingClientRect().top;
   c.style.height = Math.round(Math.max(320, innerHeight - Math.max(top, stick))) + 'px';
 });
-addEventListener('scroll', fitCard, {passive:true}); addEventListener('resize', fitCard); new ResizeObserver(fitCard).observe($('#market'));
+if (!cfpin) addEventListener('scroll', fitCard, {passive:true});
+addEventListener('resize', fitCard); new ResizeObserver(fitCard).observe($('#market'));
 // timeframe segmented control drives the (hidden) #tf select
 document.querySelectorAll('#tfseg .tab').forEach(b => b.onclick = () => {
   $('#tf').value = b.dataset.tf; $('#tf').dispatchEvent(new Event('change'));
@@ -1276,9 +1289,11 @@ document.body.addEventListener('click', e => { if (e.target === document.body &&
 // (the whole screen, ‹ back to the list), the handle or a swipe down on the head closes the half sheet
 $('#cOpen').onclick = () => { document.body.classList.add('sheet-full'); $('#sheetBack').focus({preventScroll:true}); };
 grab($('#cpanel'), $('#cpanel .chead'), () => $('#sheetBack').click(), () => document.body.classList.contains('sheet') && !document.body.classList.contains('sheet-full'));
-// the actions at the card's bottom: a soft fade above them while more of the card is under them (data-more, app.css), none at the end
-{ const c = $('#cpanel'), more = perFrame(() => c.toggleAttribute('data-more', c.scrollHeight - c.scrollTop - c.clientHeight > 1));
-  c.addEventListener('scroll', more, {passive:true}); const ro = new ResizeObserver(more); [c, ...c.children].forEach(k => ro.observe(k)); }
+// the actions at the card's bottom: a soft fade above them while more of the card is under them (data-more, app.css), none at the end;
+// ≥ 1100 the card's bottom is also under them while the page is not yet scrolled to the card (cardY, fitCard)
+// and under the phone's stuck head while the card is scrolled (data-up)
+{ const c = $('#cpanel'), more = perFrame(() => { c.toggleAttribute('data-more', c.scrollHeight - c.scrollTop - c.clientHeight > 1 || scrollY < cardY - 1); c.toggleAttribute('data-up', c.scrollTop > 1); });
+  c.addEventListener('scroll', more, {passive:true}); addEventListener('scroll', more, {passive:true}); const ro = new ResizeObserver(more); [c, ...c.children].forEach(k => ro.observe(k)); }
 // Esc closes the sheet or drawer (as its ✕ says) — after a window, a popup or the level mode have taken theirs
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || levelMode || !document.body.classList.contains('sheet') || document.documentElement.classList.contains('win-open')) return;
