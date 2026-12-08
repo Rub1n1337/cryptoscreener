@@ -1757,14 +1757,19 @@ html.win-open{overflow:hidden}
 #mkStrip .bn-pos{margin-left:6px}
 #mkStrip .bn-main,#mkStrip .bn-last{flex:none}   /* neither shrinks under the other: what does not fit makes #botNow overflow, and fitStrip hides the last trade */
 #evNextT>.ev-x:nth-child(n+4){display:none}   /* the strip names three events at most, the window has them all */
-/* ≥ 1100: «Рынок» fits the window as on the canvas — the table scrolls inside, the card beside it scrolls by itself; flat panes
-   split by a line, no frames. A short window (under 680 px of room) scrolls the page as before */
+/* ≥ 1100: the first screen is the canvas (verdict, bot's line, table, card to the window's right edge; flat panes split by a line),
+   but the page scrolls on: the table has no scroll box of its own (its bar sat on the coins and the page felt cut off — owner 08.12).
+   The bar with the column tabs and the table's head stick under the top; the card stays beside the table (sticky, its own scroll) */
 @media(min-width:1100px){
-  body:not(.wide) #market:not(.bx){height:max(640px,calc(100dvh - var(--top-h) - 18px));margin-bottom:-40px;column-gap:0;grid-template-columns:minmax(0,1fr) calc(var(--card-w) - var(--sp4))}   /* to the window's bottom, as on the canvas (the .wrap's 40 px under it taken back) */
-  body:not(.wide) #market:not(.bx) .tpanel{position:static;display:flex;flex-direction:column;min-height:0;align-self:stretch;padding:var(--sp3) var(--sp2) 0 0;
+  body:not(.wide) #market:not(.bx){min-height:calc(100dvh - var(--top-h) - 18px);margin-bottom:-40px;column-gap:0;grid-template-columns:minmax(0,1fr) calc(var(--card-w) - var(--sp4))}
+  body:not(.wide) #market:not(.bx) .mk-strip{margin-bottom:0}   /* the line under the bot, then the tabs' bar (canvas: 14 px) */
+  body:not(.wide) #market:not(.bx) .tpanel{position:static;display:block;min-height:0;align-self:start;padding:0 var(--sp2) var(--sp6) 0;
     background:none;border:0;border-radius:0;box-shadow:none}
-  body:not(.wide) #market:not(.bx) .tpanel .tablewrap{flex:1 1 auto;min-height:0;max-height:none;border:0;border-radius:0;background:none}
-  body:not(.wide) #market:not(.bx) #cpanel{align-self:stretch;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  body:not(.wide) #market:not(.bx) .tpanel>.mk-bar{position:sticky;top:var(--top-h);z-index:6;margin:0;padding:var(--sp3) 0;background:var(--bg)}
+  body:not(.wide) #market:not(.bx) .tpanel .tablewrap{max-height:none;overflow:visible;overflow-x:clip;border:0;border-radius:0;background:none}
+  body:not(.wide) #market:not(.bx) #mtable th{top:calc(var(--top-h) + 56px)}
+  body:not(.wide) #market:not(.bx) #tb tr{scroll-margin-top:calc(var(--top-h) + 100px)}   /* the arrows' row is not hidden under the stuck head */
+  body:not(.wide) #market:not(.bx) #cpanel{position:sticky;top:var(--top-h);align-self:start;height:calc(100dvh - var(--top-h));max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
     background:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:var(--sp3) var(--sp4) var(--sp4) var(--sp6);margin-right:calc(-1 * var(--sp4))}   /* to the window's right edge, as on the canvas */
   body:not(.wide) #market:not(.bx) .mk-verd,body:not(.wide) #market:not(.bx) .mk-strip{padding-right:var(--sp6)}
 }
