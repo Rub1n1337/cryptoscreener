@@ -1699,7 +1699,8 @@ html.win-open{overflow:hidden}
   #tb tr.row>td[data-l]:not([data-l=""])::before{content:attr(data-l) " ";color:var(--faint);font-weight:400}
   #tb tr.row .tag{padding:1px 8px;font-size:var(--fs-12)}
   #tb tr.row>td[data-l="диапазон"]:not([data-l=""])::before{content:none}   /* the bar says it: «▬● 28.0%», not «диапазон 28.0%» (PLAN-V4-ALIVE п. 2) */
-  #tb tr.row>td.nil{display:none}   /* no signal: the line says less instead of «сила —» */
+  #tb tr.row>td.num.nil{display:none}   /* no signal: the line says less instead of «сила —»; the empty «Сигнал» cell stays — it is
+     the spacer (flex 1) that keeps the price at the right edge */
   #tb tr:not(.row)>td{display:block}
 }
 /* canvas «Рынок» (07.12 check): the column names quiet — 12 px, plain weight, no caps; the range column is the number alone
