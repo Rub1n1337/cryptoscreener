@@ -124,6 +124,8 @@
   <symbol id="i-vwapv" viewBox="0 0 24 24"><path d="M6 4H3v16h3M18 4h3v16h-3"/><path d="M6 15c2-3 4-5 6-5s4 2 6 5" stroke-dasharray="3 2"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-level" viewBox="0 0 24 24"><path d="M3 12h6.3M14.7 12H21M14.7 12a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z"/></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
@@ -292,16 +294,23 @@
 
     <div class="grid">
       <div class="panel" id="cpanel">
-        <div class="sheetbar"><button id="sheetBack" aria-label="Назад к списку монет"><svg class="i"><use href="#i-back"/></svg>Монеты</button><button id="sheetExp" class="sb-r" data-bexp title="Развернуть: один или два графика со стаканом и список монет">Развернуть<svg class="i"><use href="#i-lay2"/></svg></button></div>
+        <!-- v4 wave 6 (canvas «Рынок» card, «Монета на телефоне», «Карточка монеты · планшет»): the coin and its star; the price; the
+             signal with its levels; the timeframe, settings and full screen; the chart; «Разбор | Стакан»; the actions at the bottom.
+             «Назад» is a chevron on the left on a phone and ✕ on the right in a tablet's drawer -->
         <div class="chead">
-          <div style="min-width:0"><div class="ctitle" id="ctitle">—</div><div class="stats" id="cstats"></div></div>
-          <div class="cact">
-            <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="csym" autocapitalize="characters" autocorrect="off" spellcheck="false" list="symlist" placeholder="Монета" title="Введите тикер, например SOL, и нажмите Enter" style="width:130px"><datalist id="symlist"></datalist></div>
-            <div class="seg mini" id="cmode" role="group" aria-label="Вид графика"><button class="tab on" data-cm="ch" aria-pressed="true" title="Канал: границы обычного диапазона, сигналы, свои уровни, второй таймфрейм">Канал</button><button class="tab" data-cm="ob" aria-pressed="false" title="Стакан: заявки, сделки и ликвидации Binance вживую на графике этой монеты">Стакан</button></div>
-            <div class="seg mini" id="tfseg"><button class="tab" data-tf="5m">5м</button><button class="tab" data-tf="15m">15м</button><button class="tab" data-tf="1h">1ч</button><button class="tab" data-tf="4h">4ч</button><button class="tab" data-tf="1d" title="Дневные свечи">1д</button><button class="tab" data-tf="1w" title="Недельные свечи">1н</button></div>
-            <button id="cExp" data-bexp title="Развернуть во всю ширину: 1, 2 или 4 графика со стаканом и список монет"><svg class="i"><use href="#i-lay4"/></svg>Развернуть</button>
-            <button class="icon" id="cset" title="Настройки канала" aria-label="Настройки канала"><svg class="i"><use href="#i-gear"/></svg></button>
-          </div>
+          <button class="c-ico c-back" id="sheetBack" aria-label="Назад к списку монет" title="Закрыть (Esc)"><svg class="i c-chev"><use href="#i-back"/></svg><svg class="i c-x"><use href="#i-x"/></svg></button>
+          <div class="ctitle" id="ctitle">—</div>
+          <button class="c-ico c-fav" data-cfav aria-pressed="false" aria-label="Добавить в избранное" title="В избранное — будет наверху таблицы"><svg class="i"><use href="#i-star"/></svg></button>
+          <button class="c-ico c-share" data-cshare title="Поделиться монетой: ссылка открывает её график" aria-label="Поделиться монетой"><svg class="i"><use href="#i-share"/></svg></button>
+          <!-- the 3.x coin field stays for the code that reads it; a coin is found with Ctrl K («/») -->
+          <div class="search hidden"><input id="csym" autocapitalize="characters" autocorrect="off" spellcheck="false" list="symlist" tabindex="-1" aria-hidden="true"><datalist id="symlist"></datalist></div>
+        </div>
+        <div class="cpx" id="cpx"></div>
+        <div class="csig" id="csig"></div>
+        <div class="ctbar">
+          <div class="seg mini" id="tfseg" role="group" aria-label="Таймфрейм графика"><button class="tab" data-tf="5m">5м</button><button class="tab" data-tf="15m">15м</button><button class="tab" data-tf="1h">1ч</button><button class="tab" data-tf="4h">4ч</button><button class="tab" data-tf="1d" title="Дневные свечи">1д</button><button class="tab" data-tf="1w" title="Недельные свечи">1н</button></div>
+          <button class="c-ico" id="cset" title="Настройки канала: модель, N, k" aria-label="Настройки канала" aria-expanded="false"><svg class="i"><use href="#i-tune"/></svg></button>
+          <button class="c-ico" id="cExp" aria-label="График во весь экран" title="График во всю ширину (F)"><svg class="i"><use href="#i-full"/></svg></button>
         </div>
         <div class="banner warn hidden" id="chartErr" role="status"><span id="chartNote"></span><span class="bnact"><button id="chartRetry">Повторить</button><button id="chartList">К монетам</button></span></div>
         <div class="ctrl hidden" id="sheet">
@@ -359,8 +368,18 @@
           <span id="lgTrade"><i style="border-color:var(--c-trade);border-top-style:dashed"></i>сделка бота</span>
           <span class="faint hint-mouse">нажмите на график и крутите колёсико (или − +) — масштаб · перетаскивание, Shift + колёсико или ← → — время · F — во всю ширину · двойной клик — сброс</span><span class="faint hint-touch">два пальца — масштаб · свайп — время · двойное касание — сброс</span>
         </div>
+        <div class="ctabs">
+          <div class="seg mini" id="cmode" role="group" aria-label="Что показать"><button class="tab on" data-cm="ch" aria-pressed="true" title="Разбор: почему сигнал, стены в стакане и что сделает бот; на графике — канал, сигналы, свои уровни, второй таймфрейм">Разбор</button><button class="tab" data-cm="ob" aria-pressed="false" title="Стакан: заявки, сделки и ликвидации Binance вживую на графике этой монеты">Стакан</button></div>
+          <span class="csrc" id="csrc"></span>
+        </div>
         <div class="detail" id="detail"></div>
-        <div class="detail cwalls" id="cwalls"></div>
+        <div class="cwalls" id="cwalls" title="Снимок стакана спота Binance раз в 30 секунд. На сигнал и бота стены не влияют"></div>
+        <div class="detail" id="dmore"></div>
+        <div class="cfoot">
+          <button class="c-act" id="cBt" title="Проверить сигнал на истории: бэктест этой монеты"><svg class="i"><use href="#i-backtest"/></svg>Бэктест</button>
+          <button class="c-act c-lv" id="cLv" aria-pressed="false" title="Провести свой уровень на графике: когда цена его пересечёт, придёт событие (L)"><svg class="i"><use href="#i-level"/></svg>Уровень</button>
+          <button class="c-act primary" id="cTg" title="Сигналы и сделки бота в Telegram — в «Мой бот»"><svg class="i"><use href="#i-tg"/></svg><span><span class="c-tgl">Сигналы в </span>Telegram</span></button>
+        </div>
       </div>
 
       <div class="panel tpanel">

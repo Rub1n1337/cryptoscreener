@@ -384,13 +384,6 @@ td.tbl-empty{padding:28px 16px;text-align:center;white-space:normal;line-height:
    transparent (the size stays, nothing moves); controls (buttons, fields, segments) keep their borders */
 .panel :is(.detail,.tablewrap,canvas),.detail .plan{border-color:transparent}.detail .plan{background:var(--s3)}
 /* walls in the coin card: sells above the price, buys below, as in a book */
-.cwh{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;margin-bottom:8px}.cwh .ptitle{margin:0}
-.cwl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:6px 20px;align-items:baseline;font-size:13px}
-@media(max-width:420px){.cwl{column-gap:14px}}   /* 320 px: «$0.000005077  −1.68%  $1.4M» fits */
-.cwr{display:contents}.cwr>:not(:first-child){text-align:right}
-.cwg,.cwp{grid-column:1/-1;font-size:12px}.cwg.ask{color:var(--up-t)}.cwg.bid{color:var(--lo-t)}.cwg:not(:first-child){margin-top:2px}
-.cwp{color:var(--mute);border-block:1px dashed var(--line);padding:4px 0}.cwp b{color:var(--text);font-weight:500}
-.cwm{font-size:13px}.cwn{font-size:12px;margin-top:10px;line-height:1.45;text-wrap:pretty}.cwalls:empty{display:none}
 .verdict{font-size:14px;margin-bottom:10px;line-height:1.55}.verdict b{color:var(--acc)}
 .scales{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin:4px 0 14px}.detail .gauge{--ring:var(--s2)}
 .sch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;font-size:12px;color:var(--mute)}.sch b{font-size:16px;font-variant-numeric:tabular-nums}
@@ -408,15 +401,11 @@ td.tbl-empty{padding:28px 16px;text-align:center;white-space:normal;line-height:
 .comp .cn{color:var(--mute)}.comp .cv{text-align:right;font-variant-numeric:tabular-nums}
 .checks{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-top:10px}
 /* the signal breakdown: the plan (entry, take, stop, take : stop), why it is a signal, the strength's parts folded away */
-.plan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;padding:10px 12px;background:var(--s2);border:1px solid var(--line);border-radius:var(--r)}
-.plan span{display:flex;flex-direction:column;gap:2px;min-width:0}.plan i{font-style:normal;font-size:11px;color:var(--faint);white-space:nowrap}
-.plan b{font-size:14px;font-weight:600;color:var(--text);overflow-wrap:anywhere}.plan em{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}
 .pnote{font-size:12px;margin:6px 0 12px;text-wrap:pretty}.ptitle.sm{font-size:13px;margin:0 0 6px}
 .why{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px;font-size:12px}.why li{display:flex;gap:8px;align-items:baseline;text-wrap:pretty}
 .why li span{flex:0 0 auto;width:12px;font-weight:600}.why li.faint{color:var(--mute)}
 .scales.one{grid-template-columns:minmax(0,1fr)}
 .scomp{margin-top:2px}.scomp>summary{cursor:pointer;font-size:12px;color:var(--blue);min-height:36px;display:flex;align-items:center}
-@media (max-width:380px){.plan{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ---------- banners, intro, toasts ---------- */
 .banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--s1);margin-bottom:14px;font-size:14px;line-height:1.55}
@@ -657,7 +646,6 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
    place). In the card the coin comes from the card (its search, the list), so the charts' own coin field and layout hide */
 #cpanel.ob #cpair,#cpanel.ob #ulv,#cpanel.ob>.legend,#cpanel.ob #sheet,#cpanel.ob #tfseg,#cpanel.ob #cset,#cpanel:not(.ob) #cBeta{display:none}
 #cpanel:not(.ob) [data-bexp],#cpanel.ob [data-charts]{display:none}   /* «Развернуть» belongs to «Стакан»; the walls' link leads to it */
-#cExp{gap:6px;font-weight:600}
 /* «Развернуть»: the market at full width is the live charts' workspace (1 / 2 / 4 charts and their list) instead of the card,
    the summary cards and the coin table */
 #market.bx>.grid,#market.bx>.cards,#market.bx>.botnow,#market.bx>.intro,#market:not(.bx)>#bWork{display:none}
@@ -801,7 +789,6 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
 .card[data-cf]{cursor:pointer;transition:background var(--dur-1) var(--ease),box-shadow var(--dur-1) var(--ease)}.card[data-cf]:hover{background:var(--s2)}
 .card[data-cf].on{background:var(--sel);box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line),inset 0 -2px 0 var(--acc)}   /* the filter it set is on: a tint and a gold underline */
 .card[data-cf]:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}   /* inside the strip: its overflow would cut an outer ring */
-.sheetbar{display:none}
 /* ---------- phone: the market is a list first; a coin's chart opens full screen ---------- */
 @media(max-width:700px){
   #market .phead{margin-bottom:8px}#market .phead p{display:none}
@@ -814,12 +801,7 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
   .tpanel>.filters{position:sticky;top:59px;z-index:6;background:var(--s1);margin:-10px -10px 8px;padding:10px;border-radius:var(--r) var(--r) 0 0}
   #cpanel{display:none}
   body.sheet #cpanel{display:block;position:fixed;inset:0;z-index:60;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;background:var(--bg);padding:0 12px 24px}
-  body.sheet .sheetbar{display:flex;position:sticky;top:0;z-index:2;margin:0 -12px 10px;padding:8px 6px;background:var(--control-shine),var(--topbg);backdrop-filter:blur(var(--glass-blur-s));-webkit-backdrop-filter:blur(var(--glass-blur-s));border-bottom:1px solid var(--line);box-shadow:var(--glass-inset)}
-  .sheetbar button{background:transparent;border-color:transparent;color:var(--blue);font-weight:600;gap:2px;padding:0 8px;height:40px}
-  .sheetbar .sb-r{margin-left:auto;gap:6px}#cExp{display:none}   /* on a phone «Развернуть» sits in the sheet's bar */
   body.sheet #cv{height:52vh}
-  #cpanel .cact .seg{flex:1}#cpanel .cact #cmode{flex:1 1 150px}   /* «Канал | Стакан» shares its row with the coin search */
-  #cpanel .cact .search{flex:1 1 112px;min-width:0}#cpanel .cact .search input{width:100%!important;min-width:0}   /* another coin by its ticker, without going back to the list */
   #refresh{display:none}
   /* chart toolbar above the canvas, not over it */
   .cvwrap{display:flex;flex-direction:column-reverse}.ctools{position:static;opacity:1;margin-bottom:6px;flex-wrap:wrap}
@@ -841,9 +823,6 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
 tr.row.stale{opacity:.55}
 #chartErr{margin:10px 0 0;align-items:center;flex-wrap:wrap;gap:8px 12px}#chartErr .bnact{margin-left:auto;display:flex;gap:8px}
 @media(min-width:701px){#chartList{display:none}}   /* the list is beside the card */
-.ctitle .shbtn{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:0;background:none;color:var(--mute);vertical-align:middle}.ctitle .shbtn:hover{color:var(--text)}.ctitle .shbtn .i{width:18px;height:18px}
-@media(pointer:coarse){.ctitle .shbtn{width:40px;height:40px}}
-.chead .st[title]{cursor:help}
 /* a phone's live charts: «к последней свече» is an arrow (the full text pushed the toolbar over the indicator button), and
    open indicator chips take the chart's width */
 @media(max-width:700px){
@@ -1117,20 +1096,6 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 @media(min-width:701px) and (max-width:1380px){.top .tab .tt.lg{display:none}.top .tab .ts{display:inline}}
 @media(min-width:701px) and (max-width:1120px){#ver{font-size:0;padding:0;background:none;min-width:0}#ver:not(.fresh){display:none}.top .tab[data-t=help] .ts,.top .tab[data-t=changes] .ts{display:none}.top .tab[data-t=help],.top .tab[data-t=changes]{padding:0 10px}}
 @media(min-width:701px) and (max-width:900px){.top .tab .tt{display:none}.top .tab{padding:0 10px}.top .tab.on .tt{display:inline}}
-.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.ctitle{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:18px;font-weight:600}
-.ctitle .coin i{width:30px;height:30px;font-size:13px}.ctitle .coin b{font-size:18px}
-.cprice{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-.chead .stats{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px;line-height:1.35}
-/* the coin's numbers before its first chart: a shimmer of the usual widths (loadChart); in the 400 px card (1100–1439) and the
-   phone's sheet the title is always two rows (coin and buttons, price and change), so «… — загрузка…» keeps both — the card dropped
-   ~50–150 px when the candles came, and 38 px on every coin opened on a slow phone (motion.js, 07.12). Another coin keeps the old numbers */
-.chead .st.sk b{color:transparent;border-radius:var(--r-s);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.4s infinite linear}
-@media(max-width:700px),(min-width:1100px) and (max-width:1439px){.chead #ctitle{min-height:65px}}
-.chead .st{display:flex;flex-direction:column;min-width:0}.chead .st i{font-style:normal;font-size:11px;color:var(--faint)}
-.chead .st b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.chead .st b.pos{color:var(--lo)}.chead .st b.neg{color:var(--up)}.chead .st b.faint{color:var(--faint);font-weight:500}   /* beat .stats b */
-.cact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cnt{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;margin-left:2px}.tab.on .cnt{color:var(--mute)}
 .seg.mini{margin:0;padding:2px;border-radius:var(--r)}.seg.mini .tab{height:30px;padding:0 10px;font-size:13px;border-radius:var(--r-s)}
 details.dis{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);margin:0 0 12px}
@@ -1179,7 +1144,6 @@ details.dis>.dbody{padding:0 16px 16px}
   .cards .card .t[data-s]{font-size:0}.cards .card .t[data-s]::after{content:attr(data-s);font-size:11px}
   /* 320 px: in capitals with spacing the short titles were cut to «ДЕШЕВЛ», «СИГНА…»; in plain letters they fit in one row */
   @media(max-width:360px){.cards>.card{padding:8px 7px}.cards .card .t,.cards .card .t[data-s]::after{text-transform:none;letter-spacing:0;font-size:11px}}
-  .cact .search{flex:1 1 100%}.cact .seg{flex:1}.cact .seg .tab{flex:1}
   body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}   /* the tab bar grows by the home-indicator inset */
   /* no scroll inside the page scroll on phones */
   .tablewrap{max-height:none}
@@ -1191,7 +1155,6 @@ details.dis>.dbody{padding:0 16px 16px}
   .ctrl label:has([type=range]){flex:1 1 100%;display:grid;grid-template-columns:56px minmax(0,1fr) auto}.ctrl input[type=range]{width:100%}.ctrl select{flex:1;min-width:0}
   :is(#jfilters,#btFilters) .seg{flex:1 1 auto}:is(#jfilters,#btFilters) .seg .tab{flex:1;padding:0 6px}:is(#jfilters,#btFilters)>select{flex:1 1 100%}
   .filters>*{min-width:0}.filters>.search{flex:1 1 100%!important}.filters>select{flex:1 1 44%}
-  .cact{width:100%}.cact .search{flex:1 1 140px}.cact .search input{width:100%!important}
   #toasts{top:66px;bottom:auto;left:10px;right:10px;width:auto}
   #toasts .toast:nth-child(n+3){display:none}
   .modal{padding:0}.mbox{border-radius:0;min-height:100%;border:0}
@@ -2003,8 +1966,95 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
     animation:drawerin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
   body.sheet-out #cpanel{opacity:0;transform:translateX(24px);pointer-events:none}
   body.sheet::after{content:"";position:fixed;inset:0;z-index:59;background:var(--backdrop)}
-  body.sheet .sheetbar{display:flex;align-items:center;position:sticky;top:0;z-index:2;margin:0 calc(-1 * var(--sp4)) var(--sp3);padding:var(--sp2) 6px;background:var(--bg);border-bottom:1px solid var(--line)}
-  .sheetbar button{background:transparent;border-color:transparent;color:var(--blue);font-weight:600;gap:2px;padding:0 8px;height:40px}
-  .sheetbar .sb-r{margin-left:auto;gap:6px}
 }
 @keyframes drawerin{from{transform:translateX(32px);opacity:0}}
+/* ---------- v4 wave 6: the coin card (canvas «Рынок» card, «Карточка монеты · планшет 768 / 1024», «Монета на телефоне»).
+   The coin and its star; the price large; the signal block (pill, one line, the levels); the timeframe, settings and full screen;
+   the chart; «Разбор | Стакан» with what is under it; the breakdown; the walls in one line; the actions stuck at the bottom.
+   One column with a gap of 12: an empty or hidden part takes no room ---------- */
+#cpanel{flex-direction:column;gap:var(--sp3)}@media(min-width:1100px){#cpanel{display:flex}}   /* below 1100 it shows only as the sheet or the drawer (display:flex there) */
+#cpanel>*{flex-shrink:0;margin-top:0;margin-bottom:0}
+#cpanel>:empty,#cpanel>#cpair{margin:0}#cpanel>:is(#ulv,#dmore,#detail,#cwalls,#cpx,#csig):empty{display:none}
+#cpanel .chead{display:flex;align-items:center;gap:var(--sp3);flex-wrap:nowrap}
+#cpanel .ctitle{flex:1;min-width:0;display:flex;font-size:var(--fs-15);font-weight:500}
+#cpanel .ctitle .coin{gap:var(--sp3);min-width:0}#cpanel .ctitle .coin i{width:32px;height:32px;font-size:var(--fs-12)}
+.ct-t{display:flex;flex-direction:column;min-width:0;line-height:1.25}.ct-t b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-t small{font-size:var(--fs-12);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct-tf{display:none}
+.c-ico{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:var(--r-pill);background:var(--s2);color:var(--mute);display:inline-grid;place-items:center}
+.c-ico:hover{background:var(--hov);color:var(--text)}.c-ico.on{background:var(--s3);color:var(--text)}.c-ico .i{width:16px;height:16px}
+.chead .c-fav,.chead .c-share{background:transparent;color:var(--faint)}.chead .c-fav.on{color:var(--acc)}.chead .c-fav.on .i{fill:currentColor}
+.c-back{display:none}.c-back .c-x{display:none}
+.cpx{display:flex;align-items:baseline;gap:var(--sp3);flex-wrap:wrap;min-height:36px}
+.cpx-v{font-size:36px;line-height:1;font-weight:400;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cpx-v .cur{color:var(--faint)}.cpx-v small{font-size:var(--fs-22);color:var(--mute)}
+.cpx-ch{font-size:var(--fs-13);color:var(--mute)}.cpx-b{font-size:var(--fs-12);color:var(--faint);margin-left:calc(-1 * var(--sp1))}
+.csig-b{padding:14px var(--sp4);border-radius:var(--r);background:var(--s1);display:flex;flex-direction:column;gap:var(--sp3)}
+.csig-h{display:flex;align-items:center;gap:10px;min-width:0}.csig-h .tag{flex:none}.tag.none{background:var(--s2);color:var(--mute)}
+.csig-s{font-size:var(--fs-13);color:var(--mute);min-width:0}
+.csig-g{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:var(--sp2)}
+.csig-g span{display:flex;flex-direction:column;min-width:0}.csig-g i{font-style:normal;font-size:var(--fs-12);color:var(--faint);white-space:nowrap}
+.csig-g b{font-size:var(--fs-14);font-weight:400;white-space:nowrap}.csig-g b.pos{color:var(--lo)}.csig-g b.neg{color:var(--up)}.csig-g b.faint{color:var(--faint)}
+.csig-n{margin:0;font-size:var(--fs-12);color:var(--faint);text-wrap:pretty}
+.csig-b.sk,.cpx-v.sk{color:transparent;border-radius:var(--r-s);background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:sk 1.4s infinite linear}
+.csig-b.sk{height:95px;border-radius:var(--r)}
+.ctbar{display:flex;align-items:center;gap:6px}.ctbar #cset{margin-left:auto}
+#cpanel :is(#tfseg,#cmode){display:inline-flex;padding:3px;gap:2px;border:0;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-12)}
+#cpanel :is(#tfseg,#cmode) .tab{height:auto;min-height:0;padding:5px 10px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--mute);font-size:var(--fs-12);font-weight:400;box-shadow:none}
+#cpanel #cmode .tab{padding:5px 12px}
+#cpanel :is(#tfseg,#cmode) .tab:hover{background:var(--hov);color:var(--text)}#cpanel :is(#tfseg,#cmode) .tab.on{background:var(--s3);color:var(--text)}
+#cpanel.ob .ctbar #cExp{margin-left:auto}
+#cpanel .cpair{margin-top:-2px!important}
+.ctabs{display:flex;align-items:center;gap:10px}
+.csrc{margin-left:auto;font-size:var(--fs-12);color:var(--faint);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.csrc i{width:6px;height:6px;border-radius:50%;background:var(--faint)}.csrc i.on{background:var(--lo)}
+#cpanel .detail{margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+#cpanel .why{margin:0;gap:7px;font-size:var(--fs-13)}#cpanel .why li{align-items:center;gap:10px;color:var(--text)}
+#cpanel .why li .i{flex:none;width:14px;height:14px;stroke-width:2;color:var(--lo)}#cpanel .why li.no,#cpanel .why li.no .i{color:var(--faint)}
+#cpanel .verdict{font-size:var(--fs-13);color:var(--mute);margin:0 0 var(--sp2)}#cpanel .verdict b{color:var(--text);font-weight:500}
+#cpanel .chl{font-size:var(--fs-12)}#cpanel .scales{margin:var(--sp2) 0 var(--sp1)}
+.cpos{margin-top:var(--sp2);font-size:var(--fs-13);color:var(--c-trade,var(--acc))}
+.cwalls{display:flex;align-items:center;gap:var(--sp3);padding:9px var(--sp3);border-radius:var(--r-s);background:var(--s1);font-size:var(--fs-12);min-width:0}
+.cw-t{color:var(--faint)}.cw-m{color:var(--faint)}.cw-sp{flex:1}.cw-w{white-space:nowrap}
+.cw-w.ask{color:var(--up-t)}.cw-w.bid{color:var(--lo-t)}.cw-p{color:var(--faint)}.cw-w b{color:var(--text);font-weight:400}
+#cpanel.ob :is(#detail,#dmore,#cwalls){display:none}
+#cpanel .cbeta .bcm,#cpanel .cbeta #bExpBtn{display:none!important}   /* «Разбор | Стакан» is under the chart, full screen in the bar above */
+.cfoot{position:sticky;bottom:0;z-index:3;margin-top:auto!important;display:flex;gap:var(--sp2);padding:var(--sp3) 0 var(--sp4);background:var(--bg)}
+.c-act{height:var(--hc);padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s2);color:var(--text);font-size:var(--fs-13);font-weight:500;gap:var(--sp2);white-space:nowrap}
+.c-act .i{width:16px;height:16px;color:var(--mute)}.c-act:hover{background:var(--hov)}.c-act.on{background:var(--s3);box-shadow:inset 0 0 0 1px var(--acc)}
+.c-act.primary{flex:1;background:var(--acc);color:var(--on-acc)}.c-act.primary .i{color:inherit}.c-act.primary:hover{background:var(--acc-h,var(--acc))}
+@media(min-width:1100px){body:not(.wide) #market:not(.bx) #cpanel{padding:14px var(--sp6) 0}}   /* canvas: 14 · 24 · 16 (the bottom is the actions' own) */
+@media(max-width:1439px){.c-tgl{display:none}}   /* the 400 px card: «Telegram», as on the canvas */
+@media(min-width:1100px) and (max-width:1439px){#cpanel :is(#tfseg) .tab{padding:5px 8px}}
+/* a tablet: the card is a drawer from the right, 400 px as on the canvas; ✕ at the right of its head */
+@media(min-width:701px) and (max-width:1099px){
+  body.sheet #cpanel{display:flex;width:min(400px,94vw);padding:14px var(--sp6) 0}
+  body.sheet #cpanel .c-back{display:inline-grid;order:9}body.sheet #cpanel .c-back .c-chev{display:none}body.sheet #cpanel .c-back .c-x{display:block}
+}
+/* a phone (canvas «Монета на телефоне»): a 56 px head stuck at the top — ‹, the coin, its timeframe, the star; touch sizes 44;
+   three levels (no «Риск : прибыль»); the actions «Бэктест» and «Сигналы в Telegram» 48 tall at the bottom */
+@media(max-width:700px){
+  body.sheet #cpanel{display:flex;padding:0 var(--sp4)}
+  #cpanel .chead{position:sticky;top:0;z-index:4;height:56px;margin:0 calc(-1 * var(--sp4));padding:0 var(--sp2);gap:var(--sp2);background:var(--bg)}
+  #cpanel .c-back{display:inline-grid;order:-1;width:44px;height:44px;background:transparent;color:var(--mute)}#cpanel .c-back .i{width:20px;height:20px}
+  #cpanel .chead .c-fav,#cpanel .chead .c-share{width:44px;height:44px;color:var(--mute)}#cpanel .chead .c-fav .i{width:18px;height:18px}
+  #cpanel .ctitle .coin i{width:26px;height:26px}#cpanel .ctitle{font-size:var(--fs-16)}
+  .ct-t{flex-direction:row;align-items:baseline;gap:var(--sp2)}.ct-t small{display:none}.ct-tf{display:inline;font-style:normal;font-size:var(--fs-12);color:var(--faint)}
+  #cpanel .cpx{margin-top:calc(var(--sp1) - var(--sp3))}   /* canvas: the price 4 px under the head */
+  .csig-b{padding:14px}.csig-g{grid-template-columns:repeat(3,minmax(0,1fr))}.csig-g>span:nth-child(4){display:none}.csig-g b{font-size:var(--fs-15)}
+  #cpanel :is(#tfseg,#cmode){font-size:var(--fs-13)}#cpanel :is(#tfseg,#cmode) .tab{font-size:var(--fs-13);padding:0 10px;min-height:38px}#cpanel #cmode .tab{padding:0 16px}
+  #cpanel .ctbar .c-ico{width:44px;height:44px}#cpanel:not(.ob) #cExp{display:none}   /* «во всю ширину» has no meaning on a phone */
+  #cpanel .why{gap:9px;font-size:var(--fs-14)}
+  .cwalls{padding:10px var(--sp3)}
+  .cfoot{margin:0 calc(-1 * var(--sp4))!important;margin-top:auto!important;padding:var(--sp3) var(--sp4) calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  .c-act{height:var(--hc-xl);padding:0 var(--sp6);font-size:var(--fs-14)}.c-act.c-lv{display:none}.c-tgl{display:inline}
+}
+@media(max-width:360px){.csig-g{gap:var(--sp1)}.csig-g b{font-size:var(--fs-13)}#cpanel :is(#tfseg) .tab{padding:0 7px}.c-act{padding:0 var(--sp4)}}
+/* the chart in the card: lower than in 3.x so the card's answer fits the first screen (the canvas draws 150–300 px; the real chart
+   keeps room for its tools); the legend in one line, the mouse and touch hints only in the chart's wide mode */
+@media(min-width:701px){body:not(.wide) #cpanel #cv{height:clamp(260px,36vh,420px)}}
+@media(max-width:700px){body.sheet #cpanel #cv{height:clamp(240px,38vh,340px)}}
+#cpanel>.legend{gap:4px 12px;font-size:var(--fs-11);color:var(--faint);margin-top:-4px!important}
+body:not(.wide) #cpanel>.legend :is(.hint-mouse,.hint-touch){display:none}
+.cpx-c{display:inline-flex;align-items:baseline;gap:var(--sp2);white-space:nowrap}.cpx-c .cpx-b{margin:0}
+@media(max-width:700px){.c-act .i{display:none}}   /* canvas «Монета на телефоне»: the two actions are words only */
+@media(max-width:700px){.cw-p{display:none}.cwalls{justify-content:space-between}.cw-sp{display:none}}   /* canvas phone: «Стены», price and size each side */

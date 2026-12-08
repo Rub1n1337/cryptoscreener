@@ -4,14 +4,14 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, DEF, SCAN_MS, load, save, PC, fp, cl, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, curH, METHOD_NAME,
+import {$, DEF, SCAN_MS, load, save, PC, fp, cl, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
   hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, liveTag, tickLive, plural, ago, winOpen, winClosed} from './core.js';
 import {nextEvents, TFL} from './events.js';
 import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {renderChart, hoverIndex, priceAt, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {renderJournal, drawCardSoon} from './journal.js';
 import {SJ, BP, activeProfile, myOpen, runBot, shareUrl, mktReg} from './bot.js';
-const { TFMS, clamp, median, bands, rsi, halfLife, parse } = M;
+const { TFMS, clamp, median, bands, rsi, parse } = M;
 
 // the page's own functions and values this code needs, given by start(); page and sound are assigned anew there, so they are
 // read by calling hooks.page() / hooks.sound() where they are needed
@@ -472,11 +472,9 @@ async function loadChart(sym) {
   $('#chartErr').classList.add('hidden');
   // another coin: until its candles come, the previous coin's chart must not pass for this one (on a phone network that
   // takes seconds): the title says what is loading, the old chart fades under «Загружаю график…» (.cvwrap[data-wait])
-  if (!chart || chart.sym !== want) $('#ctitle').textContent = pair(want) + ' — загрузка…';
-  // no numbers yet (the first chart, or after a failed one): their five pairs as a shimmer of the usual widths, so the header wraps
-  // the same way before and after — the card dropped ~50–150 px when the candles came (tests/motion.js, 07.12)
-  if (!$('#cstats').children.length) $('#cstats').innerHTML = ['Диапазон 50%', 'Границы 0.0000 — 0.0000', 'RSI 50', 'T½ 1 д', `Канал ${METHOD_NAME[S.method]} ${S.N}/${S.k}`]
-    .map(s => { const i = s.indexOf(' '); return `<span class="st sk" aria-hidden="true"><i>${s.slice(0, i)}</i><b>${s.slice(i + 1)}</b></span>`; }).join('');
+  // another coin: its name at once with «загрузка…» under it; the price and the signal block as a shimmer of their own size, so
+  // the card does not jump when the candles come (tests/motion.js, 07.12)
+  if (!chart || chart.sym !== want) { cardTitle(want, 'загрузка…'); cardWait(); }
   if (chart && chart.sym !== want && !CHNEW) wrap.dataset.wait = 'Загружаю график…';   // the new «Канал» says it of its own candles
   if (CHNEW) chx?.load();
   try {
@@ -489,7 +487,7 @@ async function loadChart(sym) {
     // a minute's refresh that failed keeps the chart and its numbers (a note says they are old); another coin that failed
     // clears the previous coin's numbers. Either way «Повторить» is right there, and the next minute tries again
     const kept = chart?.sym === want;
-    if (!kept) { $('#ctitle').textContent = pair(want) + ' — график недоступен'; $('#cstats').textContent = ''; }
+    if (!kept) { cardTitle(want, 'график недоступен'); $('#cpx').innerHTML = $('#csig').innerHTML = ''; }
     $('#chartNote').textContent = /HTTP 400/.test(e.message) ? `Пары ${pair(want)} нет на Binance. Нужна монета к USDT, например BTC или SOL.`
       : kept ? 'Не удалось обновить график — показаны данные прошлого обновления.' : `Не удалось загрузить график (${e.message || 'нет связи'}). Попробую снова через минуту.`;
     $('#chartErr').classList.remove('hidden');
@@ -497,33 +495,42 @@ async function loadChart(sym) {
   document.querySelectorAll('tr.row[data-sym]').forEach(tr => tr.classList.toggle('sel', tr.dataset.sym === chartSym));
   renderLv(); loadTf2();
 }
+// the card's head: the coin's letter or logo, «BTC/USDT», under it the channel («лог-канал 210 / 3») or what is happening
+// («загрузка…»); on a phone the table's timeframe beside the name instead (canvas «Монета на телефоне»). The star shows the favourite
+function cardTitle(sym, note) {
+  const ch = `${METHOD_NAME[S.method]} ${S.N} / ${S.k}`;
+  $('#ctitle').innerHTML = coin(sym).replace(/<b>[^<]*<\/b><\/span>$/, `<span class="ct-t"><b>${pair(sym)}</b><em class="ct-tf">${TFL[S.tf] || S.tf}</em>`
+    + `<small${note ? '' : ` title="Как считается диапазон: модель «${METHOD_NAME[S.method]}», окно ${S.N} свечей, ширина ${S.k}σ. Меняется в настройках канала"`}>${note || ch}</small></span></span>`);
+  const fav = favs.has(sym), f = $('#cpanel [data-cfav]');
+  f.classList.toggle('on', fav); f.setAttribute('aria-pressed', String(fav));
+  f.setAttribute('aria-label', fav ? 'Убрать из избранного' : 'Добавить в избранное'); f.title = fav ? 'Убрать из избранного' : 'В избранное — будет наверху таблицы';
+}
+// until another coin's candles come: the previous coin's price and signal must not pass for this one
+function cardWait() {
+  $('#cpx').innerHTML = '<span class="cpx-v sk" aria-hidden="true">$00 000.00</span>';
+  $('#csig').innerHTML = '<div class="csig-b sk" aria-hidden="true"></div>';
+}
 function computeChart() {
   if (!chartK) return;
   const d = parse(chartK);
   // a coin with almost no candles (just listed, or none on this timeframe): no channel to draw — the scale would be ±Infinity
   if (d.c.length < 20) {
     chart = null; const cv = $('#cv'); if (!CHNEW) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);   // the new «Канал» checks its own candles
-    $('#ctitle').textContent = `${pair(chartSym)} — мало истории для графика`; $('#cstats').textContent = '';
+    cardTitle(chartSym, 'мало истории для графика'); $('#cpx').innerHTML = $('#csig').innerHTML = '';
     return renderDetail();
   }
   const N = effN(d.c.length);
   chart = Object.assign(d, {sym:chartSym, N, B:bands(d.c, N, S.k, S.method), R:rsi(d.c)});
-  const i = d.c.length - 1, B = chart.B;
+  const i = d.c.length - 1;
   // levels on a coin the scanner doesn't cover are checked here, on each chart refresh
   if (lastPx.sym === chartSym && !rows.some(r => r.sym === chartSym)) checkLevels(chartSym, lastPx.p, d.c[i]);
   lastPx = {sym:chartSym, p:d.c[i]};
-  const pB = (d.c[i] - B.lo[i]) / (B.up[i] - B.lo[i]), hl = halfLife(d.c, B.mid);
   const ch = (d.c[i] / d.c[Math.max(0, i - Math.round(864e5 / TFMS[S.tf]))] - 1) * 100;
-  const fav = favs.has(chartSym);
-  $('#ctitle').innerHTML = `${coin(chartSym)} <button class="favbtn${fav ? ' on' : ''}" data-cfav aria-pressed="${fav}" title="${fav ? 'Убрать из избранного' : 'В избранное — будет наверху таблицы'}" aria-label="${fav ? 'Убрать из избранного' : 'Добавить в избранное'}">${fav ? '★' : '☆'}</button><button class="shbtn" data-cshare title="Поделиться монетой: ссылка открывает её график" aria-label="Поделиться монетой"><svg class="i"><use href="#i-share"/></svg></button> <span class="cprice ${tickCls('c:' + chartSym, d.c[i])}">${curH(fp(d.c[i]))}</span> <span class="${cl(ch)}" style="font-size:14px;font-weight:600">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}% за 24ч</span>`;
-  // the coin's numbers as named pairs (a small name over each value), not one line joined by dots
-  const st = (name, v, cls = '', tip = '') => `<span class="st"${tip ? ` title="${tip}"` : ''}><i>${name}</i><b class="${cls}">${v}</b></span>`;
-  // each number explains itself on hover, and on a tap (a phone has no hover): #cstats.onclick shows the title as a toast
-  $('#cstats').innerHTML = st('Диапазон', (pB*100).toFixed(0) + '%', '', 'Где цена внутри своего обычного диапазона: 0% — у нижней границы, 100% — у верхней. Это не изменение за 24 часа.')
-    + st('Границы', `${fp(B.lo[i])} — ${fp(B.up[i])}`, '', 'Нижняя и верхняя граница обычного диапазона цены (канала).')
-    + st('RSI', chart.R[i].toFixed(0), '', 'RSI(14) — сила последних движений от 0 до 100: выше 70 — перекупленность, ниже 30 — перепроданность. Сам по себе не сигнал к сделке.')
-    + st('T½', isFinite(hl) && hl * TFMS[S.tf] < 30 * 864e5 ? dur(hl * TFMS[S.tf]) : 'тренд', hlCls(hl), hlTip(hl))
-    + st('Канал', `${METHOD_NAME[S.method]} ${S.N}/${S.k}`, 'faint', `Как считается диапазон: модель «${METHOD_NAME[S.method]}», окно ${S.N} свечей, ширина ${S.k}σ (σ — обычный разброс цены). Меняется в настройках канала.`);
+  cardTitle(chartSym);
+  // the price large, as on the canvas: a faint «$», thousands apart, the cents smaller; the change with its base («за 24ч»)
+  const px = fp(d.c[i]).replace(/^\$/, ''), dot = px.indexOf('.'), whole = dot < 0 ? px : px.slice(0, dot), big = d.c[i] >= 1 && dot > 0;
+  $('#cpx').innerHTML = `<span class="cpx-v ${tickCls('c:' + chartSym, d.c[i])}"><span class="cur">$</span>${(big ? whole : px).replace(/^\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, ' '))}${big ? `<small>${px.slice(dot)}</small>` : ''}</span>`
+    + (isFinite(ch) ? `<span class="cpx-c"><span class="cpx-ch mono">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</span><span class="cpx-b">за 24ч</span></span>` : '');
   if (tf2On && chart2?.sym === chartSym) fillTf2(chart2, chart2.tf, chartSym);   // the second timeframe with the same N, k, model
   drawChart(); renderDetail();
 }
@@ -582,10 +589,10 @@ function compsHtml(x, side, noChecks = false) {
     + (x.checks && !noChecks ? `<div class="checks">${ck(x.checks.closed, 'свеча закрылась')}${ck(x.checks.candle, 'цена развернулась')}${ck(x.checks.inside, 'вернулась в диапазон')}${ck(x.checks.volume, 'объём выше обычного')}</div>` : '');
 }
 function renderDetail() {
-  const el = $('#detail');
-  if (!chartK) { el.innerHTML = ''; return; }
+  const el = $('#detail'), more = $('#dmore');
+  if (!chartK) { el.innerHTML = more.innerHTML = ''; return; }
   const KA = forAnalysis(chartK), r = M.analyze(chartSym, KA, S);   // the chart shows more; the verdict reads what the bots read
-  if (!r) { el.innerHTML = '<div class="mute">Мало истории для расчёта канала — уменьшите N.</div>'; return; }
+  if (!r) { el.innerHTML = '<div class="mute">Мало истории для расчёта канала — уменьшите N.</div>'; more.innerHTML = $('#csig').innerHTML = ''; return; }
   const name = base(chartSym), pct = (r.pB * 100).toFixed(0) + '%';
   const hlTxt = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5
     ? `${name} обычно проходит половину пути обратно к своей цене за <b class="${hlCls(r.hl)}">${dur(r.hl * TFMS[S.tf])}</b> (${r.hl.toFixed(0)} свечей ${S.tf})`
@@ -623,28 +630,49 @@ function renderDetail() {
   if (r.squeeze) verdict += ` Монета сейчас вдвое спокойнее обычного — возможен резкий рывок.`;
   // with a signal the breakdown answers three things, each once: the plan (levels to trade it by hand), why it is a signal
   // (one line per condition, with its number), and what the bot does (the verdict). Without one: where the price stands
-  const sig = !!r.side && !!(r.touch || r.rev || r.wasRev);
-  let html = `<div class="ptitle">Разбор сигнала · ${name}</div><div class="verdict">${verdict}</div>`;
+  const sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low';
+  // the signal block under the price (canvas): the table's label as a pill and one line of what it means; below — the levels to
+  // trade it by hand, or, without a signal, the channel's edges and centre with T½
+  const weak = r.rev && r.score < S.minScore, faded = r.wasRev && !r.rev && r.kind === 'touch';
+  const pill = r.label ? `<span class="tag ${faded ? (low ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}">${labelOf(r)}</span>` : '<span class="tag none">нет сигнала</span>';
+  const say = r.rev ? `сила ${r.score} · разворот ${low ? 'вверх' : 'вниз'} подтверждён${weak ? `, ниже порога бота (${S.minScore})` : ''}`
+    : faded ? `сила ${r.score} · разворот ослаб`
+    : r.kind === 'out' ? `цена за ${edge} границей · разворота пока нет`
+    : sig ? 'разворота пока нет — ждём закрытия свечи'
+    : `${pct} диапазона · ${r.pB > 0.8 ? 'у верхней границы' : r.pB < 0.2 ? 'у нижней границы' : 'середина'}`;
+  const cell = (t, v, cls = '', tip = '') => `<span${tip ? ` title="${tip}"` : ''}><i>${t}</i><b class="mono ${cls}">${v}</b></span>`;
+  let box = '', lvNote = '';
   if (sig) {
     // the levels the bots' rules give a bounce now (math.js levels: stop 1.5 ATR within 0.8–2.5 %, take at the centre, at most
     // 3 %); null when the price has already covered most of the way back to the centre
-    const lv = M.levels(r, {...S, rr:0, strategy:'revert'}), low = r.side === 'low';
+    const lv = M.levels(r, {...S, rr:0, strategy:'revert'});
     const off = v => { const x = (v / lv.e - 1) * 100; return (x > 0 ? '+' : '−') + Math.abs(x).toFixed(2) + '%'; };
-    html += lv
-      ? `<div class="plan">${[['Вход', fp(lv.e), ''], ['Тейк', fp(lv.tp), `<em class="pos">${off(lv.tp)}</em>`], ['Стоп', fp(lv.sl), `<em class="neg">${off(lv.sl)}</em>`],
-          ['Риск : прибыль', '1 : ' + (lv.tpD / lv.slD).toFixed(1), '']].map(([t, v, d]) => `<span><i>${t}</i><b class="mono">${v}</b>${d}</span>`).join('')}</div>`
-        + `<div class="faint pnote">${r.rev ? '' : 'Разворота ещё нет: боты так рано не входят. '}Уровни — для входа вручную по рынку сейчас: стоп — 1.5 ATR, тейк — центр канала, не дальше 3 %. Боты ставят свои по профилю.</div>`
-      : `<div class="faint pnote">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</div>`;
-    const ok = (y, t) => `<li class="${y ? 'pos' : 'faint'}"><span aria-hidden="true">${y ? '✓' : '✗'}</span>${t}</li>`, rsi = Math.round(+r.rsi);
+    box = lv
+      ? `<div class="csig-g">${cell('Вход', fp(lv.e))}${cell('Тейк', fp(lv.tp), 'pos', `${off(lv.tp)} от входа`)}${cell('Стоп', fp(lv.sl), 'neg', `${off(lv.sl)} от входа`)}${cell('Риск : прибыль', '1 : ' + (lv.tpD / lv.slD).toFixed(1), 'c-rr')}</div>`
+      : `<p class="csig-n">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</p>`;
+    // what the levels are, under the verdict (the block stays as short as on the canvas)
+    if (lv) lvNote = `<p class="faint pnote">${r.rev ? '' : 'Разворота ещё нет: боты так рано не входят. '}Вход, тейк и стоп выше — для входа вручную по рынку сейчас: стоп — 1.5 ATR, тейк — центр канала, не дальше 3 %. Боты ставят свои по профилю.</p>`;
+  } else if (isFinite(r.lo) && isFinite(r.up)) {
     const hlOk = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5;
-    html += `<div class="ptitle sm">Почему сигнал</div><ul class="why">`
-      + ok(r.exc >= 0.05, r.exc >= 0.05 ? `цена вышла за ${low ? 'нижнюю' : 'верхнюю'} границу на ${(+r.exc).toFixed(r.exc < 1 ? 2 : 1)}σ` : `цена коснулась ${edge} границы, но почти не вышла за неё`)
-      + ok(r.checks?.volume, `объём ×${(+r.volX || 0).toFixed(1)} к обычному${r.checks?.volume ? '' : ' — нужен повышенный'}`)
+    box = `<div class="csig-g">${cell('Нижняя', fp(r.lo), 'pos', 'Нижняя граница обычного диапазона цены (канала)')}${cell('Центр', fp(r.mid), '', 'Обычная цена — центр канала, цель отскока')}`
+      + `${cell('Верхняя', fp(r.up), 'neg', 'Верхняя граница обычного диапазона цены (канала)')}${cell('T½', hlOk ? dur(r.hl * TFMS[S.tf]) : 'тренд', hlOk ? '' : 'faint', hlTip(r.hl))}</div>`;
+  }
+  $('#csig').innerHTML = `<div class="csig-b"><div class="csig-h">${pill}<span class="csig-s">${say}</span></div>${box}</div>`;
+  // «Разбор»: with a signal — why it is one (one line per condition); then the walls (#cwalls); then what the bot does and the rest.
+  // Without one — what the bot does and how fast the coin comes back
+  let html = '';
+  if (sig) {
+    const ok = (y, t) => `<li class="${y ? 'ok' : 'no'}"><svg class="i" aria-hidden="true"><use href="#i-${y ? 'check' : 'x'}"/></svg>${t}</li>`, rsi = Math.round(+r.rsi);
+    const hlOk = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5;
+    html += `<ul class="why" aria-label="Почему сигнал">`
+      + ok(r.exc >= 0.05, r.exc >= 0.05 ? `Цена вышла за ${low ? 'нижнюю' : 'верхнюю'} границу на ${(+r.exc).toFixed(r.exc < 1 ? 2 : 1)}σ` : `Цена коснулась ${edge} границы, но почти не вышла за неё`)
+      + ok(r.checks?.volume, `Объём ×${(+r.volX || 0).toFixed(1)} к обычному${r.checks?.volume ? '' : ' — нужен повышенный'}`)
       + ok(low ? rsi < 35 : rsi > 65, `RSI ${rsi} — ${low ? (rsi < 35 ? 'монету перепродали' : 'перепроданности нет') : (rsi > 65 ? 'монету перекупили' : 'перекупленности нет')}`)
-      + ok(r.rev, r.rev ? 'разворот подтверждён: свеча закрылась в сторону сделки' : 'разворота пока нет')
-      + ok(hlOk && r.hl <= 20, hlOk ? `к центру обычно возвращается наполовину за ${dur(r.hl * TFMS[S.tf])} (${r.hl.toFixed(0)} свечей)` : 'монета в тренде и к центру не тянется')
+      + ok(r.rev, r.rev ? 'Разворот подтверждён закрытием свечи' : 'Разворота пока нет')
+      + ok(hlOk && r.hl <= 20, hlOk ? `К центру возвращается наполовину за ${dur(r.hl * TFMS[S.tf])} (${r.hl.toFixed(0)} свечей)` : 'Монета в тренде и к центру не тянется')
       + `</ul>`;
-  } else html += `<div class="mute" style="font-size:12px;margin-bottom:8px">${hlTxt}</div>`;
+    el.innerHTML = html; html = `<div class="verdict">${verdict}</div>${lvNote}`;
+  } else { el.innerHTML = `<div class="verdict">${verdict}</div><div class="mute chl">${hlTxt}</div>`; html = ''; }
   // where the price and RSI stand, on the same scale as the table: marks at the channel's edges and at RSI 30 / 70
   const rv = sig ? NaN : +r.rsi, rsiCol = rv < 30 ? 'var(--lo)' : rv > 70 ? 'var(--up)' : 'var(--blue)';
   const mark = (at, t) => `<span style="left:${at}">${t}</span>`;
@@ -663,8 +691,8 @@ function renderDetail() {
     + '</div>';
   if (sig && r.comps) html += `<details class="scomp"><summary>Из чего сложилась сила ${r.score ?? ''}</summary>${compsHtml(r, r.side, true)}</details>`;
   for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym))
-    html += `<div style="margin-top:8px;color:var(--violet)">Открыта позиция (${who} бот): ${p.side} от ${fp(p.entry)}, тейк ${fp(p.tp)}, стоп ${fp(p.sl)}.</div>`;
-  el.innerHTML = html;
+    html += `<div class="cpos">Открыта позиция (${who} бот): ${p.side} от ${fp(p.entry)}, тейк ${fp(p.tp)}, стоп ${fp(p.sl)}.</div>`;
+  more.innerHTML = html;
 }
 
 // ---------- walls in the coin card: big resting orders near the price ----------
@@ -694,19 +722,18 @@ async function loadWalls() {
   cw = res; renderWalls();
 }
 function renderWalls() {
-  const el = $('#cwalls');
-  const head = `<div class="cwh"><div class="ptitle">Стены в стакане · ${base(chartSym)}</div><button class="linkbtn" data-charts>Стакан и сделки на графике</button></div>`;
-  if (!cw || cw.sym !== chartSym) { el.innerHTML = head + '<div class="mute cwm">Стакан загружается…</div>'; return; }
-  if (cw.err) { el.innerHTML = head + '<div class="mute cwm">Стакан Binance не загрузился — попробую снова через 30 секунд.</div>'; return; }
-  const pct = v => { const d = (v / cw.m - 1) * 100; return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(2) + '%'; };
-  const row = w => `<div class="cwr"><b class="mono">${fp(w.price)}</b><span class="mono mute">${pct(w.price)}</span><b class="mono">${usdS(w.usd)}</b></div>`;
-  const side = s => { const W = cw.walls.filter(w => w.side === s).sort((a, b) => b.price - a.price);
-    return W.length ? `<div class="cwg ${s}">${s === 'ask' ? 'Продажи — выше цены' : 'Покупки — ниже цены'}</div>` + W.map(row).join('') : ''; };
+  // one line, as on the canvas: «Стены», the nearest wall above the price (sellers) and the nearest below (buyers); the rule of a
+  // wall and the range — in the line's title. All the walls and the book itself — in «Стакан»
+  const el = $('#cwalls'), h = '<span class="cw-t">Стены</span>';
+  if (!cw || cw.sym !== chartSym) { el.innerHTML = h + '<span class="cw-m">стакан загружается…</span>'; return; }
+  if (cw.err) { el.innerHTML = h + '<span class="cw-m">стакан Binance не загрузился, повтор через 30 с</span>'; return; }
+  const pct = v => { const d = (v / cw.m - 1) * 100; return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + '%'; };
   const R = '±' + (cw.range * 100).toFixed(cw.range < 0.01 ? 2 : 1) + '%';
-  el.innerHTML = head + (cw.walls.length
-    ? `<div class="cwl">${side('ask')}<div class="cwp">цена <b class="mono">${fp(cw.m)}</b></div>${side('bid')}</div>`
-    : `<div class="mute cwm">В пределах ${R} от цены крупных стен нет.</div>`)
-    + `<div class="faint cwn">Стакан спота Binance в пределах ${R} от цены. Стена — уровень, где заявок в ${cw.x} ${cw.x % 10 >= 2 && cw.x % 10 <= 4 && (cw.x % 100 < 12 || cw.x % 100 > 14) ? 'раза' : 'раз'} больше обычного и не меньше ${usdS(cw.min)}; пороги меняются в настройках индикатора «Стены в стакане» в режиме «Стакан». Обновляется раз в 30 секунд.</div>`;
+  const near = s => cw.walls.filter(w => w.side === s).sort((a, b) => Math.abs(a.price - cw.m) - Math.abs(b.price - cw.m))[0];
+  const one = (w, s) => w ? `<span class="cw-w mono ${s}">${fp(w.price).replace(/^\$/, '')} <span class="cw-p">${pct(w.price)}</span> <b>${usdS(w.usd)}</b></span>`
+    : `<span class="cw-w cw-m">${s === 'ask' ? 'выше' : 'ниже'} — нет</span>`;
+  el.title = `Снимок стакана спота Binance в пределах ${R} от цены, раз в 30 секунд. Стена — уровень, где заявок в ${cw.x} ${cw.x % 10 >= 2 && cw.x % 10 <= 4 && (cw.x % 100 < 12 || cw.x % 100 > 14) ? 'раза' : 'раз'} больше обычного и не меньше ${usdS(cw.min)}; здесь — ближайшая к цене с каждой стороны. На сигнал и бота стены не влияют. Все стены и сам стакан — во вкладке «Стакан»`;
+  el.innerHTML = h + (cw.walls.length ? one(near('ask'), 'ask') + '<i class="cw-sp"></i>' + one(near('bid'), 'bid') : `<span class="cw-m">в пределах ${R} крупных нет</span>`);
 }
 
 // ---------- phone: the list comes first, a coin's chart opens as a full-screen sheet over it ----------
@@ -744,7 +771,8 @@ function openCoin(sym) {
 function syncInputs() {
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top; $('#mhint').textContent = METHOD_HINT[S.method];
   $('#N').value = $('#Nv').value = S.N; $('#k').value = $('#kv').value = S.k; $('#cn').value = $('#cnv').value = S.candles;
-  document.querySelectorAll('#tfseg .tab').forEach(b => b.classList.toggle('on', b.dataset.tf === S.tf));
+  document.querySelectorAll('#tfseg .tab').forEach(b => { b.classList.toggle('on', b.dataset.tf === S.tf); b.setAttribute('aria-pressed', String(b.dataset.tf === S.tf)); });
+  cardSrc();
   $('#ttfL').textContent = TFL[S.tf] || S.tf; document.querySelectorAll('#ttfG [data-ttf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ttf === S.tf)));
 }
 let scanTimer;
@@ -783,8 +811,9 @@ function setSort(k, d) { MS = {...MS, [tabNow()]:[k, d]}; save('sr_msort2', MS);
 
 const cv = $('#cv');
 // wide mode: the chart takes the whole row (remembered); the coin list moves under it
+let fitCard = () => {};   // the card's height ≥ 1100 (startWiring)
 const setWide = on => {
-  document.body.classList.toggle('wide', on); save('sr_wide', on);
+  document.body.classList.toggle('wide', on); save('sr_wide', on); fitCard();
   const b = $('#cv').parentElement.querySelector('[data-z=expand]'); if (b) { b.textContent = on ? '⤡' : '⤢'; b.title = on ? 'Вернуть график рядом со списком (F)' : 'Развернуть график на всю ширину (F)'; }
   requestAnimationFrame(drawChart);
 };
@@ -801,6 +830,7 @@ function setLevelMode(on) {
   levelMode = on;
   document.querySelectorAll('#cv, #cv2').forEach(c => c.classList.toggle('picking', on));
   document.querySelectorAll('[data-z=level]').forEach(b => b.classList.toggle('on', on));
+  $('#cLv').classList.toggle('on', on); $('#cLv').setAttribute('aria-pressed', String(on));
   if (on) toast('Нажмите на график на нужной цене', 'появится ваш уровень; когда цена его пересечёт — придёт уведомление. Нажать рядом с уровнем — удалить его', 'info', null, 5000);
 }
 // a press in level mode: next to an existing level (within 6 px) removes it, elsewhere adds one
@@ -898,7 +928,13 @@ function setCmode(m) {
   document.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === m); b.setAttribute('aria-pressed', String(b.dataset.cm === m)); });
   if (m === 'ob' && levelMode) setLevelMode(false);
   if (m === 'ch') requestAnimationFrame(drawChart);   // the canvas had no size while hidden
-  betaSync();
+  cardSrc(); betaSync();
+}
+// right of «Разбор | Стакан»: what is under it (canvas); the full-screen button says what it opens in each
+function cardSrc() {
+  $('#csrc').innerHTML = cmode === 'ob' ? '<i class="on"></i>Binance, вживую' : `<i></i>разбор по ${TFL[S.tf] || S.tf}`;
+  const b = $('#cExp'); b.title = cmode === 'ob' ? 'Развернуть: 1, 2 или 4 графика со стаканом и список монет' : 'График во всю ширину (F)';
+  b.setAttribute('aria-label', cmode === 'ob' ? 'Развернуть графики' : 'График во всю ширину');
 }
 // the walls block's link (and the search's «Стакан»): the card in «Стакан», scrolled to its chart
 function showOb() {
@@ -916,7 +952,7 @@ function setExp(on, own) {
   if (on === bexp) return;
   betaHold = true;
   try {
-    bexp = on; $('#market').classList.toggle('bx', on);
+    bexp = on; $('#market').classList.toggle('bx', on); fitCard();
     if (on) { if (document.body.classList.contains('sheet')) closeSheet(true); }
     else {
       const a = !own && betaMod?.activeSym();   // a spot coin, or one the market scans, can be the card's coin; a futures-only one can't
@@ -1038,12 +1074,22 @@ window.addEventListener('storage', otherTab);
 export function startWiring() {
 matchMedia('(max-width:700px)').addEventListener('change', () => { renderHead(); renderTable(); });   // the phone's row is «Сигналы» only
 new ResizeObserver(() => fitStrip()).observe($('#mkStrip')); new MutationObserver(() => fitStrip()).observe($('#mkStrip'), {childList:true, subtree:true});
+// ≥ 1100 the card sticks at the top with the window's height; until the page is scrolled to it, it starts lower, and its bottom —
+// with the actions stuck there — was under the window's edge. Its height follows the part of the window it is in (canvas: the
+// card ends at the window's bottom)
+fitCard = perFrame(() => {
+  const c = $('#cpanel');
+  if (!matchMedia('(min-width:1100px)').matches || document.body.classList.contains('wide') || $('#market').classList.contains('bx') || hooks.page() !== 'market') { c.style.height = ''; return; }
+  const top = c.getBoundingClientRect().top, stick = parseFloat(getComputedStyle(c).top) || 0;
+  c.style.height = Math.round(Math.max(320, innerHeight - Math.max(top, stick))) + 'px';
+});
+addEventListener('scroll', fitCard, {passive:true}); addEventListener('resize', fitCard); new ResizeObserver(fitCard).observe($('#market'));
 // timeframe segmented control drives the (hidden) #tf select
 document.querySelectorAll('#tfseg .tab').forEach(b => b.onclick = () => {
   $('#tf').value = b.dataset.tf; $('#tf').dispatchEvent(new Event('change'));
   document.querySelectorAll('#tfseg .tab').forEach(x => x.classList.toggle('on', x === b));
 });
-$('#cset').onclick = () => { const open = $('#sheet').classList.toggle('hidden') === false; $('#cset').classList.toggle('on', open); };
+$('#cset').onclick = () => { const open = $('#sheet').classList.toggle('hidden') === false; $('#cset').classList.toggle('on', open); $('#cset').setAttribute('aria-expanded', String(open)); };
 // quick filters; the rest behind «Фильтры» (v4: one button with a window, the old row of selects and «more columns» are gone —
 // the column tabs show the columns; sr_more is no longer read)
 document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { setFl(b.dataset.fl); filtersChanged(); });
@@ -1128,12 +1174,28 @@ $('#csym').oninput = e => { // picking from the datalist loads immediately
 $('#refresh').onclick = () => { clearTimeout(scanTimer); scan(); };
 // the chart header: the favourite star (the table's star column hides on narrow screens) and «Поделиться монетой» — a #coin/
 // link, which on a phone opens the coin's chart at once
-$('#ctitle').onclick = e => {
+$('#cpanel .chead').onclick = e => {
   if (e.target.closest('[data-cshare]')) return shareUrl(location.origin + location.pathname + '#coin/' + base(chartSym), pair(chartSym) + ' · Sigma Radar', 'Ссылка на монету скопирована');
   if (!e.target.closest('[data-cfav]')) return;
-  favs.has(chartSym) ? favs.delete(chartSym) : favs.add(chartSym); save('sr_favs', [...favs]); computeChart(); renderTable();
+  favs.has(chartSym) ? favs.delete(chartSym) : favs.add(chartSym); save('sr_favs', [...favs]); cardTitle(chartSym); renderTable();
 };
-$('#cstats').onclick = e => { const m = e.target.closest('.st[title]'); if (m) toast(m.querySelector('i')?.textContent || 'Показатель', m.title, 'info', null, 8000); };
+// the full-screen button: «Разбор» — the chart over the whole row (F, as the chart's own ⤢); «Стакан» — «Развернуть», 1 / 2 / 4
+// charts with their book and the coin list
+$('#cExp').onclick = () => cmode === 'ob' ? expandOb() : setWide(!document.body.classList.contains('wide'));
+// the actions at the bottom (canvas): a backtest of this coin on the card's timeframe and channel; a level of one's own on the
+// chart (as L); Telegram — «Мой бот» → Telegram, where signals and trades are switched on
+$('#cBt').onclick = () => {
+  go('backtest');
+  $('#btTop').value = 'custom'; $('#btCustom').value = base(chartSym);
+  if ([...$('#btTf').options].some(o => o.value === S.tf)) $('#btTf').value = S.tf;
+  for (const s of ['#btTop', '#btCustom', '#btTf']) $(s).dispatchEvent(new Event('change', {bubbles:true}));
+  $('#btCustom').scrollIntoView({block:'center'}); $('#btRun').focus({preventScroll:true});
+};
+$('#cLv').onclick = () => { if (cmode === 'ob') setCmode('ch'); setLevelMode(!levelMode); };
+$('#cTg').onclick = () => {
+  go('journal'); $('#journal .jm[data-m="mine"]')?.click();
+  requestAnimationFrame(() => { const t = $('#btg'); if (t?.getClientRects().length) { t.scrollIntoView({block:'center', behavior:'smooth'}); t.querySelector('button')?.focus({preventScroll:true}); } });
+};
 $('#chartRetry').onclick = () => loadChart();
 $('#chartList').onclick = () => document.body.classList.contains('sheet') ? $('#sheetBack').click() : $('.tpanel').scrollIntoView({block:'start', behavior:'smooth'});
 // the table filters combine (search + quick filter + position + strength + T½ + side); all but the search are remembered
@@ -1256,6 +1318,7 @@ try { localStorage.removeItem('sr_beta'); } catch {}
 $('#cpanel').addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (b && b.dataset.cm !== cmode) setCmode(b.dataset.cm); });
 $('#cpanel').classList.toggle('ob', cmode === 'ob');
 document.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === cmode); b.setAttribute('aria-pressed', String(b.dataset.cm === cmode)); });
+cardSrc();
 $('#bCollapse').onclick = () => {
   if (folding) return;
   if (history.state?.bexp !== bexpTok) return setExp(false);
