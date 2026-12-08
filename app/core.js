@@ -253,7 +253,9 @@ function startTips() { if (matchMedia('(hover: none)').matches) {
   document.addEventListener('click', e => {
     if (!tip.hidden) { const was = shownFor; hide(); if (was && was.contains(e.target)) { e.preventDefault(); return; } }   // the same thing again: just close
     const el = e.target.closest('[title]');
-    if (!el || e.target.closest(ACT) || el.closest(ACT)) return;   // an action keeps its tap; its text is on a long press
+    // an action keeps its tap; its text is on a long press. A clickable block with its own onclick (the bot's line) is an action too:
+    // until 08.12 its tap both showed the text and led to «Журнал», where the text then hung over the page
+    if (!el || e.target.closest(ACT) || el.closest(ACT) || el.onclick) return;
     if (show(el)) e.preventDefault();
   }, true);
   document.addEventListener('touchstart', e => {
@@ -264,6 +266,7 @@ function startTips() { if (matchMedia('(hover: none)').matches) {
   document.addEventListener('touchmove', () => clearTimeout(lp), {passive:true});
   document.addEventListener('touchend', e => { clearTimeout(lp); if (lpShown) e.preventDefault(); }, {passive:false});   // a long press does not also tap
   addEventListener('scroll', hide, {passive:true, capture:true});
+  addEventListener('hashchange', hide); addEventListener('popstate', hide);   // another section: the text belonged to the last one
 } }
 
 // ---------- what ran at load: the page calls start() first (startTips() at its old place, near the end) ----------

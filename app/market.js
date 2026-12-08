@@ -1096,6 +1096,12 @@ setInterval(() => { if (marketInView()) renderEvents(); }, 1000);
 $('#mtable').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tbHover = true; });
 $('#mtable').addEventListener('pointerleave', () => { tbHover = false; if (resortDue) { resortDue = false; renderTable(); } });
 addEventListener('scroll', () => { if (resortDue && isPhone() && !rowsHeld()) { resortDue = false; renderTable(); } }, {passive:true});
+// the phone's chips row: a fade at the side that has more chips behind it (CSS .mk-qs[data-l] / [data-r])
+const fadeQs = () => { const q = $('#mkQs'), more = q.scrollWidth - q.clientWidth;
+  q.toggleAttribute('data-l', more > 2 && q.scrollLeft > 2); q.toggleAttribute('data-r', more > 2 && q.scrollLeft < more - 2); };   // 2: fractional widths
+$('#mkQs').addEventListener('scroll', fadeQs, {passive:true}); addEventListener('resize', fadeQs, {passive:true});
+{ const ro = new ResizeObserver(fadeQs); ro.observe($('#mkQs')); [...$('#mkQs').children].forEach(c => ro.observe(c)); }   // the counts change the chips' widths
+fadeQs();
 $('#N').oninput = e => { S.N = +e.target.value; $('#Nv').value = S.N; computeChartSoon(); };
 $('#k').oninput = e => { S.k = +e.target.value; $('#kv').value = S.k; computeChartSoon(); };
 $('#cn').oninput = e => { S.candles = +e.target.value; $('#cnv').value = S.candles; chartView = null; drawChartSoon(); };

@@ -220,7 +220,7 @@ button,select,input:not([type=checkbox]):not([type=range]){height:var(--h);backg
 /* v4: buttons are capsules (owner, 23.11); fields and selects keep 8. Classes with their own shape (tabs, rows, tiles) set it */
 button{border-radius:var(--r-pill);padding:0 16px}
 button{cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
-button:where(:not(:disabled)):hover{background:var(--s3);border-color:var(--hover)}   /* :where keeps the old weight: class :hover rules still win */
+@media(hover:hover){button:where(:not(:disabled)):hover{background:var(--s3);border-color:var(--hover)}}   /* :where keeps the old weight: class :hover rules still win. Only with a mouse: on a phone :hover sticks after a tap and left a frame round a frameless button («свеча через…», owner 08.12) */
 /* a press: one more step of fill over whatever the button has, nothing moves (DESIGN-RULES п. 57) */
 button:where(:not(:disabled)):active{box-shadow:inset 0 0 0 100px var(--prs)}
 button:disabled{opacity:.4;cursor:not-allowed}   /* «can't now», the reason in its title; a running request shows its own spinner (.busy), not the cursor */
@@ -1754,6 +1754,9 @@ html.win-open{overflow:hidden}
 .mk-more #more:hover,.mk-more #more[aria-expanded=true]{background:var(--s2)}
 #mhead th[data-s=fav],#tb td.mc-fav{display:none}
 #tb tr.sel{background:var(--s2);box-shadow:none}
+/* phone and tablet: the card is a sheet / drawer, so a coin is «chosen» only while it is open; the list alone marks none (owner 08.12:
+   a row looked picked with nothing picked — the last opened coin, or the one the page starts with) */
+@media(max-width:1099px){body:not(.sheet) #tb tr.sel:not(:focus-visible){background:none}}
 .coin i{background:var(--s2);color:var(--mute);font-weight:400}   /* canvas: a coin without a logo is a quiet letter, not a coloured circle */
 #mkStrip{flex-wrap:nowrap;min-height:38px;padding:0}
 #mkStrip .botnow{flex-wrap:nowrap;white-space:nowrap;align-items:center}
@@ -1868,6 +1871,13 @@ html.win-open{overflow:hidden}
   #tb tr.row>td:nth-child(n+4){color:var(--mute)}
   #tb tr.row>td.mc-sig>.faint{display:none}
   #market #fchips{padding:0 var(--sp4)}   /* «Показано N из M» and the active filters keep the gutter of the full-bleed list */
+  /* the chips that scroll sideways fade out at an edge with more behind it, instead of being cut by a hard line at «4ч» or the
+     filters button (data-l / data-r — fadeQs in app/market.js) */
+  .mk-qs{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+  .mk-qs[data-l]{--fl:24px}.mk-qs[data-r]{--fr:24px}
+  #tb tr.sel td:nth-child(2),#tb tr.row:hover td:nth-child(2){background:none}
+  #tb tr.sel .coin i{background:var(--s3)}
+  .mk-ev .mk-evb:is(:hover,:focus,[aria-expanded=true]){background:none;border-color:transparent;outline:none}.mk-ev .mk-evb:focus-visible{outline:2px solid var(--focus)}
 }
 @media(max-width:359px){#tb tr.row>td[data-l="диапазон"]::before{content:none}.topin #mlive{display:none}}
 /* a finger's targets on the market's new controls: 40 px tabs, 36 px pills, «Как считается» as a 36 px line */
