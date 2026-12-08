@@ -296,8 +296,9 @@ function renderBook() {
 // chart then takes the book even without a book indicator (Pane.needs, bookWant). Called by open() and by the page on the panel's tab
 export function bookOn() {
   const w = !loopOn ? null : card ? 'card' : $('.bside')?.dataset.tab === 'book' ? 'side' : null;
-  if (w === bookFor) return;
-  bookFor = w; put({bookWant:!!w}); panes.forEach(p => p.reneed()); renderBook();
+  // drawn now even when the place didn't change: open() with another coin must not leave the previous coin's ladder for a second
+  if (w !== bookFor) { bookFor = w; put({bookWant:!!w}); panes.forEach(p => p.reneed()); }
+  renderBook();
 }
 function renderList() {
   if (!K.rows.length) { setList('<div class="mute" style="padding:12px;font-size:13px">Загружаю монеты…</div>'); return; }
@@ -481,7 +482,7 @@ function wire() {
   window.addEventListener('storage', e => { if (e.key === 'sr_bdraw') { put({drawings:K.load('sr_bdraw', {}) || {}, undoS:[], redoS:[]}); redrawAll(); } });
   wirePop();
 }
-function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoSpot = false; p.prevSym = p.sym; p.sym = sym; savePanes(); p.restart(); renderList(); }
+function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoSpot = false; p.prevSym = p.sym; p.sym = sym; savePanes(); p.restart(); renderList(); renderBook(); }
 // a coin sent from outside (the market's coin card, a #charts/SYM link) goes on the active chart, as if typed there.
 // Before the streams start (open() connects next), only the pane's coin changes: its old candles are dropped, so it restarts
 function want(sym) {
