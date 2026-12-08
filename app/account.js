@@ -75,8 +75,9 @@ const KEYS = {
   // v4 waves 7 / 9: the trades' view in the journal and the backtest — list, calendar or by coin, {j, bt} (app/trades.js)
   sr_tview:'device',
   sr_tf2:'device', sr_tf2tf:'device',   // the second timeframe next to the market chart, and which one (until 3.4 not listed here)
-  // v4 Г2: the «Канал» on the live charts' engine on this device (?chart=1), and that chart's own timeframe (null — the table's)
-  sr_chart1:'device', sr_chtf:'device',
+  // v4 Г2: the «Канал» on the live charts' engine on this device (?chart=1), and that chart's own timeframe (null — the table's);
+  // Г3: the new chart is everyone's, sr_chart0 — this device went back to the old one with ?chart=0 (until 4.0); sr_chart1 is not read
+  sr_chart1:'device', sr_chtf:'device', sr_chart0:'device',
   // this browser's notification permission and sound, the intro, caches, the charts' server override
   sr_ntf:'device', sr_sound:'device', sr_intro:'device', sr_pool:'device', sr_bsrv:'device',
   // how many different backtest settings were tried here (btTries): the correction for trying many is about this person's search

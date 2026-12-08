@@ -504,9 +504,10 @@ const computeChartSoon = perFrame(() => computeChart());
 let chartSym = load('sr_chart', 'BTCUSDT'), chart = null, chartK = null, chartReq = 0, hoverI = null, hoverY = null, chartGeo = null, chartView = null, zm = null, lastPx = {};
 let cmode = load('sr_cmode', 'ch') === 'ob' ? 'ob' : 'ch';   // the card's view: «Канал» (ch) or «Стакан» (ob, setCmode)
 let bexp = false;   // «Развернуть»: the market at full width is the live charts' workspace (setExp; not kept over a reload)
-// v4 Г2: the «Канал» on the live charts' engine (app/chart-ch.js) on a device that opened the site with ?chart=1 (?chart=0 —
-// back); elsewhere the chart below. Its controller once loaded (startCharts); until Г3 the old chart is the default
-const CHNEW = (() => { try { const q = new URLSearchParams(location.search).get('chart'); if (q === '1') localStorage.setItem('sr_chart1', '1'); if (q === '0') localStorage.removeItem('sr_chart1'); return localStorage.getItem('sr_chart1') === '1'; } catch { return false; } })();
+// v4 Г3: the card's chart is the live charts' engine (app/chart-ch.js) for everyone; a device that opened the site with ?chart=0
+// keeps the old chart below (sr_chart0) until ?chart=1 — the way back until 4.0 (docs/PLAN-V4.md §3.3). sr_chart1 (Г2's key to
+// the new one) is no longer read. Its controller once loaded (startCharts)
+const CHNEW = (() => { try { const q = new URLSearchParams(location.search).get('chart'); if (q === '0') localStorage.setItem('sr_chart0', '1'); if (q === '1') localStorage.removeItem('sr_chart0'); return localStorage.getItem('sr_chart0') !== '1'; } catch { return true; } })();
 let chx = null;
 async function loadChart(sym) {
   if (sym && sym !== chartSym) { chartView = null; chart2View = null; }

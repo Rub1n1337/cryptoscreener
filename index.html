@@ -48,6 +48,8 @@
 <link rel="modulepreload" href="app/bot.js">
 <link rel="modulepreload" href="app/events.js">
 <link rel="modulepreload" href="app/market.js">
+<link rel="modulepreload" href="app/chart-ch.js">
+<link rel="modulepreload" href="app/chart-pane.js">
 <link rel="modulepreload" href="app/main.js">
 <!-- the browser's bar takes the saved theme's page colour at once, not only when the module starts (applyTheme) -->
 <script>try { document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0c0d0f'; } catch {}</script>
@@ -334,7 +336,7 @@
         <div class="cbeta" id="cBeta">
         <div class="panel bmain">
           <div class="bbar">
-            <div class="seg mini bcm" role="group" aria-label="Вид графика"><button class="tab" data-cm="ch" aria-pressed="false" title="Канал: границы обычного диапазона, сигналы, свои уровни, второй таймфрейм">Канал</button><button class="tab on" data-cm="ob" aria-pressed="true" title="Стакан: заявки, сделки и ликвидации Binance вживую на графике этой монеты">Стакан</button></div>
+            <div class="seg mini bcm" role="group" aria-label="Вид графика"><button class="tab" data-cm="ch" aria-pressed="false" title="Разбор: почему сигнал, стены в стакане и что сделает бот; на графике — канал, сигналы, свои уровни, второй таймфрейм">Разбор</button><button class="tab on" data-cm="ob" aria-pressed="true" title="Стакан: заявки, сделки и ликвидации Binance вживую на графике этой монеты">Стакан</button></div>
             <div class="search bsym"><svg class="i"><use href="#i-search"/></svg><input id="bSym" autocapitalize="characters" autocorrect="off" list="bSymList" placeholder="Монета" aria-label="Монета: тикер и Enter" autocomplete="off" spellcheck="false"><datalist id="bSymList"></datalist></div>
             <button class="pick-btn" id="bMktBtn" title="Рынок выделенного графика: спот или фьючерсы USDⓈ-M"><span id="bMktL">Спот</span></button>
             <button class="pick-btn" id="bTfBtn" aria-haspopup="dialog" title="Таймфрейм"><span id="bTfL">5м</span><svg class="i"><use href="#i-chev"/></svg></button>
@@ -706,7 +708,7 @@
         <li><b>Позиции ботов:</b> зелёная зона — от входа до тейка, красная — от входа до стопа.</li>
       </ul>
       <h3>Стакан и поток сделок</h3>
-      <p>Режим «Стакан» в карточке монеты на «Рынке» (переключатель «Канал | Стакан» над графиком) показывает, что происходит на Binance прямо сейчас: заявки в стакане, сделки и ликвидации, на споте и фьючерсах USDⓈ-M. Монета — та же, что в карточке: выбор в списке меняет и её. Кнопка «Развернуть» открывает «Рынок» во всю ширину: до четырёх графиков и свой список монет; «Свернуть» возвращает карточку и список. Индикаторы включаются в окне «Индикаторы», у каждого есть свои настройки.</p>
+      <p>Режим «Стакан» в карточке монеты на «Рынке» (вкладки «Разбор | Стакан» под графиком) показывает, что происходит на Binance прямо сейчас: заявки в стакане, сделки и ликвидации, на споте и фьючерсах USDⓈ-M. Монета — та же, что в карточке: выбор в списке меняет и её. Кнопка «Развернуть» открывает «Рынок» во всю ширину: до четырёх графиков и свой список монет; «Свернуть» возвращает карточку и список. Индикаторы включаются в окне «Индикаторы», у каждого есть свои настройки.</p>
       <ul>
         <li><b>Стакан и ликвидность:</b> стакан у шкалы цены; дисбаланс — кто сильнее у цены, покупатели или продавцы; тепловая карта — где заявки стояли раньше (чем ярче, тем крупнее); стены — уровни, где заявок в разы больше обычного. Ближайшие стены видны и в карточке монеты на «Рынке».</li>
         <li><b>Поток сделок:</b> лента, пузыри крупных сделок, объём, дельта и CVD.</li>
