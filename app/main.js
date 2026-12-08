@@ -305,7 +305,7 @@ const closeGuard = () => { $('#guard').classList.remove('open'); $('#guardPill')
 document.addEventListener('click', e => { if (!e.target.closest('#guard')) closeGuard(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuard(); });
 // the strip over the page beside the narrow rail: the bots' trouble (anything but «all well» and loading) in the pill's words.
-// It follows the pill (bot.js renderGuard writes the pill only); CSS shows it at 1100–1439 with the rail, where the pill is a dot
+// It follows the pill (bot.js renderGuard writes the pill only); CSS shows it at 1024–1439 with the rail, where the pill is a dot
 const syncGuardBar = () => {
   const g = $('#guardPill'), bad = !g.classList.contains('ok') && !g.classList.contains('load');
   $('#guardBar').classList.toggle('on', bad); $('#guardBar').classList.toggle('bad', g.classList.contains('bad'));
@@ -417,7 +417,7 @@ const GLASS_T = {0:'Без стекла: сплошные панели и мен
   3:'Стекло прозрачнее и сильнее размывает, у панелей страницы — отблеск. Нагружает слабые устройства.'};
 const glassNow = () => { const g = document.documentElement.dataset.glass; return g === '0' || g === '3' ? +g : 2; };
 const navNow = () => document.documentElement.dataset.nav === 'top' ? 'top' : 'rail';
-const NAV_T = {rail:'Разделы — в колонке слева, на экране от 1100 px; на узком экране — сверху, на телефоне — внизу.',
+const NAV_T = {rail:'Разделы — в колонке слева, на экране от 1024 px; на узком экране — сверху, на телефоне — внизу.',
   top:'Разделы — в строке сверху; на телефоне — внизу.'};
 function syncPrefs() {
   const mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };

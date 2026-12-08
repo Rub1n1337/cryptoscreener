@@ -1418,7 +1418,7 @@ html.win-open{overflow:hidden}
 #navMore{display:none}
 #cmdbtn :is(.pt,kbd){display:none}   /* the word and the shortcut: in the wide rail only */
 /* the avatar: the first letter of the name, once it is known */
-#acct[data-l]:not([data-l=""])::before{content:attr(data-l);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--s3);color:var(--text);font-size:12px;font-weight:600}
+#acct[data-l]:not([data-l=""])::before{content:attr(data-l);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--s3);color:var(--mute);font-size:var(--fs-12);font-weight:500}
 
 /* tabs on top (wider than a phone, and beside no rail): capsules, the open one on a plate (the canvas «навигация сверху»);
    «Справка» and «Что нового» to the right, smaller */
@@ -1433,8 +1433,8 @@ html.win-open{overflow:hidden}
   .top .tab:is([data-t=help],[data-t=changes]){font-size:var(--fs-13)}
 }
 
-/* the rail */
-@media(min-width:1100px){
+/* the rail: 64 px of icons from 1024 (canvas «…1024», «…1180», «…Mid»), 224 px with names from 1440 */
+@media(min-width:1024px){
   :root[data-nav=rail]:not(.locked){--top-h:0px;--rail:64px}
   :root[data-nav=rail]:not(.locked) body{padding-left:var(--rail)}
   :root[data-nav=rail]:not(.locked) .top{position:fixed;top:0;left:0;bottom:0;width:var(--rail);border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
@@ -1453,7 +1453,7 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .top .tab :is(.tt,.ts){display:none}
   :root[data-nav=rail]:not(.locked) .top .tab svg.i{width:19px;height:19px}
   :root[data-nav=rail]:not(.locked) .top .tab[data-t=help]{margin-top:auto}
-  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]) svg.i{width:17px;height:17px}
+  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]) svg.i,:root[data-nav=rail]:not(.locked) .top :is(#ntf,#cmdbtn) svg.i{width:18px;height:18px}
   @media (hover:hover){:root[data-nav=rail]:not(.locked) .top .tab:not(.on):hover{background:var(--s2);color:var(--text)}}
   /* a new version: a gold dot on «Что нового» */
   :root[data-nav=rail]:not(.locked) .top #ver:not(.fresh){display:none}
@@ -1471,7 +1471,7 @@ html.win-open{overflow:hidden}
 }
 /* the bots' trouble in words beside the narrow rail (the dot keeps its words in the tooltip) */
 .guardbar{display:none}
-@media(min-width:1100px) and (max-width:1439px){
+@media(min-width:1024px) and (max-width:1439px){
   :root[data-nav=rail]:not(.locked) .guardbar.on{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 var(--sp3);padding:8px 14px;border:0;border-radius:var(--r);
     background:var(--warn-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent);color:var(--text);font-size:var(--fs-13);font-weight:400;text-align:left;justify-content:flex-start}
   :root[data-nav=rail]:not(.locked) .guardbar.bad{background:var(--up-tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--up) 35%,transparent)}
@@ -1494,7 +1494,10 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .top .tabs{align-self:stretch;padding-top:var(--sp4)}
   :root[data-nav=rail]:not(.locked) .top .tab{width:100%;height:40px;margin:0;padding:0 12px;gap:12px;justify-content:flex-start;font-size:var(--fs-14)}
   :root[data-nav=rail]:not(.locked) .top .tab .tt:not(.lg),:root[data-nav=rail]:not(.locked) .top .tab[data-t=help] .ts,:root[data-nav=rail]:not(.locked) .top .tab[data-t=changes] .tt.lg{display:inline}
-  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]){height:36px;font-size:var(--fs-13)}
+  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]){font-size:var(--fs-13)}
+  :root[data-nav=rail]:not(.locked) .top .tab svg.i{width:18px;height:18px}
+  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]) svg.i{width:16px;height:16px}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn svg.i{width:14px;height:14px}
   :root[data-nav=rail]:not(.locked) .top #ver.fresh{position:static;margin-left:auto}
   :root[data-nav=rail]:not(.locked) .top #guardPill{width:auto;height:auto;min-height:44px;margin-top:var(--sp2);padding:10px 12px;gap:8px;justify-content:flex-start;border-radius:var(--r);background:var(--s1);border-color:var(--line);white-space:normal;text-align:left}
   :root[data-nav=rail]:not(.locked) .top #guardPill.bad{background:var(--bad-bg);border-color:var(--bad-line)}
