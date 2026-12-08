@@ -1613,8 +1613,10 @@ html.win-open{overflow:hidden}
 /* the table's bar: column tabs and «Таблица: 4ч»; under it the search, quick filters, «Фильтры», refresh */
 .mk-bar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp2) var(--sp4);margin-bottom:var(--sp3)}
 .mk-tabs{display:flex;gap:var(--sp4)}
-.mk-tabs button{height:32px;padding:0;border:0;border-radius:0;background:none;color:var(--faint);font-weight:400;box-shadow:inset 0 -2px 0 transparent}
-.mk-tabs button:hover{color:var(--text)}
+/* the tabs carry a class: a class-less button takes the glass rules (a reflection sweep on hover, a 100 px press fill whose
+   box-shadow transition grew into the gold underline — the «yellow animation» on a tap); a tab change only moves the selection */
+.mk-tabs button{height:32px;padding:0;border:0;border-radius:0;background:none;color:var(--faint);font-weight:400;box-shadow:inset 0 -2px 0 transparent;transition:none}
+@media(hover:hover){.mk-tabs button:hover{color:var(--text)}}
 .mk-tabs button[aria-selected=true]{color:var(--text);font-weight:500;box-shadow:inset 0 -2px 0 var(--acc)}
 .mk-tabs button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .mk-ttf{height:32px;border-radius:var(--r-pill);padding:0 var(--sp3);font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:var(--sp1)}
@@ -1731,9 +1733,12 @@ html.win-open{overflow:hidden}
 .pfind{display:none}
 @media(min-width:768px){
   :root[data-nav=rail]:not(.locked) .phead>.pfind{display:inline-flex;flex:none}
-  :root[data-nav=rail]:not(.locked) .phead:has(>.pfind){flex-wrap:nowrap;align-items:center}
+  /* on the title's line, as on the canvas's one-line header: centred on the 24 px title (line 36), not on title + lead —
+     centred on both it hung 12 px below the title, between the two lines */
+  :root[data-nav=rail]:not(.locked) .phead:has(>.pfind){flex-wrap:nowrap;align-items:flex-start}
   :root[data-nav=rail]:not(.locked) .phead:has(>.pfind)>div{flex:1 1 auto;min-width:0}
-  @media (pointer:coarse){.phead>.pfind{height:var(--hc)}}
+  .phead>.pfind{margin-top:calc((36px - var(--hc-s)) / 2)}
+  @media (pointer:coarse){.phead>.pfind{height:var(--hc);margin-top:0}}
 }
 .mk-bar{gap:var(--sp2);margin-bottom:var(--sp3)}
 .mk-tabs{gap:var(--sp3);margin-right:0}.mk-tabs button{font-size:var(--fs-13)}
@@ -2090,7 +2095,13 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
   #cpanel .ctbar .c-ico{width:44px;height:44px}#cpanel:not(.ob) #cExp{display:none}   /* «во всю ширину» has no meaning on a phone */
   #cpanel .why{gap:9px;font-size:var(--fs-14)}
   .cwalls{padding:10px var(--sp3)}
-  .cfoot{margin:0 calc(-1 * var(--sp4))!important;margin-top:auto!important;padding:var(--sp3) var(--sp4) calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  /* the actions: no hairline over the content running under them (a hard seam), a 24 px fade into the bar's own colour while more
+     of the card is under it (data-more, market.js), nothing at the end; a whole-pixel height and no bounce or stretch of the sheet
+     at its ends (overscroll-behavior:none), which carried the stuck bar along — it «jumped» while scrolling */
+  body.sheet #cpanel{overscroll-behavior:none}
+  .cfoot{--cf-bg:var(--bg);background:var(--cf-bg);margin:0 calc(-1 * var(--sp4))!important;margin-top:auto!important;padding:var(--sp3) var(--sp4) calc(20px + env(safe-area-inset-bottom))}
+  .cfoot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--sp6);background:linear-gradient(to bottom,transparent,var(--cf-bg));pointer-events:none;visibility:hidden}
+  #cpanel[data-more] .cfoot::before{visibility:visible}
   .c-act{height:var(--hc-xl);padding:0 var(--sp6);font-size:var(--fs-14)}.c-act.c-lv{display:none}.c-tgl{display:inline}
 }
 @media(max-width:360px){.csig-g{gap:var(--sp1)}.csig-g b{font-size:var(--fs-13)}#cpanel :is(#tfseg) .tab{padding:0 7px}.c-act{padding:0 var(--sp4)}}
@@ -2117,6 +2128,7 @@ body:not(.wide) #cpanel>.legend :is(.hint-mouse,.hint-touch){display:none}
   body.sheet:not(.sheet-full) #cpanel .c-open{display:inline-grid;background:transparent;color:var(--mute)}
   body.sheet:not(.sheet-full) #cpanel .ctitle .coin i{width:30px;height:30px}
   body.sheet:not(.sheet-full) #cpanel .cpx{margin-top:0}body.sheet:not(.sheet-full) #cpanel .cpx-v{font-size:32px}
-  body.sheet:not(.sheet-full) #cpanel .cfoot{background:var(--sheet);padding-bottom:max(26px,calc(var(--sp3) + env(safe-area-inset-bottom)))}
+  body.sheet:not(.sheet-full) #cpanel .c-act:not(.primary,.on){background:var(--s3)}   /* canvas: --s2 is the sheet's own colour, the pill vanished */
+  body.sheet:not(.sheet-full) #cpanel .cfoot{--cf-bg:var(--sheet);padding-bottom:max(26px,calc(var(--sp3) + env(safe-area-inset-bottom)))}
   body.sheet-full #cpanel .grab{display:none}
 }

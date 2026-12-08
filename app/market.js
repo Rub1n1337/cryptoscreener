@@ -1274,6 +1274,9 @@ document.body.addEventListener('click', e => { if (e.target === document.body &&
 // (the whole screen, ‹ back to the list), the handle or a swipe down on the head closes the half sheet
 $('#cOpen').onclick = () => { document.body.classList.add('sheet-full'); $('#sheetBack').focus({preventScroll:true}); };
 grab($('#cpanel'), $('#cpanel .chead'), () => $('#sheetBack').click(), () => document.body.classList.contains('sheet') && !document.body.classList.contains('sheet-full'));
+// the actions at the card's bottom: a soft fade above them while more of the card is under them (data-more, app.css), none at the end
+{ const c = $('#cpanel'), more = perFrame(() => c.toggleAttribute('data-more', c.scrollHeight - c.scrollTop - c.clientHeight > 1));
+  c.addEventListener('scroll', more, {passive:true}); const ro = new ResizeObserver(more); [c, ...c.children].forEach(k => ro.observe(k)); }
 // Esc closes the sheet or drawer (as its ✕ says) — after a window, a popup or the level mode have taken theirs
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || levelMode || !document.body.classList.contains('sheet') || document.documentElement.classList.contains('win-open')) return;
