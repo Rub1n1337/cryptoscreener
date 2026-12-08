@@ -152,7 +152,9 @@ b,strong,th,h1,h2,h3,h4,h5,summary b{font-weight:600}
    tight tracking, as fintech sets them; mono stays for columns of figures (tables, the book, the journal) — DESIGN-RULES п. 67 */
 .card .v,.thero-v,.hero .hv,.hside b,.cprice{font-family:var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .hero .hv,.thero-v b{letter-spacing:-.03em}
-.cur{opacity:.55;font-weight:500;margin-right:.04em}   /* «$» and «%» set lighter than the value */
+.cur{opacity:var(--cur-op);color:var(--cur-c);font-weight:500;margin-right:.04em}   /* «$» set lighter than the value */
+/* dark: the value's own colour at 55 %; light: --faint, opaque — at 55 % it fell to 2.2:1 on the page (WCAG AA is 4.5) */
+:root{--cur-op:.55;--cur-c:currentColor}:root[data-theme=light]{--cur-op:1;--cur-c:var(--faint)}
 a{color:inherit}
 ::selection{background:var(--accbg)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iOS enlarges text on turning the phone sideways */
@@ -1957,14 +1959,15 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
   .tcal-sum{margin:0;width:100%;justify-content:center;gap:var(--sp2);font-size:var(--fs-12)}.tcal-sum .num{font-size:var(--fs-12)}
   .tcal-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
   .tcal-h{padding:0;text-align:center}.tcal-wh,.tcal-w,.tcal-dayp,.tcal-n,.tcal-d .tcal-p{display:none}
-  .tcal-d{height:52px;padding:5px 4px 5px 5px}
-  .tcal-c{display:block;position:absolute;top:5px;right:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:var(--bg);color:var(--mute);font-size:11px;line-height:14px;text-align:center}
-  .tcal-pk{display:block;font-size:var(--fs-12);letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
+  /* no gap: the page's button{gap:7px} squeezed the result line to 11 px and cut it; tighter sides — «+1.2k» fits from 320 */
+  .tcal-d{height:52px;padding:5px 2px 5px 3px}button.tcal-d{gap:0}
+  .tcal-c{display:block;position:absolute;top:5px;right:2px;min-width:14px;height:14px;padding:0 2px;box-sizing:border-box;border-radius:999px;background:var(--bg);color:var(--mute);font-size:11px;line-height:14px;text-align:center}
+  .tcal-pk{display:block;font-size:var(--fs-12);letter-spacing:-.04em;white-space:nowrap;overflow:hidden}
   .tcal-d.pos .tcal-pk{color:var(--lo)}.tcal-d.neg .tcal-pk{color:var(--up)}
   .tcal-wl{display:block;grid-column:1/-1;text-align:right;padding:1px 2px 3px;font-size:var(--fs-12);color:var(--faint)}
   .tcal-empty{width:calc(100% - 16px)}
 }
-@media(max-width:359.98px){.tcal-d{height:46px}.tcal-c{top:4px;right:3px}}
+@media(max-width:359.98px){.tcal-d{height:46px}.tcal-c{top:4px;padding:0 1.5px;letter-spacing:-.04em}.tcal-pk{font-size:11px}}   /* 5 signs («+1.2k») need 11 px in a 35 px cell; day «28» beside «28» trades */
 /* the journal (wave 7): the answer first — the balance, and the shared bot's «no edge» beside it at the same level (canvas «Журнал») */
 .htop.ne{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);grid-template-areas:"bal ne" "side ne";align-items:start;gap:var(--sp3) var(--sp6)}
 .htop.ne .hbal{grid-area:bal}.htop.ne .hside{grid-area:side}.htop.ne .hne{grid-area:ne;margin:0;align-self:stretch}
