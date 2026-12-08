@@ -2132,3 +2132,29 @@ body:not(.wide) #cpanel>.legend :is(.hint-mouse,.hint-touch){display:none}
   body.sheet:not(.sheet-full) #cpanel .cfoot{--cf-bg:var(--sheet);padding-bottom:max(26px,calc(var(--sp3) + env(safe-area-inset-bottom)))}
   body.sheet-full #cpanel .grab{display:none}
 }
+
+/* ---------- v4 Г3: the book's ladder (card «Стакан» — MarketBook / CoinSheetPhone; the full screen's panel — ChartFull) ---------- */
+#cpanel:not(.ob) #cBook,#cpanel.ob #cBook:empty{display:none}
+.cbook{margin-top:var(--sp3)}
+.bk-im{display:flex;align-items:center;gap:var(--sp2);padding:0 var(--sp2);font-size:var(--fs-12);margin-bottom:var(--sp2)}
+.bk-im .bk-b{color:var(--lo);white-space:nowrap}.bk-im .bk-s{color:var(--up);white-space:nowrap}
+.bk-bar{flex:1;display:flex;height:5px;border-radius:var(--r-pill);overflow:hidden;background:var(--up)}.bk-bar i{background:var(--lo)}
+.bk-l{font-size:var(--fs-12)}
+.bk-r{position:relative;height:20px;display:flex;align-items:center;padding:0 var(--sp2)}
+.bk-r i{position:absolute;right:0;top:1px;bottom:1px}
+.bk-r span{position:relative}.bk-r span+span{margin-left:auto;color:var(--text)}
+.bk-r.ask span:first-of-type{color:var(--up)}.bk-r.bid span:first-of-type{color:var(--lo)}
+.bk-r.ask i{background:color-mix(in srgb,var(--up) 14%,transparent)}.bk-r.bid i{background:color-mix(in srgb,var(--lo) 14%,transparent)}
+.bk-r.ask.big i{background:color-mix(in srgb,var(--up) 34%,transparent)}.bk-r.bid.big i{background:color-mix(in srgb,var(--lo) 34%,transparent)}
+.bk-r.big span:first-of-type,.bk-r.at span:first-of-type{color:var(--text)}
+.bk-r.at{background:var(--s2);border-radius:var(--r-sm)}.bk-r.at span+span{color:var(--faint)}
+.bk-m{font-size:var(--fs-12);color:var(--faint);padding:var(--sp2)}
+/* the full screen's right panel: «Разбор | Стакан | Монеты» */
+.bside .bstabs{margin-bottom:var(--sp3)}
+.bside .bsw,.bside .bsb{display:none}
+.bside[data-tab=why] .bsw,.bside[data-tab=book] .bsb{display:block}
+.bside:not([data-tab=coins]) :is(#bListTabs,.bls,#bList){display:none}
+.bsw{font-size:var(--fs-13);overflow:auto;max-height:calc(64vh + 60px)}
+.bsw .bsw-h{font-size:var(--fs-15);font-weight:500}.bsw .bsw-px{margin:var(--sp1) 0 var(--sp3)}.bsw .bsw-px .cpx-v{font-size:var(--fs-24)}
+.bsw .detail,.bsw .cwalls{margin-top:var(--sp3)}
+.bsw .bsw-px{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp2)}

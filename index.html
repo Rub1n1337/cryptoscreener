@@ -359,6 +359,9 @@
         </div>
           <div id="bLive"></div>
         </div>
+        <!-- v4 Г3 (MarketBook, CoinSheetPhone): under the card's «Стакан» chart — buyers against sellers near the price and the book's
+             nearest levels as a ladder (beta.js renderBook, once a second while the card shows «Стакан») -->
+        <div class="cbook" id="cBook" aria-live="off"></div>
         <div class="cpair" id="cpair" style="margin-top:12px">
           <div class="cvwrap"><canvas id="cv" tabindex="0" aria-label="График цены. Стрелки — листать, плюс и минус — масштаб, End — к последней свече, L — свой уровень, T — второй таймфрейм"></canvas></div>
           <div id="tf2box" class="tf2 hidden"><div class="tf2head"><span>Второй таймфрейм</span><div class="seg mini" id="tf2seg"><button class="tab" data-tf2="15m">15м</button><button class="tab" data-tf2="1h">1ч</button><button class="tab" data-tf2="4h">4ч</button><button class="tab" data-tf2="1d">1д</button><button class="tab" data-tf2="1w">1н</button></div><span class="mute" id="tf2stat"></span></div>
@@ -446,7 +449,12 @@
     <div class="bwork" id="bWork">
       <div class="bwh"><button id="bCollapse" title="Вернуть карточку монеты и список монет"><svg class="i"><use href="#i-back"/></svg>Свернуть</button></div>
       <div class="bgrid">
-        <div class="panel bside">
+        <div class="panel bside" data-tab="coins">
+          <!-- v4 Г3 (ChartFull): the panel right of the full-screen charts — the active coin's «Разбор» (the card's signal, reasons and
+               walls), its book as a ladder, or the coin list (market.js setSide; the ladder — beta.js renderBook) -->
+          <div class="seg mini bstabs" id="bSideTabs" role="group" aria-label="Панель справа: разбор, стакан, монеты"><button class="tab" data-bs="why" aria-pressed="false">Разбор</button><button class="tab" data-bs="book" aria-pressed="false">Стакан</button><button class="tab on" data-bs="coins" aria-pressed="true">Монеты</button></div>
+          <div class="bsw" id="bSideWhy"></div>
+          <div class="bsb" id="bSideBook"></div>
           <div class="seg mini" id="bListTabs"><button class="tab on" data-bl="all">Все</button><button class="tab" data-bl="fav">Избранное</button><button class="tab" data-bl="lead">Лидеры</button><button class="tab" data-bl="sig">Сигналы</button></div>
           <div class="search bls"><svg class="i"><use href="#i-search"/></svg><input id="bListQ" type="search" autocapitalize="characters" autocorrect="off" placeholder="Поиск монеты" aria-label="Поиск монеты в списке"></div>
           <div class="blist" id="bList"></div>

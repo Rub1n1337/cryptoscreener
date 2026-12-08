@@ -75,6 +75,7 @@ function setActive(i) {
   if (i < 0 || i === active) return;
   put({active:i}); K.save('sr_bact', i); closePop();  // an open timeframe / history panel belonged to the previous chart
   panes.forEach((p, k) => p.el.classList.toggle('on', k === i)); syncBar(); renderList(); redrawAll();
+  if (bookFor) { panes.forEach(p => p.reneed()); renderBook(); }   // the ladder follows the active chart: its book, not the previous one's
 }
 function syncBar() {
   const p = act(); if (!p) return;
@@ -269,6 +270,34 @@ const setList = html => { if (html !== lastList) { lastList = html; $('#bList').
 function fillSuggest(rows) {   // the coin search suggests the coins of the market scan
   if (rows.length === suggestN) return; suggestN = rows.length;
   $('#bSymList').innerHTML = rows.map(r => `<option value="${K.base(r.sym)}">`).join('');
+}
+// v4 Г3: the book as the boards draw it (MarketBook, ChartFull's panel «Стакан»): buyers against sellers within the imbalance
+// range, then the nearest levels — sellers above the price, buyers below, $ per level of the chart's book step, a bar by size;
+// a level much bigger than the others shown stands out. The card shows 3 a side, the full screen's panel 10
+let bookFor = null;   // which boxes show a ladder now: 'card', 'side' or null — set by bookOn
+function bookHtml(p, n) {
+  if (!p?.book?.ok || !p.buckets) return `<div class="bk-m">${['offline', 'quiet'].includes(p?.state?.()) ? 'нет связи с Binance — стакан появится, когда она вернётся' : 'стакан загружается…'}</div>`;
+  const bk = p.buckets(Math.max(0.01, C('imbRange') / 100 * 4)), im = p.imbalance(); if (!bk) return '<div class="bk-m">стакан загружается…</div>';
+  const km = bk.m / bk.step, asks = [...bk.ask].filter(([k]) => k > km).sort((a, b) => a[0] - b[0]).slice(0, n).reverse(),
+    bids = [...bk.bid].filter(([k]) => k < km).sort((a, b) => b[0] - a[0]).slice(0, n), all = [...asks, ...bids].map(x => x[1]);
+  const max = Math.max(1, ...all), med = all.length ? [...all].sort((a, b) => a - b)[all.length >> 1] : 0;
+  const row = ([k, v], side) => { const big = v >= 3 * med && v >= 0.5 * max;
+    return `<div class="bk-r ${side}${big ? ' big' : ''}"><i style="width:${Math.min(100, v / max * 100).toFixed(1)}%"></i><span>${K.fp(k * bk.step).replace('$', '')}</span><span>$${fmtUsd(v)}</span></div>`; };
+  const sh = im ? Math.round(im.share * 100) : null;
+  return (sh == null ? '' : `<div class="bk-im" title="Заявки на покупку и продажу в пределах ±${C('imbRange')}% от цены"><span class="bk-b">покупатели ${sh}%</span><span class="bk-bar"><i style="width:${sh}%"></i></span><span class="bk-s">${100 - sh}% продавцы</span></div>`)
+    + `<div class="bk-l mono">${asks.map(x => row(x, 'ask')).join('')}<div class="bk-r at"><span>${K.fp(bk.m).replace('$', '')}</span><span>цена</span></div>${bids.map(x => row(x, 'bid')).join('')}</div>`;
+}
+function renderBook() {
+  if (!bookFor) return;
+  const el = bookFor === 'card' ? $('#cBook') : $('#bSideBook'); if (!el) return;
+  const h = bookHtml(act(), bookFor === 'card' ? 3 : 10); if (el.innerHTML !== h) el.innerHTML = h;
+}
+// the ladder is on screen in the card's «Стакан» (where 'card') and in the full screen when its panel shows «Стакан»: the active
+// chart then takes the book even without a book indicator (Pane.needs, bookWant). Called by open() and by the page on the panel's tab
+export function bookOn() {
+  const w = !loopOn ? null : card ? 'card' : $('.bside')?.dataset.tab === 'book' ? 'side' : null;
+  if (w === bookFor) return;
+  bookFor = w; put({bookWant:!!w}); panes.forEach(p => p.reneed()); renderBook();
 }
 function renderList() {
   if (!K.rows.length) { setList('<div class="mute" style="padding:12px;font-size:13px">Загружаю монеты…</div>'); return; }
@@ -518,10 +547,10 @@ export function open(kit, sym, where = 'full') {
   }
   if (sym) want(sym);
   pendInd.splice(0).forEach(f => f());   // a lesson's indicators asked for before the first open
-  if (loopOn) return;
-  put({loopOn:true}); renderList();
+  if (loopOn) { bookOn(); return; }
+  put({loopOn:true}); bookOn(); renderList();
   let tick = 0, tickAt = Date.now();
-  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
+  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
   for (const p of panes) p.d ? p.connect() : p.restart();
   requestAnimationFrame(loop);
 }
@@ -563,6 +592,6 @@ export const activeSym = () => { const p = act(); return p ? {sym:p.sym, mkt:p.m
 // out of view the streams close (no traffic in the background); the heatmap collected so far stays in memory. The indicator
 // window covers the whole page, so it closes too
 // The crosshair goes too: a tap leaves it with no mouseleave, and it stood at the old place on «Стакан» again
-export function pause() { if (!loopOn) return; put({loopOn:false}); clearInterval(sampler); panes.forEach(p => { p.disconnect(); p.hoverI = p.hoverY = null; }); put({hoverT:null, under:null}); closePop(); closeInd(); if (tool) setTool(null); }
+export function pause() { if (!loopOn) return; put({loopOn:false}); bookOn(); clearInterval(sampler); panes.forEach(p => { p.disconnect(); p.hoverI = p.hoverY = null; }); put({hoverT:null, under:null}); closePop(); closeInd(); if (tool) setTool(null); }
 // the engine (app/chart-pane.js, app/chart-live.js) calls the page's functions through these
 Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, popFor:() => popFor});

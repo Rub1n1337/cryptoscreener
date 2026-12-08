@@ -504,6 +504,7 @@ const computeChartSoon = perFrame(() => computeChart());
 let chartSym = load('sr_chart', 'BTCUSDT'), chart = null, chartK = null, chartReq = 0, hoverI = null, hoverY = null, chartGeo = null, chartView = null, zm = null, lastPx = {};
 let cmode = load('sr_cmode', 'ch') === 'ob' ? 'ob' : 'ch';   // the card's view: «Канал» (ch) or «Стакан» (ob, setCmode)
 let bexp = false;   // «Развернуть»: the market at full width is the live charts' workspace (setExp; not kept over a reload)
+let whyCopy = () => {};   // the full screen's panel «Разбор» (startLive)
 // v4 Г3: the card's chart is the live charts' engine (app/chart-ch.js) for everyone; a device that opened the site with ?chart=0
 // keeps the old chart below (sr_chart0) until ?chart=1 — the way back until 4.0 (docs/PLAN-V4.md §3.3). sr_chart1 (Г2's key to
 // the new one) is no longer read. Its controller once loaded (startCharts)
@@ -1008,7 +1009,7 @@ function setExp(on, own) {
     }
   } finally { betaHold = false; }
   betaSync();
-  if (on) scrollTo({top:0, behavior:'instant'});
+  if (on) { scrollTo({top:0, behavior:'instant'}); whyCopy(); }
   // the chart was hidden while expanded: a draw in that time found it 0 wide and left the old picture (and no hover geometry)
   else { drawChartSoon(); drawCardSoon(); if (tf2On) drawChart2Soon(); }
 }
@@ -1383,6 +1384,27 @@ $('#cpanel').addEventListener('click', e => { const b = e.target.closest('[data-
 $('#cpanel').classList.toggle('ob', cmode === 'ob');
 document.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === cmode); b.setAttribute('aria-pressed', String(b.dataset.cm === cmode)); });
 cardSrc();
+// v4 Г3 (ChartFull): the full screen's right panel — «Разбор» of the active chart's coin (the card's signal block, reasons and walls,
+// copied as the card draws them: the card is hidden under the full screen and keeps counting), its book as a ladder (beta.js), or
+// the coin list. «Разбор» follows the active chart: a coin the market scans becomes the card's coin, as «Свернуть» does.
+// Not kept over a reload, as «Развернуть» itself
+const side = $('.bside'), why = $('#bSideWhy');
+whyCopy = () => { if (!bexp || side.dataset.tab !== 'why') return;
+  const a = betaMod?.activeSym(), ok = a && (a.mkt === 'spot' || rows.some(r => r.sym === a.sym));
+  if (a && !ok) { why.innerHTML = `<div class="bk-m">Разбор есть у монет спота, которые сканирует «Рынок». ${base(a.sym)} на этом графике — фьючерсы: переключите график на спот.</div>`; return; }
+  if (a && a.sym !== chartSym) { loadChart(a.sym); return; }   // the card redraws for this coin; the observer below copies it
+  const h = `<div class="bsw-h">${$('#ctitle').innerHTML}</div><div class="bsw-px">${$('#cpx').innerHTML}</div>${$('#csig').innerHTML}<div class="detail">${$('#detail').innerHTML}</div>`
+    + `<div class="cwalls">${$('#cwalls').innerHTML}</div>`;
+  if (why.innerHTML !== h) why.innerHTML = h; };
+new MutationObserver(whyCopy).observe($('#cpanel'), {childList:true, subtree:true, characterData:true});
+function setSide(t) {
+  side.dataset.tab = t;
+  document.querySelectorAll('#bSideTabs [data-bs]').forEach(b => { b.classList.toggle('on', b.dataset.bs === t); b.setAttribute('aria-pressed', String(b.dataset.bs === t)); });
+  whyCopy(); betaMod?.bookOn();
+}
+$('#bSideTabs').onclick = e => { const b = e.target.closest('[data-bs]'); if (b) setSide(b.dataset.bs); };
+// the active chart changes (a click on another chart, a coin from the list): «Разбор» follows it
+$('#bWork').addEventListener('click', () => setTimeout(whyCopy, 0));
 $('#bCollapse').onclick = () => {
   if (folding) return;
   if (history.state?.bexp !== bexpTok) return setExp(false);

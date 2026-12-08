@@ -102,6 +102,9 @@ const undo = () => undoRedo(undoS, redoS), redo = () => undoRedo(redoS, undoS);
 
 // ---------- panes ----------
 let panes = [], active = 0, layout = 1, link = true, hoverT = null, tool = null, ruler = null, loopOn = false, under = null;   // under: the chart under the mouse
+// v4 Г3: the book's ladder is on screen (the card's «Стакан», the full screen's panel «Стакан»): the active chart takes the book
+// even when no book indicator is chosen
+let bookWant = false;
 const act = () => panes[active];
 const redrawAll = () => panes.forEach(p => p.dirty = true);
 
@@ -331,7 +334,7 @@ class Pane {
   needs() {
     if (this.ch) return {book:false, trades:false, liq:false};   // the «Канал»: candles only
     const w = id => sel.has(id) && !hidden.has(id);
-    return {book:BOOK_IDS.some(w), trades:TRADE_IDS.some(w), liq:this.mkt === 'fut' && w('liq')};
+    return {book:BOOK_IDS.some(w) || (bookWant && panes[active] === this), trades:TRADE_IDS.some(w), liq:this.mkt === 'fut' && w('liq')};
   }
   // the live part (app/chart-live.js) is needed: a stream above, or our collector's liquidation history
   liveOn() { if (this.ch) return false; const n = this.needs(); return n.book || n.trades || n.liq || (sel.has('liqheat') && !hidden.has('liqheat')); }
@@ -765,7 +768,7 @@ const openPop = (...a) => ui.openPop(...a), head = (...a) => ui.head(...a);
 // the state beta.js sets: a key that is there (null included) replaces the value
 export function put(o) {
   ({K = K, sel = sel, hidden = hidden, labels = labels, cfg = cfg, drawings = drawings, undoS = undoS, redoS = redoS, panes = panes, active = active,
-    layout = layout, link = link, hoverT = hoverT, tool = tool, ruler = ruler, loopOn = loopOn, under = under} = o);
+    layout = layout, link = link, hoverT = hoverT, tool = tool, ruler = ruler, loopOn = loopOn, under = under, bookWant = bookWant} = o);
 }
 // the live part: loaded once, on the first chart that needs it; every chart then has its methods
 let live = false, liveP = null;
