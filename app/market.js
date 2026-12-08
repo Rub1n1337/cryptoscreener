@@ -5,7 +5,7 @@
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {$, DEF, SCAN_MS, load, save, PC, fp, cl, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
-  hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, liveTag, tickLive, plural, ago, winOpen, winClosed} from './core.js';
+  hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed} from './core.js';
 import {nextEvents, TFL} from './events.js';
 import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {renderChart, hoverIndex, priceAt, viewRange, perFrame, attachZoom, barAt} from './chart.js';
@@ -65,6 +65,7 @@ async function scan() {
   const firstLoad = t => { if (!lastScan) $('#mlive').innerHTML = `<span class="live wait"><i></i><span>${t}</span></span>`; };
   try {
     foot.textContent = 'загружаю список пар…'; firstLoad('загружаю список монет…');
+    if (!document.hidden) radSweep();   // the radar's sweep turns once: a scan is really running
     const now = Date.now();
     const tk = await api('/api/v3/ticker/24hr'), P = activeProfile();
     scanTk = {d:tk, now};   // «Бот» picks the bot's top-N from it (botSet)
@@ -137,16 +138,47 @@ function tickFoot() {
 // the market radar (DESIGN-RULES п. 71): a dot per coin. The centre is its usual price, the dashed ring its channel's band,
 // beyond it «за границей»; left half cheaper than usual, right half dearer. Colour only at the edges (п. 65); a gold ring —
 // a signal the bot would take. The angle comes from the ticker, so a coin keeps its place between scans. A click opens it
-function radarSvg(list) {
-  const ang = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 997; return (h / 997 - 0.5) * Math.PI * 0.9; };
-  const dots = list.map(r => {
-    const pB = clamp(r.pB, -0.3, 1.3), side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * 36, a = ang(r.sym);
-    const x = 50 + side * Math.cos(a) * d, y = 50 + Math.sin(a) * d, edge = pB < 0.1 || pB > 0.9;
+// Live (PLAN-V4-ALIVE п. 1, 08.12): the dots are kept by ticker between scans and only their place, size and colour change, so a
+// moved coin glides to its new place (CSS transition on cx / cy); a coin new to the list fades in; a signal the bot would take that
+// was not there on the last scan sends one ring out. Nothing changed — nothing moves. A scan running turns the sweep once (radSweep)
+const NS = 'http://www.w3.org/2000/svg';
+const RAD_BG = '<circle class="rd-ring" cx="50" cy="50" r="48"/><circle class="rd-band" cx="50" cy="50" r="36"/><circle class="rd-ring" cx="50" cy="50" r="18"/>'
+  + '<line class="rd-ring" x1="50" y1="3" x2="50" y2="97"/><line class="rd-sweep" x1="50" y1="50" x2="50" y2="2" aria-hidden="true"/><g class="rd-dots"></g>';
+const radAng = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 997; return (h / 997 - 0.5) * Math.PI * 0.9; };
+function radarPaint(svg, list) {
+  if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG;
+  const g = svg.querySelector('.rd-dots'), had = new Map([...g.children].map(c => [c.dataset.sym, c]));
+  // a first paint, or another timeframe (every coin moves for a reason that is not the market): no fade-ins and no rings
+  const quiet = !had.size || svg._ctx !== scanCtx; svg._ctx = scanCtx;   // new settings (timeframe, top…) = another market: placed, not moved
+  for (const r of list) {
+    const pB = clamp(r.pB, -0.3, 1.3), side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * 36, a = radAng(r.sym);
+    const x = (50 + side * Math.cos(a) * d).toFixed(1), y = (50 + Math.sin(a) * d).toFixed(1), edge = pB < 0.1 || pB > 0.9;
     const sig = r.rev && r.score >= S.minScore;
-    return `<circle class="${pB < 0.1 ? 'rd-lo' : pB > 0.9 ? 'rd-hi' : 'rd-mid'}${sig ? ' rd-sig' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sig ? 2.6 : edge ? 2.1 : 1.5}" data-sym="${r.sym}"/>`;   // the hint is #radTip (a native title would show a second one)
-  });
-  return `<circle class="rd-ring" cx="50" cy="50" r="48"/><circle class="rd-band" cx="50" cy="50" r="36"/><circle class="rd-ring" cx="50" cy="50" r="18"/>`
-    + `<line class="rd-ring" x1="50" y1="3" x2="50" y2="97"/>` + dots.join('');
+    let c = had.get(r.sym);
+    const wasSig = !!c && c.classList.contains('rd-sig');
+    if (c) had.delete(r.sym);
+    else { c = document.createElementNS(NS, 'circle'); c.dataset.sym = r.sym; g.append(c); }   // the hint is #radTip (a native title would show a second one)
+    const cls = (pB < 0.1 ? 'rd-lo' : pB > 0.9 ? 'rd-hi' : 'rd-mid') + (sig ? ' rd-sig' : ''), isNew = !c.hasAttribute('cx');
+    if ((c.getAttribute('class') || '').replace(' rd-new', '') !== cls) c.setAttribute('class', cls + (isNew && !quiet ? ' rd-new' : ''));
+    if (c.getAttribute('cx') !== x) c.setAttribute('cx', x);
+    if (c.getAttribute('cy') !== y) c.setAttribute('cy', y);
+    c.setAttribute('r', sig ? 2.6 : edge ? 2.1 : 1.5);
+    if (sig && !wasSig && !quiet) radPing(g, x, y);
+  }
+  had.forEach(c => c.remove());   // gone from the list (filters of the scan, a coin delisted)
+}
+function radPing(g, x, y) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;   // the ring is motion only: with «reduce motion» it would stand still for 2 s
+  const p = document.createElementNS(NS, 'circle'); p.setAttribute('class', 'rd-ping'); p.setAttribute('cx', x); p.setAttribute('cy', y); p.setAttribute('r', '2.6');
+  g.prepend(p); const done = () => p.remove(); p.addEventListener('animationend', done); setTimeout(done, 2000);   // a hidden tab runs no animation
+}
+// one turn of the sweep while a scan really runs (the first load included); never in a loop
+function radSweep() {
+  for (const svg of [$('#c1r'), $('#radSvg')]) {
+    if (!svg) continue;
+    if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG;
+    const l = svg.querySelector('.rd-sweep'); l.classList.remove('go'); void l.getBoundingClientRect(); l.classList.add('go');
+  }
 }
 // the radar big (v4 wave 4, canvas «Рынок · радар крупно», «Радар на весь экран · телефон»): the same dots in a window; a dot picks
 // its coin into the box, «Открыть карточку» opens it; an empty half filters the table to the coins at that edge (#fz). The small
@@ -160,7 +192,7 @@ function radRender() {
   if (!rows.length) return;
   const sig = rows.filter(r => r.rev && r.score >= S.minScore);
   if (!radSel || !rows.some(r => r.sym === radSel)) radSel = (sig.sort((a, b) => b.score - a.score)[0] || rows[0]).sym;
-  $('#radSvg').innerHTML = radarSvg(rows);
+  radarPaint($('#radSvg'), rows);
   $('#radSub').textContent = `${rows.length} ${plural(rows.length, ['монета', 'монеты', 'монет'])} · ${TFL[S.tf] || S.tf} · ${lastScan ? ago(Date.now() - lastScan) + ' назад' : 'ждём данные'}`;
   $('#radLg').innerHTML = [['rd-lo', 'Дешевле', rows.filter(r => r.pB < 0.1).length], ['rd-hi', 'Дороже', rows.filter(r => r.pB > 0.9).length], ['rd-sig', 'Сигналы', sig.length]]
     .map(([c, l, n]) => `<span class="rad-k"><i class="${c}"></i>${l} <span class="mono">${n}</span></span>`).join('');
@@ -208,6 +240,18 @@ function radTip(e) {
 // sentence made from the data, the four counts. States: first load (.wait — a shimmer), stale (a failed scan with numbers kept:
 // said in the title, the sentence in the past), Binance error with nothing to show (.err — «Нет данных» and «Повторить»)
 const NW = ['ни одной', 'одна', 'две', 'три', 'четыре'];
+// the sentence's memory (PLAN-V4-ALIVE п. 4): what each finished scan counted, for one phrase on the change — only against a scan of
+// the same settings 20–60 minutes back, and only for a change of 2 coins or more. No such scan (just opened, the settings or the
+// timeframe changed, a long gap) — no phrase: a guess would be worse than silence
+const moodLog = [];
+function moodChange(cold, hot) {
+  if (moodLog.at(-1)?.t !== lastScan) moodLog.push({t:lastScan, ctx:scanCtx, cold, hot});
+  while (moodLog.length && lastScan - moodLog[0].t > 60 * 6e4) moodLog.shift();
+  const p = moodLog.find(s => s.ctx === scanCtx && lastScan - s.t >= 20 * 6e4);
+  if (!p) return '';
+  const dc = cold - p.cold, dh = hot - p.hot, [d, w] = Math.abs(dc) >= Math.abs(dh) ? [dc, 'дешевле'] : [dh, 'дороже'];
+  return Math.abs(d) < 2 ? '' : ` За ${ago(lastScan - p.t)} монет ${w} обычного стало ${d > 0 ? 'больше' : 'меньше'} на ${Math.abs(d)}.`;
+}
 function renderCards() {
   const V = $('#cards');
   if (!rows.length) {
@@ -223,7 +267,7 @@ function renderCards() {
   // "strong" = what a bot would act on: a confirmed reversal with strength at the threshold; weaker ones are counted apart
   const strong = rows.filter(r => r.rev && r.score >= S.minScore).sort((a, b) => b.score - a.score), weakN = rows.filter(r => r.rev && r.score < S.minScore).length;
   $('#c1t').innerHTML = stale ? `<span class="mk-old">Данные устарели · обновлено ${ago(Date.now() - lastScan)} назад</span>` : `Настроение рынка · ${TFL[S.tf] || S.tf}`;
-  $('#c1').textContent = mood;
+  $('#c1').textContent = mood; bump($('#c1'), mood, scanCtx);
   // the regime: the shared bot's own measure (app/bot.js mktReg, the same as in «Журнал»), not a second calculation
   const R = mktReg(), rw = R?.reg === 'flat' ? 'Боковик' : R?.reg === 'up' ? 'Импульс вверх' : R?.reg === 'down' ? 'Импульс вниз' : 'Нет данных';
   const src = R?.btc ? 'BTC за 7 дней' : 'BTC, ETH и SOL за 7 дней';
@@ -236,12 +280,13 @@ function renderCards() {
   const names = strong.map(r => base(r.sym));
   $('#c1s').textContent = stale ? `${a} ${ofN} ${a === 1 ? 'была' : 'были'} ${aw} обычного. Пробуем обновить снова.`
     : `${a} ${ofN} ${aw} обычного, ${b < 5 ? `${bw} — ${NW[b]}` : `${b} — ${bw}`}. `
-      + (!strong.length ? 'Сильных разворотов нет.' : strong.length === 1 ? `Сильный разворот один — ${names[0]}.`
-        : strong.length === 2 ? `Сильных разворотов два — ${names[0]} и ${names[1]}.` : `Сильных разворотов ${strong.length}.`);
-  $('#c1r').innerHTML = radarSvg(rows); $('#radTip').classList.add('hidden');
+      + (!strong.length ? 'Сильных разворотов пока нет.' : strong.length === 1 ? `Сильный разворот один — ${names[0]}.`
+        : strong.length === 2 ? `Сильных разворотов два — ${names[0]} и ${names[1]}.` : `Сильных разворотов ${strong.length}.`)
+      + moodChange(cold, hot);
+  radarPaint($('#c1r'), rows); $('#radTip').classList.add('hidden');
   if (!$('#radWin').classList.contains('hidden')) radRender();
-  $('#c2').textContent = cold; $('#c2s').textContent = 'возможен отскок вверх';
-  $('#c3').textContent = hot; $('#c3s').textContent = 'возможен откат вниз';
+  $('#c2').textContent = cold; bump($('#c2'), cold, scanCtx); $('#c2s').textContent = 'возможен отскок вверх';
+  $('#c3').textContent = hot; bump($('#c3'), hot, scanCtx); $('#c3s').textContent = 'возможен откат вниз';
   $('#c4').textContent = strong.length; $('#c4s').textContent = (strong.length ? `с силой от ${S.minScore}` : 'сильных нет — это нормально') + (weakN ? ` · ещё ${weakN} ${plural(weakN, ['слабый', 'слабых', 'слабых'])}` : '');
   const sqN = rows.filter(r => r.squeeze).length;
   $('#c5').textContent = sqN; $('#c5s').textContent = 'вдвое спокойнее обычного';
@@ -252,7 +297,8 @@ const pbTxt = pB => pB > 0.9 ? 'var(--up)' : pB < 0.1 ? 'var(--lo)' : 'inherit';
 // track spans %B from -20% to 120%; the channel itself is the untinted 0..100% part
 const gaugeBar = (pB, cls = '') => `<span class="gauge ${cls}" aria-hidden="true"><i style="left:${(clamp(pB, -0.2, 1.2) + 0.2) / 1.4 * 100}%;background:${pbCol(pB)}"></i></span>`;
 function gauge(pB) {
-  return gaugeBar(pB) + `<span style="color:${pbTxt(pB)}">${(pB*100).toFixed(1)}%</span>`;
+  // a coin at the edge of its range stands out: its own colour and a heavier number (PLAN-V4-ALIVE п. 5)
+  return gaugeBar(pB) + `<span style="color:${pbTxt(pB)}${pB < 0.1 || pB > 0.9 ? ';font-weight:600' : ''}">${(pB*100).toFixed(1)}%</span>`;
 }
 // compact labels for the table; the long wording stays in the breakdown and the glossary
 // a reversal seen on the forming candle: the bots decide when that candle closes (M.tradeRow), so the table says it is still pending
@@ -376,10 +422,10 @@ function cell(c, r) {
   if (c === 'z') return `<td class="num ${Math.abs(r.z) >= S.k ? (r.z > 0 ? 'neg' : 'pos') : 'mute'}" data-l="откл.">${(r.z > 0 ? '+' : r.z < 0 ? '−' : '') + Math.abs(r.z).toFixed(2)}σ</td>`;
   if (c === 'label') {
     const weak = r.rev && r.score < S.minScore, tip = weak ? `Сила ${r.score} ниже порога ${S.minScore} — бот по такому сигналу не войдёт. ` : '';
-    return `<td class="mc-sig" data-l="">${r.label ? `<span class="tag ${r.wasRev && !r.rev && r.kind === 'touch' ? (r.side === 'low' ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}"${r.touchTime && (r.rev || r.wasRev) ? ` title="${tip}${sigTip(r)}"` : weak ? ` title="${tip}"` : ''}>${labelOf(r)}</span>` : '<span class="faint">—</span>'}</td>`;
+    return `<td class="mc-sig${r.label ? '' : ' nil'}" data-l="">${r.label ? `<span class="tag ${r.wasRev && !r.rev && r.kind === 'touch' ? (r.side === 'low' ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}"${r.touchTime && (r.rev || r.wasRev) ? ` title="${tip}${sigTip(r)}"` : weak ? ` title="${tip}"` : ''}>${labelOf(r)}</span>` : ''}</td>`;
   }
-  if (c === 'score') return `<td class="num" data-l="сила">${r.score == null ? '<span class="faint">—</span>'
-    : `<b style="color:${r.rev ? (r.score >= S.minScore ? 'var(--acc)' : 'var(--text)') : 'var(--faint)'}" title="${r.rev ? 'разворот подтверждён' : r.wasRev ? 'подтверждение ослабло: последняя свеча против разворота, сила без него. Бот по ослабшему сигналу не войдёт' : 'разворот не подтверждён — бот не войдёт'}">${r.score}</b>`}</td>`;
+  if (c === 'score') return r.score == null ? '<td class="num nil" data-l="сила"></td>'   // no signal — no strength: an empty cell, not a row of «—» (PLAN-V4-ALIVE п. 5)
+    : `<td class="num" data-l="сила"><b style="color:${r.rev ? (r.score >= S.minScore ? 'var(--acc)' : 'var(--text)') : 'var(--faint)'}" title="${r.rev ? 'разворот подтверждён' : r.wasRev ? 'подтверждение ослабло: последняя свеча против разворота, сила без него. Бот по ослабшему сигналу не войдёт' : 'разворот не подтверждён — бот не войдёт'}">${r.score}</b></td>`;
   if (c === 'hl') {
     // T½ longer than a month (or none at all) means the coin is trending, not coming back: say so instead of "∞" or "460 д"
     const hlMs = r.hl * TFMS[S.tf], hl = isFinite(hlMs) && hlMs < 30 * 864e5 ? dur(hlMs) : 'тренд';
@@ -1020,7 +1066,8 @@ function popShow(btn, pop, fill) {
 const QN = {'#fmin':['Сила', 'Сила сигнала'], '#fside':['Сторона', 'Сторона']};
 function qSync() {
   const fl = $('#fl').value, fz = $('#fz').value;
-  $('#qAll').textContent = rows.length || ''; $('#qSig').textContent = rows.filter(QUICK.sig).length || ''; $('#qLo').textContent = rows.filter(r => r.pB < 0.1).length || '';
+  for (const [id, n] of [['#qAll', rows.length], ['#qSig', rows.filter(QUICK.sig).length], ['#qLo', rows.filter(r => r.pB < 0.1).length]]) {
+    $(id).textContent = n || ''; if (rows.length) bump($(id), n, scanCtx); }   // a count that changed glows once (core.js bump)
   document.querySelectorAll('#mkQs [data-q]').forEach(b => { const q = b.dataset.q; b.setAttribute('aria-pressed', String(q === '' ? !fl && !fz : q === 'lo' ? fz === 'lo' : fl === q)); });
   document.querySelectorAll('#mkQs [data-qp]').forEach(b => { const s = $(b.dataset.qp), on = s.selectedIndex > 0;
     b.classList.toggle('on', on); b.querySelector('.mk-ql').textContent = on ? s.options[s.selectedIndex].textContent : QN[b.dataset.qp][0]; });

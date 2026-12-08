@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, firstShow, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus} from './core.js';
+import {$, firstShow, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, openTrade} from './journal.js';
@@ -435,18 +435,22 @@ function renderBotNow() {
   const off = reg && ((only === 'flat' && reg !== 'flat') || (only === 'impulse' && reg === 'flat') || (s.strategy === 'switch' && reg === 'down'));
   const upl = p => { const sg = p.side === 'LONG' ? 1 : -1, last = p.last ?? p.entry; return sg * (last - p.entry) * p.qty - (p.entry + last) * p.qty * M.FEE; };
   const pos = p => { const u = upl(p);
-    return `<span class="bn-pos"><b>${pair(p.sym)}</b> <span class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</span> <span class="${cl(u)}">${usd(u)}</span></span>`; };
+    return `<span class="bn-pos"><b>${pair(p.sym)}</b> <span class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</span> <span class="${cl(u)}" data-u="${p.id}" data-v="${u.toFixed(2)}">${usd(u)}</span></span>`; };
   // one line, as on the canvas (07.12): up to two positions by name, more — their number and the total (the names in the tooltip)
   const sum = open.reduce((a, p) => a + upl(p), 0);
   el.title = open.length > 2 ? open.map(p => `${pair(p.sym)} ${p.side} ${usd(upl(p))}`).join('\n') + '\nОткрыть журнал общего бота' : 'Открыть журнал общего бота';
-  const now = open.length > 2 ? `в сделке: ${open.length} ${plural(open.length, ['позиция', 'позиции', 'позиций'])} · <span class="${cl(sum)}">${usd(sum)}</span>`
+  const now = open.length > 2 ? `в сделке: ${open.length} ${plural(open.length, ['позиция', 'позиции', 'позиций'])} · <span class="${cl(sum)}" data-u="${open.map(p => p.id).join(",")}" data-v="${sum.toFixed(2)}">${usd(sum)}</span>`
     : open.length ? `в сделке: ${open.map(pos).join('')}`
     : off ? (only === 'flat' ? `ждёт: торгует только в боковике, а сейчас ${regPlain(reg)}` : only === 'impulse' ? 'ждёт: торгует только в импульсе, а сейчас боковик' : 'ждёт: в падающем рынке в сделки не входит')
     : `ждёт сигнала: ${TF_PLAIN[s.tf] || s.tf}, сила от ${s.minScore}`;
   const last = [...(SJ.closed || [])].sort((a, b) => b.tclose - a.tclose)[0];
-  el.innerHTML = `<span class="bn-dot${open.length ? ' on' : off ? ' wait' : ''}"></span><span class="bn-main"><b>Общий бот</b> ${now}</span>`
+  const was = new Map([...el.querySelectorAll('[data-u]')].map(s => [s.dataset.u, +s.dataset.v]));   // a P&L that changed glows once
+  const html = `<span class="bn-dot${open.length ? ' on' : off ? ' wait' : ''}"></span><span class="bn-main"><b>Общий бот</b> ${now}</span>`
     + (last ? `<span class="bn-last faint">последняя сделка: ${pair(last.sym)} · ${last.reason} · <span class="${cl(last.pnl)}">${usd(last.pnl)}</span> · ${dur(Date.now() - last.tclose)} назад</span>` : '')
     + '<button class="bn-go mk-quiet" aria-label="Журнал общего бота">Журнал →</button>';
+  if (html !== el._html) {   // the same line again (the regime's or the cards' redraw) is left as is: a glow in progress is not cut
+    el._html = html; el.innerHTML = html;
+    el.querySelectorAll('[data-u]').forEach(s => bumpAt(s, was.get(s.dataset.u), +s.dataset.v)); }
   el.classList.remove('hidden');
 }
 // the regime the shared bot trades by: the one its last run kept (bot_state.regime, measured on its own timeframe), else the same

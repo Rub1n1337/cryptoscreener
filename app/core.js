@@ -278,6 +278,17 @@ function start() {
   // browsers keep sound started by a timer muted until the page is clicked or a key is pressed; the next touch unmutes it
   for (const ev of ['pointerup', 'keydown']) addEventListener(ev, () => { if (actx?.state === 'suspended') actx.resume(); }, {passive:true});
 }
+// a shown value that really changed glows once (PLAN-V4-ALIVE п. 3): a number — up green with ↑, down red with ↓ (.bump-up /
+// .bump-dn, not by colour only); a word — the accent (.bump-new). `was` is what was shown before under the same key (the scan's
+// settings): nothing before, another key or a hidden tab — no glow, so a timeframe switch or the first load does not blink
+function bumpAt(el, was, v) {
+  if (!el || was == null || v == null || was === v || document.hidden) return;
+  el.classList.remove('bump-up', 'bump-dn', 'bump-new'); void el.offsetWidth;
+  el.classList.add(typeof v !== 'number' ? 'bump-new' : v > was ? 'bump-up' : 'bump-dn');
+}
+function bump(el, v, key = '') {   // the same, with what was shown kept on the element itself
+  if (!el) return; const was = el._bk === key ? el._bv : null; el._bv = v; el._bk = key; bumpAt(el, was, v);
+}
 // rewriting a block's HTML drops the keyboard focus inside it, and the profile list and the journal are redrawn every
 // 30-60 s: the focused element is found again by its id and data- attributes and focused back
 function keepFocus(fn) {
@@ -309,4 +320,4 @@ function tickLive() {
 }
 
 export {$, firstShow, DEF, SCAN_MS, load, save, setOnSaved, PC, pal, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, start, startTips};

@@ -334,7 +334,10 @@ th:hover{color:var(--text)}th.sorted{color:var(--acc)}th[data-dir=desc]::after{c
   th.n[data-s]:not([data-dir=asc]):not([data-dir=desc]):hover::after{content:none}th.n[data-s]:not([data-dir=asc]):not([data-dir=desc]):hover::before{content:"↕";position:absolute;margin-left:-11px;color:var(--faint);font-weight:400}}
 td{padding:9px 8px;border-bottom:1px solid var(--row-line);white-space:nowrap}
 tr:last-child td{border-bottom:0}
-tr.row{cursor:pointer;transition:background var(--dur-1) var(--ease)}tr.row:hover{background:var(--s2)}
+tr.row{cursor:pointer;transition:background var(--dur-1) var(--ease)}@media(hover:hover){tr.row:hover{background:var(--s2)}}
+/* a touch screen: the row answers the finger while it is on it (PLAN-V4-ALIVE п. 6) — no sticky hover left after the tap; a short
+   delay keeps a flick of the list from flashing the rows it passes (core.js's touchstart listener turns :active on in iOS Safari) */
+@media(hover:none){tr.row{-webkit-tap-highlight-color:transparent}tr.row:active{background:var(--s2);transition-delay:60ms}}
 tr.row:focus{outline:none}tr.row:focus-visible{background:var(--s2)}tr.row:focus-visible>td:first-child{box-shadow:inset 3px 0 0 var(--focus)}   /* the row the arrows are on: an outline on a tr is cut or missing */
 tr.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
 .coin{display:inline-flex;align-items:center;gap:8px}td .coin b{font-weight:500}   /* a row's ticker: the price and signal carry the weight */
@@ -766,6 +769,15 @@ tr.row.newsig td{animation:rowflash 2.4s var(--ease)}
 @keyframes tickup{0%,35%{color:var(--lo-t);background:var(--c-lo2)}}
 @keyframes tickdn{0%,35%{color:var(--up-t);background:var(--c-hi)}}
 .tick-up{animation:tickup 1s var(--ease)}.tick-dn{animation:tickdn 1s var(--ease)}
+/* a count, the mood word or the bot's P&L that changed (core.js bump): the same glow once, and for a number an arrow beside it —
+   seen without colour too; hidden unless animated, so «reduce motion» leaves nothing behind */
+.bump-up,.bump-dn{position:relative;border-radius:3px;width:fit-content}
+.bump-up{animation:tickup 1.2s var(--ease)}.bump-dn{animation:tickdn 1.2s var(--ease)}
+.bump-up::after,.bump-dn::after{position:absolute;left:100%;top:50%;margin:-.5em 0 0 1px;font-size:.8em;line-height:1;font-weight:600;opacity:0;pointer-events:none;animation:bumpa 1.8s var(--ease)}
+.bump-up::after{content:'↑';color:var(--lo-t)}.bump-dn::after{content:'↓';color:var(--up-t)}
+@keyframes bumpa{0%,55%{opacity:1}}
+.bump-new{animation:bumpnew 1.4s var(--ease)}
+@keyframes bumpnew{0%,35%{color:var(--acc)}}
 /* shown for the first time (data-first, see firstShow): the balance line draws itself from the left, the ER bars fill up */
 @keyframes eqdraw{from{clip-path:inset(0 100% 0 0)}}
 @keyframes erfill{from{transform:scaleX(0)}}
@@ -1686,14 +1698,19 @@ html.win-open{overflow:hidden}
   #tb tr.row>td:nth-child(4){margin-left:30px}   /* under the ticker: the coin mark 22 + gap 8; the star column is hidden on a phone (3.x rule) */
   #tb tr.row>td[data-l]:not([data-l=""])::before{content:attr(data-l) " ";color:var(--faint);font-weight:400}
   #tb tr.row .tag{padding:1px 8px;font-size:var(--fs-12)}
-  #tb tr.row .gauge{display:none}
+  #tb tr.row>td[data-l="диапазон"]:not([data-l=""])::before{content:none}   /* the bar says it: «▬● 28.0%», not «диапазон 28.0%» (PLAN-V4-ALIVE п. 2) */
+  #tb tr.row>td.nil{display:none}   /* no signal: the line says less instead of «сила —» */
   #tb tr:not(.row)>td{display:block}
 }
 /* canvas «Рынок» (07.12 check): the column names quiet — 12 px, plain weight, no caps; the range column is the number alone
    (the bar stays in «Разбор»); the price's «$» faint. The phone's mood block without its label, the word 24, the sentence 13 */
 #mtable th{font-size:var(--fs-12);font-weight:400;letter-spacing:0;text-transform:none;color:var(--faint)}
 #mtable th:hover{color:var(--text)}#mtable th.sorted{color:var(--acc)}
-#mtable .gauge{display:none}
+/* the range bar of 3.x, back (owner 08.12) as a part of v4's row, not its copy: short and thin beside the number, the dot without a
+   ring, the cheap / dear zones faint; the number stays the value, the bar shows where it is at a glance */
+#mtable .gauge{display:inline-block;width:28px;height:3px;margin:0 6px 0 0;vertical-align:.2em}
+#mtable .gauge::before{opacity:.4}#mtable .gauge::after{top:-1px;bottom:-1px}
+#mtable .gauge i{width:6px;height:6px;margin:-3px 0 0 -3px;box-shadow:none}
 #tb .mc-px .cur{color:var(--faint)}
 @media(max-width:700px){.mk-verd .mk-t{display:none}.mk-v{font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-m)}.mk-s{font-size:var(--fs-13);line-height:var(--lh-13)}}
 /* ---------- canvas «Рынок», second pass (07.12, owner: «как в макете»): the search in the heading; the bar over the table — tabs,
@@ -1762,6 +1779,16 @@ html.win-open{overflow:hidden}
 .rad-k i{width:7px;height:7px;border-radius:50%}.rad-k .rd-lo{background:var(--lo)}.rad-k .rd-hi{background:var(--up)}.rad-k .rd-sig{box-shadow:inset 0 0 0 2px var(--acc)}
 .rad-big{grid-area:big;position:relative;width:520px;aspect-ratio:1}.rad-big .radar{width:100%;height:100%;display:block}
 #radSvg{touch-action:none}#radSvg [data-sym]{transform-box:fill-box;transform-origin:center;scale:calc(1 / var(--rz,1))}   /* zoomed (radView): the dots keep their size */
+/* the live radar (PLAN-V4-ALIVE п. 1): a moved coin glides to its new place, a new one fades in, a new signal sends one ring out,
+   a running scan turns the sweep once. Reduced motion: the global rule drops all of it, the dots just stand in their new places */
+.radar .rd-dots circle{transition:cx .7s var(--ease),cy .7s var(--ease),r .3s var(--ease),fill .3s var(--ease)}
+.radar .rd-new{animation:rdin .5s var(--ease)}
+@keyframes rdin{from{opacity:0}}
+.radar .rd-ping{fill:none;stroke:var(--acc);stroke-width:.8;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:rdping 1.4s var(--ease) forwards}
+@keyframes rdping{from{transform:scale(1);opacity:.9}to{transform:scale(4.5);opacity:0}}
+.radar .rd-sweep{stroke:var(--acc);stroke-width:.6;stroke-linecap:round;opacity:0;pointer-events:none;transform-box:view-box;transform-origin:50px 50px}
+.radar .rd-sweep.go{animation:rdsweep 1.6s linear 1}
+@keyframes rdsweep{0%{transform:rotate(0);opacity:0}10%{opacity:.55}85%{opacity:.4}100%{transform:rotate(360deg);opacity:0}}
 .rad-l,.rad-r{position:absolute;top:0;font-size:var(--fs-12);color:var(--mute);pointer-events:none}.rad-l{left:0}.rad-r{right:0}
 .rad-pin{position:absolute;pointer-events:none}.rad-pin i{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--text)}
 .rad-pin b{position:absolute;transform:translate(14px,-30px);padding:2px 8px;border-radius:6px;background:var(--text);color:var(--bg);font-size:var(--fs-12);font-weight:500;white-space:nowrap}
