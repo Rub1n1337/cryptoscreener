@@ -2067,7 +2067,20 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .cw-w.ask{color:var(--up-t)}.cw-w.bid{color:var(--lo-t)}.cw-p{color:var(--faint)}.cw-w b{color:var(--text);font-weight:400}
 #cpanel.ob :is(#detail,#dmore,#cwalls){display:none}
 #cpanel .cbeta .bcm,#cpanel .cbeta #bExpBtn{display:none!important}   /* «Разбор | Стакан» is under the chart, full screen in the bar above */
-.cfoot{position:sticky;bottom:0;z-index:3;margin-top:auto!important;display:flex;gap:var(--sp2);padding:var(--sp3) 0 var(--sp4);background:var(--bg)}
+.cfoot{--cf-bg:var(--bg);position:sticky;bottom:0;z-index:3;margin-top:auto!important;display:flex;gap:var(--sp2);padding:var(--sp3) 0 var(--sp4);background:var(--cf-bg)}
+/* no line over the card running under the actions (a hard seam, owner 08.12): a 24 px fade into the bar's own colour while more of
+   the card is under it (data-more, market.js), nothing at the end — every width: the phone's sheet, the tablet's drawer, the card */
+.cfoot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--sp6);background:linear-gradient(to bottom,transparent,var(--cf-bg));pointer-events:none;visibility:hidden}
+#cpanel[data-more] .cfoot::before{visibility:visible}
+/* ≥ 1100 (html.cfpin, market.js fitCard): the card keeps the window's height; until the page is scrolled to it (--cy) its bottom is
+   under the window's edge, and the actions are held at the window's bottom by the page's own scroll — the browser moves them with
+   the scroll itself, no frame behind as the old height-from-script did (the actions «jumped»). A position, not a motion: it stays
+   with «reduce motion» (the !important longhands outrank that rule's «animation:none») */
+@keyframes cfpin{from{transform:translateY(calc(-1 * var(--cy,0px)))}to{transform:none}}
+@media(min-width:1100px){html.cfpin body:not(.wide) #market:not(.bx) #cpanel .cfoot{animation-name:cfpin!important;animation-duration:auto!important;
+  animation-timing-function:linear!important;animation-fill-mode:both!important;animation-timeline:scroll(root)!important;animation-range:0 max(1px,var(--cy,0px))!important}}
+/* the phone's sheet and the tablet's drawer: no bounce or stretch at their ends — it carried the stuck actions along */
+body.sheet #cpanel{overscroll-behavior:none}
 .c-act{height:var(--hc);padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s2);color:var(--text);font-size:var(--fs-13);font-weight:500;gap:var(--sp2);white-space:nowrap}
 .c-act .i{width:16px;height:16px;color:var(--mute)}@media(hover:hover){.c-act:hover{background:var(--hov)}}.c-act.on{background:var(--s3);box-shadow:inset 0 0 0 1px var(--acc)}
 .c-act.primary{flex:1;background:var(--acc);color:var(--on-acc)}.c-act.primary .i{color:inherit}@media(hover:hover){.c-act.primary:hover{background:var(--acc-h,var(--acc))}}
@@ -2095,13 +2108,8 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
   #cpanel .ctbar .c-ico{width:44px;height:44px}#cpanel:not(.ob) #cExp{display:none}   /* «во всю ширину» has no meaning on a phone */
   #cpanel .why{gap:9px;font-size:var(--fs-14)}
   .cwalls{padding:10px var(--sp3)}
-  /* the actions: no hairline over the content running under them (a hard seam), a 24 px fade into the bar's own colour while more
-     of the card is under it (data-more, market.js), nothing at the end; a whole-pixel height and no bounce or stretch of the sheet
-     at its ends (overscroll-behavior:none), which carried the stuck bar along — it «jumped» while scrolling */
-  body.sheet #cpanel{overscroll-behavior:none}
-  .cfoot{--cf-bg:var(--bg);background:var(--cf-bg);margin:0 calc(-1 * var(--sp4))!important;margin-top:auto!important;padding:var(--sp3) var(--sp4) calc(20px + env(safe-area-inset-bottom))}
-  .cfoot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--sp6);background:linear-gradient(to bottom,transparent,var(--cf-bg));pointer-events:none;visibility:hidden}
-  #cpanel[data-more] .cfoot::before{visibility:visible}
+  /* the actions: no hairline (the fade above, every width); a whole-pixel height */
+  .cfoot{margin:0 calc(-1 * var(--sp4))!important;margin-top:auto!important;padding:var(--sp3) var(--sp4) calc(20px + env(safe-area-inset-bottom))}
   .c-act{height:var(--hc-xl);padding:0 var(--sp6);font-size:var(--fs-14)}.c-act.c-lv{display:none}.c-tgl{display:inline}
 }
 @media(max-width:360px){.csig-g{gap:var(--sp1)}.csig-g b{font-size:var(--fs-13)}#cpanel :is(#tfseg) .tab{padding:0 7px}.c-act{padding:0 var(--sp4)}}
