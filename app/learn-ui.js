@@ -185,7 +185,7 @@ async function learnGo(g, x) {
   let betaMod, added, was = null;
   try { betaMod = await hooks.loadBeta(); added = await betaMod.setInd(ind); if (g.mkt) was = await betaMod.setMkt(g.mkt); }
   catch { toast('Не удалось включить индикатор', 'Проверьте интернет и нажмите кнопку урока ещё раз.', 'bad'); return; }
-  const nm = ids => ids.map(i => `«${betaMod.indName(i)}»`).join(', '), ids = added.map(a => a.id);
+  const nm = ids => ids.map(i => `«${betaMod.indName(i)}»`).join(', '), ids = added.filter(a => !a.gone).map(a => a.id);   // gone: a background or lower pane the lesson's one replaced
   // go.mkt ('fut'): the chart switched to futures — said in the toast, and «убрать» puts the market back too
   const mk = was ? (g.mkt === 'fut' ? 'фьючерсы' : 'спот') : '';
   if (!added.length && !was) { toast(ind.length > 1 ? `Индикаторы ${nm(ind)} уже включены` : `Индикатор ${nm(ind)} уже включён`, '«Назад» в браузере вернёт к уроку.', 'info'); return; }

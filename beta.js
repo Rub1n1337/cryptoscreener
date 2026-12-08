@@ -63,6 +63,10 @@ const CATS = [
   ]},
 ];
 const LOWER = ['delta', 'cvd', 'trades', 'oi', 'rsi'];   // one lower pane: choosing one of these replaces the other
+// v4 Г3 (IndicatorRules): one background — two can't be read; choosing one of these replaces the other, as the lower panes do
+const BACK = ['heat', 'liqheat', 'dtint'];
+// t just chosen: the others of its group (lower pane, background) leave the set; returns those that left (a lesson's undo puts them back)
+const oneOf = t => { const g = [LOWER, BACK].find(x => x.includes(t)); if (!g || !sel.has(t)) return []; const out = g.filter(x => x !== t && sel.has(x)); out.forEach(x => { sel.delete(x); hidden.delete(x); }); return out; };
 const ITEMS = CATS.flatMap(c => c.items), QUICK = ['dom', 'imb', 'heat', 'walls', 'bubbles', 'vol', 'delta', 'cvd', 'vp', 'vwap'];
 const maxDays = tf => Math.floor((MAXBARS - C('bbN') - 30) * TFMS[tf] / 864e5 * 10) / 10;
 
@@ -378,7 +382,7 @@ function wire() {
   $('#bLabels').checked = labels; $('#bLabels').onchange = e => { put({labels:e.target.checked}); K.save('sr_blabels', labels); redrawAll(); };
   $('#bInd').addEventListener('click', e => {
     const t = e.target.closest('[data-tog]')?.dataset.tog, eye = e.target.closest('[data-eye]')?.dataset.eye, cf = e.target.closest('[data-cfg]')?.dataset.cfg;
-    if (t) { sel.has(t) ? (sel.delete(t), hidden.delete(t)) : sel.add(t); if (LOWER.includes(t) && sel.has(t)) LOWER.forEach(x => x !== t && sel.delete(x)); saveInd(); }
+    if (t) { sel.has(t) ? (sel.delete(t), hidden.delete(t)) : sel.add(t); oneOf(t); saveInd(); }
     if (eye) { hidden.has(eye) ? hidden.delete(eye) : hidden.add(eye); saveInd(); }
     if (cf) { closeInd(); setTimeout(() => cfgPop(cf)); }
     const ut = e.target.closest('[data-usetool]')?.dataset.usetool; if (ut) { closeInd(); setTool(ut); }
@@ -490,6 +494,14 @@ export function open(kit, sym, where = 'full') {
     wired = true;
     put({sel:new Set(K.load('sr_bind', ['dom', 'imb', 'heat', 'walls', 'bubbles', 'vol', 'delta', 'bb']))});
     if (!K.load('sr_bvol', false)) { sel.add('vol'); K.save('sr_bvol', true); K.save('sr_bind', [...sel]); }   // volume became optional: keep it on for everyone once
+    // v4 Г3, the settings' move (docs/PLAN-V4.md §3.4), once per profile (sr_v4mv — in the profile, so a second device doesn't turn
+    // the channel on again after it was taken off): the channel on the chart, as the card's chart always shows it; of two or three
+    // backgrounds the first chosen stays (one background). It only adds and takes off within the set: no key is deleted, an older
+    // tab and a rollback read the same data
+    if (!K.load('sr_v4mv', false)) {
+      sel.add('bb'); const bg = [...sel].filter(x => BACK.includes(x)); bg.slice(1).forEach(x => sel.delete(x));
+      K.save('sr_v4mv', true); K.save('sr_bind', [...sel]);
+    }
     put({hidden:new Set(K.load('sr_bhide', [])), labels:K.load('sr_blabels', true), cfg:K.load('sr_bcfg', {}) || {}}); if (cfg.domStep && cfg.domStp == null) { cfg.domStp = cfg.domStep + 5; delete cfg.domStep; }   // the book step list got 5 finer steps in front
     put({drawings:K.load('sr_bdraw', {}) || {}, link:K.load('sr_blink', true), active:K.load('sr_bact', 0)});
     // older single-chart settings become the first pane
@@ -523,14 +535,15 @@ export function setInd(ids) {
   return new Promise(res => {
     const f = () => {
       const n = ids.filter(i => !sel.has(i) || hidden.has(i)).map(i => ({id:i, hid:sel.has(i)}));
-      for (const {id} of n) { sel.add(id); hidden.delete(id); }
+      // one background, one lower pane: what the lesson's choice replaced comes back with «убрать» ({id, gone})
+      for (const {id} of [...n]) { sel.add(id); hidden.delete(id); n.push(...oneOf(id).filter(x => !ids.includes(x)).map(x => ({id:x, gone:true}))); }
       if (n.length) saveInd();
       res(n);
     };
     wired ? f() : pendInd.push(f);
   });
 }
-export function undoInd(n) { if (!wired || !n.length) return; for (const {id, hid} of n) hid ? hidden.add(id) : sel.delete(id); saveInd(); }
+export function undoInd(n) { if (!wired || !n.length) return; for (const {id, hid, gone} of n) gone ? sel.add(id) : hid ? hidden.add(id) : sel.delete(id); saveInd(); }
 // a lesson's go.mkt: the active chart on 'spot' or 'fut', as the «Спот | Фьючерсы» button does (without its toast — the lesson's
 // toast says it). Resolves with the market it was on, or null when nothing changed, so «убрать» can put it back. Before the
 // streams start (the first open() or a paused tab) only the market changes and the candles are dropped: open() restarts the pane
