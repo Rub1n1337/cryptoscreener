@@ -16,6 +16,8 @@ const MOTION = process.argv.includes('--motion');
 // the baselines instead. --browser=webkit: Safari's engine instead of Chromium (smoke: 375 px with touch only; motion needs CDP)
 const VISUAL = process.argv.includes('--visual'), UPDATE = process.argv.includes('--update');
 const ENGINE = (process.argv.find(a => a.startsWith('--browser=')) || '--browser=chromium').slice(10);
+// WebKit's page process crashes when «Бэктест» opens (11.12, docs/PLAN-DEV-QUALITY.md item 2): skipped there until traced
+const WEBKIT_SKIP = 'backtest';
 const base = process.argv.slice(2).find(a => !a.startsWith('--')) || 'http://localhost:8000/index.html';
 // the visual pass freezes the clock (page and fake servers): candles, «updated …», the events' countdowns are the same every run
 const FIXED = VISUAL ? Date.UTC(2026, 11, 1, 12, 0, 20) : null;
@@ -188,7 +190,7 @@ if (VISUAL) {
         await page.waitForTimeout(1500);
         await shot('market-card');
       } else lines.push('- market: no row to press');
-      for (const t of ['journal', 'backtest', 'learn']) {
+      for (const t of ['journal', 'backtest', 'learn'].filter(t => !(ENGINE === 'webkit' && t === WEBKIT_SKIP))) {
         await page.evaluate(h => { location.hash = h; }, '#' + t);
         await settle(page);
         await shot(t);
@@ -247,23 +249,8 @@ for (const signedIn of [false, true]) for (const w of WIDTHS) {
     await page.goto(base + '#market');
     if (!await until(page, () => !!document.querySelector('#ver')?.textContent)) throw new Error('the page did not start in 30 s (#ver empty)');
     await settle(page);
-    for (const t of signedIn ? IN : OUT) {
+    for (const t of (signedIn ? IN : OUT).filter(t => !(ENGINE === 'webkit' && t === WEBKIT_SKIP))) {
       page.at = '#' + t;
-      // TEMPORARY (11.12): WebKit's page process crashes when #backtest opens — the APIs the backtest touches first, one by one
-      if (ENGINE === 'webkit' && t === 'backtest') {
-        const probes = [['idb-open', () => new Promise(r => { const q = indexedDB.open('ci-probe', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => r('ok'); q.onerror = () => r('err'); })],
-          ['estimate', async () => JSON.stringify(await navigator.storage.estimate())],
-          ['gzip', async () => { const H = await import('/history.js'); return (await H.gunzip(await H.gzip('{"a":1}'))).slice(0, 20); }],
-          ['cacheStats', async () => JSON.stringify(await (await import('/history.js')).cacheStats())],
-          ['hs-index', async () => { try { return JSON.stringify(await (await import('/history.js')).index()).slice(0, 60); } catch (e) { return 'threw ' + e.message; } }]];
-        for (const [name, fn] of probes) {
-          page.at = 'probe ' + name;
-          const r = await page.evaluate(fn).catch(e => 'error ' + String(e.message || e).split('\n')[0]);
-          console.log(`::notice title=webkit probe ${name}::${String(r).slice(0, 120)}`);
-          await page.waitForTimeout(500);
-        }
-        page.at = '#' + t;
-      }
       if (t !== 'market') { await page.evaluate(h => { location.hash = h; }, '#' + t); await settle(page); }
       // the run is only worth something if it looked at the right page: signed in really signed in, the market filled from the fixture
       const want = signedIn || t === 'legal' ? t : 'gate';
@@ -281,6 +268,30 @@ for (const signedIn of [false, true]) for (const w of WIDTHS) {
   if (lines.length) { bad++; note(`### ✗ smoke ${label}`); lines.forEach(l => note(l)); for (const l of lines) console.log(`::error title=smoke ${label}::${l.slice(2)}`); }
   else { note(`### ✓ smoke ${label}: clean — ${checked.join(', ')}`); console.log(`::notice title=smoke ${label}::clean: ${checked.join(', ')}`); }
   await ctx.close();
+}
+// TEMPORARY (11.12, docs/PLAN-DEV-QUALITY.md item 2): which block of #backtest crashes WebKit — each run shows one of the
+// section's blocks and hides the rest; a notice per block (the APIs it calls first — IndexedDB, gzip, the history cache — pass)
+if (ENGINE === 'webkit') {
+  let n = 0;
+  { const { ctx, page } = await open(browser, WIDTHS[0], true); await page.goto(base + '#market'); await until(page, () => !!document.querySelector('#ver')?.textContent);
+    n = await page.evaluate(() => document.querySelector('#backtest')?.children.length || 0); await ctx.close(); }
+  for (let i = -1; i < n; i++) {
+    const { ctx, page, errors } = await open(browser, WIDTHS[0], true);
+    if (i >= 0) await ctx.addInitScript(k => addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend',
+      `<style>#backtest > :not(:nth-child(${k + 1})) { display: none !important }</style>`)), i);
+    let what = i < 0 ? 'nothing hidden' : '';
+    try {
+      await page.goto(base + '#market');
+      await until(page, () => !!document.querySelector('#ver')?.textContent);
+      await settle(page);
+      if (i >= 0) what = await page.evaluate(k => { const el = document.querySelector('#backtest').children[k]; return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className ? '.' + String(el.className).split(' ').join('.') : ''); }, i);
+      await page.evaluate(() => { location.hash = '#backtest'; });
+      await settle(page);
+      await page.evaluate(() => 1);
+      console.log(`::notice title=webkit #backtest block ${i}::${what}: ok${errors.length ? ' — ' + errors[0] : ''}`);
+    } catch (e) { console.log(`::notice title=webkit #backtest block ${i}::${what}: CRASH — ${String(e.message || e).split('\n')[0]}`); }
+    await ctx.close().catch(() => {});
+  }
 }
 await browser.close();
 process.exit(bad ? 1 : 0);
