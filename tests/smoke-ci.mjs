@@ -249,6 +249,21 @@ for (const signedIn of [false, true]) for (const w of WIDTHS) {
     await settle(page);
     for (const t of signedIn ? IN : OUT) {
       page.at = '#' + t;
+      // TEMPORARY (11.12): WebKit's page process crashes when #backtest opens — the APIs the backtest touches first, one by one
+      if (ENGINE === 'webkit' && t === 'backtest') {
+        const probes = [['idb-open', () => new Promise(r => { const q = indexedDB.open('ci-probe', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => r('ok'); q.onerror = () => r('err'); })],
+          ['estimate', async () => JSON.stringify(await navigator.storage.estimate())],
+          ['gzip', async () => { const H = await import('/history.js'); return (await H.gunzip(await H.gzip('{"a":1}'))).slice(0, 20); }],
+          ['cacheStats', async () => JSON.stringify(await (await import('/history.js')).cacheStats())],
+          ['hs-index', async () => { try { return JSON.stringify(await (await import('/history.js')).index()).slice(0, 60); } catch (e) { return 'threw ' + e.message; } }]];
+        for (const [name, fn] of probes) {
+          page.at = 'probe ' + name;
+          const r = await page.evaluate(fn).catch(e => 'error ' + String(e.message || e).split('\n')[0]);
+          console.log(`::notice title=webkit probe ${name}::${String(r).slice(0, 120)}`);
+          await page.waitForTimeout(500);
+        }
+        page.at = '#' + t;
+      }
       if (t !== 'market') { await page.evaluate(h => { location.hash = h; }, '#' + t); await settle(page); }
       // the run is only worth something if it looked at the right page: signed in really signed in, the market filled from the fixture
       const want = signedIn || t === 'legal' ? t : 'gate';
