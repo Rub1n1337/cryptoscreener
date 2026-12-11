@@ -11,7 +11,14 @@ on:
     paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'tests/**', '.github/workflows/tests.yml', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
   pull_request:
     paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'tests/**', '.github/workflows/tests.yml', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
+  # Actions → Tests → Run workflow (or `gh workflow run tests.yml --ref v4 -f update_baselines=true`): with the box ticked the
+  # visual step writes new baselines and commits them to the branch — only after a visual change made on purpose
   workflow_dispatch:
+    inputs:
+      update_baselines:
+        description: 'Update visual baselines (tests/visual) and commit them'
+        type: boolean
+        default: false
 
 jobs:
   # the Edge Functions parse and their imports resolve (no types); on main the same check stands before the deploy itself
@@ -27,7 +34,9 @@ jobs:
         run: bash scripts/check-functions.sh
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    permissions:
+      contents: write   # only the baselines commit below writes, and only when the run was started with update_baselines
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,7 +47,7 @@ jobs:
       # pinned, as the Supabase CLI is in deploy-functions.yml: a new major must not change the run by itself
       - name: Install Playwright
         run: |
-          npm install --no-save --no-package-lock playwright@1.47.2
+          npm install --no-save --no-package-lock playwright@1.47.2 pixelmatch@5.3.0 pngjs@7.0.0
           npx playwright install --with-deps chromium
       - name: Serve the repository
         run: |
@@ -52,6 +61,29 @@ jobs:
       - name: Motion (tests/motion.js at 320 / 1280, CPU 1× and 4×)
         if: always()
         run: node tests/smoke-ci.mjs --motion http://localhost:8000/index.html
+      # screenshots of «Рынок» (table, a pressed row, the coin card), «Журнал», «Бэктест», «Учёба» at 320 / 390 / 1440 in both
+      # themes against tests/visual/*.png; on a difference the artifact «visual-diff» has before / after / diff of each screen
+      - name: Visual (320 / 390 / 1440, dark and light)
+        if: always()
+        run: node tests/smoke-ci.mjs --visual ${{ inputs.update_baselines && '--update' || '' }} http://localhost:8000/index.html
+      - name: Upload the visual differences
+        if: failure() && hashFiles('tests/visual-out/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: tests/visual-out/
+          retention-days: 14
+      - name: Commit the new visual baselines
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.update_baselines
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tests/visual
+          if git diff --cached --quiet; then echo "baselines unchanged"; exit 0; fi
+          git commit -m "tests: visual baselines updated by run ${{ github.run_id }} [skip ci]"
+          git fetch --unshallow origin "$GITHUB_REF_NAME" || true
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 5; done
+          exit 1
       - name: math.html against the previous commit (report only)
         if: always()
         continue-on-error: true

@@ -10,3 +10,4 @@ research/kronos/__pycache__/
 theory/*.pdf
 # owner's HTML exports of the v4 canvas (70-85 MB each): local only; the source is docs/design-v4/src
 docs/design-v4/*.html
+tests/visual-out/
