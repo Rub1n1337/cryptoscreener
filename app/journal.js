@@ -125,18 +125,6 @@ function eqRestore(key) {
 let eqMove = null, eqTap = null;
 const eqMoveSoon = perFrame(() => { if (eqMove?.el.isConnected) eqShow(eqMove.el, eqAt(eqMove.el, eqMove.x)); });
 const eqOf = e => { const el = e.target.closest?.('.hchart[data-eq]'); return el && EQ.has(el.dataset.eq) ? el : null; };
-function equitySvg(D, W = 150, H = 26) {
-  const pts = [D.start]; [...D.closed].sort((a, b) => a.tclose - b.tclose).forEach(x => pts.push(pts[pts.length-1] + x.pnl));
-  if (pts.length < 2) return '';
-  const mn = Math.min(...pts, D.start), mx = Math.max(...pts, D.start), pad = 3;
-  const Y = v => (pad + (H - 2 * pad) * (1 - (mx === mn ? 0.5 : (v - mn) / (mx - mn)))).toFixed(1);
-  const d = pts.map((v, i) => `${(i / (pts.length - 1) * W).toFixed(1)},${Y(v)}`).join(' ');
-  const col = pts[pts.length-1] >= D.start ? PC.lo : PC.up;
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;width:100%;max-width:${W}px;height:${H}px">
-    <line x1="0" x2="${W}" y1="${Y(D.start)}" y2="${Y(D.start)}" stroke="${PC.base}" stroke-dasharray="3 3"/>
-    <polyline points="0,${H} ${d} ${W},${H}" fill="${col}" fill-opacity=".08" stroke="none"/>
-    <polyline points="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
-}
 const scoreOf = p => p.snap?.score ?? (String(p.note || '').match(/(?:оценка|сила) (\d+)/)?.[1] ?? '—');
 const journalData = () => hooks.jMode() === 'shared' ? hooks.SJ() : (hooks.BP().where === 'server' ? hooks.SB_MINE() : hooks.J());
 // ▲/▼ chip for a change: sign and arrow carry the meaning, colour only reinforces it
@@ -174,7 +162,7 @@ function renderJournalNow() {
   const D = journalData(), shared = jMode === 'shared';
   const slots = M.slotsOf(shared ? SJ?.settings : profSet(activeProfile()));   // how many positions this bot may hold at once
   if (!D) { $('#jdesc').textContent = shared ? 'Загружаю журнал общего бота…' : 'Загружаю журнал вашего бота с сервера…'; ['#jwarn', '#jcards', '#jopen', '#jclosed', '#jcoins tbody'].forEach(s => $(s).innerHTML = ''); ['#jfilters', '#jshown'].forEach(s => $(s).classList.add('hidden')); return; }
-  const st = M.journalStats(baseOf(D), D.closed), set = shared ? SJ.settings : S;
+  const st = M.journalStats(baseOf(D), D.closed);
   // v4 (wave 7): the answer first — the balance, and beside it, at the same level and weight, that the shared bot's rules have no
   // edge; not a banner above the answer, not hidden under it. A phone stacks them: the balance, then the warning
   $('#jwarn').innerHTML = '';

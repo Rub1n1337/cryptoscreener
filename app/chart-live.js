@@ -3,7 +3,7 @@
 // markers, liquidations. Loaded by loadLive() in app/chart-pane.js with the first indicator that needs it; install() puts these
 // methods on Pane. Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
-import {K, $, C, on, act, panes, labels, loopOn, clamp, fl, fmtUsd, fmtQty, niceNum, niceStep, rest, TFMS, TFL, BOOK_STEPS, DOM_STEPS, QUIET_SHOW, STATE_SHORT,
+import {K, C, on, act, panes, labels, loopOn, clamp, fl, fmtUsd, fmtQty, niceNum, niceStep, rest, TFMS, TFL, BOOK_STEPS, DOM_STEPS, QUIET_SHOW, STATE_SHORT,
   WS, WSF_PUB, WSF_MKT, setActive, openPop, head} from './chart-pane.js';
 
 // ---------- our collector server (server/ on Railway): full books and heatmap history; without it the Beta works as before ----------
@@ -114,7 +114,8 @@ class Live {
     const bk = this.book, mm = bk?.ok && this.mid();
     if (mm && bk.cov && Date.now() - (this.lastSync || 0) > (this.mkt === 'fut' ? 15e3 : 60e3) && Math.min(mm - bk.minB, bk.maxA - mm) < bk.cov * 0.4) { this.lastSync = Date.now(); this.resyncNow?.(); return; }
     if (!this.book?.ok || !this.d) return;
-    const W = this.wc = this.walls(), thr = C('wallAlert'), m = this.mid(); if (!thr || !m) return;
+    this.wc = this.walls();
+    const thr = C('wallAlert'), m = this.mid(); if (!thr || !m) return;
     // a notice is about an order that was just placed: the exact changes of the last 1.5 s (levels we already knew, or inside the
     // snapshot) add up to the alert amount in one bin, and not because an order moved over from the next bin;
     // beyond what the browser knows, the server's far book: a bin it already had grew between two of its updates.

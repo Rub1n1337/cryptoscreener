@@ -27,6 +27,7 @@ export function alertsView(raw) {
 }
 
 // what the bot acts on: quiet hours and the market filter only while they are on (null otherwise)
+/** @returns {{quiet: any, sig: any, mkt: any}} */
 export function alertsOf(raw) {
   const { sig, quiet: { on: quietOn, ...quiet }, mkt } = alertsView(raw);
   const { on: mktOn, ...market } = mkt || {};

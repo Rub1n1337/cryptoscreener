@@ -4,7 +4,7 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, DEF, SCAN_MS, load, save, PC, fp, cl, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
+import {$, DEF, SCAN_MS, load, save, PC, fp, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
   hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, grab} from './core.js';
 import {nextEvents, TFL} from './events.js';
 import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values

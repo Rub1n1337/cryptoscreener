@@ -21,8 +21,9 @@ export default [
   { files: ['app/**/*.js', '*.js', 'supabase/functions/_shared/*.js', 'tests/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.browser } }, rules: bugs },
   // app/errlog.js is a classic script (it must run before the modules)
   { files: ['app/errlog.js'], languageOptions: { sourceType: 'script' } },
-  // Node: CI drivers, scripts, the collector
-  { files: ['tests/*.mjs', 'scripts/*.js', 'scripts/*.mjs', 'eslint.config.mjs'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node } }, rules: bugs },
+  // Node: CI drivers, scripts, the collector. The CI drivers also hold page.evaluate / addInitScript callbacks, which run in the page
+  { files: ['scripts/*.js', 'scripts/*.mjs', 'eslint.config.mjs'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node } }, rules: bugs },
+  { files: ['tests/*.mjs'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node, ...globals.browser } }, rules: bugs },
   { files: ['server/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node } }, rules: bugs },
   // scripts/history-job.js has no Node APIs: it also runs in the preview
   { files: ['scripts/history-job.js'], languageOptions: { globals: { ...globals.browser, ...globals.node } } },

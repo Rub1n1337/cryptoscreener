@@ -3,7 +3,7 @@
 // tests/backtest-audit.js. What ran at load in the page is start(), called by the page at the same place as before.
 import * as M from '../supabase/functions/_shared/math.js';
 import * as HS from '../history.js';
-import {$, load, save, fp, usd, rr, cl, dt, dur, base, coin, toast, api, pool, sleep, ask, money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, layoutFix} from './core.js';
+import {$, load, save, usd, rr, cl, dt, dur, base, toast, api, pool, sleep, ask, money, curH, plural, METHOD_NAME, hlOpts, isPhone, layoutFix} from './core.js';
 import {showTrade, equityChart, eqRestore} from './journal.js';
 import {tradesPanel} from './trades.js';
 const { TFMS, clamp } = M;

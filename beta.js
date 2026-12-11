@@ -7,8 +7,8 @@
 // Up to four charts (panes) can be shown at once; each has its own coin, timeframe, history range and streams.
 // The toolbar, the order book ladder and the note under the charts belong to the active pane (blue outline).
 import * as M from './supabase/functions/_shared/math.js';
-import {ui, put, K, $, clamp, TFMS, TFL, RANGES, MAXBARS, PHONE, sel, hidden, labels, on, PARAMS, ALLP,
-  BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, niceNum, durTxt, drawings, undoS, redoS, drw, mutate, undo, redo, panes, active, layout, link, hoverT,
+import {ui, put, K, $, clamp, TFMS, TFL, RANGES, MAXBARS, PHONE, sel, hidden, labels, PARAMS, ALLP,
+  BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, niceNum, durTxt, drw, mutate, undo, redo, panes, active, layout, link,
   tool, ruler, loopOn, under, act, redrawAll, Pane, calc} from './app/chart-pane.js';
 
 // four charts don't fit a phone, upright or on its side (the "4" button is hidden by the same rule in app.css)
@@ -194,9 +194,9 @@ function cfgPop(id, anchor) {
   const it = ITEMS.find(x => x.id === id), P = PARAMS[id];
   openPop(anchor || $('#bIndBtn'), head(it.name) + `<p class="phint" style="margin:-4px 0 12px">${it.hint}</p><div class="sel-cfg">${P.map(ctl).join('')}</div>`
     + `<div class="pact"><button data-back>Все индикаторы</button><button data-def="${id}">По умолчанию</button></div>`, 'cfg');
-  cfgFor = id; cfgAnchor = anchor;
+  cfgAnchor = anchor;
 }
-let cfgFor = null, cfgAnchor = null;
+let cfgAnchor = null;
 const COLS = [['acc', 'жёлтый'], ['lo', 'зелёный'], ['up', 'красный'], ['rsi', 'синий'], ['trade', 'фиолетовый']];
 let noteDraft = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));

@@ -1,4 +1,3 @@
-// @ts-check — types checked by tsc in CI (tsconfig.json, scripts/check-types.sh)
 // Shared helpers of the page (docs/PLAN-UNTANGLE-modules.md, wave 1): storage, formatters, toasts, Binance requests, chart
 // colours, sound, the own dialog, tooltips on touch screens. Nothing here reads the browser storage at load: a module that does
 // imports ./account.js (directly or through a chain), so its top-level await of the profile keeps that read after it.
@@ -96,7 +95,7 @@ const BASES = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const hostDown = {};
 async function api(path) {
   let err;
-  const order = [...BASES].sort((a, b) => ((hostDown[a] || 0) > Date.now()) - ((hostDown[b] || 0) > Date.now()));
+  const order = [...BASES].sort((a, b) => +((hostDown[a] || 0) > Date.now()) - +((hostDown[b] || 0) > Date.now()));
   for (const b of order) {
     // a hung request must not hold the scan forever (it would never run again): 10 s, then the next host
     try { const r = await fetch(b + path, {signal:AbortSignal.timeout(10000)}); if (r.ok) { delete hostDown[b]; return await r.json(); } err = new Error('HTTP ' + r.status); }
@@ -211,7 +210,7 @@ function winStart() {
 // dismiss: what closing without a choice (Esc, a tap beside the window) returns, when it must differ from the «no» button
 function ask({title, text = '', ok = 'Готово', no:noText = 'Отмена', danger = false, input = null, dismiss}) {
   return new Promise(res => {
-    const back = document.activeElement, inp = $('#dlgIn'), withInput = input != null;
+    const back = /** @type {HTMLElement | null} */ (document.activeElement), inp = $('#dlgIn'), withInput = input != null;
     $('#dlgT').textContent = title; $('#dlgD').textContent = text; $('#dlgD').classList.toggle('hidden', !text);
     $('#dlgOk').textContent = ok; $('#dlgOk').className = danger ? 'danger' : 'primary'; $('#dlgNo').textContent = noText;
     inp.classList.toggle('hidden', !withInput); inp.value = input?.value ?? ''; inp.placeholder = input?.placeholder ?? ''; inp.inputMode = input?.inputmode ?? '';
@@ -257,7 +256,7 @@ function startTips() { if (matchMedia('(hover: none)').matches) {
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
     return true;
   };
-  document.addEventListener('click', e => {
+  document.addEventListener('click', /** @param {any} e */ e => {
     if (!tip.hidden) { const was = shownFor; hide(); if (was && was.contains(e.target)) { e.preventDefault(); return; } }   // the same thing again: just close
     const el = e.target.closest('[title]');
     // an action keeps its tap; its text is on a long press. A clickable block with its own onclick (the bot's line) is an action too:
@@ -265,7 +264,7 @@ function startTips() { if (matchMedia('(hover: none)').matches) {
     if (!el || e.target.closest(ACT) || el.closest(ACT) || el.onclick) return;
     if (show(el)) e.preventDefault();
   }, true);
-  document.addEventListener('touchstart', e => {
+  document.addEventListener('touchstart', /** @param {any} e */ e => {
     lpShown = false; clearTimeout(lp);
     const el = e.target.closest('[title]'); if (!el || e.target.closest('canvas')) return;
     lp = setTimeout(() => { lpShown = show(el); }, 500);
@@ -279,7 +278,7 @@ function startTips() { if (matchMedia('(hover: none)').matches) {
 // ---------- what ran at load: the page calls start() first (startTips() at its old place, near the end) ----------
 function start() {
   // a block's entrance animation plays once (firstShow)
-  document.addEventListener('animationend', e => { const k = e.target.closest?.('[data-first]')?.dataset.first; if (k) seenFirst.add(k); });
+  document.addEventListener('animationend', /** @param {any} e */ e => { const k = e.target.closest?.('[data-first]')?.dataset.first; if (k) seenFirst.add(k); });
   pal();
   winStart();
   // browsers keep sound started by a timer muted until the page is clicked or a key is pressed; the next touch unmutes it
@@ -303,26 +302,26 @@ function keepFocus(fn) {
   if (!a || a === document.body) return fn();
   const key = a.tagName.toLowerCase() + [...a.attributes].filter(x => x.name === 'id' || x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
   const r = fn();
-  if (!a.isConnected && key.includes('[')) document.querySelector(key)?.focus({preventScroll:true});
+  if (!a.isConnected && key.includes('[')) /** @type {HTMLElement | null} */ (document.querySelector(key))?.focus({preventScroll:true});
   return r;
 }
 // a table's order is remembered if its column still exists; the market's default 'ext' (favourites, then signals) has no
 // header — the «Сортировка» chip above the table brings it back
 function savedSort(k, head, def) {
   const m = load(k, null);
-  return Array.isArray(m) && [...document.querySelectorAll(head + ' th')].some(th => th.dataset.s === m[0]) ? [m[0], m[1] > 0 ? 1 : -1] : def;
+  return Array.isArray(m) && [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(head + ' th'))].some(th => th.dataset.s === m[0]) ? [m[0], m[1] > 0 ? 1 : -1] : def;
 }
 
 // live freshness badge: a pulsing dot + "обновлено N с назад", ticking every second; amber when the data is stale
 const ago = ms => ms < 60e3 ? Math.max(0, Math.round(ms / 1000)) + ' с' : ms < 36e5 ? Math.round(ms / 6e4) + ' мин' : Math.round(ms / 36e5) + ' ч';
 const liveTag = (ts, staleMs, label = 'обновлено') => `<span class="live" data-ts="${ts || 0}" data-stale="${staleMs}" data-l="${label}"><i></i><span></span></span>`;
 function tickLive() {
-  document.querySelectorAll('.live[data-ts]').forEach(el => {
+  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.live[data-ts]')).forEach(el => {
     const ts = +el.dataset.ts, age = Date.now() - ts, st = !ts ? 'wait' : age > +el.dataset.stale ? 'stale' : '';
     el.className = 'live ' + st;
     // the label in its own span: a phone's market bar shows only «12 с назад» (canvas «Рынок на телефоне»)
     if (!ts) el.lastChild.textContent = 'ждём данные…';
-    else el.lastChild.replaceChildren(Object.assign(document.createElement('span'), {className:'lv-l', textContent:el.dataset.l + ' '}), `${ago(age)} назад${st ? ' · данные устарели' : ''}`);
+    else /** @type {Element} */ (el.lastChild).replaceChildren(Object.assign(document.createElement('span'), {className:'lv-l', textContent:el.dataset.l + ' '}), `${ago(age)} назад${st ? ' · данные устарели' : ''}`);
   });
 }
 

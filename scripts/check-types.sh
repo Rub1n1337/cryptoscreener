@@ -1,4 +1,4 @@
-# Types: `deno check` of the Edge Functions (bot, tg, auth) and `tsc` of the site modules marked // @ts-check (tsconfig.json).
+# Types: `deno check` of the Edge Functions (bot, tg, auth) and `tsc --checkJs` of the site modules listed in tsconfig.json.
 # Run by .github/workflows/tests.yml (job «lint»); needs Deno and Node (npx downloads TypeScript, pinned).
 #   bash scripts/check-types.sh
 bad=0
