@@ -70,7 +70,7 @@ jobs:
       - name: Install Playwright
         run: |
           npm install --no-save --no-package-lock playwright@1.47.2 pixelmatch@5.3.0 pngjs@7.0.0
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Serve the repository
         run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
@@ -88,6 +88,14 @@ jobs:
       - name: Visual (320 / 390 / 1440, dark and light)
         if: always()
         run: node tests/smoke-ci.mjs --visual ${{ inputs.update_baselines && '--update' || '' }} http://localhost:8000/index.html
+      # Safari's engine (Playwright WebKit on Linux — close to iOS Safari's layout, not a real iPhone): smoke at 375 px with
+      # touch, signed out and in, and the visual pass at 390 px in both themes
+      - name: WebKit smoke (375, touch, signed out and in)
+        if: always()
+        run: node tests/smoke-ci.mjs --browser=webkit http://localhost:8000/index.html
+      - name: WebKit visual (390, dark and light)
+        if: always()
+        run: node tests/smoke-ci.mjs --visual --browser=webkit ${{ inputs.update_baselines && '--update' || '' }} http://localhost:8000/index.html
       - name: Upload the visual differences
         if: failure() && hashFiles('tests/visual-out/*.png') != ''
         uses: actions/upload-artifact@v4
