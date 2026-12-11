@@ -269,27 +269,26 @@ for (const signedIn of [false, true]) for (const w of WIDTHS) {
   else { note(`### ✓ smoke ${label}: clean — ${checked.join(', ')}`); console.log(`::notice title=smoke ${label}::clean: ${checked.join(', ')}`); }
   await ctx.close();
 }
-// TEMPORARY (11.12, docs/PLAN-DEV-QUALITY.md item 2): which block of #backtest crashes WebKit — each run shows one of the
-// section's blocks and hides the rest; a notice per block (the APIs it calls first — IndexedDB, gzip, the history cache — pass)
+// TEMPORARY (11.12, docs/PLAN-DEV-QUALITY.md item 2): what in «Бэктест» crashes WebKit. The section's blocks were bisected: the
+// form column (div.bt-cols) does it; the APIs it calls first (IndexedDB, gzip, the history cache) pass. Each variant hides one
+// kind of control, or drops the phone emulation; a notice per variant
 if (ENGINE === 'webkit') {
-  let n = 0;
-  { const { ctx, page } = await open(browser, WIDTHS[0], true); await page.goto(base + '#market'); await until(page, () => !!document.querySelector('#ver')?.textContent);
-    n = await page.evaluate(() => document.querySelector('#backtest')?.children.length || 0); await ctx.close(); }
-  for (let i = -1; i < n; i++) {
-    const { ctx, page, errors } = await open(browser, WIDTHS[0], true);
-    if (i >= 0) await ctx.addInitScript(k => addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend',
-      `<style>#backtest > :not(:nth-child(${k + 1})) { display: none !important }</style>`)), i);
-    let what = i < 0 ? 'nothing hidden' : '';
+  const V = [['nothing hidden', ''], ['date inputs hidden', '#backtest input[type=date]'], ['details hidden', '#backtest details'],
+    ['selects hidden', '#backtest select'], ['number inputs hidden', '#backtest input[type=number]'], ['checkboxes hidden', '#backtest input[type=checkbox]'],
+    ['desktop 1280, nothing hidden', '', { name: '1280', viewport: { width: 1280, height: 800 } }],
+    ['375 without touch, nothing hidden', '', { name: '375', viewport: { width: 375, height: 812 } }]];
+  for (const [what, css, w] of V) {
+    const { ctx, page } = await open(browser, w || WIDTHS[0], true);
+    if (css) await ctx.addInitScript(s => addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', `<style>${s} { display: none !important }</style>`)), css);
     try {
       await page.goto(base + '#market');
       await until(page, () => !!document.querySelector('#ver')?.textContent);
       await settle(page);
-      if (i >= 0) what = await page.evaluate(k => { const el = document.querySelector('#backtest').children[k]; return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className ? '.' + String(el.className).split(' ').join('.') : ''); }, i);
       await page.evaluate(() => { location.hash = '#backtest'; });
       await settle(page);
       await page.evaluate(() => 1);
-      console.log(`::notice title=webkit #backtest block ${i}::${what}: ok${errors.length ? ' — ' + errors[0] : ''}`);
-    } catch (e) { console.log(`::notice title=webkit #backtest block ${i}::${what}: CRASH — ${String(e.message || e).split('\n')[0]}`); }
+      console.log(`::notice title=webkit #backtest probe::${what}: ok`);
+    } catch (e) { console.log(`::notice title=webkit #backtest probe::${what}: CRASH — ${String(e.message || e).split('\n')[0]}`); }
     await ctx.close().catch(() => {});
   }
 }
