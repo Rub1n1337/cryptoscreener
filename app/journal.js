@@ -154,7 +154,7 @@ function journalInsight(D, st) {
 function renderJournal() { const r = keepFocus(renderJournalNow); eqRestore('j'); return r; }
 function renderJournalNow() {
   const {renderServer, profSet, activeProfile, sharedNoEdge, sharedIdle, sharedProf, profPlain, profSummary, liveTag, tickLive, openPnl} = hooks;
-  const S = hooks.S(), SJ = hooks.SJ(), jMode = hooks.jMode(), tgBot = hooks.tgBot();
+  const SJ = hooks.SJ(), jMode = hooks.jMode(), tgBot = hooks.tgBot();
   document.querySelectorAll('.jm').forEach(b => b.classList.toggle('on', b.dataset.m === jMode));
   $('#jmine').classList.toggle('hidden', jMode !== 'mine');
   $('#pimp').classList.toggle('off', jMode !== 'mine');   // a shared profile's offer is for «Мой бот» (.hidden stays its own: shown / answered)

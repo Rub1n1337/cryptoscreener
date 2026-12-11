@@ -102,6 +102,7 @@ async function open(browser, w, signedIn, theme) {
   await ctx.route(url => BLOCKED.test(url.hostname) && !/supabase\.co$|data-api\.binance\.vision$|api\.binance\.com$/.test(url.hostname) && !/fapi\.binance\.com\/fapi\/v1\/premiumIndex/.test(url.href), r => r.abort());   // the last route registered runs first
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + String(e.message || e).split('\n')[0]));
+  page.on('crash', () => errors.push(`the page crashed (browser process) at ${page.at || 'start'}`));
   page.on('console', m => {
     if (m.type() !== 'error') return;
     const at = m.location()?.url || '';
@@ -146,7 +147,7 @@ if (VISUAL) {
   };
   for (const w of VW) for (const theme of ['dark', 'light']) {
     const { ctx, page, errors } = await open(browser, w, true, theme), label = `visual ${ENGINE} · ${w.name}px · ${theme}`, lines = [], done = [];
-    const shot = async name => {
+    const shot = async name => { page.at = name;
       await page.evaluate(() => document.activeElement?.blur?.());
       await page.waitForTimeout(400);
       const opt = { animations: 'disabled', caret: 'hide', mask: [page.locator('#ver')], maskColor: '#808080', scale: 'css' };
@@ -192,7 +193,7 @@ if (VISUAL) {
         await settle(page);
         await shot(t);
       }
-    } catch (e) { lines.push('- did not finish: ' + String(e.message || e).split('\n')[0]); }
+    } catch (e) { lines.push(`- did not finish (at ${page.at || 'start'}): ` + String(e.message || e).split('\n')[0]); }
     for (const e of [...new Set(errors)]) lines.push('- ' + e);
     if (lines.length) { bad++; note(`### ✗ ${label}`); lines.forEach(l => note(l)); for (const l of lines) console.log(`::error title=${label}::${l.slice(2)}`); }
     else { note(`### ✓ ${label}: ${UPDATE ? 'baselines written' : 'same as the baselines'} — ${done.join(', ')}`); console.log(`::notice title=${label}::${UPDATE ? 'written' : 'same'}: ${done.join(', ')}`); }
@@ -247,6 +248,7 @@ for (const signedIn of [false, true]) for (const w of WIDTHS) {
     if (!await until(page, () => !!document.querySelector('#ver')?.textContent)) throw new Error('the page did not start in 30 s (#ver empty)');
     await settle(page);
     for (const t of signedIn ? IN : OUT) {
+      page.at = '#' + t;
       if (t !== 'market') { await page.evaluate(h => { location.hash = h; }, '#' + t); await settle(page); }
       // the run is only worth something if it looked at the right page: signed in really signed in, the market filled from the fixture
       const want = signedIn || t === 'legal' ? t : 'gate';
@@ -259,7 +261,7 @@ for (const signedIn of [false, true]) for (const w of WIDTHS) {
       if (issues.length) lines.push(`- ${r.page} (${r.v}, ${r.theme}): ` + issues.map(k => k === 'hscroll' ? 'hscroll' : `${k}: ${r[k].join('; ')}`).join(' · '));
       if (r.keys) console.log(`  note ${label} ${r.page}: storage keys not in KEYS: ${r.keys.join(', ')}`);
     }
-  } catch (e) { lines.push('- did not finish: ' + String(e.message || e).split('\n')[0]); }
+  } catch (e) { lines.push(`- did not finish (at ${page.at || 'start'}): ` + String(e.message || e).split('\n')[0]); }
   for (const e of [...new Set(errors)]) lines.push('- ' + e);
   if (lines.length) { bad++; note(`### ✗ smoke ${label}`); lines.forEach(l => note(l)); for (const l of lines) console.log(`::error title=smoke ${label}::${l.slice(2)}`); }
   else { note(`### ✓ smoke ${label}: clean — ${checked.join(', ')}`); console.log(`::notice title=smoke ${label}::clean: ${checked.join(', ')}`); }

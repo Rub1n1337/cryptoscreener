@@ -526,8 +526,8 @@ async function runUserBots(now: number, reqStart: number) {
       const { data: pr } = await db.from("user_positions").select("data").eq("bot_id", b.id);
       const open = (pr ?? []).map((x: any) => x.data);
       const Ks: Record<string, any> = {};
-      await pool(list.filter((s: string) => !RM.has(rkey(s, S))), PAR, async (s) => { Ks[s] = await getK(s, S.tf); });
-      const rows = list.map((s) => analyzeK(s, Ks[s], S)).filter(Boolean);
+      await pool(list.filter((s: string) => !RM.has(rkey(s, S))), PAR, async (s: string) => { Ks[s] = await getK(s, S.tf); });
+      const rows = list.map((s: string) => analyzeK(s, Ks[s], S)).filter(Boolean);
       const exitK: Record<string, any> = {};
       for (const p of open) exitK[p.sym] = await getK(p.sym, tfOf(p.tfms) || S.tf);
       const { data: rec } = await db.from("user_trades").select("data").eq("bot_id", b.id).gt("tclose", now - M.COOLDOWN * (M.TFMS as any)[S.tf]);
