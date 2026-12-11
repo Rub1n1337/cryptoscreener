@@ -1,3 +1,4 @@
+-- Replaced 11.12.2026 by supabase/2026-12-monitor.sql (one alert per incident, /health and the site checked directly).
 -- Applied 26.10.2026 (migration collector_watchdog), 2.47. Replaces bot_watchdog from schema.sql (cron: every 5 minutes).
 -- When the collector on Railway stops answering, the bot computes every analysis itself: slower, and with many personal bots it
 -- may not fit in a minute. Until now only «Работа сервера» on the site showed it (bot_runs.error «коллектор: …»); now the owner
