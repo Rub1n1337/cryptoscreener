@@ -1,3 +1,4 @@
+// @ts-check — types checked by tsc in CI (tsconfig.json, scripts/check-types.sh)
 // Shared helpers of the page (docs/PLAN-UNTANGLE-modules.md, wave 1): storage, formatters, toasts, Binance requests, chart
 // colours, sound, the own dialog, tooltips on touch screens. Nothing here reads the browser storage at load: a module that does
 // imports ./account.js (directly or through a chain), so its top-level await of the profile keeps that read after it.

@@ -1,0 +1,15 @@
+{
+  "//": "tsc --checkJs for the site's modules, a few at a time: only files with // @ts-check on their first line are checked (scripts/check-types.sh). Add a module to «files» together with its @ts-check line.",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "strict": false,
+    "skipLibCheck": true
+  },
+  "files": ["app/core.js", "supabase/functions/_shared/math.js"]
+}

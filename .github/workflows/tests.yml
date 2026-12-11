@@ -8,9 +8,9 @@ name: Tests
 
 on:
   push:   # every branch: a session's or Lovable's branch is checked before it is merged
-    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'tests/**', '.github/workflows/tests.yml', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
+    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
   pull_request:
-    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'tests/**', '.github/workflows/tests.yml', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
+    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
   # Actions → Tests → Run workflow (or `gh workflow run tests.yml --ref v4 -f update_baselines=true`): with the box ticked the
   # visual step writes new baselines and commits them to the branch — only after a visual change made on purpose
   workflow_dispatch:
@@ -32,6 +32,28 @@ jobs:
           deno-version: 2.9.8
       - name: Edge Functions syntax and imports
         run: bash scripts/check-functions.sh
+  # ESLint (eslint.config.mjs: bugs, not style) and types (scripts/check-types.sh: deno check of the functions, tsc of the
+  # modules marked // @ts-check). Versions pinned like the rest
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.8
+      - name: ESLint
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-package-lock eslint@9.15.0 @eslint/js@9.15.0 globals@15.12.0
+          npx eslint --max-warnings 0 . || { npx eslint -f json . > /tmp/eslint.json || true; node -e "for (const f of require('/tmp/eslint.json')) for (const m of f.messages) console.log('::error file=' + f.filePath.replace(process.cwd() + '/', '') + ',line=' + m.line + ',col=' + m.column + '::' + (m.ruleId || '') + ' ' + m.message.replace(/[\r\n%]/g, ' '))" | head -60; exit 1; }
+      - name: Types
+        continue-on-error: true
+        if: always()
+        run: bash scripts/check-types.sh
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

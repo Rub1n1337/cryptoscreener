@@ -1,3 +1,4 @@
+// @ts-check — types checked by tsc in CI (tsconfig.json, scripts/check-types.sh)
 // Single source of truth for the strategy math.
 // Used by the site (index.html imports it as an ES module) and by the shared bot (Supabase Edge Function).
 // Any change here changes both — the site picks it up on the next Vercel deploy, the bot on the next function deploy.
