@@ -183,7 +183,7 @@ class Pane {
   inScale(e) { const g = this.geo; if (!g) return false; const x = e.clientX - this.cv.getBoundingClientRect().left; return x > g.W - g.padR + this.rc && x < g.W; }
   setY(r) {
     if (r && !(r.mx > r.mn)) return;
-    this.yr = r; this.dirty = true; this.el.querySelector('.ct-yauto')?.classList.toggle('show', !!r);
+    this.yr = r; this.dirty = true; this.el.querySelector('.ct-yauto')?.classList.toggle('show', !!r); ui.syncFoot?.();
   }
   // the manual price range is stretched and moved along the axis as drawn: on a log scale (v4 Г4) by the logarithm of the price
   sc() { return this.geo?.lg ? [Math.log, Math.exp] : [x => x, x => x]; }

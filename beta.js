@@ -74,7 +74,7 @@ const maxDays = tf => Math.floor((MAXBARS - C('bbN') - 30) * TFMS[tf] / 864e5 * 
 function setActive(i) {
   if (i < 0 || i === active) return;
   put({active:i}); K.save('sr_bact', i); closePop();  // an open timeframe / history panel belonged to the previous chart
-  panes.forEach((p, k) => p.el.classList.toggle('on', k === i)); syncBar(); renderList(); redrawAll();
+  panes.forEach((p, k) => p.el.classList.toggle('on', k === i)); syncBar(); renderList(); redrawAll(); if (!card) syncFoot();
   if (bookFor) { panes.forEach(p => p.reneed()); renderBook(); }   // the ladder follows the active chart: its book, not the previous one's
 }
 function syncBar() {
@@ -122,7 +122,7 @@ const TOOL_HINT = {trend:'Трендовая линия: зажмите и пр�
 function setTool(t) {
   if (t && t !== 'ruler' && prefs.hide) setPref('hide', false);   // a new drawing on hidden ones: show them, it would be invisible otherwise
   put({tool:t}); if (t !== 'ruler' && ruler?.live) put({ruler:null});
-  document.querySelectorAll('#bTools [data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === t); b.setAttribute('aria-pressed', b.dataset.tool === t); });
+  document.querySelectorAll('#bTools [data-tool]').forEach(b => { const on = (b.dataset.tool || null) === (t || null); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });   // «Перекрестие» (data-tool="") — no tool
   if (ruler?.kind && ruler.kind !== 'ruler' && ruler.kind !== t) put({ruler:null});
   panes.forEach(p => p.el.classList.toggle('tool', !!t));
   $('#bDrawBtn').classList.toggle('on', !!t);   // the card's «Рисование» shows that a tool is chosen
@@ -138,18 +138,37 @@ function toolAct(z, btn) {
   if (z === 'hide') setPref('hide', !prefs.hide);
   if (z === 'snap') snapshot();
   if (z === 'date') datePop(btn);
+  if (z === 'lay') openPop(btn, head('Раскладка') + `<div class="seg play">${[[1, 'Один график'], [2, 'Два графика'], [4, 'Четыре графика']].map(([n, l]) => `<button class="tab${layout === n ? ' on' : ''}" data-layset="${n}" aria-pressed="${layout === n}"><svg class="i"><use href="#i-lay${n}"/></svg>${l}</button>`).join('')}</div>`);
+  if (z === 'panel') { const w = $('#bWork'), on = getComputedStyle(w.querySelector('.bside')).display === 'none'; w.dataset.side = on ? 'on' : 'off'; syncFoot(); redrawAll(); }
+  if (z === 'exit') $('#bCollapse').click();
 }
 // v4 Г4: this device's chart preferences (prefs in chart-pane.js) and the buttons that show them
 const PREF_KEY = {mag:'sr_bmag', hide:'sr_bdhide'};
 function setPref(k, v) { prefs[k] = v; K.save(PREF_KEY[k], v); syncDrawActs(); redrawAll(); }
-function setScale(v) { prefs.scale = v; K.save('sr_bscale', v); redrawAll(); }
+function setScale(v) { prefs.scale = v; K.save('sr_bscale', v); redrawAll(); syncFoot(); }
+// the footer's state: the scale in use, «авто» pressed while the active chart's price range is automatic, the clock (ChartFull)
+function syncFoot() {
+  const yr = !!act()?.yr, pb = document.querySelector('#bHeadR [data-act=panel]'), side = document.querySelector('#bWork .bside');
+  if (pb && side) pb.setAttribute('aria-pressed', getComputedStyle(side).display !== 'none');
+  document.querySelectorAll('#bFoot [data-sc]').forEach(b => { const on = b.dataset.sc === 'auto' ? !yr : b.dataset.sc === prefs.scale; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const d = new Date(), z = x => String(x).padStart(2, '0'), off = -d.getTimezoneOffset() / 60;
+  $('#bClock').textContent = `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())} UTC${off >= 0 ? '+' : '−'}${Math.abs(off)}`;
+}
+// the full screen on a computer (ChartFull): «История» sits in the footer; the coin card and a phone keep it in the bar
+const WIDE = matchMedia('(min-width:701px)');
+function shell() {
+  const c = $('#bCollapse'), wide = !card && WIDE.matches, inBar = c.parentElement.classList.contains('bbar');
+  if (wide && !inBar) document.querySelector('.bmain .bbar').prepend(c); else if (!wide && inBar) document.querySelector('#bWork .bwh').prepend(c);
+  c.lastChild.textContent = wide ? 'Рынок' : 'Свернуть';
+  if (!card) (wide ? $('#bFootLive') : document.querySelector('#bWork .bwh')).append($('#bLive'));   // market.js betaSync puts it the same way
+  const r = $('#bRangeBtn'); if (!card && WIDE.matches) { if (r.parentElement.id !== 'bFoot') $('#bFoot').prepend(r); } else if (r.parentElement.id === 'bFoot') $('#bTfBtn').after(r); }
 function syncDrawActs() {
   document.querySelectorAll('[data-act=mag]').forEach(b => { b.classList.toggle('on', prefs.mag); b.setAttribute('aria-pressed', prefs.mag); });
   document.querySelectorAll('[data-act=hide]').forEach(b => {
     b.classList.toggle('on', prefs.hide); b.setAttribute('aria-pressed', prefs.hide);
     b.querySelector('use')?.setAttribute('href', prefs.hide ? '#i-eyeoff' : '#i-eye');
     const l = prefs.hide ? 'Показать построения' : 'Скрыть построения', t = b.querySelector('span');
-    if (t) t.textContent = l; else { b.setAttribute('aria-label', l); b.title = prefs.hide ? 'Показать построения' : 'Скрыть построения (не удаляет)'; }
+    if (t) t.textContent = b.classList.contains('tile') ? (prefs.hide ? 'Показать' : 'Скрыть') : l; else { b.setAttribute('aria-label', l); b.title = prefs.hide ? 'Показать построения' : 'Скрыть построения (не удаляет)'; }
   });
 }
 // «Снимок графика»: the active chart as a PNG file, with the coin, the timeframe and the time in the name
@@ -231,18 +250,23 @@ function tfPop() {
 }
 // the coin card has no room for nine drawing buttons: «Рисование» lists them with names and keys
 // v4 Г4: in the order of ChartFull's tool rail (ChartPhone's sheet «Рисование»); the new ones have no key
-const DRAW = [['trend', 'trend', 'Трендовая линия', ''], ['ray', 'ray', 'Луч', ''], ['raff', 'raff', 'Канал Раффа', 'K'], ['fib', 'fib', 'Уровни Фибоначчи', 'F'],
-  ['rect', 'rect', 'Прямоугольник', ''], ['frvp', 'range', 'Профиль участка', 'P'], ['avwap', 'anchor', 'VWAP от свечи', 'V'], ['ruler', 'ruler', 'Линейка', 'R'], ['note', 'note', 'Заметка', 'T']];
+// «Рисование» (the coin card and the phone): tiles four in a row, as the ChartPhoneDraw board — tools, then the magnet, hiding and
+// «Убрать всё»; under them undo / redo, go to date and the snapshot (on the board those two are in the phone's «Ещё», not built yet)
+const DRAW = [['trend', 'trend', 'Трендовая линия'], ['ray', 'ray', 'Луч'], ['raff', 'raff', 'Канал Раффа'], ['fib', 'fib', 'Уровни Фибоначчи'],
+  ['rect', 'rect', 'Прямо\u00adугольник'], ['avwap', 'anchor', 'VWAP от свечи'], ['ruler', 'ruler', 'Линейка'], ['note', 'note', 'Заметка'], ['frvp', 'range', 'Профиль участка']];
 function drawPop() {
-  openPop($('#bDrawBtn'), head('Рисование') + `<div class="pdraw">${DRAW.map(([t, i, l, k]) => `<button data-tool="${t}" class="${tool === t ? 'on' : ''}" aria-pressed="${tool === t}">${ic(i)}<span>${l}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`).join('')}</div>`
-    + `<div class="pdraw pdraw2"><button data-act="mag" class="${prefs.mag ? 'on' : ''}" aria-pressed="${prefs.mag}" title="Точки построений прилипают к открытию, максимуму, минимуму или закрытию свечи">${ic('magnet')}<span>Магнит к свечам</span></button>`
-    + `<button data-act="hide" class="${prefs.hide ? 'on' : ''}" aria-pressed="${prefs.hide}">${ic(prefs.hide ? 'eyeoff' : 'eye')}<span>${prefs.hide ? 'Показать построения' : 'Скрыть построения'}</span></button>`
-    + `<button data-act="date">${ic('cal')}<span>Перейти к дате</span></button><button data-act="snap" title="Картинка графика в файл PNG">${ic('camera')}<span>Снимок графика</span></button></div>`
-    + `<div class="pact"><button data-act="undo" title="Отменить (Ctrl+Z)">${ic('undo')}Отменить</button><button data-act="redo" title="Повторить (Ctrl+Shift+Z)">${ic('redo')}Повторить</button><button data-act="clear" title="Убрать все построения этой монеты">${ic('erase')}Убрать всё</button></div>`, 'draw');
+  openPop($('#bDrawBtn'), head('Рисование') + `<div class="pdraw tiles">${DRAW.map(([t, i, l]) => `<button data-tool="${t}" class="tile${tool === t ? ' on' : ''}" aria-pressed="${tool === t}">${ic(i)}<span>${l}</span></button>`).join('')}`
+    + `<button data-act="mag" class="tile${prefs.mag ? ' on' : ''}" aria-pressed="${prefs.mag}" title="Точки построений прилипают к открытию, максимуму, минимуму или закрытию свечи">${ic('magnet')}<span>Магнит</span></button>`
+    + `<button data-act="hide" class="tile${prefs.hide ? ' on' : ''}" aria-pressed="${prefs.hide}">${ic(prefs.hide ? 'eyeoff' : 'eye')}<span>${prefs.hide ? 'Показать' : 'Скрыть'}</span></button>`
+    + `<button data-act="clear" class="tile" title="Убрать все построения этой монеты">${ic('erase')}<span>Убрать всё</span></button></div>`
+    + `<p class="phint">Выбрали — ${K.isPhone() ? 'лист' : 'окошко'} закроется, на графике появится подсказка, что нажать. Построение хранится у монеты.</p>`
+    + `<div class="pact"><button data-act="undo" title="Отменить (Ctrl+Z)" aria-label="Отменить">${ic('undo')}</button><button data-act="redo" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить">${ic('redo')}</button>`
+    + `<button data-act="date">${ic('cal')}Перейти к дате</button><button data-act="snap" title="Картинка графика в файл PNG">${ic('camera')}Снимок</button></div>`, 'draw');
 }
 function rangePop() {
   const p = act(), mx = maxDays(p.tf);
   openPop($('#bRangeBtn'), head('Сколько истории показать') + `<div class="pgrid">${RANGES.map(([k, l]) => `<button data-range="${k}" class="${k === p.range ? 'on' : ''}"${k > mx ? ` disabled title="На ${TFL[p.tf]} — не больше ${mx} дн."` : ''}>${l}</button>`).join('')}</div>`
+    + (K.isPhone() ? `<div class="psc"><span>Шкала цены</span><div class="seg mini">${[['', 'авто'], ['log', 'log'], ['pct', '%']].map(([v, l]) => `<button class="tab${prefs.scale === v ? ' on' : ''}" data-scale="${v}" aria-pressed="${prefs.scale === v}">${l}</button>`).join('')}</div></div>` : '')   // a phone: the scale here (the board's «Ещё» sheet is not built yet)
     + `<p class="phint">«Авто» — по ширине экрана. Период сразу грузит до ${MAXBARS} свечей (на ${TFL[p.tf]} это ~${mx} дн.); более старые догружаются, когда листаете график влево.</p>`);
 }
 // settings of one indicator, next to the chart (like order-flow terminals): choices as segmented buttons, numbers as
@@ -300,6 +324,8 @@ function wirePop() {
     if (ds.tool) { closePop(); setTool(tool === ds.tool ? null : ds.tool); }   // «Рисование»: the hint above the chart says what to do next
     if (ds.act) { if (ds.act === 'date' || ds.act === 'snap') closePop(); toolAct(ds.act, $('#bDrawBtn')); }
     if ('godate' in ds) goDate();
+    if (ds.scale != null) { setScale(ds.scale); closePop(); }
+    if (ds.layset) { closePop(); setLayout(+ds.layset); }
     if (ds.tf) { p.tf = ds.tf; if (p.range > maxDays(p.tf)) p.range = 0; savePanes(); syncBar(); closePop(); p.restart(); }
     if (ds.range != null && ds.range !== '') { p.range = +ds.range; savePanes(); syncBar(); closePop(); p.restart(); }
     if ('back' in ds) { closePop(); openInd(); }
@@ -482,7 +508,15 @@ function wire() {
     const tab = e.target.closest('[data-indtab]')?.dataset.indtab;   // a phone: «Все» or «Выбрано»
     if (tab) { $('#bInd .indbox').classList.toggle('sel-tab', tab === 'sel'); document.querySelectorAll('[data-indtab]').forEach(b => { b.classList.toggle('on', b.dataset.indtab === tab); b.setAttribute('aria-selected', b.dataset.indtab === tab); }); }
   });
-  $('#bTools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tool) setTool(tool === b.dataset.tool ? null : b.dataset.tool); if (b.dataset.act) toolAct(b.dataset.act, b); };
+  $('#bTools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('tool' in b.dataset) setTool(b.dataset.tool && tool !== b.dataset.tool ? b.dataset.tool : null); if (b.dataset.act) toolAct(b.dataset.act, b); };
+  // v4 Г4, the full screen's header (undo, redo, snapshot) and footer (go to date, the price scale, «авто») — ChartFull
+  $('#bHeadR').onclick = e => { const b = e.target.closest('[data-act]'); if (b) toolAct(b.dataset.act, b); };
+  $('#bFoot').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.act) toolAct(b.dataset.act, b);
+    if (b.dataset.sc === 'auto') act()?.setY(null); else if (b.dataset.sc) setScale(prefs.scale === b.dataset.sc ? '' : b.dataset.sc);
+    syncFoot();
+  };
   $('#bToolHint').onclick = e => { if (e.target.closest('[data-tcancel]')) setTool(null); };
   $('#bMktBtn').onclick = () => { const p = act(); if (!p) return; p.autoSpot = false; p.prevMkt = p.mkt; p.mkt = p.mkt === 'fut' ? 'spot' : 'fut'; savePanes(); syncBar(); p.restart(); K.toast(p.mkt === 'fut' ? 'Фьючерсы USDⓈ-M' : 'Спот', p.mkt === 'fut' ? 'Видны ликвидации, открытый интерес и фандинг — включите их в «Индикаторах».' : '', 'info'); };
   $('#bTfBtn').onclick = () => popFor === $('#bTfBtn') ? closePop() : tfPop();
@@ -533,7 +567,8 @@ function wire() {
   window.addEventListener('resize', redrawAll);
   // the charts move between places (the coin card, the full view), and the phone's card opens and closes: draw at the new size
   new ResizeObserver(redrawAll).observe($('#bPanes'));
-  SMALL.addEventListener('change', () => { if (K.load('sr_blay', 1) > 2) applyLayout(); });   // a phone turned, a window resized
+  SMALL.addEventListener('change', () => { if (K.load('sr_blay', 1) > 2) applyLayout(); });
+  WIDE.addEventListener('change', shell);   // a phone turned, a window resized
   // the network is back: reconnect now instead of waiting out the pause between attempts (up to a minute)
   window.addEventListener('online', () => {
     if (!loopOn) return;
@@ -615,14 +650,14 @@ export function open(kit, sym, where = 'full') {
   const c = where === 'card';
   if (!pool.length || c !== card) {
     if (c && !card) cardAt = active; else if (!c && card) put({active:cardAt});   // the card shows the active chart, and keeps it active
-    card = c; closePop(); applyLayout();
+    card = c; closePop(); applyLayout(); shell();
   }
   if (sym) want(sym);
   pendInd.splice(0).forEach(f => f());   // a lesson's indicators asked for before the first open
   if (loopOn) { bookOn(); return; }
   put({loopOn:true}); bookOn(); renderList();
   let tick = 0, tickAt = Date.now();
-  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
+  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); if (!card) syncFoot(); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
   for (const p of panes) p.d ? p.connect() : p.restart();
   requestAnimationFrame(loop);
 }
@@ -666,4 +701,4 @@ export const activeSym = () => { const p = act(); return p ? {sym:p.sym, mkt:p.m
 // The crosshair goes too: a tap leaves it with no mouseleave, and it stood at the old place on «Стакан» again
 export function pause() { if (!loopOn) return; put({loopOn:false}); bookOn(); clearInterval(sampler); panes.forEach(p => { p.disconnect(); p.hoverI = p.hoverY = null; }); put({hoverT:null, under:null}); closePop(); closeInd(); if (tool) setTool(null); }
 // the engine (app/chart-pane.js, app/chart-live.js) calls the page's functions through these
-Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, popFor:() => popFor});
+Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, syncFoot, popFor:() => popFor});

@@ -723,7 +723,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .sel-cfg input[type=range]{width:100%;accent-color:var(--blue);height:24px}
 .sel-it .sel-def{width:auto;height:32px;padding:0 12px;justify-self:start;border:1px solid var(--line);background:var(--s2);font-size:12px}
 .bl-h{padding:12px 10px 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}.bl-e{padding:4px 10px 8px;font-size:12px}
-@media(max-width:1100px){.bgrid{grid-template-columns:1fr}.blist{max-height:none}}
+@media(max-width:1100px){.bgrid{grid-template-columns:minmax(0,1fr)}.blist{max-height:none}}
 /* phone: the Beta bar in three even rows (coin + indicators; market, timeframe, history, layout; drawing tools) and the
    chart's layers and zoom on one line above it — four ragged rows and three lines of buttons pushed the chart off the screen */
 @media(max-width:700px){
@@ -2185,4 +2185,73 @@ body:not(.wide) #cpanel>.legend :is(.hint-mouse,.hint-touch){display:none}
 .ctools .ct-sc.on{color:var(--text);background:var(--s3);border-color:var(--line2)}
 .bpop .pdraw2{margin-top:var(--sp2);padding-top:var(--sp2);border-top:1px solid var(--line)}
 .bpop .pdate{display:flex;flex-direction:column;gap:var(--sp1)}.bpop .pdate input{height:var(--hc);font:inherit}
-@media(max-width:700px){.bbar #bTools{display:none}.bbar #bDrawBtn{display:inline-flex;grid-column:1/-1;justify-content:center}}
+@media(max-width:700px){#bTools{display:none}.bbar #bDrawBtn{display:inline-flex;grid-column:1/-1;justify-content:center}}
+
+/* v4 Г4: the full screen as on the ChartFull / ChartBook boards — a 48 px header (coin, market, «Свеча», indicators; undo, redo,
+   layout, snapshot on the right), the drawing tools in a 48 px rail on the left (groups 10 px apart, the chosen one on --s3),
+   a 36 px footer («История», «Перейти к дате», the clock, «% log авто»). The coin card and a phone keep their bar: the rail,
+   the footer and the header's extras are off there, .bbody only wraps */
+.bbody{display:contents}.bfoot,#bHeadR,.bsnap,.bf-t,.bf-i{display:none}
+@media(min-width:701px){
+  #bWork .bmain{padding:0;overflow:hidden}
+  #bWork .bbar{min-height:48px;margin:0;padding:var(--sp1) var(--sp2);gap:var(--sp1);border-bottom:1px solid var(--line)}
+  #bWork #bHeadR{display:flex;flex:none;flex-flow:row nowrap;gap:var(--sp1);margin-left:auto}#bWork .bbar-r{margin-left:0}#bWork .bsnap{display:inline-flex}
+  #bWork #bHeadR .pick-btn,#bWork .bsnap{width:var(--hc);padding:0;justify-content:center;background:none;border-color:transparent}
+  #bWork .bf-t{display:inline}#bWork .bf-i{display:inline-block}
+  #bWork .bbody{display:flex;min-height:0}
+  #bWork #bTools{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;flex:none;padding:var(--sp2) 0;margin:0;border:0;border-right:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+  #bWork #bTools .tab{width:var(--hc);height:var(--hc);min-width:0;padding:0;display:grid;place-items:center;border-radius:var(--r-s);background:none;color:var(--mute)}
+  #bWork #bTools .tab:hover{background:var(--s2);color:var(--text)}
+  #bWork #bTools .tab.on{background:var(--s3);color:var(--text)}
+  #bWork #bTools .tab .i{width:18px;height:18px}
+  #bWork #bTools>i{width:auto;height:var(--sp2);margin:0;background:none;align-self:auto}
+  #bWork .bchart{flex:1;min-width:0;padding:var(--sp2)}
+  #bWork .bfoot{display:flex;align-items:center;gap:2px;height:36px;padding:0 10px 0 50px;border-top:1px solid var(--line);font-size:var(--fs-12)}
+  #bWork .bfoot .pick-btn{height:var(--hc-xs);padding:0 var(--sp2);gap:6px;font-size:var(--fs-12);background:none;border-color:transparent;color:var(--text)}
+  #bWork .bfoot .pick-btn:hover{background:var(--s2)}
+  #bWork .bfoot [data-sc]{color:var(--faint)}#bWork .bfoot [data-sc].on{color:var(--text)}
+  #bWork .bfoot>i{width:1px;height:20px;margin:0 var(--sp1);background:var(--line2)}
+  #bWork .bf-sp{flex:1}#bWork .bclock{padding:0 var(--sp2);color:var(--faint);font-family:var(--mono);font-variant-numeric:tabular-nums}
+  #bWork .ctools .ct-sc,#bWork .ctools .ct-yauto.show{display:none}
+}
+/* the full screen covers the window (ChartFull): the charts fill the space between the header and the footer, the panel on
+   the right is full height; up to 1100 px it is off until the panel button opens it. «← Рынок» (#bCollapse) is the header's
+   first button there, the live line sits in the footer */
+@media(min-width:701px){
+  #market.bx #bWork{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;background:var(--bg)}
+  #bWork .bwh{display:none}
+  #bWork .bgrid{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0;align-items:stretch}
+  #bWork .bmain{display:flex;flex-direction:column;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none;background:none}
+  #bWork .bbody{flex:1;min-height:0}
+  #bWork .bchart{display:flex;flex-direction:column;min-height:0}
+  #bWork .bpanes{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+  #bWork .bpane{display:flex;flex-direction:column;min-height:0}
+  #bWork .bpane>.cvwrap{flex:1;min-height:0;display:flex;flex-direction:column}
+  #bWork .bpanes .bcv{flex:1;min-height:0;height:auto}
+  #bWork .bside{min-height:0;overflow:auto;margin:0;padding:var(--sp3);border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
+  #bWork .blist{max-height:none}
+  #bWork[data-side=off] .bgrid{grid-template-columns:minmax(0,1fr)}#bWork[data-side=off] .bside{display:none}
+  #bWork #bLay{display:none}#bWork .bbar-r{margin-left:auto}#bWork #bHeadR{order:9;margin-left:0}
+  #bWork #bHeadR>i{width:1px;height:20px;margin:0 var(--sp1);align-self:center;background:var(--line2)}
+  #bWork #bHeadR [aria-pressed=true]{background:var(--s3);color:var(--text)}
+  #bWork .bbar>#bCollapse{height:var(--hc);padding:0 10px 0 var(--sp2);gap:6px;font-weight:500;background:none;border-color:transparent;box-shadow:none}
+  #bWork #bFootLive{display:flex;min-width:0;padding:0 var(--sp2);overflow:hidden}#bWork #bFootLive .live{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(min-width:701px) and (max-width:1100px){
+  #bWork:not([data-side=on]) .bgrid{grid-template-columns:minmax(0,1fr)}#bWork:not([data-side=on]) .bside{display:none}
+  #bWork[data-side=on] .bgrid{grid-template-columns:minmax(0,1fr) 300px}
+}
+@media(min-width:701px){#bWork .bnote{display:none}}   /* the board's full screen has no line under the charts: the live state is in the footer */
+/* «Рисование» as tiles four in a row (ChartPhoneDraw): icon over a label of up to two lines */
+.bpop.draw{width:min(380px,calc(100vw - 32px))}
+.bpop .pdraw.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp2)}
+.bpop .pdraw .tile{height:auto;min-height:72px;flex-direction:column;justify-content:center;gap:6px;padding:var(--sp2) var(--sp1);border-radius:var(--r-s);
+  background:var(--s2);border-color:transparent;font-size:var(--fs-12);font-weight:500;line-height:1.25;text-align:center;white-space:normal;hyphens:manual}
+.bpop .pdraw .tile .i{width:18px;height:18px}
+.bpop .pdraw .tile.on{background:var(--s3);border-color:var(--line2);color:var(--text)}
+.bpop.draw .phint{margin:var(--sp3) 0 0}
+.bpop.draw .pact button[aria-label]{flex:0 0 auto;width:var(--hc);padding:0;justify-content:center}
+/* a phone: % / log live in «Сколько истории» (the chart's row of buttons stays short) */
+@media(max-width:700px){.ctools .ct-sc{display:none}}
+.bpop .psc{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);margin-top:var(--sp3);font-size:var(--fs-12);color:var(--mute)}
+.bpop .psc .tab{min-width:44px}

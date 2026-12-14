@@ -972,7 +972,7 @@ function betaSync() {
   if (betaHold) return;
   const w = betaWhere();
   if (!w || betaBgPaused) return betaPause?.();
-  const m = $('.bmain'), box = w === 'card' ? $('#cBeta') : $('#bWork .bgrid'), liveBox = w === 'card' ? $('#cBeta') : $('#bWork .bwh');
+  const m = $('.bmain'), box = w === 'card' ? $('#cBeta') : $('#bWork .bgrid'), liveBox = w === 'card' ? $('#cBeta') : matchMedia('(min-width:701px)').matches ? $('#bFootLive') : $('#bWork .bwh');
   if (m.parentElement !== box) box.prepend(m);   // moved only when the place changes: a move drops the focus
   if ($('#bLive').parentElement !== liveBox) liveBox.append($('#bLive'));
   betaOpen(w);
