@@ -107,7 +107,7 @@ let panes = [], active = 0, layout = 1, link = true, hoverT = null, tool = null,
 let bookWant = false;
 // v4 Г4, the same for every live chart (beta.js sets them from device keys): the price scale ('' / 'log' / 'pct', sr_bscale), the
 // magnet that puts a drawing's points on the candle's O / H / L / C (sr_bmag), drawings hidden (sr_bdhide: not drawn, not clickable)
-export const prefs = {scale:'', mag:false, hide:false};
+export const prefs = {scale:'', mag:false, hide:false, ctype:''};
 // the drawings with two points stretched like Fibonacci; trend / ray / rect are v4 Г4 (a 3.x tab skips them and keeps them, §3.4)
 const LINES = ['trend', 'ray', 'rect'], TWO = ['ruler', 'frvp', 'fib', 'raff', ...LINES];
 const act = () => panes[active];
@@ -198,7 +198,7 @@ class Pane {
     if (y.scale) { const f = Math.exp(dy / 160), c = (a + b) / 2, h = (b - a) / 2 * f; this.setY({mn:from(c - h), mx:from(c + h)}); }
     else { const sh = dy / g.ph * (b - a); this.setY({mn:from(a + sh), mx:from(b + sh)}); }
   }
-  label() { if (this.ch) return; this.el.querySelector('.bph b').textContent = K.base(this.sym); this.el.querySelector('.bph .tfl').textContent = (this.mkt === 'fut' ? 'фьюч · ' : '') + TFL[this.tf] + (this.range ? ' · ' + RANGES.find(r => r[0] === this.range)[2] : ''); }
+  label() { if (this.ch) return; const full = ui.full?.(); this.el.querySelector('.bph b').textContent = full ? K.pair(this.sym) : K.base(this.sym); this.el.querySelector('.bph .tfl').textContent = full ? `· ${TFL[this.tf]} · ${this.mkt === 'fut' ? 'фьючерсы' : 'спот'} Binance` : (this.mkt === 'fut' ? 'фьюч · ' : '') + TFL[this.tf] + (this.range ? ' · ' + RANGES.find(r => r[0] === this.range)[2] : ''); }
   defSpan() {
     if (this.ch) return this.ch.defSpan(this);
     const avail = this.d.c.length - this.d.N;
@@ -523,7 +523,7 @@ class Pane {
     this.rc = this.tw + this.aw + (on('dom') ? (cw < 400 ? 40 : cw < 520 ? 52 : 68) : on('imb') ? 34 : 0);
     this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:PHONE.matches ? 10 : 44, sub, vol:on('vol'), lower:!!sub || on('rsi'), noTip:true, vgrid:true, noMarks:true,
       priceCol:d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:this.countdown(), fitPrice:true, thin:true,
-      rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale,
+      rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
       under:(g, G) => { const bg = [...sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && on(x));
         if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (on('vp') || on('poc')) this.drawProfile(g, G); },
@@ -563,8 +563,9 @@ class Pane {
     // the header doubles as the legend: the candle under the cursor (or the last one), instead of a box over the candles
     // each value is one unbreakable item: a narrow chart wraps the legend between items instead of cutting it
     const li = hI != null && hI >= 0 && hI < n ? hI : n - 1, chg = (d.c[li] / d.o[li] - 1) * 100, np = x => K.fp(x).replace('$', ''), it = (k, v) => `<span>${k ? `<i>${k}</i>` : ''}${v}</span>`;
-    const lg = it('O', np(d.o[li])) + ' ' + it('H', np(d.h[li])) + ' ' + it('L', np(d.l[li])) + ' ' + it('C', np(d.c[li])) + ' ' + it('', `<span class="${chg >= 0 ? 'pos' : 'neg'}">${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(2)}%</span>`)
-      + ' ' + it('об.', '$' + fmtUsd(d.qv[li])) + ' ' + it('Δ', `<span class="${d.delta[li] >= 0 ? 'pos' : 'neg'}">${d.delta[li] >= 0 ? '+' : ''}${fmtUsd(d.delta[li])}</span>`);
+    const full = ui.full?.(), oc = d.c[li] >= d.o[li] ? 'pos' : 'neg', ov = x => `<span class="${oc}">${np(x)}</span>`;   // the full screen: О М Н З by the candle's colour (ChartFull)
+    const lg = full ? it('О', ov(d.o[li])) + ' ' + it('М', ov(d.h[li])) + ' ' + it('Н', ov(d.l[li])) + ' ' + it('З', ov(d.c[li])) : it('O', np(d.o[li])) + ' ' + it('H', np(d.h[li])) + ' ' + it('L', np(d.l[li])) + ' ' + it('C', np(d.c[li])) + ' ' + it('', `<span class="${chg >= 0 ? 'pos' : 'neg'}">${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(2)}%</span>`)
+      + (full ? '' : ' ' + it('об.', '$' + fmtUsd(d.qv[li])) + ' ' + it('Δ', `<span class="${d.delta[li] >= 0 ? 'pos' : 'neg'}">${d.delta[li] >= 0 ? '+' : ''}${fmtUsd(d.delta[li])}</span>`));
     const fu = this.mkt === 'fut' && this.fund, left = fu ? Math.max(0, this.fund.next - Date.now()) : 0;   // futures: funding rate and time to the next payment
     const lgAll = lg + (fu ? ' ' + it('фанд.', `<span class="${this.fund.rate >= 0 ? 'pos' : 'neg'}">${this.fund.rate >= 0 ? '+' : '−'}${Math.abs(this.fund.rate * 100).toFixed(4)}%</span>`) + ' ' + it('через', `${Math.floor(left / 36e5)}:${String(Math.floor(left % 36e5 / 6e4)).padStart(2, '0')}`) : '');
     if (lgAll !== this.lgHtml) { this.lgHtml = lgAll; this.el.querySelector('.lg').innerHTML = lgAll; }

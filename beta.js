@@ -81,6 +81,7 @@ function syncBar() {
   const p = act(); if (!p) return;
   $('#bTfL').textContent = TFL[p.tf]; $('#bMktL').textContent = p.mkt === 'fut' ? 'Фьючерсы' : 'Спот'; $('#bMktBtn').classList.toggle('on', p.mkt === 'fut'); $('#bRangeL').textContent = RANGES.find(r => r[0] === p.range)[2];
   $('#bSym').placeholder = K.base(p.sym);
+  coinPx();
   document.querySelectorAll('#bLay .tab').forEach(b => b.classList.toggle('on', +b.dataset.lay === layout));
   $('#bLink').setAttribute('aria-pressed', link); $('#bLink').classList.toggle('hidden', layout === 1);
 }
@@ -141,11 +142,21 @@ function toolAct(z, btn) {
   if (z === 'lay') openPop(btn, head('Раскладка') + `<div class="seg play">${[[1, 'Один график'], [2, 'Два графика'], [4, 'Четыре графика']].map(([n, l]) => `<button class="tab${layout === n ? ' on' : ''}" data-layset="${n}" aria-pressed="${layout === n}"><svg class="i"><use href="#i-lay${n}"/></svg>${l}</button>`).join('')}</div>`);
   if (z === 'panel') { const w = $('#bWork'), on = getComputedStyle(w.querySelector('.bside')).display === 'none'; w.dataset.side = on ? 'on' : 'off'; syncFoot(); redrawAll(); }
   if (z === 'exit') $('#bCollapse').click();
+  if (z === 'more') morePop(btn);
 }
 // v4 Г4: this device's chart preferences (prefs in chart-pane.js) and the buttons that show them
 const PREF_KEY = {mag:'sr_bmag', hide:'sr_bdhide'};
 function setPref(k, v) { prefs[k] = v; K.save(PREF_KEY[k], v); syncDrawActs(); redrawAll(); }
 function setScale(v) { prefs.scale = v; K.save('sr_bscale', v); redrawAll(); syncFoot(); }
+// the header's price and change over 24 hours (the market scan's ticker; a coin outside the scan — the price only)
+function coinPx() {
+  const p = act(), d = p?.d, cb = $('#bCoinBtn .bc-c');
+  if (p && cb.dataset.sym !== p.sym) { cb.dataset.sym = p.sym; cb.innerHTML = K.coin(p.sym).replace(/<b>[^<]*<\/b>/, `<b>${K.pair(p.sym)}</b>`); }
+  if (!d) { $('#bCoinPx').innerHTML = ''; return; }
+  const r = K.rows.find(x => x.sym === p.sym), ch = p.mkt === 'spot' && r && isFinite(r.ch) ? r.ch : null;
+  const h = `<b>${K.fp(d.c[d.c.length - 1]).replace('$', '')}</b>${ch != null ? `<span>${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%<i> · 24ч</i></span>` : ''}`;
+  if ($('#bCoinPx').innerHTML !== h) $('#bCoinPx').innerHTML = h;
+}
 // the footer's state: the scale in use, «авто» pressed while the active chart's price range is automatic, the clock (ChartFull)
 function syncFoot() {
   const yr = !!act()?.yr, pb = document.querySelector('#bHeadR [data-act=panel]'), side = document.querySelector('#bWork .bside');
@@ -160,7 +171,8 @@ function shell() {
   const c = $('#bCollapse'), wide = !card && WIDE.matches, inBar = c.parentElement.classList.contains('bbar');
   if (wide && !inBar) document.querySelector('.bmain .bbar').prepend(c); else if (!wide && inBar) document.querySelector('#bWork .bwh').prepend(c);
   c.lastChild.textContent = wide ? 'Рынок' : 'Свернуть';
-  if (!card) (wide ? $('#bFootLive') : document.querySelector('#bWork .bwh')).append($('#bLive'));   // market.js betaSync puts it the same way
+  if (!card) (wide ? $('#bFootLive') : document.querySelector('#bWork .bwh')).append($('#bLive'));
+  pool.forEach(p => { p.label(); p.lgHtml = null; p.dirty = true; }); renderChips();   // market.js betaSync puts it the same way
   const r = $('#bRangeBtn'); if (!card && WIDE.matches) { if (r.parentElement.id !== 'bFoot') $('#bFoot').prepend(r); } else if (r.parentElement.id === 'bFoot') $('#bTfBtn').after(r); }
 function syncDrawActs() {
   document.querySelectorAll('[data-act=mag]').forEach(b => { b.classList.toggle('on', prefs.mag); b.setAttribute('aria-pressed', prefs.mag); });
@@ -213,6 +225,7 @@ async function goDate() {
 let popFor = null, popAt = 0;
 function openPop(anchor, html, cls = '') {
   const pop = $('#bPop'), host = $('.bmain').getBoundingClientRect(), a = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : anchor;
+  const sym = pop.querySelector('.bsym'); if (sym) $('#bCoinBtn').before(sym);   // the coin field lent to «Сменить монету» goes home before the pop-up is rebuilt
   pop.className = 'bpop ' + cls; pop.innerHTML = html;
   const w = pop.offsetWidth, h = pop.offsetHeight;
   pop.style.left = clamp(a.left - host.left, 8, host.width - w - 8) + 'px';
@@ -225,7 +238,7 @@ function openPop(anchor, html, cls = '') {
   // a phone: a sheet along the bottom on the site's window layer — «Назад» closes it (no handle: the content is rebuilt each time)
   if (K.isPhone()) K.winOpen?.(pop, pop, closePop, null);
 }
-const closePop = () => { $('#bPop').classList.add('hidden'); popFor = null; K.winClosed?.($('#bPop')); };
+const closePop = () => { $('#bPop').classList.add('hidden'); popFor = null; K.winClosed?.($('#bPop')); const s = $('#bPop .bsym'); if (s) $('#bCoinBtn').before(s); };
 const head = t => `<h4>${t}<button data-close aria-label="Закрыть">${ic('x')}</button></h4>`;
 // a cheat sheet of chart gestures, behind the "?" on every chart
 function helpPop(btn) {
@@ -262,6 +275,29 @@ function drawPop() {
     + `<p class="phint">Выбрали — ${K.isPhone() ? 'лист' : 'окошко'} закроется, на графике появится подсказка, что нажать. Построение хранится у монеты.</p>`
     + `<div class="pact"><button data-act="undo" title="Отменить (Ctrl+Z)" aria-label="Отменить">${ic('undo')}</button><button data-act="redo" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить">${ic('redo')}</button>`
     + `<button data-act="date">${ic('cal')}Перейти к дате</button><button data-act="snap" title="Картинка графика в файл PNG">${ic('camera')}Снимок</button></div>`, 'draw');
+}
+// «Сменить монету»: the coin field of the bar, moved into a pop-up under the header's coin (ChartFull); back in the bar when it closes
+function coinPop() {
+  openPop($('#bCoinBtn'), head('Монета') + '<div class="psym"></div><p class="phint">Название или тикер, Enter — открыть. Список монет — в панели справа, «Монеты».</p>', 'coin');
+  const s = $('#bSym').closest('.bsym'); $('#bPop .psym').append(s); s.querySelector('input').focus();
+}
+// «Тип графика»: candles, bars or a line of closes — for every live chart of this device (sr_bctype)
+const CTYPES = [['', 'ctype', 'Свечи'], ['bars', 'cbars', 'Бары'], ['line', 'cline', 'Линия']];
+function typePop() {
+  openPop($('#bTypeBtn'), head('Тип графика') + `<div class="pgrid ptype">${CTYPES.map(([v, i, l]) => `<button data-ctype="${v}" class="${prefs.ctype === v ? 'on' : ''}" aria-pressed="${prefs.ctype === v}">${ic(i)}${l}</button>`).join('')}</div>`);
+}
+function setCtype(v) {
+  prefs.ctype = v; K.save('sr_bctype', v); redrawAll();
+  const [, i, l] = CTYPES.find(x => x[0] === v), b = $('#bTypeBtn');
+  b.querySelector('use').setAttribute('href', '#i-' + i); b.title = 'Тип графика: ' + l.toLowerCase(); b.setAttribute('aria-label', b.title);
+}
+// a narrow full screen (ChartFull at 768): the header's market, chart type, undo / redo, layout and snapshot in «Ещё»
+function morePop(btn) {
+  const p = act(); if (!p) return;
+  openPop(btn, head('Ещё') + `<div class="pmore"><span>Рынок</span><div class="seg mini">${[['spot', 'Спот'], ['fut', 'Фьючерсы']].map(([v, l]) => `<button class="tab${p.mkt === v ? ' on' : ''}" data-mkt="${v}" aria-pressed="${p.mkt === v}">${l}</button>`).join('')}</div>`
+    + `<span>Тип графика</span><div class="seg mini">${CTYPES.map(([v, i, l]) => `<button class="tab${prefs.ctype === v ? ' on' : ''}" data-ctype="${v}" aria-pressed="${prefs.ctype === v}">${l}</button>`).join('')}</div>`
+    + `<span>Графиков</span><div class="seg mini">${[1, 2, 4].map(n => `<button class="tab${layout === n ? ' on' : ''}" data-layset="${n}" aria-pressed="${layout === n}">${n}</button>`).join('')}</div></div>`
+    + `<div class="pact"><button data-act="undo" title="Отменить (Ctrl+Z)">${ic('undo')}Отменить</button><button data-act="redo" title="Повторить (Ctrl+Shift+Z)">${ic('redo')}Повторить</button><button data-act="snap">${ic('camera')}Снимок</button></div>`, 'more');
 }
 function rangePop() {
   const p = act(), mx = maxDays(p.tf);
@@ -325,6 +361,8 @@ function wirePop() {
     if (ds.act) { if (ds.act === 'date' || ds.act === 'snap') closePop(); toolAct(ds.act, $('#bDrawBtn')); }
     if ('godate' in ds) goDate();
     if (ds.scale != null) { setScale(ds.scale); closePop(); }
+    if (ds.ctype != null) { setCtype(ds.ctype); closePop(); }
+    if (ds.mkt) { closePop(); if (act()?.mkt !== ds.mkt) $('#bMktBtn').click(); }
     if (ds.layset) { closePop(); setLayout(+ds.layset); }
     if (ds.tf) { p.tf = ds.tf; if (p.range > maxDays(p.tf)) p.range = 0; savePanes(); syncBar(); closePop(); p.restart(); }
     if (ds.range != null && ds.range !== '') { p.range = +ds.range; savePanes(); syncBar(); closePop(); p.restart(); }
@@ -429,8 +467,8 @@ function chipSum(id) {
 // chipsOpen: the full view's choice (kept, sr_bchips); chipsCard: the coin card's — folded after a reload, its chart is short
 let chipsOpen = true, chipsCard = false;
 function renderChips() {
-  const ids = [...sel].filter(id => SHORT[id]), open = card ? chipsCard : chipsOpen;
-  const html = `<button class="bchip-t" data-chips aria-expanded="${open}" title="${open ? 'Свернуть' : 'Показать'} индикаторы">${ic('layers')}<span>${ids.length}</span></button>`
+  const ids = [...sel].filter(id => SHORT[id]), open = card ? chipsCard : chipsOpen || ui.full();
+  const html = ui.full() ? ids.map(id => { const off = hidden.has(id), s = chipSum(id); return `<button class="lchip${off ? ' off' : ''}" data-lchip="${id}" title="${esc(ITEMS.find(x => x.id === id).name)}: ${PARAMS[id] ? 'настройки' : 'в окне индикаторов'}${off ? ' (скрыт)' : ''}">${SHORT[id]}${s ? ' ' + esc(s) : ''}</button>`; }).join('') : `<button class="bchip-t" data-chips aria-expanded="${open}" title="${open ? 'Свернуть' : 'Показать'} индикаторы">${ic('layers')}<span>${ids.length}</span></button>`
     + (open ? ids.map(id => { const off = hidden.has(id), s = chipSum(id);
       return `<span class="bchip${off ? ' off' : ''}" title="${esc(ITEMS.find(x => x.id === id).hint)}"><b>${SHORT[id]}</b>${s ? `<span class="s">${esc(s)}</span>` : ''}`
         + `<button data-eye="${id}" aria-label="${off ? 'Показать' : 'Скрыть'}" title="${off ? 'Показать' : 'Скрыть'}">${ic(off ? 'eyeoff' : 'eye')}</button>`
@@ -446,6 +484,7 @@ function wireChips() {
     if (ds.eye) { hidden.has(ds.eye) ? hidden.delete(ds.eye) : hidden.add(ds.eye); saveInd(); }
     if (ds.tog) { sel.delete(ds.tog); hidden.delete(ds.tog); saveInd(); }
     if (ds.cfgc) { const id = ds.cfgc; setTimeout(() => cfgPop(id, b)); }
+    if (ds.lchip) { const id = ds.lchip; setTimeout(() => PARAMS[id] ? cfgPop(id, b) : openInd()); }
   });
   // with 2 and 4 charts the chips are one line: the wheel over it scrolls it sideways
   $('#bPanes').addEventListener('wheel', e => {
@@ -520,6 +559,8 @@ function wire() {
   $('#bToolHint').onclick = e => { if (e.target.closest('[data-tcancel]')) setTool(null); };
   $('#bMktBtn').onclick = () => { const p = act(); if (!p) return; p.autoSpot = false; p.prevMkt = p.mkt; p.mkt = p.mkt === 'fut' ? 'spot' : 'fut'; savePanes(); syncBar(); p.restart(); K.toast(p.mkt === 'fut' ? 'Фьючерсы USDⓈ-M' : 'Спот', p.mkt === 'fut' ? 'Видны ликвидации, открытый интерес и фандинг — включите их в «Индикаторах».' : '', 'info'); };
   $('#bTfBtn').onclick = () => popFor === $('#bTfBtn') ? closePop() : tfPop();
+  $('#bCoinBtn').onclick = () => popFor === $('#bCoinBtn') ? closePop() : coinPop();
+  $('#bTypeBtn').onclick = () => popFor === $('#bTypeBtn') ? closePop() : typePop();
   $('#bRangeBtn').onclick = () => popFor === $('#bRangeBtn') ? closePop() : rangePop();
   $('#bDrawBtn').onclick = () => popFor === $('#bDrawBtn') ? closePop() : drawPop();
   document.querySelectorAll('#bLay .tab').forEach(b => b.onclick = () => setLayout(+b.dataset.lay));
@@ -558,7 +599,12 @@ function wire() {
   document.addEventListener('keydown', e => {
     if (!loopOn) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    if (e.key === 'Escape') { closeInd(); closePop(); if (tool) setTool(null); if (ruler) { put({ruler:null}); redrawAll(); } return; }
+    if (e.key === 'Escape') {
+      const busy = !$('#bPop').classList.contains('hidden') || !$('#bInd').classList.contains('hidden') || tool || ruler || typing || document.documentElement.classList.contains('win-open');
+      closeInd(); closePop(); if (tool) setTool(null); if (ruler) { put({ruler:null}); redrawAll(); }
+      if (!busy && !e.defaultPrevented && ui.full()) $('#bCollapse').click();
+      return;
+    }
     if (typing || !(e.ctrlKey || e.metaKey)) return;
     const k = e.key.toLowerCase();
     if (k === 'z' || k === 'я') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
@@ -586,7 +632,7 @@ function wire() {
   window.addEventListener('storage', e => { if (e.key === 'sr_bdraw') { put({drawings:K.load('sr_bdraw', {}) || {}, undoS:[], redoS:[]}); redrawAll(); } });
   wirePop();
 }
-function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoSpot = false; p.prevSym = p.sym; p.sym = sym; savePanes(); p.restart(); renderList(); renderBook(); }
+function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoSpot = false; p.prevSym = p.sym; p.sym = sym; savePanes(); p.restart(); renderList(); renderBook(); coinPx(); }
 // a coin sent from outside (the market's coin card, a #charts/SYM link) goes on the active chart, as if typed there.
 // Before the streams start (open() connects next), only the pane's coin changes: its old candles are dropped, so it restarts
 function want(sym) {
@@ -640,6 +686,7 @@ export function open(kit, sym, where = 'full') {
     put({drawings:K.load('sr_bdraw', {}) || {}, link:K.load('sr_blink', true), active:K.load('sr_bact', 0)});
     // v4 Г4: the price scale, the magnet and hidden drawings — this device's (sr_bscale, sr_bmag, sr_bdhide)
     const sc = K.load('sr_bscale', ''); prefs.scale = sc === 'log' || sc === 'pct' ? sc : ''; prefs.mag = !!K.load('sr_bmag', false); prefs.hide = !!K.load('sr_bdhide', false); syncDrawActs();
+    const ct = K.load('sr_bctype', ''); setCtype(ct === 'bars' || ct === 'line' ? ct : '');
     // older single-chart settings become the first pane
     if (!K.load('sr_bpanes', null)) K.save('sr_bpanes', [{sym:K.load('sr_bsym', 'BTCUSDT'), tf:K.load('sr_btf', '5m'), range:0}]);
     // book dynamics takes width the phone's book column doesn't have: on a phone it starts hidden (the eye in the chips brings it back)
@@ -657,7 +704,7 @@ export function open(kit, sym, where = 'full') {
   if (loopOn) { bookOn(); return; }
   put({loopOn:true}); bookOn(); renderList();
   let tick = 0, tickAt = Date.now();
-  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); if (!card) syncFoot(); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
+  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); if (!card) { syncFoot(); coinPx(); } }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
   for (const p of panes) p.d ? p.connect() : p.restart();
   requestAnimationFrame(loop);
 }
@@ -701,4 +748,4 @@ export const activeSym = () => { const p = act(); return p ? {sym:p.sym, mkt:p.m
 // The crosshair goes too: a tap leaves it with no mouseleave, and it stood at the old place on «Стакан» again
 export function pause() { if (!loopOn) return; put({loopOn:false}); bookOn(); clearInterval(sampler); panes.forEach(p => { p.disconnect(); p.hoverI = p.hoverY = null; }); put({hoverT:null, under:null}); closePop(); closeInd(); if (tool) setTool(null); }
 // the engine (app/chart-pane.js, app/chart-live.js) calls the page's functions through these
-Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, syncFoot, popFor:() => popFor});
+Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, syncFoot, full:() => !card && WIDE.matches, popFor:() => popFor});

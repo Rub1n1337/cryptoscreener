@@ -107,7 +107,15 @@ function renderChart(cv, d, o = {}) {
   o.under?.(g, {X, Y, s, e, eView, bw, padL, padR, W, H, pH, T0, mn, mx, t, tAt});
   line(B.up, PC.up); line(B.lo, PC.lo); line(B.mid, PC.mid, 1, [4, 4]);
   // price
-  if (candles) {
+  if (candles && o.ctype === 'bars') {   // v4 Г4 «Тип графика»: bars — high to low, open to the left, close to the right
+    const tk = Math.max(1, Math.min(6, bw * 0.35));
+    g.lineWidth = Math.max(1, Math.min(2, bw * 0.15));
+    for (let i = s; i <= e; i++) {
+      g.strokeStyle = c[i] >= op[i] ? PC.lo : PC.up; g.beginPath();
+      g.moveTo(X(i), Y(h[i])); g.lineTo(X(i), Y(l[i])); g.moveTo(X(i) - tk, Y(op[i])); g.lineTo(X(i), Y(op[i])); g.moveTo(X(i), Y(c[i])); g.lineTo(X(i) + tk, Y(c[i])); g.stroke();
+    }
+    g.lineWidth = 1;
+  } else if (candles && o.ctype !== 'line') {
     const cw = Math.max(1, bw * 0.7);
     for (let i = s; i <= e; i++) {
       const col = c[i] >= op[i] ? PC.lo : PC.up;

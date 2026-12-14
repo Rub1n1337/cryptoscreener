@@ -2225,8 +2225,8 @@ body:not(.wide) #cpanel>.legend :is(.hint-mouse,.hint-touch){display:none}
   #bWork .bbody{flex:1;min-height:0}
   #bWork .bchart{display:flex;flex-direction:column;min-height:0}
   #bWork .bpanes{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
-  #bWork .bpane{display:flex;flex-direction:column;min-height:0}
-  #bWork .bpane>.cvwrap{flex:1;min-height:0;display:flex;flex-direction:column}
+  #bWork .bpane{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);min-height:0}
+  #bWork .bpane>.cvwrap{grid-area:1/1/4/2;min-height:0;display:flex;flex-direction:column}
   #bWork .bpanes .bcv{flex:1;min-height:0;height:auto}
   #bWork .bside{min-height:0;overflow:auto;margin:0;padding:var(--sp3);border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
   #bWork .blist{max-height:none}
@@ -2255,3 +2255,46 @@ body:not(.wide) #cpanel>.legend :is(.hint-mouse,.hint-touch){display:none}
 @media(max-width:700px){.ctools .ct-sc{display:none}}
 .bpop .psc{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);margin-top:var(--sp3);font-size:var(--fs-12);color:var(--mute)}
 .bpop .psc .tab{min-width:44px}
+/* v4 Г4, owner 14.12 «как на доске» (ChartFull): the coin with its price in the header, «Тип графика», the chart's name and
+   candle over the chart with small indicator labels under it, no − + ⟲ ? on the chart, the keys at the bottom of the panel */
+#bCoinBtn,#bCoinPx,#bTypeBtn,.bkeys{display:none}
+.bpop.coin .psym .bsym{display:flex;width:100%;flex:none}
+.bpop .ptype{grid-template-columns:repeat(3,minmax(0,1fr))}.bpop .ptype button{gap:6px}
+@media(min-width:701px){
+  #bWork .bbar>.bsym{display:none}
+  #bWork #bCoinBtn,#bWork #bTypeBtn{display:inline-flex;background:none;border-color:transparent;box-shadow:none}
+  #bWork #bCoinBtn{gap:6px;padding:0 var(--sp2);font-weight:500;color:var(--text)}
+  #bWork #bCoinBtn .coin{gap:var(--sp2)}#bWork #bCoinBtn .coin i{width:20px;height:20px;font-size:10px}#bWork #bCoinBtn .coin b{font-weight:500}
+  #bWork #bCoinBtn .bc-ch{width:12px;height:12px;color:var(--mute)}
+  #bWork #bTypeBtn{width:var(--hc);padding:0;justify-content:center}
+  #bWork #bCoinPx{display:inline-flex;align-items:baseline;gap:var(--sp2);padding:0 var(--sp2) 0 var(--sp1);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  #bWork #bCoinPx b{font-size:var(--fs-14);font-weight:400}#bWork #bCoinPx span{font-size:var(--fs-12);color:var(--mute)}
+  #bWork .bpane>.bph,#bWork .bpane>.bchips{grid-column:1;z-index:3;align-self:start;margin:0 var(--sp2);pointer-events:none;
+    text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg)}
+  #bWork .bpane>.bph{grid-row:1;padding:var(--sp3) var(--sp2) 3px;font-size:var(--fs-12)}
+  #bWork .bpane>.bph b{font-weight:500;color:var(--text)}#bWork .bpane>.bph .tfl{color:var(--text);font-weight:500}#bWork .bpane>.bph .bpx{display:none}
+  #bWork .bpane>.bchips{grid-row:2;display:flex;flex-wrap:wrap;gap:6px;padding:3px var(--sp2) 0;overflow:visible;text-shadow:none}
+  #bWork .bchips .lchip{pointer-events:auto;height:26px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;font-size:var(--fs-11);font-weight:400;color:var(--mute);
+    background:color-mix(in srgb,var(--bg) 84%,transparent);border:0;box-shadow:inset 0 0 0 1px var(--line2);cursor:pointer;white-space:nowrap}
+  #bWork .bchips .lchip:hover{color:var(--text)}#bWork .bchips .lchip.off{opacity:.55}
+  #bWork .ctools [data-z=out],#bWork .ctools [data-z=in],#bWork .ctools [data-z=reset],#bWork .ctools [data-z=help]{display:none}
+  #bWork .bside{display:flex;flex-direction:column}
+  #bWork .bkeys{display:block;margin:auto 0 0;padding-top:var(--sp3);font-size:var(--fs-12);line-height:1.45;color:var(--faint)}
+}
+@media(min-width:701px){   /* ChartFull's header buttons are flat (.tb): no fill or border until hover */
+  #bWork .bbar>.pick-btn,#bWork .bbar>.ind-btn{background:none;border-color:transparent;box-shadow:none;font-weight:500}
+  #bWork .bbar>.pick-btn:hover,#bWork .bbar>.ind-btn:hover{background:var(--s2)}
+  #bWork #bIndBtn .ib-s{background:var(--s3);color:var(--text)}
+}
+@media(min-width:701px){#bWork .bbar{flex-wrap:nowrap;overflow:hidden}#bWork .bbar>*{flex-shrink:0}#bWork #bCoinPx{flex-shrink:1;min-width:0;overflow:hidden}}   /* one row, as on the board at 1024 */
+/* ChartFull at 768 («планшет»): market, chart type, undo / redo, layout and snapshot move into «Ещё»; «Индикаторы» keeps its count */
+#bHeadR .bhmore{display:none}
+.bpop .pmore{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:var(--sp2) var(--sp3);font-size:var(--fs-12);color:var(--mute)}
+.bpop .pmore .seg{justify-self:end}.bpop.more .pact{margin-top:var(--sp3)}.bpop.more .pact button{flex:1;gap:6px;white-space:nowrap;padding:0 var(--sp2)}
+@media(min-width:701px) and (max-width:900px){
+  #bWork #bMktBtn,#bWork #bTypeBtn,#bWork #bHeadR>i,#bWork #bHeadR [data-act=undo],#bWork #bHeadR [data-act=redo],#bWork #bHeadR [data-act=lay],#bWork #bHeadR [data-act=snap],#bWork #bIndBtn .ib-t{display:none}
+  #bWork #bHeadR .bhmore{display:inline-flex}
+}
+@media(min-width:701px){#bWork #bHeadR{align-self:center;align-items:center;height:auto;min-height:0}}
+@media(min-width:701px) and (max-width:900px){#bWork #bCoinPx i{display:none}}
+#bWork #bCoinPx i{font-style:normal}
