@@ -9,7 +9,7 @@
 import * as M from './supabase/functions/_shared/math.js';
 import {ui, put, K, $, clamp, TFMS, TFL, RANGES, MAXBARS, PHONE, sel, hidden, labels, PARAMS, ALLP,
   BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, niceNum, durTxt, drw, mutate, undo, redo, panes, active, layout, link,
-  tool, ruler, loopOn, under, act, redrawAll, Pane, calc} from './app/chart-pane.js';
+  tool, ruler, loopOn, under, act, redrawAll, Pane, calc, prefs, LINES, MAXOLD} from './app/chart-pane.js';
 
 // four charts don't fit a phone, upright or on its side (the "4" button is hidden by the same rule in app.css)
 const SMALL = matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)');
@@ -117,8 +117,10 @@ function applyLayout() {
   savePanes(); syncBar(); renderChips(); redrawAll(); requestAnimationFrame(redrawAll);
 }
 // drawing tools: chosen in the toolbar, applied to whichever chart is clicked; a chip above the charts says what to do
-const TOOL_HINT = {fib:'Фибоначчи: протяните от одного экстремума к другому', raff:'Канал Раффа: зажмите и протяните по свечам', frvp:'Профиль участка: зажмите и протяните по свечам', ruler:'Линейка: зажмите и протяните по графику', avwap:'VWAP от свечи: нажмите на свечу, от которой считать', note:'Заметка: нажмите на место на графике'};
+const TOOL_HINT = {trend:'Трендовая линия: зажмите и протяните от точки к точке', ray:'Луч: зажмите в начале и протяните, куда ему идти', rect:'Прямоугольник: зажмите в углу и протяните к противоположному',
+  fib:'Фибоначчи: протяните от одного экстремума к другому', raff:'Канал Раффа: зажмите и протяните по свечам', frvp:'Профиль участка: зажмите и протяните по свечам', ruler:'Линейка: зажмите и протяните по графику', avwap:'VWAP от свечи: нажмите на свечу, от которой считать', note:'Заметка: нажмите на место на графике'};
 function setTool(t) {
+  if (t && t !== 'ruler' && prefs.hide) setPref('hide', false);   // a new drawing on hidden ones: show them, it would be invisible otherwise
   put({tool:t}); if (t !== 'ruler' && ruler?.live) put({ruler:null});
   document.querySelectorAll('#bTools [data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === t); b.setAttribute('aria-pressed', b.dataset.tool === t); });
   if (ruler?.kind && ruler.kind !== 'ruler' && ruler.kind !== t) put({ruler:null});
@@ -128,10 +130,59 @@ function setTool(t) {
   if (t) h.innerHTML = `<span>${TOOL_HINT[t]}</span><button data-tcancel>Отмена · Esc</button>`;
   redrawAll();
 }
-function toolAct(z) {
+function toolAct(z, btn) {
   const p = act();
   if (z === 'undo') undo(); if (z === 'redo') redo();
   if (z === 'clear') { if (!drw(p.sym).length) { K.toast('Построений нет', `На ${K.base(p.sym)} нечего убирать.`, 'info'); return; } mutate(p.sym, a => a.length = 0); K.toast('Построения убраны', 'Вернуть — ↶ или Ctrl+Z.', 'ok'); }
+  if (z === 'mag') setPref('mag', !prefs.mag);
+  if (z === 'hide') setPref('hide', !prefs.hide);
+  if (z === 'snap') snapshot();
+  if (z === 'date') datePop(btn);
+}
+// v4 Г4: this device's chart preferences (prefs in chart-pane.js) and the buttons that show them
+const PREF_KEY = {mag:'sr_bmag', hide:'sr_bdhide'};
+function setPref(k, v) { prefs[k] = v; K.save(PREF_KEY[k], v); syncDrawActs(); redrawAll(); }
+function setScale(v) { prefs.scale = v; K.save('sr_bscale', v); redrawAll(); }
+function syncDrawActs() {
+  document.querySelectorAll('[data-act=mag]').forEach(b => { b.classList.toggle('on', prefs.mag); b.setAttribute('aria-pressed', prefs.mag); });
+  document.querySelectorAll('[data-act=hide]').forEach(b => {
+    b.classList.toggle('on', prefs.hide); b.setAttribute('aria-pressed', prefs.hide);
+    b.querySelector('use')?.setAttribute('href', prefs.hide ? '#i-eyeoff' : '#i-eye');
+    const l = prefs.hide ? 'Показать построения' : 'Скрыть построения', t = b.querySelector('span');
+    if (t) t.textContent = l; else { b.setAttribute('aria-label', l); b.title = prefs.hide ? 'Показать построения' : 'Скрыть построения (не удаляет)'; }
+  });
+}
+// «Снимок графика»: the active chart as a PNG file, with the coin, the timeframe and the time in the name
+function snapshot() {
+  const p = act(); if (!p?.d) { K.toast('Графика ещё нет', 'Дождитесь, пока загрузятся свечи.', 'info'); return; }
+  p.cv.toBlob(b => {
+    if (!b) { K.toast('Снимок не получился', 'Браузер не отдал картинку графика.', 'bad'); return; }
+    const d = new Date(), z = x => String(x).padStart(2, '0'), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = `${K.base(p.sym)}-${p.tf}-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}.png`;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+}
+// «Перейти к дате»: the active chart centred on the candle of that time; older than what is loaded — page back (up to MAXOLD candles)
+function datePop(anchor) {
+  const p = act(), z = x => String(x).padStart(2, '0'), f = d => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+  const last = p?.d ? new Date(p.d.t[p.d.t.length - 1]) : new Date(), at = p?.d && p.geo ? new Date(p.d.t[p.geo.s]) : last;   // by default: the first candle on screen
+  openPop(anchor?.offsetParent ? anchor : $('#bRangeBtn'), head('Перейти к дате') + `<label class="pf pdate"><span>Дата и время</span><input type="datetime-local" id="bGoDate" value="${f(at)}" max="${f(last)}"></label>`
+    + `<p class="phint">${layout > 1 ? 'Выделенный график; остальные идут за ним, если включено «вместе». ' : ''}Старые свечи догружаются, до ${MAXOLD.toLocaleString('ru')} свечей.</p>`
+    + `<div class="pact"><button data-close>Отмена</button><button class="primary" data-godate>Перейти</button></div>`);
+}
+async function goDate() {
+  const p = act(), v = $('#bGoDate')?.value, ts = v ? new Date(v).getTime() : NaN;
+  if (!p?.d || !isFinite(ts)) { $('#bGoDate')?.focus(); return; }
+  closePop();
+  const n0 = () => p.d.t.length;
+  if (ts > p.d.t[n0() - 1] + TFMS[p.tf]) { K.toast('Это время ещё не наступило', 'Последняя свеча — ' + K.dt(p.d.t[n0() - 1]) + '.', 'info'); return; }
+  // page back while the date is older than the first candle and there is more (each step: up to 1000 candles)
+  for (let k = 0; k < 20 && ts < p.d.t[0] && !p.oldEnd && n0() < MAXOLD; k++) {
+    const was = n0(); p.oldWait = 0; await p.loadOlder(); if (n0() === was) break;
+  }
+  const d = p.d, n = d.t.length, i = K.barAt(d.t, ts), span = K.viewRange(n, d.N - 1, p.view, p.defSpan()).span;
+  p.setView({span, endOff:Math.max(-span * 0.08, n - 1 - i - span / 2)}, true); p.zs.sync();
+  if (ts < d.t[0]) K.toast('Так далеко истории нет', `${p.oldEnd ? 'Первая свеча монеты' : 'Загружено с'} — ${K.dt(d.t[0])}.`, 'info');
 }
 
 // ---------- popovers (timeframe, history, indicator settings, note): small panels next to their button, the chart stays visible ----------
@@ -174,10 +225,14 @@ function tfPop() {
     + `<p class="phint">${layout > 1 ? 'Для выделенного графика. ' : ''}Тепловая карта копится заново для каждой пары «монета + таймфрейм».</p>`);
 }
 // the coin card has no room for nine drawing buttons: «Рисование» lists them with names and keys
-const DRAW = [['ruler', 'ruler', 'Линейка', 'R'], ['avwap', 'anchor', 'VWAP от свечи', 'V'], ['note', 'note', 'Заметка', 'T'],
-  ['frvp', 'range', 'Профиль участка', 'P'], ['fib', 'fib', 'Уровни Фибоначчи', 'F'], ['raff', 'raff', 'Канал Раффа', 'K']];
+// v4 Г4: in the order of ChartFull's tool rail (ChartPhone's sheet «Рисование»); the new ones have no key
+const DRAW = [['trend', 'trend', 'Трендовая линия', ''], ['ray', 'ray', 'Луч', ''], ['raff', 'raff', 'Канал Раффа', 'K'], ['fib', 'fib', 'Уровни Фибоначчи', 'F'],
+  ['rect', 'rect', 'Прямоугольник', ''], ['frvp', 'range', 'Профиль участка', 'P'], ['avwap', 'anchor', 'VWAP от свечи', 'V'], ['ruler', 'ruler', 'Линейка', 'R'], ['note', 'note', 'Заметка', 'T']];
 function drawPop() {
-  openPop($('#bDrawBtn'), head('Рисование') + `<div class="pdraw">${DRAW.map(([t, i, l, k]) => `<button data-tool="${t}" class="${tool === t ? 'on' : ''}" aria-pressed="${tool === t}">${ic(i)}<span>${l}</span><kbd>${k}</kbd></button>`).join('')}</div>`
+  openPop($('#bDrawBtn'), head('Рисование') + `<div class="pdraw">${DRAW.map(([t, i, l, k]) => `<button data-tool="${t}" class="${tool === t ? 'on' : ''}" aria-pressed="${tool === t}">${ic(i)}<span>${l}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`).join('')}</div>`
+    + `<div class="pdraw pdraw2"><button data-act="mag" class="${prefs.mag ? 'on' : ''}" aria-pressed="${prefs.mag}" title="Точки построений прилипают к открытию, максимуму, минимуму или закрытию свечи">${ic('magnet')}<span>Магнит к свечам</span></button>`
+    + `<button data-act="hide" class="${prefs.hide ? 'on' : ''}" aria-pressed="${prefs.hide}">${ic(prefs.hide ? 'eyeoff' : 'eye')}<span>${prefs.hide ? 'Показать построения' : 'Скрыть построения'}</span></button>`
+    + `<button data-act="date">${ic('cal')}<span>Перейти к дате</span></button><button data-act="snap" title="Картинка графика в файл PNG">${ic('camera')}<span>Снимок графика</span></button></div>`
     + `<div class="pact"><button data-act="undo" title="Отменить (Ctrl+Z)">${ic('undo')}Отменить</button><button data-act="redo" title="Повторить (Ctrl+Shift+Z)">${ic('redo')}Повторить</button><button data-act="clear" title="Убрать все построения этой монеты">${ic('erase')}Убрать всё</button></div>`, 'draw');
 }
 function rangePop() {
@@ -197,6 +252,7 @@ function cfgPop(id, anchor) {
   cfgAnchor = anchor;
 }
 let cfgAnchor = null;
+const SHAPE = {trend:'Трендовая линия', ray:'Луч', rect:'Прямоугольник'};
 const COLS = [['acc', 'жёлтый'], ['lo', 'зелёный'], ['up', 'красный'], ['rsi', 'синий'], ['trade', 'фиолетовый']];
 let noteDraft = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
@@ -212,9 +268,10 @@ function objPop(p, obj, x, y) {
   const at = {left:x, bottom:y, top:y};
   if (obj.type === 'note') openPop(at, head('Заметка') + `<textarea id="bNoteT" maxlength="80">${esc(obj.text)}</textarea>` + colsHtml(obj.col)
     + `<div class="pact"><button data-del>Удалить</button><button class="primary" data-save>Сохранить</button></div>`);
-  else if (obj.type === 'fib') openPop(at, head('Уровни Фибоначчи') + `<p class="phint" style="margin:0">От ${K.fp(obj.p0)} до ${K.fp(obj.p1)}. Жёлтым — 0.5 и 0.618: к ним цена откатывает чаще всего.</p><div class="pact"><button data-del>Удалить</button></div>`);
+  else if (obj.type === 'fib') openPop(at, head('Уровни Фибоначчи') + `<p class="phint" style="margin:0">От ${K.fp(obj.p0)} до ${K.fp(obj.p1)}. Толще — 0.5 и 0.618: к ним цена откатывает чаще всего.</p><div class="pact"><button data-del>Удалить</button></div>`);
   else if (obj.type === 'raff') openPop(at, head('Канал Раффа') + `<p class="phint" style="margin:0">С ${K.dt(obj.t0)} по ${K.dt(obj.t1)}. Середина — линия регрессии по закрытиям, границы — по самому дальнему отклонению; пунктир — продолжение вперёд.</p><div class="pact"><button data-del>Удалить</button></div>`);
-  else if (obj.type === 'frvp') openPop(at, head('Профиль участка') + `<p class="phint" style="margin:0">С ${K.dt(obj.t0)} по ${K.dt(obj.t1)}. Жёлтая линия — POC: цена, где за этот участок прошло больше всего объёма.</p><div class="pact"><button data-del>Удалить</button></div>`);
+  else if (LINES.includes(obj.type)) openPop(at, head(SHAPE[obj.type]) + `<p class="phint" style="margin:0">${obj.type === 'rect' ? `От ${K.fp(Math.min(obj.p0, obj.p1))} до ${K.fp(Math.max(obj.p0, obj.p1))}, с ${K.dt(Math.min(obj.t0, obj.t1))} по ${K.dt(Math.max(obj.t0, obj.t1))}.` : `От ${K.fp(obj.p0)} (${K.dt(obj.t0)}) ${obj.type === 'ray' ? 'через' : 'до'} ${K.fp(obj.p1)} (${K.dt(obj.t1)}).`}</p><div class="pact"><button data-del>Удалить</button></div>`);
+  else if (obj.type === 'frvp') openPop(at, head('Профиль участка') + `<p class="phint" style="margin:0">С ${K.dt(obj.t0)} по ${K.dt(obj.t1)}. Пунктир — POC: цена, где за этот участок прошло больше всего объёма.</p><div class="pact"><button data-del>Удалить</button></div>`);
   else openPop(at, head('VWAP от свечи') + `<p class="phint" style="margin:0">Считается с ${K.dt(obj.t)} — средняя цена с учётом объёма от этой свечи.</p><div class="pact"><button data-del>Удалить</button></div>`);
 }
 function saveNote() {
@@ -227,7 +284,7 @@ function saveNote() {
 function delObj() {
   const {p, edit} = noteDraft || {}; if (!edit) return;
   mutate(p.sym, a => { const i = a.indexOf(edit); if (i >= 0) a.splice(i, 1); }); closePop(); noteDraft = null;
-  K.toast({note:'Заметка удалена', frvp:'Профиль участка удалён', fib:'Уровни Фибоначчи удалены', raff:'Канал Раффа удалён'}[edit.type] || 'VWAP удалён', 'Вернуть — ↶ или Ctrl+Z.', 'ok');
+  K.toast({note:'Заметка удалена', frvp:'Профиль участка удалён', fib:'Уровни Фибоначчи удалены', raff:'Канал Раффа удалён', trend:'Трендовая линия удалена', ray:'Луч удалён', rect:'Прямоугольник удалён'}[edit.type] || 'VWAP удалён', 'Вернуть — ↶ или Ctrl+Z.', 'ok');
 }
 function wirePop() {
   const pop = $('#bPop');
@@ -236,7 +293,8 @@ function wirePop() {
     const p = act(), ds = b.dataset;
     if ('close' in ds) closePop();
     if (ds.tool) { closePop(); setTool(tool === ds.tool ? null : ds.tool); }   // «Рисование»: the hint above the chart says what to do next
-    if (ds.act) toolAct(ds.act);
+    if (ds.act) { if (ds.act === 'date' || ds.act === 'snap') closePop(); toolAct(ds.act, $('#bDrawBtn')); }
+    if ('godate' in ds) goDate();
     if (ds.tf) { p.tf = ds.tf; if (p.range > maxDays(p.tf)) p.range = 0; savePanes(); syncBar(); closePop(); p.restart(); }
     if (ds.range != null && ds.range !== '') { p.range = +ds.range; savePanes(); syncBar(); closePop(); p.restart(); }
     if ('back' in ds) { closePop(); openInd(); }
@@ -252,7 +310,7 @@ function wirePop() {
     cfg[k] = +e.target.value; const q = ALLP.find(x => x.k === k);
     pop.querySelectorAll(`[data-v="${k}"]`).forEach(b => b.textContent = q.u(cfg[k])); applyCfg();
   });
-  pop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'bNoteT' && !e.shiftKey) { e.preventDefault(); saveNote(); } });
+  pop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'bNoteT' && !e.shiftKey) { e.preventDefault(); saveNote(); } if (e.key === 'Enter' && e.target.id === 'bGoDate') { e.preventDefault(); goDate(); } });
   document.addEventListener('mousedown', e => { if (performance.now() - popAt > 400 && !pop.classList.contains('hidden') && !pop.contains(e.target) && !popFor?.contains(e.target)) closePop(); });
 }
 
@@ -419,7 +477,7 @@ function wire() {
     const tab = e.target.closest('[data-indtab]')?.dataset.indtab;   // a phone: «Все» or «Выбрано»
     if (tab) { $('#bInd .indbox').classList.toggle('sel-tab', tab === 'sel'); document.querySelectorAll('[data-indtab]').forEach(b => { b.classList.toggle('on', b.dataset.indtab === tab); b.setAttribute('aria-selected', b.dataset.indtab === tab); }); }
   });
-  $('#bTools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tool) setTool(tool === b.dataset.tool ? null : b.dataset.tool); if (b.dataset.act) toolAct(b.dataset.act); };
+  $('#bTools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tool) setTool(tool === b.dataset.tool ? null : b.dataset.tool); if (b.dataset.act) toolAct(b.dataset.act, b); };
   $('#bToolHint').onclick = e => { if (e.target.closest('[data-tcancel]')) setTool(null); };
   $('#bMktBtn').onclick = () => { const p = act(); if (!p) return; p.autoSpot = false; p.prevMkt = p.mkt; p.mkt = p.mkt === 'fut' ? 'spot' : 'fut'; savePanes(); syncBar(); p.restart(); K.toast(p.mkt === 'fut' ? 'Фьючерсы USDⓈ-M' : 'Спот', p.mkt === 'fut' ? 'Видны ликвидации, открытый интерес и фандинг — включите их в «Индикаторах».' : '', 'info'); };
   $('#bTfBtn').onclick = () => popFor === $('#bTfBtn') ? closePop() : tfPop();
@@ -443,6 +501,12 @@ function wire() {
       if (kind === 'fib' && Math.abs(b.p - a.p) / a.p > 0.0005 && a.i !== b.i) mutate(pane.sym, x => x.push({type:'fib', t0:a.t, p0:a.p, t1:b.t, p1:b.p}));
       else if (kind === 'raff' && Math.abs(b.i - a.i) >= 4) mutate(pane.sym, x => x.push({type:'raff', t0:Math.min(a.t, b.t), t1:Math.max(a.t, b.t)}));
       else K.toast('Слишком коротко', kind === 'fib' ? 'Протяните от одного экстремума к другому.' : 'Протяните хотя бы через 5 свечей.', 'info');
+    }
+    if (LINES.includes(ruler?.kind)) {   // v4 Г4: a line or a rectangle needs two different points (a rectangle — in time and in price)
+      const {pane, a, b, kind} = ruler; put({ruler:null});
+      const dt = a.i !== b.i, dp = Math.abs(b.p - a.p) / a.p > 0.0005;
+      if (kind === 'rect' ? dt && dp : dt || dp) mutate(pane.sym, x => x.push({type:kind, t0:a.t, p0:a.p, t1:b.t, p1:b.p}));
+      else K.toast('Слишком коротко', kind === 'rect' ? 'Протяните из угла в противоположный.' : 'Протяните от одной точки к другой.', 'info');
     }
     if (ruler?.kind === 'frvp') {
       const {pane, a, b} = ruler; put({ruler:null});
@@ -534,6 +598,8 @@ export function open(kit, sym, where = 'full') {
     }
     put({hidden:new Set(K.load('sr_bhide', [])), labels:K.load('sr_blabels', true), cfg:K.load('sr_bcfg', {}) || {}}); if (cfg.domStep && cfg.domStp == null) { cfg.domStp = cfg.domStep + 5; delete cfg.domStep; }   // the book step list got 5 finer steps in front
     put({drawings:K.load('sr_bdraw', {}) || {}, link:K.load('sr_blink', true), active:K.load('sr_bact', 0)});
+    // v4 Г4: the price scale, the magnet and hidden drawings — this device's (sr_bscale, sr_bmag, sr_bdhide)
+    const sc = K.load('sr_bscale', ''); prefs.scale = sc === 'log' || sc === 'pct' ? sc : ''; prefs.mag = !!K.load('sr_bmag', false); prefs.hide = !!K.load('sr_bdhide', false); syncDrawActs();
     // older single-chart settings become the first pane
     if (!K.load('sr_bpanes', null)) K.save('sr_bpanes', [{sym:K.load('sr_bsym', 'BTCUSDT'), tf:K.load('sr_btf', '5m'), range:0}]);
     // book dynamics takes width the phone's book column doesn't have: on a phone it starts hidden (the eye in the chips brings it back)
@@ -595,4 +661,4 @@ export const activeSym = () => { const p = act(); return p ? {sym:p.sym, mkt:p.m
 // The crosshair goes too: a tap leaves it with no mouseleave, and it stood at the old place on «Стакан» again
 export function pause() { if (!loopOn) return; put({loopOn:false}); bookOn(); clearInterval(sampler); panes.forEach(p => { p.disconnect(); p.hoverI = p.hoverY = null; }); put({hoverT:null, under:null}); closePop(); closeInd(); if (tool) setTool(null); }
 // the engine (app/chart-pane.js, app/chart-live.js) calls the page's functions through these
-Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, popFor:() => popFor});
+Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, popFor:() => popFor});

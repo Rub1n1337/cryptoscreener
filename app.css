@@ -2176,3 +2176,12 @@ body:not(.wide) #cpanel>.legend :is(.hint-mouse,.hint-touch){display:none}
 .bsw .bsw-h{font-size:var(--fs-15);font-weight:500}.bsw .bsw-px{margin:var(--sp1) 0 var(--sp3)}.bsw .bsw-px .cpx-v{font-size:var(--fs-24)}
 .bsw .detail,.bsw .cwalls{margin-top:var(--sp3)}
 .bsw .bsw-px{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp2)}
+
+/* v4 Г4: the price scale's buttons under a live chart («% log авто» of ChartFull's footer) — pressed reads as chosen, not gold
+   (gold is left to own levels, the signal and the book's price); the draw sheet's toggles and actions; a phone's full screen
+   lists the tools in the «Рисование» sheet (seventeen buttons don't fit one row at 320) */
+.ctools .ct-sc{width:auto;min-width:30px;padding:0 var(--sp2);font-size:var(--fs-12);font-weight:500}
+.ctools .ct-sc.on{color:var(--text);background:var(--s3);border-color:var(--line2)}
+.bpop .pdraw2{margin-top:var(--sp2);padding-top:var(--sp2);border-top:1px solid var(--line)}
+.bpop .pdate{display:flex;flex-direction:column;gap:var(--sp1)}.bpop .pdate input{height:var(--hc);font:inherit}
+@media(max-width:700px){#bWork .bbar #bTools{display:none}#bWork .bbar #bDrawBtn{display:inline-flex;grid-column:1/-1;justify-content:center}}

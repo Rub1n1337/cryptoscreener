@@ -105,6 +105,11 @@ let panes = [], active = 0, layout = 1, link = true, hoverT = null, tool = null,
 // v4 Г3: the book's ladder is on screen (the card's «Стакан», the full screen's panel «Стакан»): the active chart takes the book
 // even when no book indicator is chosen
 let bookWant = false;
+// v4 Г4, the same for every live chart (beta.js sets them from device keys): the price scale ('' / 'log' / 'pct', sr_bscale), the
+// magnet that puts a drawing's points on the candle's O / H / L / C (sr_bmag), drawings hidden (sr_bdhide: not drawn, not clickable)
+export const prefs = {scale:'', mag:false, hide:false};
+// the drawings with two points stretched like Fibonacci; trend / ray / rect are v4 Г4 (a 3.x tab skips them and keeps them, §3.4)
+const LINES = ['trend', 'ray', 'rect'], TWO = ['ruler', 'frvp', 'fib', 'raff', ...LINES];
 const act = () => panes[active];
 const redrawAll = () => panes.forEach(p => p.dirty = true);
 
@@ -129,18 +134,20 @@ class Pane {
       this.hoverI = K.hoverIndex(this.geo, cv, e); this.hoverY = e.clientY - cv.getBoundingClientRect().top; this.dirty = true; under = this;
       if (!e.buttons) cv.style.cursor = !tool && this.hitAt(e) ? 'pointer' : '';
       if (link && this.d && this.hoverI != null) { hoverT = {src:this, t:this.d.t[clamp(this.hoverI, 0, this.d.t.length - 1)]}; panes.forEach(q => { if (q !== this) q.dirty = true; }); }
-      if (ruler?.live && ruler.pane === this) { const pt = this.pointAt(e); if (pt) ruler.b = pt; }
+      if (ruler?.live && ruler.pane === this) { const pt = this.pointAt(e, LINES.includes(ruler.kind)); if (pt) ruler.b = pt; }
     });
     cv.addEventListener('mouseleave', () => { this.hoverI = this.hoverY = null; hoverT = null; under = null; redrawAll(); });
     // a second finger while drawing: drop the unfinished drawing (the tool stays chosen), the pinch zooms
     cv.addEventListener('touchstart', e => { if (e.touches.length > 1 && ruler?.live && ruler.pane === this) { ruler = null; this.dirty = true; } }, {passive:true});
-    cv.addEventListener('touchmove', e => { if (this.yDrag?.scale && e.touches.length === 1) { e.preventDefault(); const f = Math.exp((e.touches[0].clientY - this.yDrag.y0) / 160), c = (this.yDrag.mn + this.yDrag.mx) / 2, h = (this.yDrag.mx - this.yDrag.mn) / 2 * f; this.setY({mn:c - h, mx:c + h}); return; }
-      if (ruler?.live && ruler.pane === this) { e.preventDefault(); const pt = this.pointAt(e.touches[0]); if (pt) { ruler.b = pt; this.dirty = true; } } }, {passive:false});
+    cv.addEventListener('touchmove', e => { if (this.yDrag?.scale && e.touches.length === 1) { e.preventDefault(); this.yMove(this.yDrag, e.touches[0].clientY - this.yDrag.y0); return; }
+      if (ruler?.live && ruler.pane === this) { e.preventDefault(); const pt = this.pointAt(e.touches[0], LINES.includes(ruler.kind)); if (pt) { ruler.b = pt; this.dirty = true; } } }, {passive:false});
     this.zs = K.attachZoom(cv, {
       state:() => !this.dead && this.d && this.geo && {n:this.d.c.length, minFrom:this.d.N - 1, defSpan:this.defSpan(), view:this.view, geo:this.geo},
       set:v => { this.setView(v, true); if (v === null) this.setY(null); }, pick:e => this.pick(e),
-      tools:'<button data-z="yauto" class="ct-yauto" title="Вернуть автомасштаб цены (A, двойной клик по шкале)" aria-label="Автомасштаб цены"><svg class="i"><use href="#i-scale"/></svg><span>авто</span></button><button data-z="help" title="Как управлять графиком" aria-label="Как управлять графиком"><svg class="i"><use href="#i-help"/></svg></button>',
-      onTool:(z, b) => { if (z === 'yauto') this.setY(null); if (z === 'help') ui.popFor() === b ? closePop() : helpPop(b); },
+      // v4 Г4 (ChartFull's footer «% log авто»): the price scale in percent or by the logarithm, for every live chart; pressed again — plain
+      tools:'<button data-z="pct" class="ct-sc" aria-pressed="false" title="Шкала в процентах от первой свечи на экране" aria-label="Шкала в процентах">%</button><button data-z="log" class="ct-sc" aria-pressed="false" title="Логарифмическая шкала" aria-label="Логарифмическая шкала">log</button>'
+        + '<button data-z="yauto" class="ct-yauto" title="Вернуть автомасштаб цены (A, двойной клик по шкале)" aria-label="Автомасштаб цены"><svg class="i"><use href="#i-scale"/></svg><span>авто</span></button><button data-z="help" title="Как управлять графиком" aria-label="Как управлять графиком"><svg class="i"><use href="#i-help"/></svg></button>',
+      onTool:(z, b) => { if (z === 'yauto') this.setY(null); if (z === 'pct' || z === 'log') ui.setScale(prefs.scale === z ? '' : z); if (z === 'help') ui.popFor() === b ? closePop() : helpPop(b); },
       key:k => { const t = {r:'ruler', 'к':'ruler', v:'avwap', 'м':'avwap', t:'note', 'е':'note', p:'frvp', 'з':'frvp', k:'raff', 'л':'raff', f:'fib', 'а':'fib'}[k]; if (k === 'a' || k === 'ф') { this.setY(null); return true; } if (!t) return false; setTool(tool === t ? null : t); return true; }});
     // the price scale: drag it up / down to stretch / squash the candles, wheel over it does the same;
     // once the scale is manual, dragging the chart also moves it up and down; "A" or a double click goes back to auto
@@ -158,9 +165,7 @@ class Pane {
     }, {passive:false, capture:true});
     window.addEventListener('mousemove', e => {
       const y = this.yDrag; if (!y || !this.geo) return;
-      const dy = e.clientY - y.y0, g = this.geo;
-      if (y.scale) { const f = Math.exp(dy / 160), c = (y.mn + y.mx) / 2, h = (y.mx - y.mn) / 2 * f; this.setY({mn:c - h, mx:c + h}); }
-      else { const sh = dy / g.ph * (y.mx - y.mn); this.setY({mn:y.mn + sh, mx:y.mx + sh}); }
+      this.yMove(y, e.clientY - y.y0);
     });
     window.addEventListener('mouseup', () => { this.yDrag = null; }); window.addEventListener('touchend', () => { this.yDrag = null; });
     cv.addEventListener('dblclick', e => { if (this.inScale(e)) this.setY(null); });
@@ -180,10 +185,18 @@ class Pane {
     if (r && !(r.mx > r.mn)) return;
     this.yr = r; this.dirty = true; this.el.querySelector('.ct-yauto')?.classList.toggle('show', !!r);
   }
+  // the manual price range is stretched and moved along the axis as drawn: on a log scale (v4 Г4) by the logarithm of the price
+  sc() { return this.geo?.lg ? [Math.log, Math.exp] : [x => x, x => x]; }
   zoomY(f, e) {   // around the price under the cursor
-    const g = this.geo, cur = this.yr || {mn:g.mn, mx:g.mx}, y = e.clientY - this.cv.getBoundingClientRect().top;
-    const p = clamp(cur.mx - (y - g.T0) / g.ph * (cur.mx - cur.mn), cur.mn, cur.mx);
-    this.setY({mn:p - (p - cur.mn) * f, mx:p + (cur.mx - p) * f});
+    const g = this.geo, cur = this.yr || {mn:g.mn, mx:g.mx}, y = e.clientY - this.cv.getBoundingClientRect().top, [to, from] = this.sc();
+    const a = to(cur.mn), b = to(cur.mx), p = clamp(to(g.P(y)), a, b);
+    this.setY({mn:from(p - (p - a) * f), mx:from(p + (b - p) * f)});
+  }
+  // a drag on the price scale (y.scale: stretch / squash around the middle) or, with a manual range, on the chart (move); dy in px
+  yMove(y, dy) {
+    const g = this.geo; if (!g) return; const [to, from] = this.sc(), a = to(y.mn), b = to(y.mx);
+    if (y.scale) { const f = Math.exp(dy / 160), c = (a + b) / 2, h = (b - a) / 2 * f; this.setY({mn:from(c - h), mx:from(c + h)}); }
+    else { const sh = dy / g.ph * (b - a); this.setY({mn:from(a + sh), mx:from(b + sh)}); }
   }
   label() { if (this.ch) return; this.el.querySelector('.bph b').textContent = K.base(this.sym); this.el.querySelector('.bph .tfl').textContent = (this.mkt === 'fut' ? 'фьюч · ' : '') + TFL[this.tf] + (this.range ? ' · ' + RANGES.find(r => r[0] === this.range)[2] : ''); }
   defSpan() {
@@ -213,13 +226,18 @@ class Pane {
   }
   hitAt(e) {
     const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    return (this.hits || []).find(h => x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1);
+    // a line (trend, ray, a rectangle's side) is hit within 6 px of it
+    const near = ([x0, y0, x1, y1]) => { const dx = x1 - x0, dy = y1 - y0, k = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - x0 - k * dx, y - y0 - k * dy) <= 6; };
+    return (this.hits || []).find(h => h.segs ? h.segs.some(near) : x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1);
   }
-  pointAt(e) {
+  // the bar and price under a pointer. A line's point may go into the empty space right of the last candle (wide: the tools
+  // trend / ray / rect); the magnet puts the price on the nearest of the bar's open, high, low, close
+  pointAt(e, wide) {
     if (!this.geo || !this.d) return null;
-    const p = K.priceAt(this.geo, this.cv, e); if (p == null) return null;
-    const n = this.d.c.length, i = clamp(K.hoverIndex(this.geo, this.cv, e), 0, n - 1);
-    return {i, t:this.d.t[i], p};
+    let p = K.priceAt(this.geo, this.cv, e); if (p == null) return null;
+    const d = this.d, n = d.c.length, i = clamp(K.hoverIndex(this.geo, this.cv, e), 0, wide ? Math.max(n - 1, Math.floor(this.geo.f + this.geo.pw / this.geo.bw)) : n - 1);
+    if (prefs.mag && i < n) p = [d.o[i], d.h[i], d.l[i], d.c[i]].reduce((a, b) => Math.abs(b - p) < Math.abs(a - p) ? b : a);
+    return {i, t:i < n ? d.t[i] : d.t[n - 1] + (i - n + 1) * TFMS[this.tf], p};
   }
   // a press on the chart: tools take it first; otherwise a finished ruler is cleared and the press pans the chart
   pick(e) {
@@ -232,8 +250,8 @@ class Pane {
       if (ruler && !ruler.live) { ruler = null; redrawAll(); }
       return false;
     }
-    const pt = this.pointAt(e); if (!pt) return true;
-    if (['ruler', 'frvp', 'fib', 'raff'].includes(tool)) { ruler = {pane:this, a:pt, b:pt, live:true, kind:tool}; this.dirty = true; return true; }
+    const pt = this.pointAt(e, LINES.includes(tool)); if (!pt) return true;
+    if (TWO.includes(tool)) { ruler = {pane:this, a:pt, b:pt, live:true, kind:tool}; this.dirty = true; return true; }
     if (tool === 'avwap') { mutate(this.sym, a => a.push({type:'avwap', t:pt.t})); setTool(null); return true; }
     if (tool === 'note') { const x = e.clientX, y = e.clientY; setTool(null); setTimeout(() => notePop(this, pt, x, y)); return true; }
     return true;
@@ -494,7 +512,7 @@ class Pane {
     if (ruler?.pane === this) hI = null;   // the candle tooltip would cover the ruler's label
     else if (hoverT && hoverT.src !== this && link) { hI = hoverT.t >= d.t[0] && hoverT.t < d.t[n - 1] + TFMS[this.tf] ? K.barAt(d.t, hoverT.t) : null; hY = null; mirror = true; }
     // VWAP lines get their value as a tag on the price scale (a text label next to the line collided with the price tags)
-    const e = r.e, vv = on('vwapv') ? avwap(d, d.t[r.s]) : null, av = drw(this.sym).filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
+    const e = r.e, vv = on('vwapv') ? avwap(d, d.t[r.s]) : null, dr = prefs.hide ? [] : drw(this.sym), av = dr.filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
     const tags = [...(on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + K.fp(a.arr[e]), col:PC.vwap, pin:true})),
       ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + K.fp(vv[e]), col:PC.vwap, pin:true}] : []),
@@ -505,7 +523,7 @@ class Pane {
     this.rc = this.tw + this.aw + (on('dom') ? (cw < 400 ? 40 : cw < 520 ? 52 : 68) : on('imb') ? 34 : 0);
     this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:PHONE.matches ? 10 : 44, sub, vol:on('vol'), lower:!!sub || on('rsi'), noTip:true, vgrid:true, noMarks:true,
       priceCol:d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:this.countdown(), fitPrice:true, thin:true,
-      rightCol:this.rc, yRange:this.yr, crossPct:true,
+      rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
       under:(g, G) => { const bg = [...sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && on(x));
         if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (on('vp') || on('poc')) this.drawProfile(g, G); },
@@ -520,9 +538,10 @@ class Pane {
         for (const a of av) this.drawAvwap(g, G, a);
         if (on('dpoc')) drawStep(g, G, d.dpoc, PC.vp);
         // Fibonacci's level labels stay at their lines; the profile and channel labels are placed after them, around what is taken
-        const dr = drw(this.sym); for (const x of dr) if (x.type === 'fib') this.drawFib(g, G, x);
+        for (const x of dr) if (x.type === 'fib') this.drawFib(g, G, x);
         for (const x of dr) if (x.type === 'frvp') this.drawFrvp(g, G, x);
         for (const x of dr) if (x.type === 'raff') this.drawRaff(g, G, x);
+        for (const x of dr) if (LINES.includes(x.type)) this.drawShape(g, G, x);
         if (this.rc > this.tw) this.drawBook(g, G);
         if (on('tape')) this.drawTape(g, G);
         if (on('heat') && !mirror) this.drawHeatHover(g, G, hI, hY);
@@ -530,7 +549,7 @@ class Pane {
         if (on('mk')) this.drawMarkers(g, G);
         if (on('bubbles')) this.drawBubbles(g, G);
         if (on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
-        this.drawNotes(g, G);
+        if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);
         if (labels && on('heat') && this.heatMs < 15 * 6e4) {   // the heatmap only has what was collected while the tab was open: say so
           const m = Math.floor(this.heatMs / 6e4), st = this.state(), t = st === 'live' ? `карта копится · ${m} мин` : STATE_SHORT[st];
@@ -538,6 +557,9 @@ class Pane {
         }
       }});
     this.el.querySelector('.bpx').textContent = K.fp(d.c[n - 1]);
+    if (this.scShown !== prefs.scale) {   // the scale's buttons under this chart show the scale in use
+      this.scShown = prefs.scale; this.el.querySelectorAll('.ct-sc').forEach(b => { const on = b.dataset.z === prefs.scale; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    }
     // the header doubles as the legend: the candle under the cursor (or the last one), instead of a box over the candles
     // each value is one unbreakable item: a narrow chart wraps the legend between items instead of cutting it
     const li = hI != null && hI >= 0 && hI < n ? hI : n - 1, chg = (d.c[li] / d.o[li] - 1) * 100, np = x => K.fp(x).replace('$', ''), it = (k, v) => `<span>${k ? `<i>${k}</i>` : ''}${v}</span>`;
@@ -653,6 +675,33 @@ class Pane {
       const w = g.measureText(lbl).width + 10, lx = Math.max(G.padL, Math.min(G.X(i0), G.W - G.padR - w)), y0 = clamp(G.Y(fit(i0) + dev) - 11, G.T0 + 9, G.pH - 9), ly = preview ? y0 : this.place(G, lx, y0, w);
       g.fillStyle = PC.tip; g.fillRect(lx, ly - 9, w, 18); g.fillStyle = PC.draw; g.fillText(lbl, lx + 5, ly); if (!preview) this.hits.push({x0:lx, x1:lx + w, y0:ly - 9, y1:ly + 9, obj:x}); }
   }
+  // v4 Г4: trend line (a segment), ray (from the first point through the second to the plot's edge), rectangle — in the drawings'
+  // colour (IndicatorRules). A point's time may be past the last candle (empty space on the right): its bar is counted by the timeframe
+  drawShape(g, G, x, preview) {
+    const d = this.d, PC = K.PC, n = d.c.length, tf = TFMS[this.tf];
+    const bi = t => t < d.t[0] ? (t - d.t[0]) / tf : t > d.t[n - 1] ? n - 1 + (t - d.t[n - 1]) / tf : K.barAt(d.t, t);
+    const x0 = G.X(bi(x.t0)), y0 = G.Y(x.p0), x1 = G.X(bi(x.t1)), y1 = G.Y(x.p1);
+    if (![x0, y0, x1, y1].every(isFinite)) return;
+    g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
+    g.strokeStyle = PC.draw; g.lineWidth = 1.5; g.setLineDash([]);
+    let segs;
+    if (x.type === 'rect') {
+      const l = Math.min(x0, x1), t = Math.min(y0, y1), w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
+      g.fillStyle = PC.draw + '14'; g.fillRect(l, t, w, h); g.strokeRect(l, t, w, h);
+      segs = [[l, t, l + w, t], [l + w, t, l + w, t + h], [l, t + h, l + w, t + h], [l, t, l, t + h]];
+    } else {
+      let ex = x1, ey = y1;
+      if (x.type === 'ray' && (x1 !== x0 || y1 !== y0)) {   // on past the edge the second point looks at (the clip cuts it there)
+        const dx = x1 - x0, dy = y1 - y0, f = Math.max(1, 2 * (G.W + G.pH) / Math.hypot(dx, dy)); ex = x0 + dx * f; ey = y0 + dy * f;
+      }
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(ex, ey); g.stroke();
+      segs = [[x0, y0, ex, ey]];
+    }
+    // the points it was drawn by: small dots, so it is clear where to press
+    for (const [px, py] of x.type === 'rect' ? [[x0, y0], [x1, y1]] : x.type === 'ray' ? [[x0, y0]] : [[x0, y0], [x1, y1]]) { g.beginPath(); g.arc(px, py, 3, 0, 7); g.fillStyle = PC.draw; g.fill(); }
+    g.restore();
+    if (!preview) this.hits.push({segs, obj:x});
+  }
   // labels of drawings must not cover each other: a new one moves down, then up, by its height until it is free
   place(G, x, y, w, h = 18) {
     const free = yy => !this.lbls.some(b => x < b.x + b.w && b.x < x + w && yy - h / 2 < b.y + b.h / 2 && b.y - b.h / 2 < yy + h / 2);
@@ -677,6 +726,7 @@ class Pane {
   drawRuler(g, G) {   // a box from A to B with the move in %, in $, in candles and in time
     const {a, b} = ruler, PC = K.PC, x0 = G.X(a.i), x1 = G.X(b.i), y0 = G.Y(a.p), y1 = G.Y(b.p);
     if (ruler.kind === 'fib') { this.drawFib(g, G, {t0:a.t, p0:a.p, t1:b.t, p1:b.p}, true); return; }   // previews while dragging
+    if (LINES.includes(ruler.kind)) { this.drawShape(g, G, {type:ruler.kind, t0:a.t, p0:a.p, t1:b.t, p1:b.p}, true); return; }
     if (ruler.kind === 'raff') { if (Math.abs(b.i - a.i) >= 2) this.drawRaff(g, G, {t0:Math.min(a.t, b.t), t1:Math.max(a.t, b.t)}, true); return; }
     if (ruler.kind === 'frvp') {   // while dragging a range: a band over the chosen candles
       const xa = Math.min(x0, x1) - G.bw / 2, xb = Math.max(x0, x1) + G.bw / 2, t = `Профиль · ${Math.abs(b.i - a.i) + 1} свеч.`;
@@ -778,5 +828,5 @@ export const loadLive = () => liveP ||= import('./chart-live.js').then(m => { m.
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, WS, WSF_PUB, WSF_MKT,
   sel, hidden, labels, on, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
-  drawings, undoS, redoS, drw, mutate, undo, redo, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc,
+  drawings, undoS, redoS, drw, mutate, undo, redo, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
   setActive, openPop, head};

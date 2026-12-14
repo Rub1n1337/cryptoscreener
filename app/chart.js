@@ -56,10 +56,27 @@ function renderChart(cv, d, o = {}) {
   if (o.yRange) { mn = o.yRange.mn; mx = o.yRange.mx; } else { const pad = (mx - mn) * 0.06 || mx * 0.01; mn -= pad; mx += pad; }
   // the price pane starts below the toolbar (top-left corner) where there is one over the canvas
   const T0 = o.top ?? 8, ph = pH - T0 - 8;
-  const Y = x => T0 + (mx - x) / (mx - mn) * ph;
+  // v4 Г4, o.scale: 'log' — the axis runs by the logarithm of the price (equal moves in % take equal heights); 'pct' — the same
+  // axis as the plain one, its grid and crosshair read in % from the first visible candle's close. Without o.scale the plain one
+  // (the trade card, the backtest and «Разбор» draw exactly as before). Y: price → px, P: px → price
+  const lg = o.scale === 'log' && mn > 0, base = o.scale === 'pct' && c[s] > 0 ? c[s] : 0, lmn = lg ? Math.log(mn) : 0, lmx = lg ? Math.log(mx) : 0;
+  const Y = lg ? x => T0 + (lmx - Math.log(x)) / (lmx - lmn) * ph : x => T0 + (mx - x) / (mx - mn) * ph;
+  const P = lg ? y => Math.exp(lmx - (y - T0) / ph * (lmx - lmn)) : y => mx - (y - T0) / ph * (mx - mn);
+  const pctTxt = v => { const q = (v / base - 1) * 100, a = Math.abs(q); return (q > 0.0005 ? '+' : q < -0.0005 ? '−' : '') + (a >= 10 ? a.toFixed(0) : a >= 1 ? a.toFixed(1) : a.toFixed(2)) + '%'; };
+  const axTxt = base ? pctTxt : fp;   // a grid label
   // price scale: round levels across the plot; their labels are drawn later, only where no price tag sits
-  const raw = (mx - mn) / 5, mag = raw > 0 ? 10 ** Math.floor(Math.log10(raw)) : 0, stepP = mag ? [1, 2, 2.5, 5, 10].find(m => m * mag >= raw) * mag : 0;
-  const gridV = []; if (stepP) for (let v = Math.ceil(mn / stepP) * stepP; v <= mx && gridV.length < 12; v += stepP) gridV.push(v);
+  const niceUp = raw => { const mag = raw > 0 ? 10 ** Math.floor(Math.log10(raw)) : 0; return mag ? [1, 2, 2.5, 5, 10].find(m => m * mag >= raw) * mag : 0; };
+  const raw = (mx - mn) / 5, stepP = niceUp(raw);
+  let gridV = []; if (stepP) for (let v = Math.ceil(mn / stepP) * stepP; v <= mx && gridV.length < 12; v += stepP) gridV.push(v);
+  if (base) {   // round percents: +1%, +2%… from the base
+    const st = niceUp((mx - mn) / base * 100 / 5); gridV = [];
+    if (st) for (let q = Math.ceil((mn / base - 1) * 100 / st) * st; base * (1 + q / 100) <= mx && gridV.length < 12; q += st) gridV.push(base * (1 + q / 100));
+  } else if (lg && mx / mn > 3) {   // a wide log range: 1, 2, 5 × 10ⁿ, at least 24 px apart (a narrow one keeps the plain steps)
+    gridV = []; let last = Infinity;
+    for (let k = Math.floor(Math.log10(mn)); k <= Math.ceil(Math.log10(mx)); k++) for (const m of [1, 2, 5]) {
+      const v = m * 10 ** k; if (v < mn || v > mx) continue; const y = Y(v); if (last - y >= 24) { gridV.push(v); last = y; }
+    }
+  }
   g.strokeStyle = PC.grid; g.lineWidth = 1; g.globalAlpha = 0.5; g.setLineDash([2, 4]);
   for (const v of gridV) { g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke(); }
   if (o.vgrid) for (const L of tLabels) { g.beginPath(); g.moveTo(L.x, T0); g.lineTo(L.x, pH); g.stroke(); }   // o.vgrid: vertical lines at the time labels
@@ -161,7 +178,7 @@ function renderChart(cv, d, o = {}) {
   side(upT, -1, T0); side(dnT, 1, pH - 6);
   tags.push(pTag);
   g.font = '11px system-ui'; g.fillStyle = PC.axis;
-  for (const v of gridV) if (!tags.some(tg => Math.abs(tg.ty - Y(v)) < 11)) g.fillText(fp(v), W - padR + RC + 8, Y(v));
+  for (const v of gridV) if (!tags.some(tg => Math.abs(tg.ty - Y(v)) < 11)) g.fillText(axTxt(v), W - padR + RC + 8, Y(v));
   for (const tg of tags) {
     const tx = W - padR + RC + 4, w = g.measureText(tg.text).width + 8;
     // fill: a solid tag with the canvas's colour for text (v4: the price and the user's own levels, as on the ChartFull board)
@@ -236,19 +253,19 @@ function renderChart(cv, d, o = {}) {
     // crosshair: the price under the cursor on the right scale, the bar's time on the time axis
     const hy = o.hoverY;
     if (hy != null && hy >= T0 && hy <= pH - 8) {
-      const price = mx - (hy - T0) / ph * (mx - mn), lp = o.crossPct && c[n - 1] ? (price / c[n - 1] - 1) * 100 : null;   // o.crossPct: also the distance from the last price
-      const lbl = fp(price) + (lp != null ? ` ${lp >= 0 ? "+" : "−"}${Math.abs(lp).toFixed(2)}%` : ""), lw = g.measureText(lbl).width + 10;
+      const price = P(hy), lp = o.crossPct && c[n - 1] ? (price / c[n - 1] - 1) * 100 : null;   // o.crossPct: also the distance from the last price
+      const lbl = base ? `${pctTxt(price)} · ${fp(price)}` : fp(price) + (lp != null ? ` ${lp >= 0 ? "+" : "−"}${Math.abs(lp).toFixed(2)}%` : ""), lw = g.measureText(lbl).width + 10;
       g.setLineDash([3, 3]); g.strokeStyle = PC.cross; g.beginPath(); g.moveTo(padL, hy); g.lineTo(W - padR, hy); g.stroke(); g.setLineDash([]);
       const lx = Math.min(W - padR + RC + 2, W - lw - 2); g.fillStyle = PC.cross; g.fillRect(lx, hy - 9, lw, 18); g.fillStyle = PC.canvas; g.fillText(lbl, lx + 5, hy);
     }
     const tl = new Date(t[hi]).toLocaleDateString('ru', {weekday:'short'}) + ' ' + dt(t[hi]), tw = g.measureText(tl).width + 10, tx = clamp(x - tw / 2, padL, W - padR - tw);
     g.fillStyle = PC.cross; g.fillRect(tx, pH - 2, tw, 17); g.fillStyle = PC.canvas; g.fillText(tl, tx + 5, pH + 6);
   }
-  return {s, e, f, padL, padR, pw, bw, mn, mx, pH, W, T0, ph};   // enough to turn a pointer position back into a bar and a price
+  return {s, e, f, padL, padR, pw, bw, mn, mx, pH, W, T0, ph, Y, P, lg};   // enough to turn a pointer position back into a bar and a price
 }
 const hoverIndex = (geo, cv, ev) => geo ? Math.floor((ev.clientX - cv.getBoundingClientRect().left - geo.padL) / geo.bw + geo.f) : null;
 // the price under a pointer, or null outside the price pane
-const priceAt = (geo, cv, ev) => { if (!geo) return null; const y = ev.clientY - cv.getBoundingClientRect().top; return y >= geo.T0 && y <= geo.pH - 8 ? geo.mx - (y - geo.T0) / geo.ph * (geo.mx - geo.mn) : null; };
+const priceAt = (geo, cv, ev) => { if (!geo) return null; const y = ev.clientY - cv.getBoundingClientRect().top; return y >= geo.T0 && y <= geo.pH - 8 ? geo.P(y) : null; };
 
 // ---------- zoom & pan: view = {span, endOff} — bars visible, bars hidden on the right; null = default ----------
 // both may be fractional: the view moves with the finger / wheel by a part of a candle, not in candle steps.
