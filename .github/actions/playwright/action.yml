@@ -1,0 +1,32 @@
+# One browser job's setup for tests.yml: Node, pinned Playwright 1.47.2 (+ pixelmatch / pngjs for the visual pass), only the
+# engine the job needs (its download cached in ~/.cache/ms-playwright by version and engine; the system packages are installed
+# every time — apt is not cached), and the repository served on http://localhost:8000. Needs actions/checkout first.
+name: Playwright and the static server
+inputs:
+  engine:
+    description: chromium or webkit
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+    # pinned, as the Supabase CLI is in deploy-functions.yml: a new major must not change the run by itself. The cache key
+    # repeats the version: bump both together
+    - uses: actions/cache@v4
+      id: pw
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-1.47.2-${{ inputs.engine }}-${{ runner.os }}
+    - name: Install Playwright
+      shell: bash
+      run: |
+        npm install --no-save --no-package-lock playwright@1.47.2 pixelmatch@5.3.0 pngjs@7.0.0
+        if [ '${{ steps.pw.outputs.cache-hit }}' = true ]; then npx playwright install-deps ${{ inputs.engine }}
+        else npx playwright install --with-deps ${{ inputs.engine }}; fi
+    - name: Serve the repository
+      shell: bash
+      run: |
+        python3 -m http.server 8000 >/dev/null 2>&1 &
+        for i in $(seq 1 20); do curl -sf http://localhost:8000/tests/math.html >/dev/null && break; sleep 0.5; done

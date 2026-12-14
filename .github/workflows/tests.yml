@@ -2,17 +2,18 @@
 # the shared code or the tests, and the layout smoke (tests/smoke-ci.mjs: tests/smoke.js at 320 / 375 / 1280 px, signed out
 # and signed in on a fake server, plus page / console errors) on every change to the site's files. Deploys don't wait for it:
 # Vercel and deploy-functions.yml run as before; a red run here says that what just went out broke a check.
-# Second step: math.html against the previous commit's math.js (?ref=) — «nothing else changed». It is red whenever a change
+# math.html against the previous commit's math.js (?ref=) — «nothing else changed». It is red whenever a change
 # alters trades on purpose (as the honest loan in 2.110 did), so it only reports and never fails the run: read its summary.
+# The browser checks run as parallel jobs (14.12: ~12 min in one job before), each with only the engine it needs.
 name: Tests
 
 on:
   push:   # every branch: a session's or Lovable's branch is checked before it is merged
-    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
+    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
   pull_request:
-    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
+    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
   # Actions → Tests → Run workflow (or `gh workflow run tests.yml --ref v4 -f update_baselines=true`): with the box ticked the
-  # visual step writes new baselines and commits them to the branch — only after a visual change made on purpose
+  # visual jobs write new baselines and the job «baselines» commits them to the branch — only after a visual change made on purpose
   workflow_dispatch:
     inputs:
       update_baselines:
@@ -53,44 +54,88 @@ jobs:
       - name: Types
         if: always()
         run: bash scripts/check-types.sh
-  checks:
+  # The browser checks, one job each so they run side by side; each sets up only the engine it needs
+  # (.github/actions/playwright: Node, Playwright 1.47.2 with its browser cached, the server on 8000)
+  math:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: write   # only the baselines commit below writes, and only when the run was started with update_baselines
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/playwright
         with:
-          node-version: 20
-      # pinned, as the Supabase CLI is in deploy-functions.yml: a new major must not change the run by itself
-      - name: Install Playwright
-        run: |
-          npm install --no-save --no-package-lock playwright@1.47.2 pixelmatch@5.3.0 pngjs@7.0.0
-          npx playwright install --with-deps chromium webkit
-      - name: Serve the repository
-        run: |
-          python3 -m http.server 8000 >/dev/null 2>&1 &
-          for i in $(seq 1 20); do curl -sf http://localhost:8000/tests/math.html >/dev/null && break; sleep 0.5; done
+          engine: chromium
       - name: math.html and alerts.html
         run: node tests/ci.mjs http://localhost:8000/tests/math.html http://localhost:8000/tests/alerts.html
+      - name: math.html against the previous commit (report only)
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p tests/_ref
+          if git show HEAD^:supabase/functions/_shared/math.js > tests/_ref/math.js 2>/dev/null; then
+            node tests/ci.mjs "http://localhost:8000/tests/math.html?ref=_ref/math.js"
+          else echo "no previous commit"; fi
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/playwright
+        with:
+          engine: chromium
       - name: Layout smoke (320 / 375 / 1280, signed out and in)
-        if: always()
         run: node tests/smoke-ci.mjs http://localhost:8000/index.html
+  motion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/playwright
+        with:
+          engine: chromium
       - name: Motion (tests/motion.js at 320 / 1280, CPU 1× and 4×)
-        if: always()
         run: node tests/smoke-ci.mjs --motion http://localhost:8000/index.html
-      # screenshots of «Рынок» (table, a pressed row, the coin card), «Журнал», «Бэктест», «Учёба» at 320 / 390 / 1440 in both
-      # themes against tests/visual/*.png; on a difference the artifact «visual-diff» has before / after / diff of each screen
+  # screenshots of «Рынок» (table, a pressed row, the coin card), «Журнал», «Бэктест», «Учёба» at 320 / 390 / 1440 in both
+  # themes against tests/visual/chromium-*.png; on a difference the artifact «visual-diff» has before / after / diff of each
+  # screen. With update_baselines the new baselines go up as the artifact «baselines-chromium», and the job «baselines» below
+  # commits both engines' in one push (two jobs pushing at once would race)
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/playwright
+        with:
+          engine: chromium
       - name: Visual (320 / 390 / 1440, dark and light)
-        if: always()
         run: node tests/smoke-ci.mjs --visual ${{ inputs.update_baselines && '--update' || '' }} http://localhost:8000/index.html
-      # Safari's engine (Playwright WebKit on Linux — close to iOS Safari's layout, not a real iPhone): smoke at 375 px with
-      # touch, signed out and in, and the visual pass at 390 px in both themes
+      - name: Upload the visual differences
+        if: failure() && hashFiles('tests/visual-out/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: tests/visual-out/
+          retention-days: 14
+      - name: Upload the new baselines
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.update_baselines
+        uses: actions/upload-artifact@v4
+        with:
+          name: baselines-chromium
+          path: tests/visual/chromium-*.png
+          retention-days: 3
+  # Safari's engine (Playwright WebKit on Linux — close to iOS Safari's layout, not a real iPhone): smoke at 375 px with
+  # touch, signed out and in, and the visual pass at 390 px in both themes (tests/visual/webkit-*.png; differences in the
+  # artifact «visual-diff-webkit»)
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/playwright
+        with:
+          engine: webkit
       - name: WebKit smoke (375 with touch, 375 without for the backtest; signed out and in)
-        if: always()
         run: node tests/smoke-ci.mjs --browser=webkit http://localhost:8000/index.html
       - name: WebKit visual (390, dark and light)
         if: always()
@@ -99,11 +144,31 @@ jobs:
         if: failure() && hashFiles('tests/visual-out/*.png') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: visual-diff
+          name: visual-diff-webkit
           path: tests/visual-out/
           retention-days: 14
-      - name: Commit the new visual baselines
+      - name: Upload the new baselines
         if: always() && github.event_name == 'workflow_dispatch' && inputs.update_baselines
+        uses: actions/upload-artifact@v4
+        with:
+          name: baselines-webkit
+          path: tests/visual/webkit-*.png
+          retention-days: 3
+  baselines:
+    needs: [visual, webkit]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.update_baselines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write   # the only job that writes: the baselines commit, only when the run was started with update_baselines
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: baselines-*
+          path: tests/visual
+          merge-multiple: true
+      - name: Commit the new visual baselines
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -113,11 +178,3 @@ jobs:
           git fetch --unshallow origin "$GITHUB_REF_NAME" || true
           for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 5; done
           exit 1
-      - name: math.html against the previous commit (report only)
-        if: always()
-        continue-on-error: true
-        run: |
-          mkdir -p tests/_ref
-          if git show HEAD^:supabase/functions/_shared/math.js > tests/_ref/math.js 2>/dev/null; then
-            node tests/ci.mjs "http://localhost:8000/tests/math.html?ref=_ref/math.js"
-          else echo "no previous commit"; fi
