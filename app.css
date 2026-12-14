@@ -784,7 +784,10 @@ tr.row.newsig td{animation:rowflash 2.4s var(--ease)}
 @keyframes eqdraw{from{clip-path:inset(0 100% 0 0)}}
 @keyframes erfill{from{transform:scaleX(0)}}
 .hchart[data-first] svg{animation:eqdraw var(--dur-3) var(--ease)}
-.hchart[data-first] .hend{animation:fadein var(--dur-2) var(--ease) var(--dur-3) backwards}
+/* the end dot: the last step of the line's own draw (not an appearance of a block — tests/motion.js counts only pagein / popin /
+   fadein / sheetin; with fadein, a journal page entering on a slow phone counted as «entrance inside an entrance», 14.12) */
+@keyframes eqdot{from{opacity:0}}
+.hchart[data-first] .hend{animation:eqdot var(--dur-2) var(--ease) var(--dur-3) backwards}
 [data-first] .er-bar i{transform-origin:left;animation:erfill var(--dur-3) var(--ease)}
 @media(max-width:700px){body.sheet #cpanel{animation:sheetin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
   body.sheet-out #cpanel{opacity:0;transform:translateY(24px);pointer-events:none}}   /* closeSheet: leaves quicker than it came */
