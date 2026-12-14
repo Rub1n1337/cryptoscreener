@@ -7,6 +7,7 @@
 // aborted, WebSocket is a stub that never connects. Red when smoke reports hscroll, overflow, cut, big, preload or small (touch targets on
 // the phone widths), or the page throws / logs an error — except failed loads of the aborted hosts.
 import { chromium, webkit } from 'playwright';
+import { STABLE, FEE } from '../supabase/functions/_shared/math.js';
 import { appendFileSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 
 // --motion: instead of the layout pass, tests/motion.js (jumps, double animations, long tasks) signed in at 320 and 1280, at
@@ -54,18 +55,91 @@ function supabase(route, req) {
   if (p.startsWith('/rest/v1/rpc/')) return json(route, null);   // ub_mine → no bot, state_put, tg_bot_name …
   const t = p.slice('/rest/v1/'.length);
   if (t === 'profiles') return json(route, [{ tg_name: 'CI', tg_username: 'ci' }]);
-  if (t === 'bot_state') return json(route, [{ balance: 10000, start_balance: 10000, settings: {}, checked_at: new Date(now()).toISOString(), last_error: null, scanned: 0, regime: null }]);
-  return json(route, []);   // user_state, positions, trades, bot_runs …
+  // the shared bot as a signed-in user sees it: its real settings (the defaults of supabase/schema.sql), a few open positions,
+  // a few dozen closed trades, a run every minute (shapes as the bot function writes them; made up by sharedBot below)
+  const B = sharedBot();
+  if (t === 'bot_state') return json(route, [{ balance: B.balance, start_balance: 10000, settings: SETTINGS, checked_at: new Date(now() - 20e3).toISOString(), last_error: null, scanned: 47, regime: B.regime }]);
+  if (t === 'positions') return json(route, B.positions);
+  if (t === 'trades') return json(route, B.trades);
+  if (t === 'bot_runs') return json(route, B.runs);
+  return json(route, []);   // user_state, user_positions …
 }
 
-// ---------- Binance from the fixture: times moved to now, candles scaled to each coin's price ----------
+// ---------- deterministic «random» numbers (mulberry32) and a symbol's seed (FNV-1a) ----------
+const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hash = s => { let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+
+// ---------- the shared bot's journal ----------
+const SETTINGS = { N: 210, k: 3.5, rr: 2, tf: '4h', lev: 3, top: 50, risk: 0.01, erMax: 0.25, maxHL: 20, method: 'log', minScore: 60, strategy: 'switch', timeStop: 48, regimeSrc: 'majors', regimeOnly: 'any' };
+const COINS = FX.ticker.map(x => x.symbol).filter(s => s.endsWith('USDT') && !STABLE.has(s.slice(0, -4)));
+function sharedBot() {
+  const t = now(), H = 36e5, rnd = rng(0xb07), trades = [], positions = [];
+  const snap = (sg, entry, score, bal, qty) => ({ score, volX: 1.5 + rnd() * 4, rsi: 50 + sg * -(10 + rnd() * 25), mid: entry * (1 + sg * (0.02 + rnd() * 0.04)),
+    comps: { C: 1, D: +(rnd()).toFixed(3), M: +(rnd()).toFixed(3), R: rnd() < 0.5 ? 0 : 1, V: 1 }, checks: { candle: true, closed: true, inside: true, volume: true },
+    regime: 'flat', lev: entry * qty / bal, riskPct: 1, bor: 0, settings: { ...SETTINGS, maxOpen: 3, longOnly: false, minWidth: 0, coinErMax: 0 } });
+  // trades of the last ~30 days, oldest first, each risking 1% of the balance as the bot does: ~40% takes, ~45% stops, the rest time stops
+  let bal = 10000;
+  const N = 36;
+  for (let i = 0; i < N; i++) {
+    const sym = COINS[Math.floor(rnd() * Math.min(40, COINS.length))], sg = rnd() < 0.55 ? 1 : -1, side = sg > 0 ? 'LONG' : 'SHORT';
+    const entry = price(sym) * (1 + (rnd() - 0.5) * 0.3), stop = 0.015 + rnd() * 0.035, sl = entry * (1 - sg * stop), tp = entry * (1 + sg * stop * 2);
+    const u = rnd(), reason = u < 0.42 ? 'тейк' : u < 0.87 ? 'стоп' : 'тайм-стоп';
+    const exit = reason === 'тейк' ? tp : reason === 'стоп' ? sl * (1 - sg * 0.002 * rnd()) : entry * (1 + sg * stop * (rnd() * 1.2 - 0.4));
+    const qty = bal * 0.01 / Math.abs(entry - sl), gross = sg * (exit - entry) * qty, fee = (entry + exit) * qty * FEE, pnl = gross - fee;
+    const time = Math.round(t - 30 * H - (N - i) * 19 * H - rnd() * 6 * H), tclose = Math.round(Math.min(time + (reason === 'тайм-стоп' ? 192 : 4 + rnd() * 40) * H, t - (1 + rnd() * 3) * H));
+    const score = 60 + Math.floor(rnd() * 30);
+    trades.push({ id: `${time}${sym}`, sym, side, entry, exit, tp, sl, qty, pnl, time, tclose, note: `${sg > 0 ? 'отскок от низа' : 'откат от верха'} · сила ${score}`,
+      reason, fee, gross, r: pnl / (bal * 0.01), fin: 0, snap: snap(sg, entry, score, bal, qty) });
+    bal += pnl;
+  }
+  trades.sort((a, b) => b.tclose - a.tclose);   // the site asks order=tclose.desc
+  // three open positions on coins with no recent trade, entered a few bars ago close to today's price
+  for (const sym of COINS.filter(s => !trades.slice(0, 6).some(x => x.sym === s)).slice(3, 6)) {
+    const sg = rnd() < 0.5 ? 1 : -1, last = price(sym), entry = last * (1 - sg * (rnd() - 0.4) * 0.02), stop = 0.02 + rnd() * 0.02;
+    const sl = entry * (1 - sg * stop), tp = entry * (1 + sg * stop * 2), qty = bal * 0.01 / Math.abs(entry - sl), time = Math.round(t - (2 + rnd() * 20) * H), score = 60 + Math.floor(rnd() * 30);
+    positions.push({ id: `${time}${sym}`, sym, side: sg > 0 ? 'LONG' : 'SHORT', entry, last, tp, sl, qty, time, tfms: TF['4h'], note: `${sg > 0 ? 'отскок от низа' : 'откат от верха'} · сила ${score}`,
+      risk: Math.abs(entry - sl) * qty, snap: snap(sg, entry, score, bal, qty), ts: SETTINGS.timeStop, bh: Math.max(entry, last), bl: Math.min(entry, last) });
+  }
+  positions.sort((a, b) => b.time - a.time);
+  const runs = Array.from({ length: 240 }, (_, i) => ({ ts: new Date(Math.floor(t / 6e4) * 6e4 - i * 6e4 + 3e3).toISOString(), ok: true, ms: 2000 + Math.floor(rnd() * 2500), scanned: 47, signals: i % 37 ? 0 : 1, opened: 0, closed: 0, error: null }));
+  const regime = { tf: '4h', erMax: 0.25, state: 'flat', by: { BTCUSDT: { ch: -0.015, er: 0.035 }, ETHUSDT: { ch: -0.018, er: 0.042 }, SOLUSDT: { ch: -0.081, er: 0.183 } } };
+  return { balance: bal, trades, positions, runs, regime };
+}
+
+// ---------- Binance from the fixture: times moved to now, a path of its own for each coin ----------
+// The fixture has 1000 hourly candles of BTC. Each coin gets its own path from them, the same every run: the hourly log-returns
+// (their mean taken out, so cycling them adds no drift) read from a per-coin offset, mirrored for half the coins, with a per-coin
+// volatility, scaled by √(hours) to the timeframe and cycled back from today's price as far as asked (a backtest asks months by
+// startTime / endTime); each candle's wicks and volume come from the fixture's candle at the same place, volume with a few spikes
 const TF = { '1m': 6e4, '3m': 18e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '8h': 288e5, '12h': 432e5, '1d': 864e5, '3d': 2592e5, '1w': 6048e5 };
 const BTC = +FX.klines.at(-1)[4];
 const price = sym => +(FX.ticker.find(x => x.symbol === sym)?.lastPrice || BTC);
+const RET = (() => { const r = FX.klines.slice(1).map((k, i) => Math.log(+k[4] / +FX.klines[i][4])), m = r.reduce((a, b) => a + b, 0) / r.length; return r.map(x => x - m); })();
+const MAXBARS = 3000, paths = new Map();
+function path(sym, tf) {
+  const lastT = Math.floor(now() / tf) * tf, key = `${sym}|${tf}|${lastT}`;
+  if (paths.has(key)) return paths.get(key);
+  const h = hash(sym), off = h % RET.length, mir = sym === 'BTCUSDT' ? 1 : h & 1 ? 1 : -1, vol = sym === 'BTCUSDT' ? 1 : 0.6 + (h >>> 8) % 100 / 100;
+  const sc = vol * Math.sqrt(tf / 36e5), sp = rng(h), qv = +(FX.ticker.find(x => x.symbol === sym)?.quoteVolume || 1e7) / 24 / (+FX.klines.at(-1)[7] || 1);
+  const n = MAXBARS, rows = new Array(n);
+  let c = price(sym);
+  for (let j = n - 1; j >= 0; j--) {
+    const at = (off + (n - 1 - j)) % RET.length, src = FX.klines[at + 1], r = mir * sc * RET[at], o = c / Math.exp(r);
+    const so = +src[1], sc0 = +src[4], wu = Math.max(0, +src[2] / Math.max(so, sc0) - 1) * vol * Math.sqrt(tf / 36e5), wd = Math.max(0, 1 - +src[3] / Math.min(so, sc0)) * vol * Math.sqrt(tf / 36e5);
+    const hi = Math.max(o, c) * (1 + wu), lo = Math.min(o, c) * (1 - wd), spike = sp() < 0.03 ? 3 + sp() * 5 : 1, q = +src[7] * qv * (tf / 36e5) * spike, t = lastT - (n - 1 - j) * tf;
+    rows[j] = [t, String(o), String(hi), String(lo), String(c), String(q / c), t + tf - 1, String(q), Math.round(+src[8] * spike), String(q / c / 2), String(q / 2), '0'];
+    c = o;
+  }
+  paths.set(key, rows);
+  return rows;
+}
 function klines(q) {
-  const tf = TF[q.get('interval')] || 36e5, n = Math.min(+q.get('limit') || 500, FX.klines.length), k = price(q.get('symbol')) / BTC;
-  const last = Math.floor(now() / tf) * tf, src = FX.klines.slice(-n), f = v => String(+v * k);
-  return src.map((r, i) => { const t = last - (n - 1 - i) * tf; return [t, f(r[1]), f(r[2]), f(r[3]), f(r[4]), r[5], t + tf - 1, r[7], r[8], r[9], r[10], '0']; });
+  const tf = TF[q.get('interval')] || 36e5, lim = Math.min(+q.get('limit') || 500, 1000), rows = path(q.get('symbol'), tf);
+  const a = q.get('startTime'), b = q.get('endTime');
+  let to = rows.length, from;
+  if (b != null) to = rows.findLastIndex(r => r[0] <= +b) + 1;
+  if (a != null) { from = rows.findIndex(r => r[0] >= +a); if (from < 0) return []; to = Math.min(to, from + lim); } else from = Math.max(0, to - lim);
+  return rows.slice(from, to);
 }
 function binance(route, req) {
   const u = new URL(req.url()), q = u.searchParams, t = now();
@@ -151,10 +225,10 @@ if (VISUAL) {
   };
   for (const w of VW) for (const theme of ['dark', 'light']) {
     const { ctx, page, errors } = await open(browser, w, true, theme), label = `visual ${ENGINE} · ${w.name}px · ${theme}`, lines = [], done = [];
-    const shot = async name => { page.at = name;
+    const shot = async (name, masks = []) => { page.at = name;
       await page.evaluate(() => document.activeElement?.blur?.());
       await page.waitForTimeout(400);
-      const opt = { animations: 'disabled', caret: 'hide', mask: [page.locator('#ver')], maskColor: '#808080', scale: 'css' };
+      const opt = { animations: 'disabled', caret: 'hide', mask: ['#ver', ...masks].map(m => page.locator(m)), maskColor: '#808080', scale: 'css' };
       const png = await page.screenshot(opt), file = `${ENGINE}-${w.name}-${theme}-${name}.png`, ref = new URL(file, DIR);
       if (UPDATE) {
         await page.waitForTimeout(800);
@@ -196,6 +270,28 @@ if (VISUAL) {
         await page.evaluate(h => { location.hash = h; }, '#' + t);
         await settle(page);
         await shot(t);
+        // the shared bot's open positions and closed trades (the fake journal of sharedBot), below the journal's first screen
+        if (t === 'journal') {
+          await page.evaluate(() => document.querySelector('#jopen')?.scrollIntoView({ block: 'start' }));
+          await page.waitForTimeout(600);
+          await shot('journal-trades');
+          await page.evaluate(() => scrollTo(0, 0));
+        }
+        // a run with the form's defaults on the fake Binance (R2 is blocked, so history.js takes everything from Binance): the
+        // result's top. #btStatus is masked — it says how many ms the calculation took
+        if (t === 'backtest') {
+          page.at = 'backtest run';
+          await page.click('#btRun');
+          await until(page, () => /Готово|Ошибка|Остановлено/.test(document.querySelector('#btStatus')?.textContent || '') && !document.querySelector('#btStatus.busy'), 180_000);
+          const st = await page.evaluate(() => document.querySelector('#btStatus')?.textContent || '');
+          if (!/^Готово/.test(st)) lines.push(`- backtest run: ${st.slice(0, 200) || 'no result in 180 s'}`);
+          else {
+            await page.evaluate(() => document.querySelector('#btOut')?.scrollIntoView({ block: 'start' }));
+            await page.waitForTimeout(1200);
+            await shot('backtest-run', ['#btStatus']);
+          }
+          await page.evaluate(() => scrollTo(0, 0));
+        }
       }
     } catch (e) { lines.push(`- did not finish (at ${page.at || 'start'}): ` + String(e.message || e).split('\n')[0]); }
     for (const e of [...new Set(errors)]) lines.push('- ' + e);
