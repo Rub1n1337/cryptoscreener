@@ -176,10 +176,15 @@ async function goDate() {
   closePop();
   const n0 = () => p.d.t.length;
   if (ts > p.d.t[n0() - 1] + TFMS[p.tf]) { K.toast('Это время ещё не наступило', 'Последняя свеча — ' + K.dt(p.d.t[n0() - 1]) + '.', 'info'); return; }
-  // page back while the date is older than the first candle and there is more (each step: up to 1000 candles)
-  for (let k = 0; k < 20 && ts < p.d.t[0] && !p.oldEnd && n0() < MAXOLD; k++) {
-    const was = n0(); p.oldWait = 0; await p.loadOlder(); if (n0() === was) break;
+  // page back while the date is older than the first candle and there is more (each step: up to 1000 candles). A page-back the
+  // chart started itself is waited out (loadOlder returns at once while it runs); another coin or timeframe meanwhile (restart
+  // gives the chart new candles) or another active chart — the jump is dropped, it was for the old one
+  const d0 = p.d, gone = () => p.d !== d0 || p.dead || act() !== p;
+  for (let k = 0; k < 20 && ts < d0.t[0] && !p.oldEnd && n0() < MAXOLD; k++) {
+    while (p.oldBusy) { await new Promise(r => setTimeout(r, 100)); if (gone()) return; }
+    const was = n0(); p.oldWait = 0; await p.loadOlder(); if (gone()) return; if (n0() === was) break;
   }
+  if (gone()) return;
   const d = p.d, n = d.t.length, i = K.barAt(d.t, ts), span = K.viewRange(n, d.N - 1, p.view, p.defSpan()).span;
   p.setView({span, endOff:Math.max(-span * 0.08, n - 1 - i - span / 2)}, true); p.zs.sync();
   if (ts < d.t[0]) K.toast('Так далеко истории нет', `${p.oldEnd ? 'Первая свеча монеты' : 'Загружено с'} — ${K.dt(d.t[0])}.`, 'info');
