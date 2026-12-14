@@ -16,7 +16,9 @@ const MOTION = process.argv.includes('--motion');
 // the baselines instead. --browser=webkit: Safari's engine instead of Chromium (smoke: 375 px with touch only; motion needs CDP)
 const VISUAL = process.argv.includes('--visual'), UPDATE = process.argv.includes('--update');
 const ENGINE = (process.argv.find(a => a.startsWith('--browser=')) || '--browser=chromium').slice(10);
-// WebKit's page process crashes when «Бэктест» opens (11.12, docs/PLAN-DEV-QUALITY.md item 2): skipped there until traced
+// Playwright's WebKit on Linux crashes its page process when «Бэктест» opens with touch emulation on (11.12, traced in CI: only
+// with touch, and only while the form's <select>s are shown; without touch, at 375 and 1280, it opens fine — docs/PLAN-DEV-QUALITY.md
+// item 2). So with touch it is skipped, and the smoke's second WebKit width (375 without touch) checks it
 const WEBKIT_SKIP = 'backtest';
 const base = process.argv.slice(2).find(a => !a.startsWith('--')) || 'http://localhost:8000/index.html';
 // the visual pass freezes the clock (page and fake servers): candles, «updated …», the events' countdowns are the same every run
@@ -204,8 +206,10 @@ if (VISUAL) {
   await browser.close();
   process.exit(bad ? 1 : 0);
 }
-// WebKit: the phone width with touch only (item 2 of docs/PLAN-DEV-QUALITY.md); its layout differs from Chromium's in Safari's ways
-if (ENGINE === 'webkit') WIDTHS.splice(0, WIDTHS.length, { name: '375', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+// WebKit: the phone width with touch (item 2 of docs/PLAN-DEV-QUALITY.md; its layout differs from Chromium's in Safari's ways),
+// and the same width without touch for «Бэктест» (see WEBKIT_SKIP)
+if (ENGINE === 'webkit') WIDTHS.splice(0, WIDTHS.length, { name: '375', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true },
+  { name: '375-notouch', viewport: { width: 375, height: 812 } });
 if (MOTION) {
   // red: what is a bug whatever the machine — an element animating twice, an animation replaying on a rebuilt block, an entrance
   // inside an entrance, a layout shift over 0.05 (not a section coming into view), a task over 200 ms on a scan at full speed.
@@ -249,7 +253,7 @@ for (const signedIn of [false, true]) for (const w of WIDTHS) {
     await page.goto(base + '#market');
     if (!await until(page, () => !!document.querySelector('#ver')?.textContent)) throw new Error('the page did not start in 30 s (#ver empty)');
     await settle(page);
-    for (const t of (signedIn ? IN : OUT).filter(t => !(ENGINE === 'webkit' && t === WEBKIT_SKIP))) {
+    for (const t of (signedIn ? IN : OUT).filter(t => !(ENGINE === 'webkit' && w.hasTouch && t === WEBKIT_SKIP))) {
       page.at = '#' + t;
       if (t !== 'market') { await page.evaluate(h => { location.hash = h; }, '#' + t); await settle(page); }
       // the run is only worth something if it looked at the right page: signed in really signed in, the market filled from the fixture
@@ -268,29 +272,6 @@ for (const signedIn of [false, true]) for (const w of WIDTHS) {
   if (lines.length) { bad++; note(`### ✗ smoke ${label}`); lines.forEach(l => note(l)); for (const l of lines) console.log(`::error title=smoke ${label}::${l.slice(2)}`); }
   else { note(`### ✓ smoke ${label}: clean — ${checked.join(', ')}`); console.log(`::notice title=smoke ${label}::clean: ${checked.join(', ')}`); }
   await ctx.close();
-}
-// TEMPORARY (11.12, docs/PLAN-DEV-QUALITY.md item 2): what in «Бэктест» crashes WebKit. The section's blocks were bisected: the
-// form column (div.bt-cols) does it; the APIs it calls first (IndexedDB, gzip, the history cache) pass. Each variant hides one
-// kind of control, or drops the phone emulation; a notice per variant
-if (ENGINE === 'webkit') {
-  const V = [['nothing hidden', ''], ['date inputs hidden', '#backtest input[type=date]'], ['details hidden', '#backtest details'],
-    ['selects hidden', '#backtest select'], ['number inputs hidden', '#backtest input[type=number]'], ['checkboxes hidden', '#backtest input[type=checkbox]'],
-    ['desktop 1280, nothing hidden', '', { name: '1280', viewport: { width: 1280, height: 800 } }],
-    ['375 without touch, nothing hidden', '', { name: '375', viewport: { width: 375, height: 812 } }]];
-  for (const [what, css, w] of V) {
-    const { ctx, page } = await open(browser, w || WIDTHS[0], true);
-    if (css) await ctx.addInitScript(s => addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', `<style>${s} { display: none !important }</style>`)), css);
-    try {
-      await page.goto(base + '#market');
-      await until(page, () => !!document.querySelector('#ver')?.textContent);
-      await settle(page);
-      await page.evaluate(() => { location.hash = '#backtest'; });
-      await settle(page);
-      await page.evaluate(() => 1);
-      console.log(`::notice title=webkit #backtest probe::${what}: ok`);
-    } catch (e) { console.log(`::notice title=webkit #backtest probe::${what}: CRASH — ${String(e.message || e).split('\n')[0]}`); }
-    await ctx.close().catch(() => {});
-  }
 }
 await browser.close();
 process.exit(bad ? 1 : 0);
