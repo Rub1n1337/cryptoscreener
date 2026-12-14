@@ -1,0 +1,63 @@
+{
+  "title": "Оболочка: рейка слева (224 на 1440, 64 на 768–1439)",
+  "wave": "3",
+  "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10" },
+  "variants": [
+    { "board": "Market", "theme": "dark" },
+    { "board": "MarketLight", "theme": "light" },
+    { "board": "Market1024", "theme": "dark" },
+    { "board": "Market1024Light", "theme": "light" },
+    { "board": "Market768", "theme": "dark" },
+    { "board": "Market768Light", "theme": "light" }
+  ],
+  "rows": [
+    { "id": "rail", "what": "рейка", "board": "nav >> nth=0", "site": "header.top", "props": ["x", "y", "w", "h", "bg"] },
+    { "id": "logo", "what": "логотип", "board": "nav >> nth=0 >> svg >> nth=0", "site": ".brand svg", "props": ["x", "y", "w", "h", "radius"] },
+    { "id": "name", "what": "«Sigma Radar»", "in": ["Market", "MarketLight"], "board": "nav >> nth=0 >> div:text-is('Sigma Radar')", "site": ".brand .bt", "props": ["x", "y", "fs", "fw", "color"] },
+    { "id": "bell", "what": "колокольчик", "board": "nav >> nth=0 >> button.ib", "site": "#ntf", "props": ["x", "y", "w", "h", "radius", "color"] },
+    { "id": "bell-icon", "what": "иконка колокольчика", "board": "nav >> nth=0 >> button.ib >> svg", "site": "#ntf svg", "props": ["x", "y", "w", "h"] },
+    {
+      "id": "tab1",
+      "what": "«Рынок» (открыт)",
+      "board": "nav >> nth=0 >> :scope > a >> nth=0",
+      "site": "nav.tabs > .tab >> nth=0",
+      "props": { "Market": ["x", "y", "w", "h", "radius", "bg", "color", "fs", "fw"], "MarketLight": ["x", "y", "w", "h", "radius", "bg", "color", "fs", "fw"], "default": ["x", "y", "w", "h", "radius", "bg", "color"] }
+    },
+    { "id": "tab1-icon", "what": "иконка «Рынка»", "board": "nav >> nth=0 >> :scope > a >> nth=0 >> svg", "site": "nav.tabs > .tab >> nth=0 >> svg", "props": ["x", "y", "w", "h", "color"] },
+    {
+      "id": "tab2",
+      "what": "«Журнал»",
+      "board": "nav >> nth=0 >> :scope > a >> nth=1",
+      "site": "nav.tabs > .tab >> nth=1",
+      "props": { "Market": ["x", "y", "w", "h", "bg", "color", "fs", "fw"], "MarketLight": ["x", "y", "w", "h", "bg", "color", "fs", "fw"], "default": ["x", "y", "w", "h", "bg", "color"] }
+    },
+    { "id": "tab3", "what": "«Бэктест»", "board": "nav >> nth=0 >> :scope > a >> nth=2", "site": "nav.tabs > .tab >> nth=2", "props": ["x", "y", "w", "h"] },
+    { "id": "tab4", "what": "«Учёба»", "board": "nav >> nth=0 >> :scope > a >> nth=3", "site": "nav.tabs > .tab >> nth=3", "props": ["x", "y", "w", "h"] },
+    {
+      "id": "help",
+      "what": "«Справка»",
+      "board": "nav >> nth=0 >> :scope > a >> nth=4",
+      "site": "nav.tabs > .tab >> nth=4",
+      "props": { "Market": ["x", "y", "w", "h", "color", "fs", "fw"], "MarketLight": ["x", "y", "w", "h", "color", "fs", "fw"], "default": ["x", "y", "w", "h", "color"] }
+    },
+    { "id": "help-icon", "what": "иконка «Справки»", "board": "nav >> nth=0 >> :scope > a >> nth=4 >> svg", "site": "nav.tabs > .tab >> nth=4 >> svg", "props": ["w", "h"] },
+    { "id": "changes", "what": "«Что нового»", "board": "nav >> nth=0 >> :scope > a >> nth=5", "site": "nav.tabs > .tab >> nth=5", "props": ["x", "y", "w", "h"] },
+    {
+      "id": "bots",
+      "what": "работа ботов",
+      "board": { "Market": "nav >> nth=0 >> :scope > div:has-text('Общий бот')", "MarketLight": "nav >> nth=0 >> :scope > div:has-text('Общий бот')", "default": "nav >> nth=0 >> :scope > a >> nth=6" },
+      "site": "#guardPill",
+      "props": ["x", "y", "w", "h", "radius", "bg"]
+    },
+    { "id": "bots-1", "what": "строка «Общий бот ждёт»", "in": ["Market", "MarketLight"], "board": "nav >> nth=0 >> :scope > div:has-text('Общий бот') >> div >> nth=0", "site": "#guardTxt", "props": ["fs", "fw", "color"] },
+    { "id": "bots-2", "what": "строка «Открытых позиций нет.»", "in": ["Market", "MarketLight"], "board": "nav >> nth=0 >> :scope > div:has-text('Общий бот') >> div >> nth=1", "site": "#guardSub", "props": ["fs", "fw", "color"] },
+    {
+      "id": "profile",
+      "what": "профиль",
+      "board": { "Market": "nav >> nth=0 >> :scope > div:has-text('Профиль')", "MarketLight": "nav >> nth=0 >> :scope > div:has-text('Профиль')", "default": "nav >> nth=0 >> :scope > div:text-is('А')" },
+      "site": "#acct",
+      "props": ["x", "y", "w", "h"]
+    }
+  ],
+  "known": []
+}

@@ -1,0 +1,115 @@
+{
+  "title": "«Рынок» на компьютере и планшете (1440, 1024)",
+  "wave": "4",
+  "about": "Данные доски и фикстуры разные (монеты, числа, настроение): сравниваются места, размеры, шрифты и цвета, не содержимое. Тексты — только постоянные подписи.",
+  "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10" },
+  "variants": [
+    { "board": "Market", "theme": "dark" },
+    { "board": "MarketLight", "theme": "light" },
+    { "board": "Market1024", "theme": "dark" },
+    { "board": "Market1024Light", "theme": "light" }
+  ],
+  "rows": [
+    { "id": "head", "what": "шапка страницы", "board": "main >> header", "site": "#market .mk-head", "props": ["y", "h", "border"] },
+    { "id": "title", "what": "заголовок «Рынок»", "board": "main >> header >> h1", "site": "#market .mk-head h2", "props": ["x", "y", "fs", "fw", "color", "text"] },
+    { "id": "live", "what": "строка «Binance · N монет»", "board": "main >> header >> :scope > div >> nth=0", "site": "#mlive .live", "rel": ["title", "title"], "props": ["x", "y", "fs", "color"] },
+    { "id": "find", "what": "поле «Монета, урок, термин»", "board": "main >> header >> button", "site": "#mkFind", "rel": [null, "title"], "props": ["x", "y", "w", "h", "radius", "bg", "fs", "color"] },
+    { "id": "radar", "what": "малый радар", "board": "main >> section >> nth=0 >> :scope > div >> nth=0", "site": "#c1r", "rel": ["title", "title"], "props": ["x", "y", "w", "h"] },
+    { "id": "mood-t", "what": "«Настроение рынка · 4ч»", "board": "main >> section >> nth=0 >> :scope > div >> nth=1 >> :scope > div >> nth=0", "site": "#c1t", "rel": "radar", "props": ["x", "y", "fs", "fw", "color"] },
+    { "id": "mood-word", "what": "слово настроения", "board": "main >> section >> nth=0 >> :scope > div >> nth=1 >> :scope > div >> nth=1", "site": "#c1", "rel": "radar", "props": ["x", "y", "fs", "fw", "color"] },
+    { "id": "regime", "what": "строка «Режим …»", "board": "main >> section >> nth=0 >> :scope > div >> nth=1 >> :scope > div >> nth=2", "site": "#creg", "rel": "radar", "props": ["x", "y", "h"] },
+    { "id": "sentence", "what": "предложение под словом", "board": "main >> section >> nth=0 >> p", "site": "#c1s", "rel": "radar", "props": ["x", "y", "w", "fs", "color"] },
+    { "id": "note", "what": "пояснение «Точка на радаре…»", "board": "main >> section >> nth=0 >> :scope > div >> nth=1 >> :scope > div >> nth=3", "site": "#market .mk-note", "rel": "radar", "props": ["x", "fs", "color"] },
+    { "id": "tiles", "what": "плитки счётчиков", "board": "main >> section >> nth=0 >> :scope > div >> nth=2", "site": "#market .mk-cnt", "rel": [null, "radar"], "props": ["x", "y", "w", "h", "gap"] },
+    {
+      "id": "tile",
+      "what": "плитка «Дешевле обычного»",
+      "board": "main >> section >> nth=0 >> :scope > div >> nth=2 >> button >> nth=0",
+      "site": "#market .mk-cnt .card >> nth=0",
+      "rel": "tiles",
+      "props": ["x", "y", "w", "h", "radius", "bg", "pad"]
+    },
+    {
+      "id": "tile-t",
+      "what": "подпись плитки",
+      "board": "main >> section >> nth=0 >> :scope > div >> nth=2 >> button >> nth=0 >> :scope > span >> nth=0",
+      "site": "#market .mk-cnt .card >> nth=0 >> .t",
+      "props": ["fs", "fw", "color"]
+    },
+    { "id": "tile-n", "what": "число плитки", "board": "main >> section >> nth=0 >> :scope > div >> nth=2 >> button >> nth=0 >> :scope > span >> nth=1", "site": "#c2", "props": ["fs", "fw", "color"] },
+    { "id": "tile-s", "what": "строка под числом", "board": "main >> section >> nth=0 >> :scope > div >> nth=2 >> button >> nth=0 >> :scope > span >> nth=2", "site": "#c2s", "props": ["fs", "color"] },
+    { "id": "strip", "what": "строка общего бота", "board": "main >> section >> nth=1", "site": "#mkStrip", "rel": [null, "radar"], "props": ["y", "h"] },
+    { "id": "bot-b", "what": "«Общий бот»", "board": "main >> section >> nth=1 >> b", "site": "#botNow .bn-main b", "rel": ["title", "strip"], "props": ["x", "fs", "fw", "color"] },
+    { "id": "bot-go", "what": "«Журнал →»", "board": "main >> section >> nth=1 >> a", "site": "#botNow .bn-go", "props": ["fs", "fw", "color"] },
+    { "id": "events", "what": "кнопка событий «свеча … · фандинг …»", "board": "main >> section >> nth=1 >> button", "site": "#evNext", "rel": [null, "strip"], "props": ["y", "h", "radius", "fs", "fw", "color"] },
+    {
+      "id": "tab-sig",
+      "what": "вкладка «Сигналы» (открыта)",
+      "board": "main >> section >> nth=2 >> button >> nth=0",
+      "site": "#mtabs .mk-tab >> nth=0",
+      "rel": ["title", "strip"],
+      "props": ["x", "y", "h", "fs", "fw", "color", "text"]
+    },
+    { "id": "tab-rng", "what": "вкладка «Диапазон»", "board": "main >> section >> nth=2 >> button >> nth=1", "site": "#mtabs .mk-tab >> nth=1", "rel": "tab-sig", "props": ["x", "fs", "fw", "color", "text"] },
+    {
+      "id": "ttf",
+      "what": "«Таблица: 4ч ▾»",
+      "board": "main >> section >> nth=2 >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> button",
+      "site": "#ttf",
+      "rel": "tab-sig",
+      "props": ["x", "y", "w", "h", "radius", "bg", "border", "fs", "fw"]
+    },
+    {
+      "id": "q-all",
+      "what": "чип «Все N» (выбран)",
+      "board": "main >> section >> nth=2 >> span:has-text('Все')",
+      "site": "#mkQs .mk-q[data-q='']",
+      "rel": "tab-sig",
+      "props": ["x", "y", "h", "radius", "bg", "border", "fs", "fw", "color"]
+    },
+    { "id": "q-str", "what": "чип «Сила ▾»", "board": "main >> section >> nth=2 >> span:has-text('Сила')", "site": "#mkQs [data-qp='#fmin']", "rel": "tab-sig", "props": ["x", "y", "w", "h", "radius", "bg", "border", "fs", "color"] },
+    { "id": "q-side", "what": "чип «Сторона ▾»", "board": "main >> section >> nth=2 >> span:has-text('Сторона')", "site": "#mkQs [data-qp='#fside']", "rel": "tab-sig", "props": ["x", "w", "h"] },
+    { "id": "q-fav", "what": "чип «★ Избранное»", "board": "main >> section >> nth=2 >> span:has-text('Избранное')", "site": "#mkQs [data-q='fav']", "rel": "tab-sig", "props": ["x", "w", "h"] },
+    { "id": "more", "what": "кнопка «Фильтры» справа от чипов", "board": null, "site": "#more" },
+    { "id": "thead", "what": "заголовок таблицы", "board": "main >> section >> nth=2 >> div.thd", "site": "#mhead", "rel": [null, "tab-sig"], "props": ["x", "y", "w", "h", "bg"] },
+    { "id": "th-coin", "what": "«Монета»", "board": "main >> section >> nth=2 >> div.thd >> :scope > span >> nth=0", "site": "#mhead th:visible >> nth=0", "rel": "thead", "props": ["x", "fs", "fw", "color", "text"] },
+    { "id": "th-price", "what": "«Цена»", "board": "main >> section >> nth=2 >> div.thd >> :scope > span >> nth=1", "site": "#mhead th:visible >> nth=1", "rel": "thead", "props": ["x", "w", "text"] },
+    { "id": "th-range", "what": "«Диапазон»", "board": "main >> section >> nth=2 >> div.thd >> :scope > span >> nth=2", "site": "#mhead th:visible >> nth=2", "rel": "thead", "props": ["x", "w"] },
+    { "id": "th-sig", "what": "«Сигнал»", "board": "main >> section >> nth=2 >> div.thd >> :scope > span >> nth=3", "site": "#mhead th:visible >> nth=3", "rel": "thead", "props": ["x", "w"] },
+    { "id": "th-str", "what": "«Сила»", "board": "main >> section >> nth=2 >> div.thd >> :scope > span >> nth=4", "site": "#mhead th:visible >> nth=4", "rel": "thead", "props": ["x", "w"] },
+    { "id": "th-hl", "what": "«T½»", "board": "main >> section >> nth=2 >> div.thd >> :scope > span >> nth=5", "site": "#mhead th:visible >> nth=5", "rel": "thead", "props": ["x", "w"] },
+    { "id": "row", "what": "строка таблицы", "board": "main >> section >> nth=2 >> button.rowb >> nth=1", "site": "#tb tr.row:not(.sel) >> nth=0", "rel": ["thead", null], "props": ["x", "w", "h", "bg"] },
+    { "id": "row-sel", "what": "выбранная строка", "board": "main >> section >> nth=2 >> button.rowb >> nth=0", "site": "#tb tr.row.sel", "props": ["h", "bg"] },
+    {
+      "id": "row-icon",
+      "what": "значок монеты",
+      "board": "main >> section >> nth=2 >> button.rowb >> nth=1 >> span.ci",
+      "site": "#tb tr.row:not(.sel) >> nth=0 >> .coin i",
+      "rel": "row",
+      "props": ["x", "w", "h", "radius", "bg", "fs", "color"]
+    },
+    { "id": "row-tick", "what": "тикер", "board": "main >> section >> nth=2 >> button.rowb >> nth=1 >> span.ci + span", "site": "#tb tr.row:not(.sel) >> nth=0 >> .coin b", "rel": "row", "props": ["x", "fs", "fw", "color"] },
+    { "id": "row-price", "what": "цена", "board": "main >> section >> nth=2 >> button.rowb >> nth=1 >> :scope > span >> nth=1", "site": "#tb tr.row:not(.sel) >> nth=0 >> td:visible >> nth=1", "props": ["fs", "fw", "font", "color"] },
+    {
+      "id": "row-cur",
+      "what": "знак $ у цены",
+      "board": "main >> section >> nth=2 >> button.rowb >> nth=1 >> :scope > span >> nth=1 >> span >> nth=0",
+      "site": "#tb tr.row:not(.sel) >> nth=0 >> td:visible >> nth=1 >> .cur",
+      "props": ["fs", "fw", "color"]
+    },
+    { "id": "row-range", "what": "число диапазона", "board": "main >> section >> nth=2 >> button.rowb >> nth=1 >> :scope > span >> nth=2", "site": "#tb tr.row:not(.sel) >> nth=0 >> td:visible >> nth=2", "props": ["fs", "font"] },
+    { "id": "row-gauge", "what": "полоска-шкала в «Диапазоне»", "board": null, "site": "#tb tr.row >> nth=0 >> .gauge" },
+    {
+      "id": "row-tag",
+      "what": "метка сигнала (LONG / SHORT / касание)",
+      "board": "main >> section >> nth=2 >> button.rowb >> nth=1 >> :scope > span >> nth=3 >> span >> nth=0",
+      "site": "#tb tr.row:not(.sel) >> nth=0 >> .tag",
+      "props": ["h", "radius", "fs", "fw"]
+    },
+    { "id": "row-str", "what": "сила", "board": "main >> section >> nth=2 >> button.rowb >> nth=1 >> :scope > span >> nth=4", "site": "#tb tr.row:not(.sel) >> nth=0 >> td:visible >> nth=4", "props": ["fs", "font"] },
+    { "id": "card", "what": "карточка монеты справа", "in": ["Market", "MarketLight"], "board": "main >> aside", "site": "#cpanel", "rel": [null, "strip"], "props": ["x", "y", "w", "bg"] }
+  ],
+  "known": [
+    { "row": "row-gauge", "owner": "2026-12-08", "why": "PLAN-V4-ALIVE п. 2: бегунок диапазона в строке рядом с числом (на телефоне вместо слова «диапазон») — «взять все шесть»" }
+  ]
+}

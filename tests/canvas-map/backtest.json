@@ -1,0 +1,30 @@
+{
+  "title": "«Бэктест» до запуска: форма и колонка итогов (1440, 1024)",
+  "wave": "9",
+  "about": "Доска показывает итоги прогона, сайт на фикстуре — пустую колонку до запуска: итоги (вердикт, баланс, график) сравниваются только местом колонки. Сравниваются шапка, «Подставить», форма и кнопка «Запустить». Телефон (BacktestPhone, Backtest320) и экраны сделок / монет — следующие карты.",
+  "site": { "hash": "#backtest", "ready": "!!document.querySelector('#btRun')" },
+  "variants": [
+    { "board": "Backtest", "theme": "dark" },
+    { "board": "BacktestLight", "theme": "light" },
+    { "board": "Backtest1024", "theme": "dark" },
+    { "board": "Backtest1024Light", "theme": "light" }
+  ],
+  "rows": [
+    { "id": "head", "what": "шапка страницы", "board": "main >> header", "site": "#backtest .phead", "props": ["y", "h", "border"] },
+    { "id": "title", "what": "заголовок «Бэктест»", "board": "main >> header >> h1", "site": "#backtest .phead h2", "props": ["x", "y", "fs", "fw", "color", "text"] },
+    { "id": "desc", "what": "строка описания", "board": "main >> header >> :scope > div >> nth=0", "site": "#backtest .phead p", "rel": "title", "props": ["x", "y", "fs", "fw", "color"] },
+    { "id": "find", "what": "поле «Монета, урок, термин»", "board": null, "site": "#backtest .pfind" },
+
+    { "id": "form", "what": "колонка формы", "board": "main >> section >> nth=0", "site": "#btForm", "props": ["x", "y", "w", "radius", "bg"] },
+    { "id": "pre", "what": "строка «Подставить: …»", "board": "main >> .bt-sub", "site": "#btForm .btpre", "rel": "form", "props": ["y"] },
+    { "id": "pre-t", "what": "подпись «Подставить»", "board": "main >> .bt-sub >> :scope > span >> nth=0", "site": "#btForm .btpre > span.faint", "props": ["fs", "fw", "color"] },
+    { "id": "pre-chip", "what": "первая готовая настройка", "board": "main >> .bt-sub >> :scope > span >> nth=1", "site": "#btForm .btpre > button >> nth=0", "props": ["h", "radius", "bg", "fs", "fw", "color", "text"] },
+    { "id": "sec-1", "what": "заголовок «Что проверяем»", "board": "main >> section >> nth=0 >> div:text-is('Что проверяем')", "site": "#btForm .btsec h4 >> nth=0", "rel": "form", "props": ["x", "y", "fs", "fw", "color", "text"] },
+    { "id": "sec-2", "what": "заголовок «На чём»", "board": "main >> section >> nth=0 >> div:text-is('На чём')", "site": "#btForm .btsec h4 >> nth=1", "rel": "sec-1", "props": ["y", "fs", "fw", "color"] },
+    { "id": "sec-3", "what": "заголовок «Деньги и выход»", "board": "main >> section >> nth=0 >> div:text-is('Деньги и выход')", "site": "#btForm .btsec h4 >> nth=2", "rel": "sec-1", "props": ["y", "text"] },
+    { "id": "field", "what": "первое поле (стратегия)", "board": "main >> section >> nth=0 >> .fl .in >> nth=0", "site": "#btStrat", "rel": "sec-1", "props": ["x", "y", "w", "h", "radius", "bg", "border"] },
+    { "id": "run", "what": "кнопка «Запустить»", "board": "main >> button:has-text('Запустить')", "site": "#btRun", "rel": "form", "props": ["x", "w", "h", "radius", "bg", "fs", "fw", "color"] },
+    { "id": "res", "what": "колонка итогов", "board": "main >> section.bt-res", "site": "#backtest .bt-r", "props": ["x", "y", "w"] }
+  ],
+  "known": []
+}

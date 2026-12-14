@@ -1,0 +1,53 @@
+{
+  "title": "«Рынок» на телефоне (390, 320) с шапкой и нижней панелью",
+  "wave": "4",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета. Строки списка — первая на доске и первая на сайте.",
+  "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10" },
+  "variants": [
+    { "board": "MarketPhone", "theme": "dark" },
+    { "board": "MarketPhoneLight", "theme": "light" },
+    { "board": "Market320", "theme": "dark" }
+  ],
+  "rows": [
+    { "id": "top", "what": "верхняя полоса", "board": "header.pb", "site": "header.top", "props": ["y", "h"] },
+    { "id": "logo", "what": "логотип", "board": "header.pb >> svg >> nth=0", "site": ".brand svg", "props": ["x", "y", "w", "h"] },
+    { "id": "title", "what": "«Рынок» в полосе", "board": "header.pb >> :scope > div >> nth=0", "site": ".mk-head h2", "props": ["x", "y", "fs", "fw", "color", "text"] },
+    { "id": "live", "what": "«N с назад»", "board": "header.pb >> :scope > div >> nth=1", "site": "#mlive .live", "props": ["x", "fs", "color"] },
+    { "id": "search", "what": "кнопка поиска", "board": "header.pb >> button >> nth=0", "site": "#cmdbtn", "props": ["r", "y", "w", "h", "radius", "bg"] },
+    { "id": "bell", "what": "колокольчик", "board": "header.pb >> button >> nth=1", "site": "#ntf", "props": ["r", "y", "w", "h", "radius", "bg"] },
+
+    { "id": "radar", "what": "радар", "board": "section.hero >> a", "site": "#c1r", "props": ["x", "y", "w", "h"] },
+    { "id": "word", "what": "слово настроения", "board": "section.hero >> :scope > div >> :scope > div >> nth=0", "site": "#c1", "rel": [null, "radar"], "props": ["x", "y", "fs", "fw", "color"] },
+    { "id": "regime", "what": "строка «Режим …»", "board": "section.hero >> :scope > div >> :scope > div >> nth=1", "site": "#creg", "rel": [null, "word"], "props": ["x", "y"] },
+    { "id": "sentence", "what": "предложение", "board": "section.hero >> :scope > div >> :scope > div >> nth=2", "site": "#c1s", "rel": [null, "regime"], "props": ["x", "y", "w", "fs", "color"] },
+
+    { "id": "bot", "what": "карточка общего бота", "board": ".sc-host > div > a >> nth=0", "site": "#mkStrip", "rel": [null, "radar"], "props": ["x", "y", "w", "h", "radius", "bg"] },
+    { "id": "bot-1", "what": "«Общий бот ждёт…»", "board": ".sc-host > div > a >> nth=0 >> :scope > span >> nth=1 >> :scope > span >> nth=0", "site": "#botNow .bn-main", "rel": "bot", "props": ["x", "fs", "color"] },
+    { "id": "bot-2", "what": "«свеча 4ч через …»", "board": ".sc-host > div > a >> nth=0 >> :scope > span >> nth=1 >> :scope > span >> nth=1", "site": "#evNext", "rel": "bot", "props": ["x", "fs", "fw", "color"] },
+
+    { "id": "chips", "what": "строка чипов", "board": "div:has(> div > span.chip)", "site": "#market .mk-bar", "rel": [null, "bot"], "props": ["x", "y", "h"] },
+    { "id": "chip-tf", "what": "чип «4ч ▾»", "board": "span.chip >> nth=0", "site": "#ttf", "rel": "chips", "props": ["x", "y", "w", "h", "radius", "bg", "border", "fs", "fw", "color"] },
+    { "id": "chip-all", "what": "чип «Все» (выбран)", "board": "span.chip.on", "site": "#mkQs .mk-q[data-q='']", "rel": "chips", "props": ["x", "y", "h", "radius", "bg", "border", "fs", "color"] },
+    { "id": "chip-sig", "what": "чип «Сигналы N»", "board": "span.chip >> nth=2", "site": "#mkQs .mk-q[data-q='sig']", "rel": "chips", "props": ["x", "h", "radius", "bg", "border", "fs", "color"] },
+    { "id": "filters", "what": "кнопка фильтров", "board": "div:has(> div > span.chip) > button", "site": "#more", "rel": [null, "chips"], "props": ["r", "y", "w", "h", "radius", "bg"] },
+
+    { "id": "row", "what": "строка списка", "board": "div.pl > a >> nth=0", "site": "#tb tr.row >> nth=0", "rel": [null, "chips"], "props": ["x", "y", "w", "h", "bg"] },
+    { "id": "row-icon", "what": "значок монеты", "board": "div.pl > a >> nth=0 >> :scope > span >> nth=0", "site": "#tb tr.row >> nth=0 >> .coin i", "rel": "row", "props": ["x", "y", "w", "h", "bg", "fs", "color"] },
+    { "id": "row-tick", "what": "тикер", "board": "div.pl > a >> nth=0 >> :scope > span >> nth=1 >> :scope > span >> nth=0", "site": "#tb tr.row >> nth=0 >> .coin b", "rel": "row", "props": ["x", "y", "fs", "fw", "color"] },
+    { "id": "row-tag", "what": "метка сигнала", "board": "div.pl > a >> nth=0 >> :scope > span >> nth=1 >> :scope > span >> nth=1", "site": "#tb tr.row >> nth=0 >> .tag", "rel": "row", "props": ["y", "h", "radius", "fs", "fw"] },
+    { "id": "row-price", "what": "цена", "board": "div.pl > a >> nth=0 >> :scope > span.mono >> nth=0", "site": "#tb tr.row >> nth=0 >> td.mc-px", "rel": "row", "props": ["r", "y", "fs", "font", "color"] },
+    { "id": "row-2", "what": "вторая строка «диапазон … · T½ …»", "board": "div.pl > a >> nth=0 >> :scope > span >> nth=3", "site": "#tb tr.row >> nth=0 >> td.num.n:not(.mc-px) >> nth=0", "rel": "row", "props": ["x", "y", "fs", "color"] },
+    { "id": "row-2-label", "what": "слово «диапазон» во второй строке", "board": "div.pl > a >> nth=0 >> :scope > span >> nth=3 >> :scope > span >> nth=0", "site": null, "props": ["fs", "color", "text"] },
+    { "id": "row-gauge", "what": "полоска-шкала во второй строке", "board": null, "site": "#tb tr.row >> nth=0 >> .gauge" },
+    { "id": "row-str", "what": "«сила N» справа во второй строке", "board": "div.pl > a >> nth=0 >> :scope > span.mono >> nth=1", "site": "#tb tr.row >> nth=0 >> td.num.n > b", "rel": "row", "props": ["r", "y", "fs", "font", "color"] },
+
+    { "id": "nav", "what": "нижняя панель", "board": "nav.pb", "site": "nav.tabs", "props": ["y", "h", "bg"] },
+    { "id": "nav-1", "what": "«Рынок» (открыт)", "board": "nav.pb > a >> nth=0", "site": "nav.tabs .tab >> nth=0", "props": ["x", "y", "w", "h", "fs", "fw", "color"] },
+    { "id": "nav-1-icon", "what": "иконка «Рынка»", "board": "nav.pb > a >> nth=0 >> svg", "site": "nav.tabs .tab >> nth=0 >> svg", "props": ["x", "y", "w", "h", "color"] },
+    { "id": "nav-2", "what": "«Журнал»", "board": "nav.pb > a >> nth=1", "site": "nav.tabs .tab >> nth=1", "props": ["x", "w", "fs", "fw", "color"] }
+  ],
+  "known": [
+    { "row": "row-gauge", "owner": "2026-12-08", "why": "PLAN-V4-ALIVE п. 2: бегунок диапазона в строке рядом с числом (на телефоне вместо слова «диапазон») — «взять все шесть»" },
+    { "row": "row-2-label", "owner": "2026-12-08", "why": "PLAN-V4-ALIVE п. 2: бегунок диапазона в строке рядом с числом (на телефоне вместо слова «диапазон») — «взять все шесть»" }
+  ]
+}

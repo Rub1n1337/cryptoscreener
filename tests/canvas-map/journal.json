@@ -1,0 +1,36 @@
+{
+  "title": "«Журнал» общего бота на компьютере и планшете (1440, 1024)",
+  "wave": "7",
+  "about": "Сделки, числа и даты у доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета. Положения внутри первого экрана — от подписи «Баланс». Телефон (JournalPhone, Journal320) — следующая карта.",
+  "site": { "hash": "#journal", "ready": "!!document.querySelector('#jcards .hbal .hv')?.textContent" },
+  "variants": [
+    { "board": "Journal", "theme": "dark" },
+    { "board": "JournalLight", "theme": "light" },
+    { "board": "Journal1024", "theme": "dark" },
+    { "board": "Journal1024Light", "theme": "light" }
+  ],
+  "rows": [
+    { "id": "head", "what": "шапка страницы", "board": "main >> header", "site": "#journal .phead", "props": ["y", "h", "border"] },
+    { "id": "title", "what": "заголовок «Журнал»", "board": "main >> header >> h1", "site": "#journal .phead h2", "props": ["x", "y", "fs", "fw", "color", "text"] },
+    { "id": "about", "what": "строка описания под заголовком", "board": null, "site": "#journal .phead p" },
+    { "id": "seg", "what": "«Общий бот 24/7 | Мой бот»", "board": "main >> header >> :scope > div >> nth=0", "site": "#journal > .seg", "rel": ["title", null], "props": ["x", "y", "w", "h", "radius", "bg"] },
+    { "id": "seg-on", "what": "«Общий бот 24/7» (выбран)", "board": "main >> button.jseg >> nth=0", "site": "#journal > .seg .tab.on", "props": ["w", "h", "radius", "bg", "fs", "fw", "color"] },
+    { "id": "find", "what": "поле «Монета, урок, термин»", "board": null, "site": "#journal .pfind" },
+    { "id": "live", "what": "статус «проверка рынка …»", "board": "main >> header >> :scope > div >> nth=-1", "site": "#jdesc .live", "props": ["r", "y", "fs", "color"] },
+
+    { "id": "top", "what": "первый блок (баланс и предупреждение)", "board": "main > div > div:nth-child(1)", "site": "#jcards .hero", "props": ["x", "y", "w", "radius", "bg"] },
+    { "id": "bal-t", "what": "подпись «Баланс · …»", "board": "main >> div:text-is('Баланс · бумажные деньги')", "site": "#jcards .hbal .t", "props": ["x", "y", "fs", "fw", "color", "text"] },
+    { "id": "bal-v", "what": "баланс", "board": "main >> div:text-is('Баланс · бумажные деньги') + div", "site": "#jcards .hbal .hv", "rel": "bal-t", "props": ["x", "y", "h", "fs", "fw", "font", "color"] },
+    { "id": "bal-cur", "what": "знак $ у баланса", "board": "main >> div:text-is('Баланс · бумажные деньги') + div >> :scope > span >> nth=0", "site": "#jcards .hbal .hv .cur", "props": ["fs", "fw", "color"] },
+    { "id": "bal-chg", "what": "строка изменения под балансом", "board": "main >> div:text-is('Баланс · бумажные деньги') + div + div", "site": "#jcards .hbal .hchg", "rel": "bal-t", "props": ["x", "y", "h", "fs"] },
+    { "id": "warn", "what": "блок «У правил … не найдено»", "board": "main > div > div:nth-child(1) > div:nth-child(2)", "site": "#jcards .hne", "rel": "bal-t", "props": ["x", "y", "w", "radius", "bg"] },
+    { "id": "warn-t", "what": "заголовок предупреждения", "board": "main > div > div:nth-child(1) > div:nth-child(2) > div:nth-child(1)", "site": "#jcards .hne b >> nth=0", "props": ["fs", "fw", "color"] },
+    { "id": "chart", "what": "график баланса", "board": "main > div > div:nth-child(2)", "site": "#jcards .hchart", "rel": "bal-t", "props": ["x", "y", "w", "h", "radius", "bg"] },
+    { "id": "stats", "what": "строка показателей", "board": "main > div > div:nth-child(3)", "site": "#jcards .statrow", "rel": "bal-t", "props": ["x", "y", "w", "h", "radius", "bg"] },
+    { "id": "stat-t", "what": "подпись показателя", "board": "main > div > div:nth-child(3) > div:nth-child(1) > span:nth-child(1)", "site": "#jcards .statrow .card .t >> nth=0", "props": ["fs", "fw", "color"] },
+    { "id": "stat-v", "what": "значение показателя", "board": "main > div > div:nth-child(3) > div:nth-child(1) > span:nth-child(2)", "site": "#jcards .statrow .card .v >> nth=0", "props": ["fs", "fw", "font"] },
+    { "id": "open-t", "what": "заголовок «Открытые позиции»", "board": "main > div > div:nth-child(4) > div:nth-child(1) > div:nth-child(1)", "site": "#journal .ptitle.jot", "props": ["fs", "fw", "color"] },
+    { "id": "closed-t", "what": "заголовок «Закрытые сделки»", "board": "main >> div:text-is('Закрытые сделки')", "site": "#jclosedP .ptitle", "props": ["fs", "fw", "color"] }
+  ],
+  "known": []
+}

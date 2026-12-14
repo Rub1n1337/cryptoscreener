@@ -9,9 +9,9 @@ name: Tests
 
 on:
   push:   # every branch: a session's or Lovable's branch is checked before it is merged
-    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
+    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css', 'docs/design-v4/src/**']
   pull_request:
-    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css']
+    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css', 'docs/design-v4/src/**']
   # Actions → Tests → Run workflow (or `gh workflow run tests.yml --ref v4 -f update_baselines=true`): with the box ticked the
   # visual jobs write new baselines and the job «baselines» commits them to the branch — only after a visual change made on purpose
   workflow_dispatch:
@@ -98,6 +98,27 @@ jobs:
           engine: chromium
       - name: Scenarios (tabs, reload, sign-in, bot buttons)
         run: node tests/scenarios-ci.mjs http://localhost:8000/index.html
+  # the v4 canvas check (tests/canvas-diff.mjs, docs/DESIGN-V4-GUIDE.md §5): the site on the fixture against the boards' numbers kept
+  # in tests/canvas-map/<screen>.board.json — places, sizes, fonts, colours, radii of the elements each map pairs. Red on a difference
+  # the map has no owner-approved entry for, or when a board changed after its numbers were taken (the canvas runtime that draws the
+  # boards is not in the repository: numbers are retaken locally with --boards … --snap). Report and pictures: artifact «canvas-diff»
+  canvas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/playwright
+        with:
+          engine: chromium
+      - name: Canvas check (site against the v4 boards)
+        run: node tests/canvas-diff.mjs --url=http://localhost:8000/index.html
+      - name: Upload the report and the pictures
+        if: always() && hashFiles('tests/canvas-out/report.md') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: canvas-diff
+          path: tests/canvas-out/
+          retention-days: 14
   motion:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
