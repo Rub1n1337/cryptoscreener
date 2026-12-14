@@ -1,0 +1,358 @@
+// node tests/scenarios-ci.mjs [--only=name] <url>: scenario tests of the bug kinds that kept coming back and that smoke and the
+// screenshots don't see (docs/LESSONS.md «Состояние, вкладки, асинхронность»; docs/PLAN-DEV-QUALITY.md item 7):
+//   - two tabs of one browser (one context: shared localStorage, storage events, Web Locks): a change in one shows in the other,
+//     and the other's next save doesn't write its older copy back (favourites, settings, events read, sound, the browser bot's
+//     journal closed by hand from both tabs);
+//   - a reload keeps settings, favourites, theme, the journal, the bot's state; sign-out and sign-in take the profile from the
+//     server, and another person signing in on this device is asked, and gets their profile, not this device's data;
+//   - the bot's buttons: pause / resume, reset, closing by hand, «На сервере 24/7» / «В браузере» with the server bot's rpc.
+// Asserts on state — localStorage, the requests the fake server received, DOM text — never on pixels. Chromium only.
+// Supabase is a fake with state (user_state + state_put, ub_* of one server bot, the Telegram sign-in), Binance answers from
+// tests/fixtures/binance.json (as in smoke-ci.mjs; copied, since that file is still being changed by another session).
+import { chromium } from 'playwright';
+import { appendFileSync, readFileSync } from 'node:fs';
+
+const base = process.argv.slice(2).find(a => !a.startsWith('--')) || 'http://localhost:8000/index.html';
+const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
+const summary = process.env.GITHUB_STEP_SUMMARY;
+const note = s => { console.log(s); if (summary) appendFileSync(summary, s + '\n'); };
+const FX = JSON.parse(readFileSync(new URL('./fixtures/binance.json', import.meta.url), 'utf8'));
+
+// ---------- the fake Supabase, with state ----------
+const UID1 = '00000000-0000-4000-8000-00000000c1c1', UID2 = '00000000-0000-4000-8000-00000000c2c2';
+const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+const jwt = uid => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: uid, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 86400 })}.ci`;
+const uidOf = h => { try { return JSON.parse(Buffer.from((h || '').replace(/^Bearer /, '').split('.')[1], 'base64url').toString()).sub || null; } catch { return null; } };
+const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+const SETTINGS = { N: 210, k: 3.5, rr: 2, tf: '4h', lev: 3, top: 50, risk: 0.01, erMax: 0.25, maxHL: 20, method: 'log', minScore: 60, strategy: 'switch', timeStop: 48, regimeSrc: 'majors', regimeOnly: 'any' };
+const PRICE = sym => +(FX.ticker.find(x => x.symbol === sym)?.lastPrice || 1);
+// an open position far from its stop and take (the bot's step doesn't close it), the shape M.botTick writes
+const pos = (id, sym, side = 'LONG') => { const e = PRICE(sym), sg = side === 'LONG' ? 1 : -1;
+  return { id, sym, side, entry: e, last: e, tp: e * (1 + sg), sl: e * (1 - sg * 0.5), qty: 100 / e, time: Date.now() - 60e3, tfms: 36e5, ts: 48, risk: 50, note: 'CI', snap: { profile: 'CI' } }; };
+
+// user_state rows per person: {key: {key, version, updated_at, value}}; one server bot per person; every request kept in calls
+function fakeServer() {
+  const srv = { state: { [UID1]: {}, [UID2]: {} }, bots: {}, calls: [], nextUid: UID1 };
+  srv.put = (uid, key, value) => { const r = srv.state[uid][key]; srv.state[uid][key] = { key, value, version: (r?.version || 0) + 1, updated_at: new Date().toISOString() }; };
+  srv.rpcs = name => srv.calls.filter(c => c.path === '/rest/v1/rpc/' + name);
+  srv.route = async (route, req) => {
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    const u = new URL(req.url()), p = u.pathname, uid = uidOf(req.headers().authorization);
+    let body = null; try { body = req.postDataJSON(); } catch { /* none */ }
+    srv.calls.push({ path: p, uid, body, at: Date.now() });
+    // sign-in through the Telegram bot (app/account.js authStart): the code at once, «ok» at the first poll; verify gives the session
+    if (p === '/functions/v1/auth') return json(route, body?.op === 'start' ? { bot: 'ci_bot', code: 'CI', nonce: 'n-ci', ttl: 300e3 } : { state: 'ok', token_hash: 'h-ci' });
+    if (p.startsWith('/auth/v1/')) {
+      const who = p === '/auth/v1/verify' ? srv.nextUid : uid || srv.nextUid;
+      return json(route, { access_token: jwt(who), refresh_token: 'ci-refresh-' + who.slice(-4), expires_in: 86400, token_type: 'bearer', user: { id: who } });
+    }
+    if (p.startsWith('/functions/v1/')) return json(route, {});
+    if (p.startsWith('/rest/v1/rpc/')) {
+      const fn = p.slice('/rest/v1/rpc/'.length), b = srv.bots[uid];
+      // supabase/2026-11-cleanup.sql: a new key starts at 1; an existing one moves on only from the version the caller had
+      if (fn === 'state_put') {
+        const rows = srv.state[uid] ||= {}, r = rows[body.p_key];
+        if (r && r.version !== body.p_version) return json(route, null);
+        srv.put(uid, body.p_key, body.p_value); return json(route, rows[body.p_key].version);
+      }
+      if (fn === 'ub_mine') return json(route, b ? { id: b.bot.id, tg: false } : null);
+      if (fn === 'ub_create') {
+        if (b) return json(route, { id: b.bot.id, secret: null, existing: true });
+        srv.bots[uid] = { bot: { id: 'b-' + uid.slice(-4), name: 'Мой бот', config: body.p_config, enabled: true, balance: 10000, start_balance: 10000, active_profile: null,
+          regime: null, checked_at: new Date().toISOString(), last_error: null, alerts: null, tg_chat: null, user_id: uid }, open: [pos('s-1', 'ETHUSDT', 'SHORT')], closed: [] };
+        return json(route, { id: srv.bots[uid].bot.id, secret: null });
+      }
+      if (/^ub_(get|set|reset|close|delete|alerts)$/.test(fn) && (!b || body.p_id !== b.bot.id)) return json(route, { code: 'P0001', message: 'forbidden' }, 400);
+      if (fn === 'ub_get') return json(route, { bot: b.bot, open: b.open, closed: b.closed });
+      if (fn === 'ub_set') { b.bot.config = body.p_config; if (body.p_enabled != null) b.bot.enabled = body.p_enabled; return json(route, null); }
+      if (fn === 'ub_reset') { Object.assign(b.bot, { balance: body.p_start, start_balance: body.p_start }); b.open = []; b.closed = []; return json(route, null); }
+      if (fn === 'ub_close') { let n = 0; for (const x of b.open) if (body.p_pos == null || x.id === body.p_pos) { x.closeReq = true; n++; } return json(route, n); }
+      if (fn === 'ub_delete') { delete srv.bots[uid]; return json(route, null); }
+      return json(route, null);   // tg_bot_name, log_client_error …
+    }
+    const t = p.slice('/rest/v1/'.length);
+    if (t === 'user_state') {
+      const keys = (u.searchParams.get('key') || '').match(/^in\.\((.*)\)$/)?.[1].split(',');
+      const rows = Object.values(srv.state[uid] || {}).filter(r => !keys || keys.includes(r.key));
+      return json(route, rows.map(r => (u.searchParams.get('select') || '').includes('value') ? r : { key: r.key, version: r.version, updated_at: r.updated_at }));
+    }
+    if (t === 'profiles') return json(route, [{ tg_name: uid === UID2 ? 'Второй' : 'CI', tg_username: 'ci' }]);
+    if (t === 'bot_state') return json(route, [{ balance: 10000, start_balance: 10000, settings: SETTINGS, checked_at: new Date(Date.now() - 20e3).toISOString(), last_error: null, scanned: 47, regime: null }]);
+    return json(route, []);   // positions, trades, bot_runs, user_positions …
+  };
+  return srv;
+}
+
+// ---------- the fake Binance (the shapes of smoke-ci.mjs; candles: a gentle walk, enough for the scan) ----------
+const TF = { '1m': 6e4, '3m': 18e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '8h': 288e5, '12h': 432e5, '1d': 864e5, '3d': 2592e5, '1w': 6048e5 };
+const hash = s => { let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+function klines(q) {
+  const sym = q.get('symbol'), tf = TF[q.get('interval')] || 36e5, n = Math.min(+q.get('limit') || 500, 1000), last = Math.floor(Date.now() / tf) * tf, h = hash(sym);
+  const end = q.get('endTime') ? Math.min(last, Math.floor(+q.get('endTime') / tf) * tf) : last;
+  const rows = []; let c = PRICE(sym);
+  for (let j = 0; j < n; j++) {
+    const t = end - j * tf, w = Math.sin((j + h % 97) / 9) * 0.004 + Math.sin((j * 7 + h % 13) / 5) * 0.002, o = c * (1 - w);
+    rows.push([t, String(o), String(Math.max(o, c) * 1.002), String(Math.min(o, c) * 0.998), String(c), '1000', t + tf - 1, String(1000 * c), 100, '500', String(500 * c), '0']);
+    c = o;
+  }
+  return rows.reverse();
+}
+function binance(route, req) {
+  const u = new URL(req.url()), q = u.searchParams, t = Date.now();
+  if (u.pathname === '/api/v3/ticker/24hr') return json(route, FX.ticker.map(x => ({ ...x, openTime: t - 864e5, closeTime: t })));
+  if (u.pathname === '/api/v3/ticker/price') return json(route, q.get('symbol') ? { symbol: q.get('symbol'), price: String(PRICE(q.get('symbol'))) } : FX.ticker.map(x => ({ symbol: x.symbol, price: x.lastPrice })));
+  if (u.pathname === '/api/v3/klines') return json(route, klines(q));
+  if (u.pathname === '/api/v3/depth') return json(route, { lastUpdateId: 1, bids: [], asks: [] });
+  return route.abort();
+}
+
+// ---------- a browser context: two tabs share it; storage seeded once for the whole context (not per tab) ----------
+const BLOCKED = /binance|supabase\.co|r2\.dev|railway\.app/;
+// PW_CHANNEL=msedge: a local run on the installed Edge when Playwright's own Chromium isn't downloaded (CI uses that one)
+const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
+const LIVE = [];   // the running scenario's contexts, closed after it
+async function context(srv, seed = {}, signedIn = UID1) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, locale: 'ru-RU', serviceWorkers: 'block' });
+  await ctx.addInitScript(({ seed, auth }) => {
+    if (!localStorage.getItem('ci-seeded')) {
+      localStorage.clear(); localStorage.setItem('ci-seeded', '1'); localStorage.setItem('sr_intro', 'true');
+      if (auth) localStorage.setItem('sr_auth', JSON.stringify(auth));
+      for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v));
+    }
+    window.WebSocket = class { constructor() { this.readyState = 0; } send() {} close() { this.readyState = 3; } addEventListener() {} removeEventListener() {} };
+    Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+  }, { seed, auth: signedIn ? { at: jwt(signedIn), rt: 'ci-refresh', exp: Date.now() + 864e5 } : null });
+  await ctx.route(/^https:\/\/[^/]*supabase\.co\//, srv.route);
+  await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com)\//, binance);
+  await ctx.route(/^https:\/\/fapi\.binance\.com\/fapi\/v1\/premiumIndex/, r => json(r, { symbol: 'BTCUSDT', lastFundingRate: '0.00010000', nextFundingTime: Math.ceil(Date.now() / 288e5) * 288e5 }));
+  await ctx.route(url => BLOCKED.test(url.hostname) && !/supabase\.co$|data-api\.binance\.vision$|api\.binance\.com$/.test(url.hostname) && !/fapi\.binance\.com\/fapi\/v1\/premiumIndex/.test(url.href), r => r.abort());
+  ctx.errors = []; LIVE.push(ctx);
+  return ctx;
+}
+async function tab(ctx, hash = '#market') {
+  const page = await ctx.newPage();
+  page.on('pageerror', e => ctx.errors.push('pageerror: ' + String(e.message || e).split('\n')[0]));
+  page.on('console', m => {
+    if (m.type() !== 'error') return;
+    const at = m.location()?.url || '';
+    if (/^Failed to load resource/.test(m.text()) && (BLOCKED.test(at) || !at)) return;
+    ctx.errors.push('console: ' + m.text().slice(0, 300));
+  });
+  await page.goto(base + hash);
+  await ready(page);
+  return page;
+}
+// polls from outside the page (the site's CSP refuses page.waitForFunction's eval, see smoke-ci.mjs)
+async function until(page, fn, arg, what, ms = 15_000) {
+  for (const t = Date.now(); Date.now() - t < ms; await page.waitForTimeout(150)) if (await page.evaluate(fn, arg).catch(() => false)) return;
+  throw new Error('timed out: ' + what);
+}
+const ready = page => until(page, () => !!window.__sr && (document.documentElement.classList.contains('locked') || !!document.querySelector('[data-fav]')), null, 'the page started', 30_000);
+const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
+// waits for the element (a reload may be under way), then clicks it as a person would (Element.click: the page's own handlers)
+async function click(page, sel) {
+  for (const t = Date.now(); Date.now() - t < 10_000; await page.waitForTimeout(150))
+    if (await page.evaluate(s => { const b = document.querySelector(s); if (b) b.click(); return !!b; }, sel).catch(() => false)) return;
+  throw new Error('no ' + sel);
+}
+const dlgOpen = page => until(page, () => !document.querySelector('#dlg').classList.contains('hidden'), null, 'the question opened');
+async function confirm(page, input) {
+  await dlgOpen(page);
+  if (input != null) await page.evaluate(v => { document.querySelector('#dlgIn').value = v; }, input);
+  await click(page, '#dlgOk');
+}
+const quiet = page => page.waitForTimeout(400);   // storage events and renders after a click
+function eq(a, b, what) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error(`${what}: ${x} ≠ ${y}`); }
+function ok(c, what) { if (!c) throw new Error(what); }
+const sorted = a => [...(a || [])].sort();
+
+// ---------- the scenarios ----------
+const SC = [];
+const scenario = (name, fn) => SC.push({ name, fn });
+
+// LESSONS: «избранное … одной вкладки стирала другая» (3.4), «Общее для вкладок состояние в памяти затиралось другой вкладкой»
+scenario('tabs-favs-settings', async () => {
+  const srv = fakeServer(), ctx = await context(srv);
+  const A = await tab(ctx), B = await tab(ctx);
+  await click(A, '[data-fav=BTCUSDT]');
+  await until(B, () => document.querySelector('[data-fav=BTCUSDT]')?.getAttribute('aria-pressed') === 'true', null, 'tab B shows A\'s favourite');
+  await click(B, '[data-fav=ETHUSDT]');
+  await until(A, () => document.querySelector('[data-fav=ETHUSDT]')?.getAttribute('aria-pressed') === 'true', null, 'tab A shows B\'s favourite');
+  eq(sorted(await ls(A, 'sr_favs')), ['BTCUSDT', 'ETHUSDT'], 'sr_favs after a change in each tab');
+  // settings: the channel model in A, the candles on the chart in B
+  await A.evaluate(() => { const s = document.querySelector('#method'); s.value = 'robust'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await until(B, () => document.querySelector('#method').value === 'robust', null, 'tab B shows A\'s channel model');
+  const cn = await B.evaluate(() => { const r = document.querySelector('#cn'), v = String(Math.min(+r.max, +r.value + 20)); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); return +v; });
+  await quiet(A);
+  const s = await ls(A, 'sr_settings');
+  eq([s.method, s.candles], ['robust', cn], 'sr_settings after a change in each tab');
+  // the profile gets the same, not one tab's older copy (syncPush 1.5 s after the last save)
+  for (let i = 0; i < 40 && JSON.stringify(sorted(srv.state[UID1].sr_favs?.value)) !== '["BTCUSDT","ETHUSDT"]'; i++) await A.waitForTimeout(150);
+  eq(sorted(srv.state[UID1].sr_favs?.value), ['BTCUSDT', 'ETHUSDT'], 'sr_favs in the profile');
+  for (let i = 0; i < 40 && srv.state[UID1].sr_settings?.value?.candles !== cn; i++) await A.waitForTimeout(150);
+  eq([srv.state[UID1].sr_settings?.value?.method, srv.state[UID1].sr_settings?.value?.candles], ['robust', cn], 'sr_settings in the profile');
+  // theme (this device's), then a reload keeps all of it
+  await A.evaluate(() => document.querySelector('#prefTheme [data-th=light]').click());
+  await until(A, () => localStorage.getItem('sr_theme') === 'light', null, 'theme saved');
+  await A.reload(); await ready(A);
+  eq(await A.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#method').value, +document.querySelector('#cn').value,
+    document.querySelector('[data-fav=BTCUSDT]')?.getAttribute('aria-pressed'), document.querySelector('[data-fav=ETHUSDT]')?.getAttribute('aria-pressed')]),
+  ['light', 'robust', cn, 'true', 'true'], 'after a reload: theme, model, candles, favourites');
+});
+
+// LESSONS 3.5: «События под колокольчиком и отметки о прочтении пропадали при двух открытых вкладках; звук переключался только в одной»
+scenario('tabs-events-sound', async () => {
+  const t = Date.now(), EV = [1, 2, 3].map(i => ({ id: 'e' + i, t: t - i * 60e3, title: 'Событие CI ' + i, body: '', kind: 'info', link: '' }));
+  const srv = fakeServer(), ctx = await context(srv, { sr_events: EV });
+  const A = await tab(ctx), B = await tab(ctx);
+  await click(A, '#ntf'); await click(A, '#evp [data-ev=e1]');
+  await until(B, () => /События: 2/.test(document.querySelector('#ntf').getAttribute('aria-label')), null, 'tab B counts A\'s read event');
+  await click(B, '#ntf'); await click(B, '#evp [data-ev=e2]');
+  await quiet(A);
+  eq(sorted(await ls(A, 'sr_evread')), ['e1', 'e2'], 'sr_evread after reading one event in each tab');
+  ok(/События: 1/.test(await A.evaluate(() => document.querySelector('#ntf').getAttribute('aria-label'))), 'tab A shows one unread');
+  await click(A, '#ntf'); await click(A, '#evp [data-ev=snd]');
+  await until(B, () => { document.querySelector('#ntf').click(); return document.querySelector('#evp [data-ev=snd]')?.getAttribute('aria-pressed') === 'true'; }, null, 'tab B shows the sound on');
+  await click(B, '#evp [data-ev=e3]');
+  await quiet(A);
+  eq([await ls(A, 'sr_sound'), sorted(await ls(A, 'sr_evread'))], [true, ['e1', 'e2', 'e3']], 'sound and read events after both tabs');
+  await A.reload(); await ready(A);
+  ok(await A.evaluate(() => /^События$/.test(document.querySelector('#ntf').getAttribute('aria-label'))), 'after a reload: nothing unread');
+});
+
+// LESSONS 2.39 / 2.117: «closeMine записывал сделку дважды», «Бот в браузере в двух вкладках: сделки и их P&L пропадали»
+scenario('tabs-journal-close', async () => {
+  const J = { balance: 10000, start: 10000, open: [pos('p-1', 'BTCUSDT'), pos('p-2', 'ETHUSDT', 'SHORT')], closed: [], on: false };
+  const srv = fakeServer(), ctx = await context(srv, { sr_journal: J, sr_jmode: 'mine' });
+  const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal');
+  await until(A, () => !!document.querySelector('#jopen [data-close="p-1"]'), null, 'the open positions in the journal');
+  await until(B, () => !!document.querySelector('#jopen [data-close="p-1"]'), null, 'the open positions in tab B');
+  // both tabs ask to close p-1; A confirms first, then B
+  await click(A, '#jopen [data-close="p-1"]'); await dlgOpen(A);
+  await click(B, '#jopen [data-close="p-1"]'); await dlgOpen(B);
+  await click(A, '#dlgOk');
+  await until(A, () => !JSON.parse(localStorage.getItem('sr_journal')).open.some(p => p.id === 'p-1'), null, 'p-1 closed');
+  await click(B, '#dlgOk'); await quiet(B);
+  let j = await ls(A, 'sr_journal');
+  eq(j.closed.map(t => t.id), ['p-1'], 'closed trades after both tabs confirmed closing p-1');
+  eq(j.open.map(p => p.id), ['p-2'], 'still open');
+  // B closes p-2; A's table follows
+  await click(B, '#jopen [data-close="p-2"]'); await confirm(B);
+  await until(A, () => !document.querySelector('#jopen [data-close]'), null, 'tab A drops the closed rows');
+  j = await ls(A, 'sr_journal');
+  eq(sorted(j.closed.map(t => t.id)), ['p-1', 'p-2'], 'closed trades');
+  ok(Math.abs(j.balance - (10000 + j.closed.reduce((a, t) => a + t.pnl, 0))) < 1e-6, `balance = start + P&L (${j.balance})`);
+  ok(j.closed.every(t => t.reason === 'вручную'), 'closed by hand');
+  await A.reload(); await ready(A);
+  eq(await A.evaluate(() => [window.__sr.J.open.length, window.__sr.J.closed.map(t => t.id).sort()]), [0, ['p-1', 'p-2']], 'after a reload');
+});
+
+// the browser bot's own buttons: «Пауза» / «Продолжить», «Сбросить журнал»; both survive a reload, and the other tab follows
+scenario('bot-browser-buttons', async () => {
+  const J = { balance: 10120, start: 10000, open: [pos('p-1', 'BTCUSDT')], closed: [{ ...pos('t-1', 'SOLUSDT'), exit: 1, tclose: Date.now() - 864e5, reason: 'тейк', pnl: 120, r: 2.4, fee: 0.2 }], on: true };
+  const srv = fakeServer(), ctx = await context(srv, { sr_journal: J, sr_jmode: 'mine' });
+  const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal');
+  await until(A, () => !!document.querySelector('#bhero [data-act=off]'), null, '«Пауза»');
+  await click(A, '#bhero [data-act=off]');
+  await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).on === false && !!document.querySelector('#bhero [data-act=on]'), null, 'paused');
+  await until(B, () => !!document.querySelector('#bhero [data-act=on]'), null, 'tab B shows the pause');
+  await click(A, '#jreset'); await confirm(A, '5 000');
+  await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).start === 5000, null, 'reset');
+  const j = await ls(A, 'sr_journal');
+  eq([j.balance, j.start, j.open.length, j.closed.length, j.on], [5000, 5000, 0, 0, false], 'the journal after «Сбросить журнал» 5 000');
+  await quiet(B);
+  eq(await B.evaluate(() => [window.__sr.J.start, window.__sr.J.closed.length, window.__sr.J.on]), [5000, 0, false], 'tab B after the reset');
+  await B.reload(); await ready(B);
+  await until(B, () => !!document.querySelector('#bhero [data-act=on]'), null, 'after a reload still paused');
+  eq(await B.evaluate(() => [window.__sr.J.start, window.__sr.J.balance, window.__sr.J.closed.length]), [5000, 5000, 0], 'after a reload');
+  await click(B, '#bhero [data-act=on]');
+  await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).on === true && !!document.querySelector('#bhero [data-act=off]'), null, 'resumed, seen in tab A');
+});
+
+// the server bot: create, close by hand, pause, reload, reset, back to the browser and to the server (a paused bot stays paused)
+scenario('bot-server-buttons', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_journal: { balance: 10000, start: 10000, open: [], closed: [], on: true }, sr_jmode: 'mine' });
+  const A = await tab(ctx, '#journal');
+  await click(A, '#bwhere [data-w=server]');
+  await until(A, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'the server bot\'s position in the journal');
+  eq(srv.rpcs('ub_create').length, 1, 'ub_create calls');
+  eq([(await ls(A, 'sr_ubot'))?.id, (await ls(A, 'sr_bot')).where], ['b-c1c1', 'server'], 'sr_ubot, sr_bot.where');
+  await click(A, '#jopen [data-close="s-1"]'); await confirm(A);
+  await until(A, () => /закрывается/.test(document.querySelector('#jopen [data-close="s-1"]')?.textContent || ''), null, '«закрывается…»');
+  eq(srv.rpcs('ub_close').map(c => c.body.p_pos), ['s-1'], 'ub_close');
+  await click(A, '#bhero [data-act=off]');
+  for (let i = 0; i < 30 && srv.bots[UID1].bot.enabled; i++) await A.waitForTimeout(150);
+  eq(srv.bots[UID1].bot.enabled, false, 'the server bot paused');
+  await A.reload(); await ready(A);
+  await until(A, () => !!document.querySelector('#bhero [data-act=on]'), null, 'after a reload: paused');
+  await click(A, '#jreset'); await confirm(A, '20000');
+  for (let i = 0; i < 30 && srv.bots[UID1].bot.start_balance !== 20000; i++) await A.waitForTimeout(150);
+  eq([srv.rpcs('ub_reset').map(c => c.body.p_start), srv.bots[UID1].open.length], [[20000], 0], 'ub_reset');
+  await click(A, '#bwhere [data-w=browser]');
+  await until(A, () => JSON.parse(localStorage.getItem('sr_bot')).where === 'browser', null, '«В браузере»');
+  eq([(await ls(A, 'sr_bot')).srvPaused, srv.bots[UID1].bot.enabled], [false, false], 'srvPaused (paused by the person), the bot');
+  await click(A, '#bwhere [data-w=server]');
+  await until(A, () => JSON.parse(localStorage.getItem('sr_bot')).where === 'server', null, 'back on the server');
+  await A.waitForTimeout(900);   // syncServerBot's 400 ms
+  eq([srv.rpcs('ub_create').length, srv.bots[UID1].bot.enabled], [1, false], 'no second bot; paused by the person stays paused');
+});
+
+// sign-in / sign-out (app/account.js syncEarly / syncStart / syncPlan): an empty device takes the profile; signed out the device
+// keeps its copy; a change made meanwhile on another device comes with the next sign-in; another person signing in is asked
+// and gets their own profile — this device's data is not sent to it
+scenario('sign-out-in', async () => {
+  const srv = fakeServer();
+  srv.put(UID1, 'sr_favs', ['SOLUSDT']);
+  srv.put(UID2, 'sr_favs', ['XRPUSDT']); srv.put(UID2, 'sr_settings', { ...SETTINGS, method: 'ewma' });
+  const ctx = await context(srv);
+  const A = await tab(ctx);
+  await until(A, () => JSON.stringify(JSON.parse(localStorage.getItem('sr_favs'))) === '["SOLUSDT"]' && !!document.querySelector('[data-fav=SOLUSDT][aria-pressed=true]'), null, 'the profile taken at the first start');
+  await click(A, '[data-fav=BTCUSDT]');
+  for (let i = 0; i < 40 && srv.state[UID1].sr_favs.version < 2; i++) await A.waitForTimeout(150);
+  eq(sorted(srv.state[UID1].sr_favs.value), ['BTCUSDT', 'SOLUSDT'], 'the favourite sent to the profile');
+  // sign out
+  await click(A, '#acct'); await click(A, '#authOut');
+  // the class comes with account.js, the button's handler later with main.js: a click before it did nothing (a flaky run)
+  await until(A, () => document.documentElement.classList.contains('locked'), null, 'signed out: the sign-in screen'); await ready(A);
+  eq([await ls(A, 'sr_auth'), sorted(await ls(A, 'sr_favs'))], [null, ['BTCUSDT', 'SOLUSDT']], 'signed out: the device keeps its copy');
+  // another device changes the profile meanwhile; this device signs in again
+  srv.put(UID1, 'sr_favs', ['ETHUSDT']);
+  const puts = srv.rpcs('state_put').length;
+  await click(A, '#gateIn');
+  await until(A, () => !document.documentElement.classList.contains('locked') && !!document.querySelector('[data-fav=ETHUSDT][aria-pressed=true]'), null, 'signed in again with the profile\'s newer favourites', 25_000);
+  eq(await ls(A, 'sr_favs'), ['ETHUSDT'], 'sr_favs after signing in again');
+  eq(srv.rpcs('state_put').slice(puts).filter(c => c.body.p_key === 'sr_favs').length, 0, 'the older copy not sent back');
+  // a second person on this device
+  await click(A, '#acct'); await click(A, '#authOut');
+  await until(A, () => document.documentElement.classList.contains('locked'), null, 'signed out again'); await ready(A);
+  srv.nextUid = UID2;
+  const puts2 = srv.rpcs('state_put').length;
+  await click(A, '#gateIn');
+  await until(A, () => !document.querySelector('#dlg').classList.contains('hidden') && /Настройки в профиле/.test(document.querySelector('#dlgT').textContent), null, 'asked: the profile\'s or this device\'s settings', 25_000);
+  await click(A, '#dlgOk');   // «Взять из профиля»
+  await until(A, () => !document.documentElement.classList.contains('locked') && !!document.querySelector('[data-fav=XRPUSDT][aria-pressed=true]'), null, 'the second person\'s profile', 25_000);
+  eq([await ls(A, 'sr_favs'), (await ls(A, 'sr_settings')).method, (await ls(A, 'sr_sync')).uid], [['XRPUSDT'], 'ewma', UID2], 'the second person\'s favourites, settings, sync');
+  await A.waitForTimeout(2000);   // a push would go 1.5 s after a save
+  eq(srv.rpcs('state_put').slice(puts2).filter(c => c.uid === UID2 && ['sr_favs', 'sr_settings'].includes(c.body.p_key)).length, 0, 'nothing of the first person\'s sent to the second\'s profile');
+  eq(srv.state[UID2].sr_favs.value, ['XRPUSDT'], 'the second profile unchanged');
+  eq(srv.state[UID1].sr_favs.value, ['ETHUSDT'], 'the first profile unchanged');
+});
+
+// ---------- run ----------
+let bad = 0;
+const T0 = Date.now();
+note('### Scenarios (two tabs, reload, sign-in, bot buttons)');
+for (const s of SC.filter(s => !ONLY || s.name === ONLY)) {
+  const t = Date.now(); let err = null;
+  try { await s.fn(); } catch (e) { err = e; }
+  // the scenario's contexts (a failed one returns none): their page errors fail it too, and are said with its failure
+  const errs = [...new Set(LIVE.flatMap(c => c.errors))].slice(0, 5);
+  if (!err && errs.length) err = new Error('page errors');
+  if (err) bad++;
+  note(`- ${err ? '❌' : '✅'} ${s.name} (${((Date.now() - t) / 1000).toFixed(1)} s)${err ? ': ' + String(err.message || err).split('\n')[0] : ''}`);
+  if (err && errs.length) note('  - ' + errs.join('\n  - '));
+  for (const c of LIVE.splice(0)) await c.close();
+}
+await browser.close();
+note(`${bad ? `**${bad} failed**` : 'all passed'} in ${((Date.now() - T0) / 1000).toFixed(0)} s`);
+process.exit(bad ? 1 : 0);
