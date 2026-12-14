@@ -112,26 +112,29 @@ function sharedBot() {
 // ---------- Binance from the fixture: times moved to now, a path of its own for each coin ----------
 // The fixture has 1000 hourly candles of BTC. Each coin gets its own path from them, the same every run: the hourly log-returns
 // (their mean taken out, so cycling them adds no drift) read from a per-coin offset, mirrored for half the coins, with a per-coin
-// volatility, scaled by √(hours) to the timeframe and cycled back from today's price as far as asked (a backtest asks months by
-// startTime / endTime); each candle's wicks and volume come from the fixture's candle at the same place, volume with a few spikes
+// volatility, scaled by √(hours) to the timeframe, pulled back to a level by a per-coin strength (half-life 8–70 bars: the BTC
+// path alone trends, and its channel gave no signal in 60 days of backtest) and scaled to end at today's price; MAXBARS long, so
+// a backtest gets months by startTime / endTime. Wicks and volume come from the fixture's candle at the same place; volume spikes
+// on the large moves (the signal's volume check) and now and then at random
 const TF = { '1m': 6e4, '3m': 18e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '8h': 288e5, '12h': 432e5, '1d': 864e5, '3d': 2592e5, '1w': 6048e5 };
 const BTC = +FX.klines.at(-1)[4];
 const price = sym => +(FX.ticker.find(x => x.symbol === sym)?.lastPrice || BTC);
 const RET = (() => { const r = FX.klines.slice(1).map((k, i) => Math.log(+k[4] / +FX.klines[i][4])), m = r.reduce((a, b) => a + b, 0) / r.length; return r.map(x => x - m); })();
-const MAXBARS = 3000, paths = new Map();
+const RSD = Math.sqrt(RET.reduce((a, x) => a + x * x, 0) / RET.length), MAXBARS = 3000, paths = new Map();
 function path(sym, tf) {
   const lastT = Math.floor(now() / tf) * tf, key = `${sym}|${tf}|${lastT}`;
   if (paths.has(key)) return paths.get(key);
   const h = hash(sym), off = h % RET.length, mir = sym === 'BTCUSDT' ? 1 : h & 1 ? 1 : -1, vol = sym === 'BTCUSDT' ? 1 : 0.6 + (h >>> 8) % 100 / 100;
   const sc = vol * Math.sqrt(tf / 36e5), sp = rng(h), qv = +(FX.ticker.find(x => x.symbol === sym)?.quoteVolume || 1e7) / 24 / (+FX.klines.at(-1)[7] || 1);
-  const n = MAXBARS, rows = new Array(n);
-  let c = price(sym);
-  for (let j = n - 1; j >= 0; j--) {
-    const at = (off + (n - 1 - j)) % RET.length, src = FX.klines[at + 1], r = mir * sc * RET[at], o = c / Math.exp(r);
+  const n = MAXBARS, rows = new Array(n), th = 1 - 0.5 ** (1 / (sym === 'BTCUSDT' ? 40 : 8 + (h >>> 16) % 63)), xs = [0];
+  for (let j = 0; j < n; j++) xs.push((1 - th) * xs[j] + mir * sc * RET[(off + j) % RET.length]);
+  const k = price(sym) / Math.exp(xs[n]);
+  for (let j = 0; j < n; j++) {
+    const at = (off + j) % RET.length, src = FX.klines[at + 1], o = k * Math.exp(xs[j]), c = k * Math.exp(xs[j + 1]);
     const so = +src[1], sc0 = +src[4], wu = Math.max(0, +src[2] / Math.max(so, sc0) - 1) * vol * Math.sqrt(tf / 36e5), wd = Math.max(0, 1 - +src[3] / Math.min(so, sc0)) * vol * Math.sqrt(tf / 36e5);
-    const hi = Math.max(o, c) * (1 + wu), lo = Math.min(o, c) * (1 - wd), spike = sp() < 0.03 ? 3 + sp() * 5 : 1, q = +src[7] * qv * (tf / 36e5) * spike, t = lastT - (n - 1 - j) * tf;
+    const spike = Math.abs(RET[at]) > 2.2 * RSD ? 2.5 + sp() * 3 : sp() < 0.03 ? 3 + sp() * 5 : 1;
+    const hi = Math.max(o, c) * (1 + wu), lo = Math.min(o, c) * (1 - wd), q = +src[7] * qv * (tf / 36e5) * spike, t = lastT - (n - 1 - j) * tf;
     rows[j] = [t, String(o), String(hi), String(lo), String(c), String(q / c), t + tf - 1, String(q), Math.round(+src[8] * spike), String(q / c / 2), String(q / 2), '0'];
-    c = o;
   }
   paths.set(key, rows);
   return rows;
