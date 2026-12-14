@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Runs before every `git push` (git config core.hooksPath .githooks — set once for the repository, all worktrees share it):
+# ESLint and the type check of the CI's «lint» job, in seconds, so broken code doesn't reach the branch and wait 6+ minutes
+# for CI to say so. `deno check` of the functions stays in CI (no Deno on this computer).
+# Pushes that change no .js / .mjs / .ts file skip it. Without Node it warns and lets the push go (CI still checks).
+# Don't bypass it with --no-verify: fix what it reports.
+cd "$(git rev-parse --show-toplevel)" || exit 0
+command -v node >/dev/null 2>&1 || export PATH="/c/Program Files/nodejs:$PATH"
+command -v node >/dev/null 2>&1 || { echo "pre-push: no Node.js here — lint skipped, CI will check"; exit 0; }
+
+# what is being pushed: stdin has «local_ref local_sha remote_ref remote_sha» per ref
+changed=''
+while read -r _ lsha _ rsha; do
+  [ "$lsha" = 0000000000000000000000000000000000000000 ] && continue   # a deleted ref
+  if [ "$rsha" = 0000000000000000000000000000000000000000 ]; then base=$(git merge-base "$lsha" origin/main 2>/dev/null)
+  else base=$rsha; fi
+  changed+=$(git diff --name-only "${base:-$lsha~1}" "$lsha" 2>/dev/null)$'\n'
+done
+echo "$changed" | grep -qE '\.(js|mjs|ts)$|^eslint\.config\.mjs$|^tsconfig\.json$' || exit 0
+
+# the CI's versions (tests.yml, job «lint»), installed into this worktree once
+if [ ! -d node_modules/@eslint/js ] || [ ! -d node_modules/globals ]; then
+  echo "pre-push: installing ESLint into node_modules (once per worktree)…"
+  npm install --no-save --no-package-lock --silent eslint@9.15.0 @eslint/js@9.15.0 globals@15.12.0 >/dev/null 2>&1 \
+    || { echo "pre-push: npm install failed — lint skipped, CI will check"; exit 0; }
+fi
+echo "pre-push: ESLint and types…"
+npx --no-install eslint --max-warnings 0 . || { echo "pre-push: ESLint found problems (above) — push stopped"; exit 1; }
+npx --yes -p typescript@5.6.3 tsc -p tsconfig.json --pretty false || { echo "pre-push: type errors (above) — push stopped"; exit 1; }
+echo "pre-push: clean"
