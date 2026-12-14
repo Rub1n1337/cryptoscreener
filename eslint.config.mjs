@@ -13,6 +13,10 @@ const bugs = {
   'no-misleading-character-class': 'off', 'no-async-promise-executor': 'off',
   'no-self-compare': 'error', 'no-unmodified-loop-condition': 'error', 'no-unreachable-loop': 'error', 'no-template-curly-in-string': 'error',
   'no-constructor-return': 'error', 'no-promise-executor-return': 'off', 'array-callback-return': ['error', { checkForEach: false }],
+  // a name read in its own scope before its `const` / `let` line runs: a TDZ error at run time (ask() was dead 10 versions,
+  // the console only said «Uncaught (in promise)»). Uses from functions that run later (`variables: false`) and calls of
+  // function declarations are fine and not reported. `no-shadow` was tried 14.12: 78 findings, all deliberate — not enabled.
+  'no-use-before-define': ['error', { functions: false, classes: false, variables: false, allowNamedExports: true }],
 };
 
 export default [
