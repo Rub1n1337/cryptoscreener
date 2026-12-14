@@ -522,7 +522,7 @@ async function loadChart(sym) {
   // takes seconds): the title says what is loading, the old chart fades under «Загружаю график…» (.cvwrap[data-wait])
   // another coin: its name at once with «загрузка…» under it; the price and the signal block as a shimmer of their own size, so
   // the card does not jump when the candles come (tests/motion.js, 07.12)
-  if (!chart || chart.sym !== want) { cardTitle(want, 'загрузка…'); cardWait(); }
+  if (!chart || chart.sym !== want) { cardTitle(want, 'загрузка…'); cardWait(want); }
   if (chart && chart.sym !== want && !CHNEW) wrap.dataset.wait = 'Загружаю график…';   // the new «Канал» says it of its own candles
   if (CHNEW) chx?.load();
   try {
@@ -554,9 +554,12 @@ function cardTitle(sym, note) {
   f.setAttribute('aria-label', fav ? 'Убрать из избранного' : 'Добавить в избранное'); f.title = fav ? 'Убрать из избранного' : 'В избранное — будет наверху таблицы';
 }
 // until another coin's candles come: the previous coin's price and signal must not pass for this one
-function cardWait() {
+// The signal block's shimmer takes its size from the coin's table row (the same block drawn hidden): a block with a signal and
+// levels is taller than the fixed 95 px, and on a phone the card jumped by ~40 px when the candles came (tests/motion.js, 14.12)
+function cardWait(sym) {
   $('#cpx').innerHTML = '<span class="cpx-v sk" aria-hidden="true">$00 000.00</span>';
-  $('#csig').innerHTML = '<div class="csig-b sk" aria-hidden="true"></div>';
+  const row = rows.find(x => x.sym === sym);
+  $('#csig').innerHTML = row ? csigBlock(row).html.replace('class="csig-b"', 'class="csig-b sk fit" aria-hidden="true"') : '<div class="csig-b sk" aria-hidden="true"></div>';
 }
 function computeChart() {
   if (!chartK) return;
@@ -636,6 +639,37 @@ function compsHtml(x, side, noChecks = false) {
     + list.map(([nm, v, w, tip]) => `<div class="comp" title="${tip}"><span class="cn">${nm}</span><span class="cb"><i style="width:${v*100}%"></i></span><span class="cv">${Math.round(v*w)} / ${w}</span></div>`).join('')
     + (x.checks && !noChecks ? `<div class="checks">${ck(x.checks.closed, 'свеча закрылась')}${ck(x.checks.candle, 'цена развернулась')}${ck(x.checks.inside, 'вернулась в диапазон')}${ck(x.checks.volume, 'объём выше обычного')}</div>` : '');
 }
+// the signal block under the price (canvas): the table's label as a pill and one line of what it means; below — the levels to
+// trade it by hand, or, without a signal, the channel's edges and centre with T½. lvNote: what the levels are, under the verdict.
+// r: M.analyze of the chart's candles (renderDetail), or of the scan's (the table row, for the placeholder's size in cardWait)
+function csigBlock(r) {
+  const sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low', edge = low ? 'нижней' : 'верхней', pct = (r.pB * 100).toFixed(0) + '%';
+  const weak = r.rev && r.score < S.minScore, faded = r.wasRev && !r.rev && r.kind === 'touch';
+  const pill = r.label ? `<span class="tag ${faded ? (low ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}">${labelOf(r)}</span>` : '<span class="tag none">нет сигнала</span>';
+  const say = r.rev ? `сила ${r.score} · разворот ${low ? 'вверх' : 'вниз'} подтверждён${weak ? `, ниже порога бота (${S.minScore})` : ''}`
+    : faded ? `сила ${r.score} · разворот ослаб`
+    : r.kind === 'out' ? `цена за ${edge} границей · разворота пока нет`
+    : sig ? 'разворота пока нет — ждём закрытия свечи'
+    : `${pct} диапазона · ${r.pB > 0.8 ? 'у верхней границы' : r.pB < 0.2 ? 'у нижней границы' : 'середина'}`;
+  const cell = (t, v, cls = '', tip = '') => `<span${tip ? ` title="${tip}"` : ''}><i>${t}</i><b class="mono ${cls}">${v}</b></span>`;
+  let box = '', lvNote = '';
+  if (sig) {
+    // the levels the bots' rules give a bounce now (math.js levels: stop 1.5 ATR within 0.8–2.5 %, take at the centre, at most
+    // 3 %); null when the price has already covered most of the way back to the centre
+    const lv = M.levels(r, {...S, rr:0, strategy:'revert'});
+    const off = v => { const x = (v / lv.e - 1) * 100; return (x > 0 ? '+' : '−') + Math.abs(x).toFixed(2) + '%'; };
+    box = lv
+      ? `<div class="csig-g">${cell('Вход', fp(lv.e))}${cell('Тейк', fp(lv.tp), 'pos', `${off(lv.tp)} от входа`)}${cell('Стоп', fp(lv.sl), 'neg', `${off(lv.sl)} от входа`)}${cell('Риск : прибыль', '1 : ' + (lv.tpD / lv.slD).toFixed(1), 'c-rr')}</div>`
+      : `<p class="csig-n">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</p>`;
+    // what the levels are, under the verdict (the block stays as short as on the canvas)
+    if (lv) lvNote = `<p class="faint pnote">${r.rev ? '' : 'Разворота ещё нет: боты так рано не входят. '}Вход, тейк и стоп выше — для входа вручную по рынку сейчас: стоп — 1.5 ATR, тейк — центр канала, не дальше 3 %. Боты ставят свои по профилю.</p>`;
+  } else if (isFinite(r.lo) && isFinite(r.up)) {
+    const hlOk = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5;
+    box = `<div class="csig-g">${cell('Нижняя', fp(r.lo), 'pos', 'Нижняя граница обычного диапазона цены (канала)')}${cell('Центр', fp(r.mid), '', 'Обычная цена — центр канала, цель отскока')}`
+      + `${cell('Верхняя', fp(r.up), 'neg', 'Верхняя граница обычного диапазона цены (канала)')}${cell('T½', hlOk ? dur(r.hl * TFMS[S.tf]) : 'тренд', hlOk ? '' : 'faint', hlTip(r.hl))}</div>`;
+  }
+  return {html:`<div class="csig-b"><div class="csig-h">${pill}<span class="csig-s">${say}</span></div>${box}</div>`, lvNote};
+}
 function renderDetail() {
   const el = $('#detail'), more = $('#dmore');
   if (!chartK) { el.innerHTML = more.innerHTML = ''; return; }
@@ -679,33 +713,8 @@ function renderDetail() {
   // with a signal the breakdown answers three things, each once: the plan (levels to trade it by hand), why it is a signal
   // (one line per condition, with its number), and what the bot does (the verdict). Without one: where the price stands
   const sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low';
-  // the signal block under the price (canvas): the table's label as a pill and one line of what it means; below — the levels to
-  // trade it by hand, or, without a signal, the channel's edges and centre with T½
-  const weak = r.rev && r.score < S.minScore, faded = r.wasRev && !r.rev && r.kind === 'touch';
-  const pill = r.label ? `<span class="tag ${faded ? (low ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}">${labelOf(r)}</span>` : '<span class="tag none">нет сигнала</span>';
-  const say = r.rev ? `сила ${r.score} · разворот ${low ? 'вверх' : 'вниз'} подтверждён${weak ? `, ниже порога бота (${S.minScore})` : ''}`
-    : faded ? `сила ${r.score} · разворот ослаб`
-    : r.kind === 'out' ? `цена за ${edge} границей · разворота пока нет`
-    : sig ? 'разворота пока нет — ждём закрытия свечи'
-    : `${pct} диапазона · ${r.pB > 0.8 ? 'у верхней границы' : r.pB < 0.2 ? 'у нижней границы' : 'середина'}`;
-  const cell = (t, v, cls = '', tip = '') => `<span${tip ? ` title="${tip}"` : ''}><i>${t}</i><b class="mono ${cls}">${v}</b></span>`;
-  let box = '', lvNote = '';
-  if (sig) {
-    // the levels the bots' rules give a bounce now (math.js levels: stop 1.5 ATR within 0.8–2.5 %, take at the centre, at most
-    // 3 %); null when the price has already covered most of the way back to the centre
-    const lv = M.levels(r, {...S, rr:0, strategy:'revert'});
-    const off = v => { const x = (v / lv.e - 1) * 100; return (x > 0 ? '+' : '−') + Math.abs(x).toFixed(2) + '%'; };
-    box = lv
-      ? `<div class="csig-g">${cell('Вход', fp(lv.e))}${cell('Тейк', fp(lv.tp), 'pos', `${off(lv.tp)} от входа`)}${cell('Стоп', fp(lv.sl), 'neg', `${off(lv.sl)} от входа`)}${cell('Риск : прибыль', '1 : ' + (lv.tpD / lv.slD).toFixed(1), 'c-rr')}</div>`
-      : `<p class="csig-n">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</p>`;
-    // what the levels are, under the verdict (the block stays as short as on the canvas)
-    if (lv) lvNote = `<p class="faint pnote">${r.rev ? '' : 'Разворота ещё нет: боты так рано не входят. '}Вход, тейк и стоп выше — для входа вручную по рынку сейчас: стоп — 1.5 ATR, тейк — центр канала, не дальше 3 %. Боты ставят свои по профилю.</p>`;
-  } else if (isFinite(r.lo) && isFinite(r.up)) {
-    const hlOk = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5;
-    box = `<div class="csig-g">${cell('Нижняя', fp(r.lo), 'pos', 'Нижняя граница обычного диапазона цены (канала)')}${cell('Центр', fp(r.mid), '', 'Обычная цена — центр канала, цель отскока')}`
-      + `${cell('Верхняя', fp(r.up), 'neg', 'Верхняя граница обычного диапазона цены (канала)')}${cell('T½', hlOk ? dur(r.hl * TFMS[S.tf]) : 'тренд', hlOk ? '' : 'faint', hlTip(r.hl))}</div>`;
-  }
-  $('#csig').innerHTML = `<div class="csig-b"><div class="csig-h">${pill}<span class="csig-s">${say}</span></div>${box}</div>`;
+  const {html:csigH, lvNote} = csigBlock(r);
+  $('#csig').innerHTML = csigH;
   // «Разбор»: with a signal — why it is one (one line per condition); then the walls (#cwalls); then what the bot does and the rest.
   // Without one — what the bot does and how fast the coin comes back
   let html = '';

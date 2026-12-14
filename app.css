@@ -2048,7 +2048,7 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .csig-g b{font-size:var(--fs-14);font-weight:400;white-space:nowrap}.csig-g b.pos{color:var(--lo)}.csig-g b.neg{color:var(--up)}.csig-g b.faint{color:var(--faint)}
 .csig-n{margin:0;font-size:var(--fs-12);color:var(--faint);text-wrap:pretty}
 .csig-b.sk,.cpx-v.sk{color:transparent;border-radius:var(--r-s);background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:sk 1.4s infinite linear}
-.csig-b.sk{height:95px;border-radius:var(--r)}
+.csig-b.sk{height:95px;border-radius:var(--r)}.csig-b.sk.fit{height:auto}.csig-b.sk.fit>*{visibility:hidden}
 .ctbar{display:flex;align-items:center;gap:6px}.ctbar #cset{margin-left:auto}
 #cpanel :is(#tfseg,#cmode){display:inline-flex;padding:3px;gap:2px;border:0;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-12)}
 #cpanel :is(#tfseg,#cmode) .tab{height:auto;min-height:0;padding:5px 10px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--mute);font-size:var(--fs-12);font-weight:400;box-shadow:none}
