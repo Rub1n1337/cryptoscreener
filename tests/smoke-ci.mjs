@@ -25,6 +25,7 @@ const base = process.argv.slice(2).find(a => !a.startsWith('--')) || 'http://loc
 // the visual pass freezes the clock (page and fake servers): candles, «updated …», the events' countdowns are the same every run
 const FIXED = VISUAL ? Date.UTC(2026, 11, 1, 12, 0, 20) : null;
 const now = () => FIXED ?? Date.now();
+const T0 = now() - 6e4;   // the fake shared bot's journal is made up to this moment, the same for the whole run
 const summary = process.env.GITHUB_STEP_SUMMARY;
 const note = s => { console.log(s); if (summary) appendFileSync(summary, s + '\n'); };
 const FX = JSON.parse(readFileSync(new URL('./fixtures/binance.json', import.meta.url), 'utf8'));
@@ -73,7 +74,9 @@ const hash = s => { let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.c
 const SETTINGS = { N: 210, k: 3.5, rr: 2, tf: '4h', lev: 3, top: 50, risk: 0.01, erMax: 0.25, maxHL: 20, method: 'log', minScore: 60, strategy: 'switch', timeStop: 48, regimeSrc: 'majors', regimeOnly: 'any' };
 const COINS = FX.ticker.map(x => x.symbol).filter(s => s.endsWith('USDT') && !STABLE.has(s.slice(0, -4)));
 function sharedBot() {
-  const t = now(), H = 36e5, rnd = rng(0xb07), trades = [], positions = [];
+  // T0, not now(): without the frozen clock (smoke, motion) the ids would move with every poll, and the site would announce
+  // each poll's trades as new (toasts over the page, which smoke counted as overflow)
+  const t = T0, H = 36e5, rnd = rng(0xb07), trades = [], positions = [];
   const snap = (sg, entry, score, bal, qty) => ({ score, volX: 1.5 + rnd() * 4, rsi: 50 + sg * -(10 + rnd() * 25), mid: entry * (1 + sg * (0.02 + rnd() * 0.04)),
     comps: { C: 1, D: +(rnd()).toFixed(3), M: +(rnd()).toFixed(3), R: rnd() < 0.5 ? 0 : 1, V: 1 }, checks: { candle: true, closed: true, inside: true, volume: true },
     regime: 'flat', lev: entry * qty / bal, riskPct: 1, bor: 0, settings: { ...SETTINGS, maxOpen: 3, longOnly: false, minWidth: 0, coinErMax: 0 } });
