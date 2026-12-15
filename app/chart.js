@@ -427,7 +427,7 @@ function attachZoom(cv, api) {
     if (z === 'in') ctl.zoom(1 / 1.4); if (z === 'out') ctl.zoom(1.4); if (z === 'latest') ctl.latest(); if (z === 'reset') ctl.reset();
     if (z && !['in', 'out', 'latest', 'reset'].includes(z) && api.onTool) api.onTool(z, e.target.closest('[data-z]'));
   };
-  cv.addEventListener('mousedown', () => cv.focus({preventScroll:true}));
+  cv.addEventListener('mousedown', () => cv.focus({preventScroll:true, focusVisible:false}));
   cv.addEventListener('keydown', e => {
     const k = e.key;
     if (k === 'ArrowLeft') ctl.pan(0.15); else if (k === 'ArrowRight') ctl.pan(-0.15);
