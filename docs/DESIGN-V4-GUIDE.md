@@ -99,7 +99,8 @@
 | 9 | бэктест | `Backtest` (+ширины), `BacktestTrades`, `BacktestCoins`, `BacktestPhone`, `BacktestTradesPhone`, `BacktestCoinsPhone`, `CalBt*`, `CoinsOpenBtLight` |
 | 10 | «Учёба» | `Learn` (+ширины), `LessonDesk`, `LearnPhone` |
 | 11 | остальное | `SignIn`, `Intro`, `States`, `Help`, `Changes`, `Legal` |
-| — | сравнение, в код не идут | `MarketManrope`, `MarketGlass`, `MarketLightGlass`, `CalJLookB`, `CalJ390LookB` (вариант Б календаря, не выбран) |
+| стекло (хвост волны 3) | ступень «Стекло»: свет за страницей и панели | `MarketGlass`, `MarketLightGlass`, `MarketPhoneGlass`, `GlassCompare`; до 15.12 ошибочно стояли в строке «в код не идут» |
+| — | сравнение, в код не идут | `MarketManrope`, `CalJLookB`, `CalJ390LookB` (вариант Б календаря, не выбран) |
 
 Если нужной доски нет, сначала её рисуют на холсте (§7), а не придумывают в коде.
 
