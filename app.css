@@ -1931,6 +1931,7 @@ html.win-open{overflow:hidden}
   .mk-ttf{gap:0;border:0;box-shadow:inset 0 0 0 1px var(--line2);line-height:1.35}.mk-ttf b{font-weight:inherit}.mk-ttf .mk-ttl{margin-right:.25em}.mk-ttf .i{margin-left:1px}   /* «Таблица: 4ч ▾»: the space a flex item drops */
   /* «Фильтры» (not on the board, a question to the owner) keeps the chips on the board's one line: it sits in the bar's right padding */
   .mk-more{margin-top:-2px;margin-bottom:-2px;margin-right:calc(-1 * var(--sp3))}   /* its 32 px does not make the bar taller than the tabs */
+  .mk-q{gap:3px}   /* «Сила ▾»: the board's glyph is narrower than the icon with a 4 px gap */
   .mk-qs{gap:var(--sp2);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:5px 0;margin:-5px 0}   /* one line, as the board: where «Фильтры» leaves too little room (768) the chips scroll sideways */
   .mk-qs::-webkit-scrollbar{display:none}
   .mk-q[aria-pressed=true],.mk-q.on{color:var(--mute)}

@@ -52,7 +52,7 @@
     },
     { "id": "tab-rng", "what": "вкладка «Диапазон»", "board": "main >> section >> nth=2 >> button >> nth=1", "site": "#mtabs .mk-tab >> nth=1", "rel": "tab-sig", "props": ["x", "fs", "fw", "color", "text"] },
     {
-      "id": "ttf",
+      "id": "ttf", "tol": { "px": 3 }, "tolWhy": "место после текста вкладок: шрифт Linux в CI уже Windows, где сняты числа доски, на ~2.5 px", 
       "what": "«Таблица: 4ч ▾»",
       "board": "main >> section >> nth=2 >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> button",
       "site": "#ttf",
@@ -60,7 +60,7 @@
       "props": ["x", "y", "w", "h", "radius", "bg", "border", "fs", "fw"]
     },
     {
-      "id": "q-all",
+      "id": "q-all", "tol": { "px": 3 }, "tolWhy": "место после текста вкладок: шрифт Linux в CI уже Windows, где сняты числа доски, на ~2.5 px", 
       "what": "чип «Все N» (выбран)",
       "board": "main >> section >> nth=2 >> span:has-text('Все')",
       "site": "#mkQs .mk-q[data-q='']",
