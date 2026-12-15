@@ -119,7 +119,7 @@ function binance(route, req) {
   const u = new URL(req.url()), q = u.searchParams, t = now();
   if (u.pathname === '/api/v3/ticker/24hr') return json(route, FX.ticker.map(x => ({ ...x, openTime: t - 864e5, closeTime: t })));
   if (u.pathname === '/api/v3/ticker/price') return json(route, FX.ticker.map(x => ({ symbol: x.symbol, price: x.lastPrice })));
-  if (u.pathname === '/api/v3/klines') return json(route, klines(q));
+  if (u.pathname === '/api/v3/klines' || u.pathname === '/fapi/v1/klines') return json(route, klines(q));
   if (u.pathname === '/api/v3/depth') {
     const p = price(q.get('symbol')), lv = s => Array.from({ length: 50 }, (_, i) => [String(p * (1 + s * (i + 1) * 4e-4)), String(1 + (i * 7 % 13))]);
     return json(route, { lastUpdateId: 1, bids: lv(-1), asks: lv(1) });
@@ -148,10 +148,10 @@ export async function open(browser, w, signedIn, theme) {
     Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
   }, { signedIn, at: jwt(), nav: w.nav, theme, seeded: FIXED != null });
   await ctx.route(/^https:\/\/[^/]*supabase\.co\//, supabase);
-  await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com)\//, binance);
+  await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com|fapi\.binance\.com)\//, binance);
   // v4 wave 4: the market's events ask the BTC perpetual's next funding (app/events.js); an aborted request logs a CORS error
   await ctx.route(/^https:\/\/fapi\.binance\.com\/fapi\/v1\/premiumIndex/, r => json(r, { symbol: 'BTCUSDT', lastFundingRate: '0.00010000', nextFundingTime: Math.ceil(now() / 288e5) * 288e5 }));
-  await ctx.route(url => BLOCKED.test(url.hostname) && !/supabase\.co$|data-api\.binance\.vision$|api\.binance\.com$/.test(url.hostname) && !/fapi\.binance\.com\/fapi\/v1\/premiumIndex/.test(url.href), r => r.abort());   // the last route registered runs first
+  await ctx.route(url => BLOCKED.test(url.hostname) && !/supabase\.co$|^data-api\.binance\.vision$|^f?api\.binance\.com$/.test(url.hostname), r => r.abort());   // the last route registered runs first
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + String(e.message || e).split('\n')[0]));
   page.on('crash', () => errors.push(`the page crashed (browser process) at ${page.at || 'start'}`));
