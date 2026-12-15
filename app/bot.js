@@ -20,6 +20,18 @@ const barsFor = (...a) => hooks.barsFor(...a), go = (...a) => hooks.go(...a), op
 // the journals: J the browser bot's (kept in this browser), SJ the shared bot's, SB_MINE (below) the server bot's; jMode — the one
 // the journal shows: 'mine' or 'shared', written by the page through setJMode
 let J = load('sr_journal', null) || {balance:10000, start:10000, open:[], closed:[], on:true};
+// «Пауза» / «Продолжить» of the browser bot: a key of its own (sr_jon), written by those buttons only. Inside the journal the flag
+// was saved back by whatever wrote the journal from another tab, and a step there undid the pause. J.on mirrors it
+const readOn = () => { J.on = load('sr_jon', J.on); };
+readOn();
+// every write of the browser journal: read from storage, changed and saved under one short lock, so a step, a manual close and a
+// reset in different tabs go one after another. change() works on J and must not await; null = nothing to save
+const lockJ = fn => navigator.locks?.request ? navigator.locks.request('sr_journal', fn) : Promise.resolve().then(fn);
+const editJ = change => lockJ(() => {
+  J = load('sr_journal', J); readOn();
+  const r = change(); if (r !== null) save('sr_journal', J);
+  return r;
+});
 let SJ = null, jMode = load('sr_jmode', 'shared');
 const setJMode = m => { jMode = m; };
 // my bot's positions live in the browser or, in server mode, in the server journal
@@ -190,7 +202,7 @@ function pushServerBot() {
   rpc('ub_set', args, {keepalive:JSON.stringify(args).length < 2e4}).then(() => fetchServerBot()).catch(e => {
     toast('Не удалось сохранить на сервере', String(e.message || e), 'bad');
     // refused: the browser bot's flag goes back too (until 3.2 it stayed as pressed), unless the person has pressed again
-    if (en != null && was != null) { if (ubOn == null) { J = load('sr_journal', J); J.on = was; save('sr_journal', J); } else ubWas = was; }
+    if (en != null && was != null) { if (ubOn == null) { J.on = was; save('sr_jon', was); } else ubWas = was; }
     fetchServerBot();   // the panel shows what the server has
   });
 }
@@ -286,7 +298,7 @@ async function setWhere(w) {
 }
 // Several open tabs each run the browser bot on one journal (sr_journal). Until 2.117 each traded its own copy and the last to save
 // won: trades and their P&L vanished, one coin could be entered twice. Now one tab steps at a time (Web Lock sr_bot; the others skip
-// that minute), and the step re-reads the journal from storage right before botTick, then saves it with no await between
+// that minute), and the step re-reads the journal from storage right before botTick, then saves it with no await between (editJ)
 async function runBot() {
   if (BP.where === 'server') { fetchServerBot(); return; }   // the server trades; the browser only shows the journal
   if (botBusy) return;
@@ -326,19 +338,22 @@ async function botStep() {
     // is read: an await between reading J.open / J.balance and writing them back let a manual close made meanwhile be undone
     // (the position came back and its P&L was lost). The pause after a trade counts that close too
     const market = (await regimeOn(set.tf)) ?? undefined;
-    J = load('sr_journal', J);   // another tab may have stepped or closed a position since this one read it (see runBot)
-    if (BP.where === 'server') return;   // switched to the server meanwhile
     // in «Авто» with the market regime unknown (one of BTC/ETH/SOL did not load) no profile is the right one: no entries this minute
     const blind = BP.mode === 'auto' && M.regimeOf(botRegime, {erMax:BP.erMax, regimeSrc:'majors'}) == null;
-    const recent = J.closed.filter(x => now - x.tclose < M.COOLDOWN * TFMS[set.tf]).map(x => x.sym);
-    const res = M.botTick({rows:botRows, klines:exitK, open:J.open, recentSyms:recent, balance:J.balance, start:J.start, S:set, now, allowEntries:J.on && !blind, market});
-    for (const p of res.opened) { p.note = `«${P.name}» · ${p.note}`; p.snap.profile = P.name; }
-    J.open = [...res.stillOpen, ...res.opened];
-    J.closed = [...res.closed, ...J.closed]; capJournal();
+    const res = await editJ(() => {   // another tab may have closed a position, paused or reset since this one read the journal
+      if (BP.where === 'server') return null;   // switched to the server meanwhile
+      const recent = J.closed.filter(x => now - x.tclose < M.COOLDOWN * TFMS[set.tf]).map(x => x.sym);
+      const r = M.botTick({rows:botRows, klines:exitK, open:J.open, recentSyms:recent, balance:J.balance, start:J.start, S:set, now, allowEntries:J.on && !blind, market});
+      for (const p of r.opened) { p.note = `«${P.name}» · ${p.note}`; p.snap.profile = P.name; }
+      J.open = [...r.stillOpen, ...r.opened];
+      J.closed = [...r.closed, ...J.closed]; capJournal();
+      J.balance = r.balance; J.checked = now; J.scanned = botRows.length;
+      return r;
+    });
+    if (!res) return;
     for (const p of res.opened) notifyUser(`Мой бот: ${p.side} ${pair(p.sym)}`, `«${P.name}» · вход ${fp(p.entry)} · тейк ${fp(p.tp)} · стоп ${fp(p.sl)}`, 'info', () => openJournal('mine'));
     for (const t of res.closed) notifyUser(`Мой бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', () => openJournal('mine'));
-    J.balance = res.balance; J.checked = now; J.scanned = botRows.length;
-    save('sr_journal', J); renderGuard(); renderBotPanel();
+    renderGuard(); renderBotPanel();
     if (!$('#journal').classList.contains('hidden')) renderJournal();
     if (hooks.chart()) drawChart();
     if (botErr) { botErr = ''; renderGuard(); }
@@ -791,13 +806,17 @@ async function closeMine(id) {
     if (!(px > 0)) { noPrice++; if (id != null) toast(`Нет цены ${pair(p0.sym)}`, 'Позиция осталась открытой — попробуйте ещё раз.', 'bad'); continue; }
     // the bot may have run while the confirmation was open or the price was loading: it may have closed this position by its
     // stop or take already. Closing the old copy again recorded a second trade and counted its P&L twice.
-    // Read from storage: the bot may have stepped in another tab (see runBot)
-    J = load('sr_journal', J);
-    const p = J.open.find(x => x.id === p0.id); if (!p) continue;
-    const t = M.closeTrade(p, px * (1 - (p.side === 'LONG' ? 1 : -1) * M.SLIP), 'вручную', now);
-    J.open = J.open.filter(x => x.id !== p.id); J.closed = [t, ...J.closed]; capJournal(); J.balance += t.pnl; net += t.pnl; done++;
+    // Read from storage: the bot may have stepped in another tab (see runBot). Saved one by one: until 15.12 «Закрыть все» saved
+    // after the loop, and each next position's read threw the previous closes away
+    const t = await editJ(() => {
+      const p = J.open.find(x => x.id === p0.id); if (!p) return null;
+      const t = M.closeTrade(p, px * (1 - (p.side === 'LONG' ? 1 : -1) * M.SLIP), 'вручную', now);
+      J.open = J.open.filter(x => x.id !== p.id); J.closed = [t, ...J.closed]; capJournal(); J.balance += t.pnl;
+      return t;
+    });
+    if (t) { net += t.pnl; done++; }
   }
-  save('sr_journal', J); renderJournal(); renderBotPanel(); renderGuard();
+  renderJournal(); renderBotPanel(); renderGuard();
   // said as it went: «закрыты» only when all were, otherwise how many and why the rest stayed open (no price from Binance)
   if (!done) { if (id == null) toast('Позиции не закрыты', 'Binance не отдал цену — проверьте связь и попробуйте ещё раз.', 'bad'); return; }
   if (noPrice) toast(`Закрыто ${done} из ${open.length}`, `итог ${usd(net)} · по ${noPrice} ${plural(noPrice, ['монете', 'монетам', 'монетам'])} нет цены — они остались открытыми, попробуйте ещё раз`, 'warn');
@@ -811,8 +830,8 @@ let formBase = null;
 const formDirty = () => formBase != null && !$('#bform').classList.contains('hidden') && formState() !== formBase;
 function syncSavebar() { const d = formDirty(); $('#pfBar').classList.toggle('dirty', d); $('#pfBarT').textContent = d ? 'Есть несохранённые изменения' : ''; }
 // main button of the status card: pause / resume / move to the server
-// the journal is read from storage first: another tab may have closed a position while this tab's step loads candles
-const setOn = v => { J = load('sr_journal', J); if (BP.where === 'server' && UB && ubOn == null) ubWas = J.on; J.on = v; save('sr_journal', J); if (SB_MINE) SB_MINE.on = v; renderGuard(); renderBotPanel(); syncServerBot(v); };
+// only the flag is written, not the journal: a step or a close in another tab neither undoes it nor is undone by it
+const setOn = v => { readOn(); if (BP.where === 'server' && UB && ubOn == null) ubWas = J.on; J.on = v; save('sr_jon', v); if (SB_MINE) SB_MINE.on = v; renderGuard(); renderBotPanel(); syncServerBot(v); };
 const pickProfile = id => { if (BP.active === id && BP.mode === 'single') return; BP.active = id; BP.mode = 'single'; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot();
   toast(`Бот торгует по профилю «${profById(id).name}»`, BP.where === 'server' ? 'сервер подхватит его на следующей проверке — в течение минуты' : 'со следующей проверки рынка', 'ok'); };
 // the shared bot's rules as a profile, for showing them and for the backtest
@@ -821,10 +840,10 @@ const sharedProf = () => ({name:'Общий бот', coins:{mode:'top', top:SJ.s
 function start(h) {
   Object.assign(hooks, h);
 window.addEventListener('storage', e => {
-  // the browser bot stepped (or a position was closed, the journal reset) in another tab: show that journal here too
-  if (e.key === 'sr_journal') {
-    if (botBusy) return;   // a step under way re-reads it before it writes
-    J = load('sr_journal', J); renderGuard(); renderBotPanel();
+  // the browser bot stepped (or a position was closed, the journal reset, the bot paused) in another tab: show it here too. During
+  // a step of this tab as well: it re-reads the journal before it writes (editJ), and a step that fails would not show it at all
+  if (e.key === 'sr_journal' || e.key === 'sr_jon') {
+    J = load('sr_journal', J); readOn(); renderGuard(); renderBotPanel();
     if (!$('#journal').classList.contains('hidden')) renderJournal();
   }
   // the profiles, the mode or the place changed in another tab: this one goes on from them. Until 3.2 it kept its own copy, and
@@ -974,7 +993,7 @@ $('#jreset').onclick = async () => {
     catch (e) { toast('Не удалось сбросить', String(e.message || e), 'bad'); }
     fetchServerBot(); return;
   }
-  J = {balance:start, start, open:[], closed:[], on:load('sr_journal', J).on}; save('sr_journal', J); renderJournal(); renderGuard(); drawChart();
+  await editJ(() => { J = {balance:start, start, open:[], closed:[], on:J.on}; }); renderJournal(); renderGuard(); drawChart();
   toast(`Журнал начат заново с $${start.toLocaleString('ru')}`, '', 'ok');
 };
 // the server copy goes entirely (ub_delete): trades, positions, the Telegram link — for every device of the profile. The profiles

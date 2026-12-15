@@ -254,7 +254,7 @@ scenario('bot-browser-buttons', async () => {
   const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal');
   await until(A, () => !!document.querySelector('#bhero [data-act=off]'), null, '«Пауза»');
   await click(A, '#bhero [data-act=off]');
-  await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).on === false && !!document.querySelector('#bhero [data-act=on]'), null, 'paused');
+  await until(A, () => localStorage.getItem('sr_jon') === 'false' && !!document.querySelector('#bhero [data-act=on]'), null, 'paused');
   await until(B, () => !!document.querySelector('#bhero [data-act=on]'), null, 'tab B shows the pause');
   await click(A, '#jreset'); await confirm(A, '5 000');
   await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).start === 5000, null, 'reset');
@@ -266,7 +266,55 @@ scenario('bot-browser-buttons', async () => {
   await until(B, () => !!document.querySelector('#bhero [data-act=on]'), null, 'after a reload still paused');
   eq(await B.evaluate(() => [window.__sr.J.start, window.__sr.J.balance, window.__sr.J.closed.length]), [5000, 5000, 0], 'after a reload');
   await click(B, '#bhero [data-act=on]');
-  await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).on === true && !!document.querySelector('#bhero [data-act=off]'), null, 'resumed, seen in tab A');
+  await until(A, () => localStorage.getItem('sr_jon') === 'true' && !!document.querySelector('#bhero [data-act=off]'), null, 'resumed, seen in tab A');
+});
+
+// 15.12: «Пауза» undone by a step of another tab: the step read the journal, the button wrote the flag into it, the step saved its
+// copy back. The same gap for a reset; and «Закрыть все» kept only the last close. Tab B is stopped for 2.5 s between reading and
+// saving the journal, tab A presses the button in that gap
+scenario('tabs-step-race', async () => {
+  const J = { balance: 10000, start: 10000, open: ['BTC', 'ETH', 'SOL'].map((s, i) => pos('p-' + (i + 1), s + 'USDT')), closed: [], on: true };
+  const srv = fakeServer(), ctx = await context(srv, { sr_journal: J, sr_jmode: 'mine' });
+  const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal');
+  await until(A, () => !!document.querySelector('#bhero [data-act=off]') && !!window.__sr.J.checked, null, 'the bot runs');
+  await B.waitForTimeout(2000);   // the first steps of both tabs are over
+  const inGap = async (what, press) => {
+    await A.evaluate(() => localStorage.removeItem('ci-gap'));
+    const step = B.evaluate(async () => {
+      const get = Storage.prototype.getItem; let hit = false;
+      Storage.prototype.getItem = function (k) {
+        const v = get.call(this, k);
+        if (k === 'sr_journal' && !hit) { hit = true; Storage.prototype.getItem = get; localStorage.setItem('ci-gap', '1'); for (const t = Date.now(); Date.now() - t < 2500;); }
+        return v;
+      };
+      const bot = await import('/app/bot.js');
+      for (let i = 0; i < 40; i++) { await bot.runBot(); if (hit) break; await new Promise(r => setTimeout(r, 100)); }
+      await new Promise(r => setTimeout(r, 300)); return [hit, Date.now()];
+    });
+    await until(A, () => localStorage.getItem('ci-gap') === '1', null, what + ': tab B is between reading and saving');
+    const at = await A.evaluate(press), [hit, end] = await step;
+    ok(hit && at < end - 500, what + ': pressed inside the gap');
+    await quiet(A);
+  };
+  const on = p => p.evaluate(() => [window.__sr.J.on, !!document.querySelector('#bhero [data-act=off]')]);
+  await inGap('pause', () => { document.querySelector('#bhero [data-act=off]').click(); return Date.now(); });
+  eq([await on(A), await on(B)], [[false, false], [false, false]], '«Пауза» pressed during a step of tab B: both tabs paused');
+  await A.reload(); await ready(A);
+  await until(A, () => !!document.querySelector('#bhero [data-act=on]'), null, 'paused after a reload');
+  await inGap('resume', () => { document.querySelector('#bhero [data-act=on]').click(); return Date.now(); });
+  eq([await on(A), await on(B)], [[true, true], [true, true]], '«Продолжить» pressed during a step of tab B');
+  await click(A, '#bhero [data-act=off]'); await quiet(B);   // no new entries from here: the journal's numbers are known
+  const open = (await ls(A, 'sr_journal')).open.map(p => p.id);
+  ok(open.length > 1, 'several open positions: ' + open.length);
+  await click(A, '#jcloseAll'); await confirm(A);
+  await until(A, () => !document.querySelector('#jopen [data-close]'), null, 'no open rows after «Закрыть все»');
+  const j = await ls(A, 'sr_journal');
+  eq([j.open.length, sorted(j.closed.map(t => t.id))], [0, sorted([...open, ...j.closed.map(t => t.id).filter(x => !open.includes(x))])], '«Закрыть все» closed every position');
+  ok(Math.abs(j.balance - (10000 + j.closed.reduce((a, t) => a + t.pnl, 0))) < 1e-6, `balance = start + P&L (${j.balance})`);
+  await click(A, '#jreset'); await dlgOpen(A); await A.evaluate(() => { document.querySelector('#dlgIn').value = '5000'; });
+  await inGap('reset', () => { document.querySelector('#dlgOk').click(); return Date.now(); });
+  await until(A, () => window.__sr.J.start === 5000, null, 'the reset went through');
+  eq([(await ls(A, 'sr_journal')).start, (await ls(A, 'sr_journal')).closed.length, await B.evaluate(() => window.__sr.J.start)], [5000, 0, 5000], 'a reset during a step of tab B');
 });
 
 // the server bot: create, close by hand, pause, reload, reset, back to the browser and to the server (a paused bot stays paused)
