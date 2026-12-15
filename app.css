@@ -266,9 +266,6 @@ kbd{font:11px/1 var(--mono);color:var(--faint);border:1px solid var(--line2);bor
 /* ---------- cards ---------- */
 .cards{display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:14px}
 .cards.auto{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
-/* before the first scan the summary's numbers shimmer like the table's rows (.sk), not a row of «—»; a failed scan stops it */
-.cards.wait .card .v{color:transparent;position:relative}
-.cards.wait .card .v::after{content:"";position:absolute;left:0;top:50%;width:min(70%,110px);height:14px;margin-top:-7px;border-radius:var(--r-s);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.2s infinite}
 .card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden}
 .card .t{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 /* the market cards: neutral numbers, the meaning is a small mark by the label (colour only for state, DESIGN-RULES п. 65) */
@@ -304,7 +301,13 @@ canvas{width:100%;display:block;background:var(--canvas);border-radius:var(--r);
 #cv{height:clamp(440px,60vh,700px);cursor:crosshair}
 .cvwrap{position:relative}
 .cvwrap[data-wait] canvas{opacity:.15;transition:opacity var(--dur-1) var(--ease)}
-.cvwrap[data-wait]::after{content:attr(data-wait);position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;pointer-events:none}canvas:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.cvwrap[data-wait]::after{content:attr(data-wait);position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;pointer-events:none}
+/* the first load, nothing drawn to fade: the candles' silhouette and under it what is loading (canvas «Загрузка»). The candles
+   keep the board's size at any width: a narrower chart shows fewer of them */
+.cvsk{display:none}.cvwrap.first .cvsk{display:block;position:absolute;left:0;top:50%;width:100%;height:252px;max-height:100%;transform:translateY(-50%);pointer-events:none;stroke:var(--s3);fill:none}
+.cvsk .b{fill:var(--s3);stroke-width:2;stroke-linejoin:round}
+.cvwrap.first[data-wait]::after{inset:auto 10px auto 10px;top:calc(50% + 108px);display:block;font-size:var(--fs-12);color:var(--faint)}
+canvas:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* chart toolbar: zoom, back to the latest candle, reset, wide mode */
 .ctools{position:absolute;top:8px;left:8px;display:flex;gap:4px;z-index:2;opacity:.85;transition:opacity var(--dur-1) var(--ease)}.cvwrap:hover .ctools,.ctools:focus-within{opacity:1}
 .ctools button{width:34px;height:30px;padding:0;font-size:16px;line-height:1;background:var(--s1);border-color:var(--line2);color:var(--mute)}.ctools button:hover{color:var(--text)}
@@ -380,9 +383,14 @@ tr.row:hover .gauge,tr.row:focus-visible .gauge{--ring:var(--s2)}tr.sel .gauge{-
 .tag.tp{background:var(--lo-tint);color:var(--lo-t)}.tag.sl{background:var(--up-tint);color:var(--up-t)}.tag.ts{background:var(--s3);color:var(--tag-t)}
 td.tbl-empty{padding:28px 16px;text-align:center;white-space:normal;line-height:1.5;text-wrap:pretty}td.tbl-empty button{margin:8px auto 0;display:flex}   /* a long «why empty» wraps instead of widening the table */
 .tbl-err{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px;text-align:center;white-space:normal}.tbl-err button{margin-top:8px}
-.sk td{color:transparent}
-.sk td::after{content:"";display:block;height:12px;border-radius:var(--r-s);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.2s infinite}
+/* the placeholder of what has not come yet (canvas «Загрузка», 15.12): one wave for every screen, in the size of what comes; still
+   under reduced motion. An element of its own (<i class="wv">) or a class on the block whose hidden text gives the size */
+:root{--wave:linear-gradient(90deg,var(--s2),var(--s3),var(--s2))}
+.wv.wv{color:transparent;background:var(--wave) 0 0/200% 100%;animation:sk 1.4s infinite linear}.wv{border-radius:var(--r-s)}   /* twice: over the block's own background (.csig-b) */
+i.wv{display:block;height:10px}
 @keyframes sk{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){:root{--wave:linear-gradient(var(--s3),var(--s3))}}
+.slow{color:var(--faint);font-size:var(--fs-12);line-height:1.45}.slow:empty{display:none}
 #refresh.busy{color:var(--acc)}#refresh.busy svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 #btStatus.busy::before{content:"";display:inline-block;width:11px;height:11px;margin-right:8px;vertical-align:-1px;border:2px solid var(--line2);border-top-color:var(--acc);border-radius:50%;animation:spin .9s linear infinite}
 .btmore td{text-align:center;padding:12px}.btmore button{width:100%;max-width:320px}
@@ -466,7 +474,7 @@ td.tbl-empty{padding:28px 16px;text-align:center;white-space:normal;line-height:
 .lm{color:var(--faint);font-size:12px;white-space:nowrap}
 .lck{flex:0 0 18px;color:var(--lo-t)}.lck .i{width:18px;height:18px;display:block}
 .lgo{margin-bottom:12px}.lgo a{color:var(--text);font-weight:600}
-.lsk{display:grid;gap:10px}.lsk i{display:block;height:14px;border-radius:var(--r-s);background:var(--s2)}.lsk i:first-child{width:40%;height:18px}.lsk i:nth-child(2){width:75%}.lsk i:nth-child(3){width:60%}.lsk i:nth-child(4){width:65%}
+.lsk{display:grid;gap:10px}.lsk i{height:14px}.lsk i:first-child{width:40%;height:18px}.lsk i:nth-child(2){width:75%}.lsk i:nth-child(3){width:60%}.lsk i:nth-child(4){width:65%}
 .lgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
 .ltoc{position:sticky;top:calc(var(--top-h) + 12px)}
 .ltoc summary{list-style:none;display:flex;gap:8px;align-items:baseline;justify-content:space-between;font-weight:600;font-size:14px;padding:2px 10px 6px;text-wrap:balance}
@@ -1609,15 +1617,17 @@ html.win-open{overflow:hidden}
 .mk-cnt .card[data-cf].on{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .mk-cnt .card[data-cf]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* first load: a shimmer where the numbers will be; Binance error: «Нет данных» and «Повторить», no counts */
-.mk-verd.wait :is(.mk-v,.mk-s,.card .v){color:transparent;border-radius:var(--r-s);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.4s infinite linear}
-.mk-verd.wait .mk-v{width:min(60%,220px)}.mk-verd.wait .mk-s{min-height:3em;min-height:2lh;width:min(90%,380px)}
+.mk-verd.wait :is(.mk-v,.card .v){min-height:1em;min-height:1lh;display:flex;align-items:center}.mk-verd.wait .mk-v i{width:min(60%,220px);height:.83em}
+.mk-verd.wait .mk-s{min-height:3em;min-height:2lh;width:100%;display:flex;flex-direction:column;gap:10px;padding-top:5px;box-sizing:border-box}
+.mk-verd.wait .mk-s i{width:94%}.mk-verd.wait .mk-s i+i{width:72%}
+.mk-verd.wait .card .v i{width:48px;height:22px;max-height:1em}
 /* the first load keeps the room of what comes: the sentence is 2 lines (3 on a phone), «Режим» one — the market jumped 64 px down
    when the data arrived, after seconds of waiting on a slow phone (motion.js, 07.12) */
 .mk-verd.wait .mk-reg::before{content:"\00a0";font-size:var(--fs-15)}
 /* the tiles' subtitles are in the markup from the start (the 1440 tiles grew 36 px with the data); «Сигналы» says its usual words
    only once the data is there — until then they just hold the room */
 .mk-verd:is(.wait,.err) #c4s{color:transparent}
-@media(max-width:420px){.mk-verd.wait .mk-s{min-height:4.5em;min-height:3lh}}
+@media(max-width:359.98px){.mk-verd.wait .mk-s{min-height:4.5em;min-height:3lh}#mlive .mk-lx{display:none}}@media(max-width:700px){.mk-verd.wait .mk-reg::before{font-size:var(--fs-14)}}
 .mk-verd.err :is(.mk-cnt,.mk-note,.mk-reg){display:none}
 /* the bot's line and the events at its right */
 .mk-strip{display:flex;align-items:center;gap:var(--sp2) var(--sp4);min-height:44px;padding:var(--sp1) 0;border-bottom:1px solid var(--line);margin-bottom:var(--sp4)}
@@ -1625,7 +1635,7 @@ html.win-open{overflow:hidden}
 #mkStrip .botnow b{font-weight:500;color:var(--text)}
 #mkStrip .botnow:hover{background:none}
 /* until the shared bot's state comes: a shimmer in the line's place, so the list below does not jump when it arrives */
-#mkStrip .botnow.sk-bot{pointer-events:none}#mkStrip .sk-bot .bn-main{display:inline-block;width:min(260px,70%);border-radius:var(--r-s);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.4s infinite linear}
+#mkStrip .botnow.sk-bot{pointer-events:none}#mkStrip .sk-bot .bn-main{display:inline-block;width:min(260px,70%)}
 #mkStrip .bn-go{height:32px;padding:0 var(--sp2);margin-left:calc(-1 * var(--sp2))}
 .mk-quiet{background:transparent;border-color:transparent;color:var(--mute);font-weight:500}.mk-quiet:hover{background:var(--s2);color:var(--text)}
 .mk-ev{flex:0 0 auto;margin-left:auto}
@@ -2132,13 +2142,22 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 @media(min-width:1440px){.bt-cols{grid-template-columns:400px minmax(0,1fr)}}
 @media(min-width:1920px){.bt-cols{grid-template-columns:440px minmax(0,1fr)}}
 #btOut>#btCards{margin-top:12px}
-/* a phone's list while the first scan runs: the shimmer rows take the shape of the real ones (logo, ticker, price), not slivers
-   at the left edge (a table-row's blocks had no width) */
+/* the list while the first scan runs (canvas «Загрузка»): the rows in the shape of the real ones — the logo and the name, then each
+   column's number where it will stand; a phone's row has two lines on both sides */
+.skc{display:flex;align-items:center;gap:var(--sp2)}.skc>i{width:22px;height:22px;border-radius:50%;flex:none}.skc>span{flex:1}.skc>span i{width:calc(var(--n)*.9%)}
+#tb tr.sk td>i.wv{margin-left:auto;width:64%}#tb tr.sk :is(.skc>span,td)>i+i{display:none}
+#tb tr.sk>td:nth-child(4)>i{width:82%}#tb tr.sk>td:nth-child(5)>i{width:60%;margin-left:0}#tb tr.sk>td:nth-child(6)>i{width:46%}#tb tr.sk>td:nth-child(7)>i{width:52%}
+.slow{padding:var(--sp3) var(--sp4);position:sticky;bottom:0;z-index:2;background:var(--bg)}
 @media(max-width:700px){
-  #tb tr.sk{display:flex;align-items:center;gap:var(--sp3);height:60px;padding:0 var(--sp4);border-bottom:1px solid var(--line)}
-  #tb tr.sk>td{display:block;padding:0;border:0}#tb tr.sk>td:nth-child(1),#tb tr.sk>td:nth-child(n+5){display:none}
-  #tb tr.sk>td:nth-child(2){flex:none;width:30px}#tb tr.sk>td:nth-child(2)::after{height:30px;border-radius:50%}
-  #tb tr.sk>td:nth-child(3){flex:0 1 120px}#tb tr.sk>td:nth-child(4){flex:none;width:72px;margin-left:auto}
+  #tb tr.sk{display:flex;align-items:center;gap:var(--sp3);height:63px;padding:0 var(--sp4);border-bottom:1px solid var(--line)}
+  #tb tr.sk>td{display:block;padding:0;border:0}#tb tr.sk>td:nth-child(1),#tb tr.sk>td:nth-child(n+4){display:none}
+  #tb tr.sk>td:nth-child(2){flex:1;position:static;background:none}.skc{gap:var(--sp3)}.skc>i{width:30px;height:30px}.skc>span i{width:calc(var(--n)*1%);height:12px}
+  #tb tr.sk .skc>span>i+i{display:block;width:calc(var(--m)*1%);height:10px;margin-top:8px}
+  #tb tr.sk>td:nth-child(3){flex:none;width:84px}#tb tr.sk>td:nth-child(3)>i{width:84px;height:12px}#tb tr.sk>td:nth-child(3)>i+i{display:block;width:48px;height:10px;margin-top:8px}
+  .slow{bottom:calc(64px + env(safe-area-inset-bottom))}
+  /* the radar and the bot's line are one grey shape each (the board's phone) */
+  .mk-verd.wait .radar{border-radius:50%;background:var(--wave) 0 0/200% 100%;animation:sk 1.4s infinite linear}.mk-verd.wait .radar>*{visibility:hidden}
+  #mkStrip:has(.sk-bot){border-color:transparent;background:var(--wave) 0 0/200% 100%;animation:sk 1.4s infinite linear}#mkStrip:has(.sk-bot)>*{visibility:hidden}
 }
 /* the tablet (701–1099, canvas «Рынок · планшет 768»): the list right under the bot's line; a coin's card opens as a drawer from
    the right over a veil (the phone's sheet mechanism: openSheet / closeSheet, «Назад» closes it) */
@@ -2180,8 +2199,7 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .csig-g span{display:flex;flex-direction:column;min-width:0}.csig-g i{font-style:normal;font-size:var(--fs-12);color:var(--faint);white-space:nowrap}
 .csig-g b{font-size:var(--fs-14);font-weight:400;white-space:nowrap}.csig-g b.pos{color:var(--lo)}.csig-g b.neg{color:var(--up)}.csig-g b.faint{color:var(--faint)}
 .csig-n{margin:0;font-size:var(--fs-12);color:var(--faint);text-wrap:pretty}
-.csig-b.sk,.cpx-v.sk{color:transparent;border-radius:var(--r-s);background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:sk 1.4s infinite linear}
-.csig-b.sk{height:97px;border-radius:var(--r)}.csig-b.sk.fit{height:auto}.csig-b.sk.fit>*{visibility:hidden}
+.csig-b.wv{height:97px;border-radius:var(--r)}@media(min-width:1100px) and (max-width:1439.98px){.csig-b.wv{height:108px}}.csig-b.wv.fit{height:auto}.csig-b.wv.fit>*{visibility:hidden}
 .ctbar{display:flex;align-items:center;gap:6px}.ctbar #cset{margin-left:auto}
 #cpanel :is(#tfseg,#cmode){display:inline-flex;padding:3px;gap:2px;border:0;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-12)}
 #cpanel :is(#tfseg,#cmode) .tab{height:auto;min-height:0;padding:5px 10px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--mute);font-size:var(--fs-12);font-weight:400;line-height:normal;box-shadow:none}
@@ -2195,6 +2213,7 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .csrc{margin-left:auto;font-size:var(--fs-12);color:var(--faint);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .csrc i{width:6px;height:6px;border-radius:50%;background:var(--faint)}.csrc i.on{background:var(--lo)}
 #cpanel .detail{margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+.dsk{display:grid;gap:14px;padding:var(--sp1) 0}.dsk>div{display:flex;justify-content:space-between}.dsk i+i{width:64px}
 #cpanel .why{margin:0;gap:7px;font-size:var(--fs-13);line-height:normal}#cpanel .why li{align-items:center;gap:10px;color:var(--text)}
 #cpanel .why li .i{flex:none;width:14px;height:14px;stroke-width:2}#cpanel .why li.no,#cpanel .why li.no .i{color:var(--faint)}
 #cpanel .verdict{font-size:var(--fs-13);color:var(--mute);margin:0 0 var(--sp2)}#cpanel .verdict b{color:var(--text);font-weight:500}

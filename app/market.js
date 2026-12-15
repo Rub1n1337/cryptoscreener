@@ -4,7 +4,7 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, DEF, SCAN_MS, load, save, PC, fp, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
+import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, load, save, PC, fp, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
   hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, grab} from './core.js';
 import {nextEvents, TFL} from './events.js';
 import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
@@ -55,6 +55,18 @@ if (!MS || typeof MS !== 'object' || Array.isArray(MS)) {
 const tabNow = () => TABS[MS.t] && !isPhone() ? MS.t : 'sig';   // a phone shows the «Сигналы» row only (canvas 07.12: no tabs there)
 const sortNow = () => { const t = tabNow(), s = MS[t]; return Array.isArray(s) && okSort(t, s[0]) ? [s[0], s[1] > 0 ? 1 : -1] : TABS[t].def; };
 let [sortKey, sortDir] = sortNow();
+// the first load (canvas «Загрузка», 15.12): the placeholders are in the markup and kept here for «Повторить» after a failed one;
+// longer than 10 s — a line under the rows says what it waits for. Only while the rows are placeholders: never on a refresh
+const SK = Object.fromEntries(['tb', 'c1t', 'c1', 'c1s'].map(id => [id, $('#' + id).innerHTML]));
+let slowT = 0;
+function slowLine(on) {
+  if (!on) { clearTimeout(slowT); slowT = 0; $('#mkSlow').textContent = ''; return; }
+  if (!slowT && $('#tb tr.sk')) slowT = setTimeout(() => { if ($('#tb tr.sk')) $('#mkSlow').textContent = SLOW_TXT; }, SLOW_MS);
+}
+function retryFirst() {
+  if (!rows.length) { scanErr = null; for (const id in SK) $('#' + id).innerHTML = SK[id]; renderCards(); }
+  clearTimeout(scanTimer); scan();
+}
 async function scan() {
   if (scanning) { scanQueued = true; return; }
   scanning = true; scanQueued = false;
@@ -64,7 +76,7 @@ async function scan() {
   // the first load says how far it is in the page's header line, not only in the footer nobody sees (04.12)
   const firstLoad = t => { if (!lastScan) $('#mlive').innerHTML = `<span class="live wait"><i></i><span>${t}</span></span>`; };
   try {
-    foot.textContent = 'загружаю список пар…'; firstLoad('загружаю список монет…');
+    foot.textContent = 'загружаю список пар…'; firstLoad('загружаю список монет…'); slowLine(true);
     if (!document.hidden) radSweep();   // the radar's sweep turns once: a scan is really running
     const now = Date.now();
     const tk = await api('/api/v3/ticker/24hr'), P = activeProfile();
@@ -89,7 +101,7 @@ async function scan() {
       const prevSig = new Set(rows.filter(r => conf(r) || r.wasRev).map(r => r.sym));   // a weakened signal coming back is not new
       const prevPx = new Map(rows.map(r => [r.sym, r.price]));   // for the user's level-crossing alerts
       const prevRows = rows;
-      rows = res; cache = fresh; lastScan = Date.now();
+      rows = res; cache = fresh; lastScan = Date.now(); slowLine(false);
       const newSig = prevScanDone ? rows.filter(r => conf(r)?.score >= S.minScore && !prevSig.has(r.sym)) : [];
       flashSyms = new Set(newSig.map(r => r.sym)); setTimeout(() => { flashSyms = new Set(); }, 3000);   // new signals glow once in the table
       if (newSig.length) {
@@ -115,9 +127,9 @@ async function scan() {
       if (!performance.getEntriesByName('sr-first-data').length) performance.mark('sr-first-data');   // time to the first data (tests/motion.js)
     }
   } catch (e) {
-    footBase = 'ошибка загрузки данных: ' + e.message + ' — повторю через минуту';
-    scanErr = e.message || 'нет связи';
-    if (!lastScan) $('#mlive').innerHTML = '<span class="live stale"><i></i><span>Binance не ответил · повторим через минуту</span></span>';
+    footBase = 'ошибка загрузки данных: ' + netErr(e) + ' — повторю через минуту';
+    scanErr = netErr(e); slowLine(false);
+    if (!lastScan) $('#mlive').innerHTML = '<span class="live stale"><i></i><span>Binance не ответил<span class="mk-lx"> · повторим через минуту</span></span></span>';
     // a drawing error must not leave `scanning` set: every later scan would return at once and the market would never update
     try { renderTable(); renderCards(); } catch (e2) { console.error(e2); }
   } finally {
@@ -460,7 +472,7 @@ let tbHover = false, tickRender = false, resortDue = false;
 const rowsHeld = () => isPhone() && $('#tb').getBoundingClientRect().top < innerHeight * 0.25;
 function renderTableNow() {
   // before the first scan: keep the skeleton; if it failed: say so and offer a retry, never an empty table
-  if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b>Не удалось загрузить монеты с Binance</b><span class="mute">${esc(scanErr)}. Повторим сами через минуту — или сейчас:</span><button data-retry>Повторить</button></div></td></tr>`; return; }
+  if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b>Не удалось загрузить монеты с Binance</b><span class="mute">${esc(scanErr[0].toUpperCase() + scanErr.slice(1))}. Повторим сами через минуту — или сейчас:</span><button data-retry>Повторить</button></div></td></tr>`; return; }
   [sortKey, sortDir] = sortNow();
   if (!$('#mhead').children.length) renderHead();
   const fz = $('#fz').value, fl = $('#fl').value, pass = baseFilter();
@@ -532,16 +544,16 @@ async function loadChart(sym) {
   try {
     const K = await klines(want, S.tf, Math.min(1000, S.candles + S.N + 5));
     if (req !== chartReq) return; // a newer request superseded this one
-    chartK = K; computeChart(); if (!CHNEW) delete wrap.dataset.wait;
+    chartK = K; computeChart(); if (!CHNEW) { delete wrap.dataset.wait; wrap.classList.remove('first'); }
   } catch (e) {
     if (req !== chartReq) return;
-    if (wrap.dataset.wait && !CHNEW) wrap.dataset.wait = 'Не удалось загрузить график';
+    if (wrap.dataset.wait && !CHNEW) { wrap.dataset.wait = 'Не удалось загрузить график'; wrap.classList.remove('first'); }
     // a minute's refresh that failed keeps the chart and its numbers (a note says they are old); another coin that failed
     // clears the previous coin's numbers. Either way «Повторить» is right there, and the next minute tries again
     const kept = chart?.sym === want;
-    if (!kept) { cardTitle(want, 'график недоступен'); $('#cpx').innerHTML = $('#csig').innerHTML = ''; }
+    if (!kept) { cardTitle(want, 'график недоступен'); $('#cpx').innerHTML = $('#csig').innerHTML = ''; if (!chartK) $('#detail').innerHTML = ''; }
     $('#chartNote').textContent = /HTTP 400/.test(e.message) ? `Пары ${pair(want)} нет на Binance. Нужна монета к USDT, например BTC или SOL.`
-      : kept ? 'Не удалось обновить график — показаны данные прошлого обновления.' : `Не удалось загрузить график (${e.message || 'нет связи'}). Попробую снова через минуту.`;
+      : kept ? 'Не удалось обновить график — показаны данные прошлого обновления.' : `Не удалось загрузить график (${netErr(e)}). Попробую снова через минуту.`;
     $('#chartErr').classList.remove('hidden');
   }
   document.querySelectorAll('tr.row[data-sym]').forEach(tr => tr.classList.toggle('sel', tr.dataset.sym === chartSym));
@@ -561,9 +573,9 @@ function cardTitle(sym, note) {
 // The signal block's shimmer takes its size from the coin's table row (the same block drawn hidden): a block with a signal and
 // levels is taller than the fixed 95 px, and on a phone the card jumped by ~40 px when the candles came (tests/motion.js, 14.12)
 function cardWait(sym) {
-  $('#cpx').innerHTML = '<span class="cpx-v sk" aria-hidden="true">$00 000.00</span>';
+  $('#cpx').innerHTML = '<span class="cpx-v wv" aria-hidden="true">$00 000.00</span>';
   const row = rows.find(x => x.sym === sym);
-  $('#csig').innerHTML = row ? csigBlock(row).html.replace('class="csig-b"', 'class="csig-b sk fit" aria-hidden="true"') : '<div class="csig-b sk" aria-hidden="true"></div>';
+  $('#csig').innerHTML = row ? csigBlock(row).html.replace('class="csig-b"', 'class="csig-b wv fit" aria-hidden="true"') : '<div class="csig-b wv" aria-hidden="true"></div>';
 }
 function computeChart() {
   if (!chartK) return;
@@ -679,7 +691,7 @@ function csigBlock(r) {
 }
 function renderDetail() {
   const el = $('#detail'), more = $('#dmore');
-  if (!chartK) { el.innerHTML = more.innerHTML = ''; return; }
+  if (!chartK) return;   // the first load: the placeholder rows of the markup stay until the candles (or an error, loadChart)
   const KA = forAnalysis(chartK), r = M.analyze(chartSym, KA, S);   // the chart shows more; the verdict reads what the bots read
   if (!r) { el.innerHTML = '<div class="mute">Мало истории для расчёта канала — уменьшите N.</div>'; more.innerHTML = $('#csig').innerHTML = ''; return; }
   const name = base(chartSym), pct = (r.pB * 100).toFixed(0) + '%';
@@ -1299,7 +1311,7 @@ $('#fchips').onclick = e => {
 };
 $('#tb').onclick = e => {
   if (e.target.closest('[data-fclear]')) { clearFilters(); return; }
-  if (e.target.closest('[data-retry]')) { $('#tb').innerHTML = ('<tr class="sk">' + '<td></td>'.repeat(9) + '</tr>').repeat(10); scan(); return; }
+  if (e.target.closest('[data-retry]')) { retryFirst(); return; }
   const f = e.target.closest('[data-fav]');
   if (f) { const s = f.dataset.fav; favs.has(s) ? favs.delete(s) : favs.add(s); save('sr_favs', [...favs]); keepFocus(renderTable); if (s === chartSym) computeChart(); return; }
   const tr = e.target.closest('tr.row'); if (tr) openCoin(tr.dataset.sym);
@@ -1380,7 +1392,7 @@ $('#radSvg').addEventListener('pointermove', e => {
 });
 for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('#radSvg').addEventListener(t, e => radPt.delete(e.pointerId));
 $('#radWin').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); radClose(); } };
-$('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]')) { clearTimeout(scanTimer); scan(); } });   // «Нет данных» → «Повторить»
+$('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]')) retryFirst(); });   // «Нет данных» → «Повторить»
 }
 // ...the chart's pointer, zoom, wide mode, levels and second timeframe (before applyTheme)...
 export function startCharts() {

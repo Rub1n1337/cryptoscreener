@@ -395,6 +395,32 @@ scenario('card-phone-full', async () => {
   await A.tap('#cv', { position: { x: 100, y: 90 } }); await until(A, () => document.querySelectorAll('#ulv [data-ulv]').length === 1, null, 'the level is placed by a tap');
 });
 
+// the first load (canvas «Загрузка», 15.12): placeholders while Binance is silent, after 10 s a line says what is awaited, an error
+// takes both away and «Повторить» brings the placeholders back; a refresh that hangs shows none of it
+scenario('first-load', async () => {
+  const srv = fakeServer(), ctx = await context(srv); let mode = 'hold'; const held = [];
+  await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com)\//, async r => {
+    if (mode === 'hold') await new Promise(f => held.push(f));
+    return (mode === 'fail' ? r.abort() : r.fallback()).catch(() => {});
+  });
+  const set = m => { mode = m; held.splice(0).forEach(f => f()); };
+  const A = await ctx.newPage(); await A.goto(base + '#market');
+  const st = () => A.evaluate(() => { const w = document.querySelector('#cv').parentElement, seen = e => !!e?.getClientRects().length;
+    return { rows: document.querySelectorAll('#tb tr.sk').length > 0, verdict: document.querySelector('#cards').classList.contains('wait'), chart: w.classList.contains('first'),
+      slow: document.querySelector('#mkSlow').textContent !== '', slowChart: /Дольше обычного/.test(w.dataset.wait || ''), err: seen(document.querySelector('.tbl-err')) && seen(document.querySelector('#chartErr')),
+      shimmer: [...document.querySelectorAll('#market .wv')].some(seen) }; });
+  const wait = { rows: true, verdict: true, chart: true, slow: false, slowChart: false, err: false, shimmer: true }, none = { rows: false, verdict: false, chart: false, slow: false, slowChart: false, err: false, shimmer: false };
+  await until(A, () => !!window.__sr?.chx, null, 'the page started'); eq(await st(), wait, 'the first load');
+  await A.waitForTimeout(10_700); eq(await st(), { ...wait, slow: true, slowChart: true }, 'longer than 10 s');
+  set('fail'); await until(A, () => !!document.querySelector('.tbl-err') && !document.querySelector('#chartErr').classList.contains('hidden'), null, 'the errors');
+  eq(await st(), { ...none, err: true }, 'an error takes the placeholders away');
+  ok(!/fetch/i.test(await A.evaluate(() => document.querySelector('#market').innerText)), 'the reason is in plain words');
+  mode = 'hold'; await click(A, '#tb [data-retry]'); await click(A, '#chartRetry'); await A.waitForTimeout(300); eq(await st(), wait, '«Повторить» — the first load again');
+  set('ok'); await until(A, () => document.querySelectorAll('#tb tr.row').length >= 10 && !!window.__sr.chx.panes()[0]?.geo && !document.querySelector('#market .wv'), null, 'the data'); eq(await st(), none, 'nothing shimmers');
+  mode = 'hold'; await A.evaluate(() => { import('/app/market.js').then(m => { m.scan(); }); }); await A.waitForTimeout(10_700); eq(await st(), none, 'a refresh that hangs');
+  set('ok');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();

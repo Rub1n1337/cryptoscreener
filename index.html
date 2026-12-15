@@ -283,9 +283,9 @@
       <div class="rad-tip hidden" id="radTip" role="tooltip"></div>
       <div class="mk-mood">
         <div class="mk-t" id="c1t">Настроение рынка</div>
-        <div class="mk-v" id="c1">—</div>
+        <div class="mk-v" id="c1"><i class="wv"></i></div>
         <div class="mk-reg" id="creg"></div>
-        <p class="mk-s" id="c1s"></p>
+        <p class="mk-s" id="c1s"><i class="wv"></i><i class="wv"></i></p>
         <div class="mk-note"><span class="mk-nt">Точка на радаре — монета: слева дешевле обычного, справа дороже, пунктир — граница канала.</span> <span class="mk-pw"><button class="mk-how" id="c1how" aria-haspopup="dialog" aria-expanded="false" aria-controls="howPop">Как считается</button>
           <div class="mkp" id="howPop" role="dialog" aria-label="Как считается настроение рынка"><div class="mkp-h"><b>Как считается</b></div><div class="mkp-b">
             <p>Берём место каждой монеты в её обычном диапазоне: 0% — нижняя граница, 100% — верхняя. Середина по всем монетам:</p>
@@ -296,15 +296,15 @@
             <p class="faint">Это описание рынка, а не прогноз.</p></div></div></span></div>
       </div>
       <div class="mk-cnt" role="group" aria-label="Показать в таблице">
-        <div class="card" data-cf="lo" role="button" tabindex="0" title="Монеты у нижней границы своего диапазона или ниже — возможен отскок вверх. Нажмите, чтобы показать их."><div class="t">Дешевле<span class="mk-lx"> обычного</span></div><div class="v" id="c2">—</div><div class="s" id="c2s">возможен отскок вверх</div></div>
-        <div class="card" data-cf="hi" role="button" tabindex="0" title="Монеты у верхней границы своего диапазона или выше — возможен откат вниз. Нажмите, чтобы показать их."><div class="t">Дороже<span class="mk-lx"> обычного</span></div><div class="v" id="c3">—</div><div class="s" id="c3s">возможен откат вниз</div></div>
-        <div class="card" data-cf="sig" role="button" tabindex="0" title="Подтверждённые развороты: цена вышла за границу, вернулась, и это подтвердил объём. Нажмите, чтобы показать их."><div class="t">Сигналы</div><div class="v" id="c4">—</div><div class="s" id="c4s">сильных нет — это нормально</div></div>
-        <div class="card" data-cf="sq" role="button" tabindex="0" title="Монеты, которые сейчас вдвое спокойнее обычного. Часто это затишье перед сильным движением. Нажмите, чтобы показать их."><div class="t">Затишье</div><div class="v" id="c5">—</div><div class="s" id="c5s">вдвое спокойнее обычного</div></div>
+        <div class="card" data-cf="lo" role="button" tabindex="0" title="Монеты у нижней границы своего диапазона или ниже — возможен отскок вверх. Нажмите, чтобы показать их."><div class="t">Дешевле<span class="mk-lx"> обычного</span></div><div class="v" id="c2"><i class="wv"></i></div><div class="s" id="c2s">возможен отскок вверх</div></div>
+        <div class="card" data-cf="hi" role="button" tabindex="0" title="Монеты у верхней границы своего диапазона или выше — возможен откат вниз. Нажмите, чтобы показать их."><div class="t">Дороже<span class="mk-lx"> обычного</span></div><div class="v" id="c3"><i class="wv"></i></div><div class="s" id="c3s">возможен откат вниз</div></div>
+        <div class="card" data-cf="sig" role="button" tabindex="0" title="Подтверждённые развороты: цена вышла за границу, вернулась, и это подтвердил объём. Нажмите, чтобы показать их."><div class="t">Сигналы</div><div class="v" id="c4"><i class="wv"></i></div><div class="s" id="c4s">сильных нет — это нормально</div></div>
+        <div class="card" data-cf="sq" role="button" tabindex="0" title="Монеты, которые сейчас вдвое спокойнее обычного. Часто это затишье перед сильным движением. Нажмите, чтобы показать их."><div class="t">Затишье</div><div class="v" id="c5"><i class="wv"></i></div><div class="s" id="c5s">вдвое спокойнее обычного</div></div>
       </div>
     </div>
     <!-- the shared bot's line (app/bot.js renderBotNow) and, on its right, the nearest events (app/events.js) -->
     <div class="mk-strip" id="mkStrip">
-      <div class="botnow sk-bot" id="botNow" title="Открыть журнал общего бота"><span class="bn-dot"></span><span class="bn-main">&nbsp;</span></div>
+      <div class="botnow sk-bot" id="botNow" title="Открыть журнал общего бота"><span class="bn-dot"></span><span class="bn-main"><i class="wv"></i></span></div>
       <div class="mk-ev mk-pw"><button class="mk-evb" id="evNext" aria-haspopup="dialog" aria-expanded="false" aria-controls="evPop" title="Ближайшие события"><svg class="i"><use href="#i-clock"/></svg><span id="evNextT">—</span><svg class="i mk-chev"><use href="#i-chev"/></svg></button>
         <div class="mkp mkp-r" id="evPop" role="dialog" aria-label="Ближайшие события"><div class="mkp-h"><b>Ближайшие события</b></div><div class="mkp-b" id="evList"></div></div></div>
     </div>
@@ -322,8 +322,8 @@
           <!-- the 3.x coin field stays for the code that reads it; a coin is found with Ctrl K («/») -->
           <div class="search hidden"><input id="csym" autocapitalize="characters" autocorrect="off" spellcheck="false" list="symlist" tabindex="-1" aria-hidden="true"><datalist id="symlist"></datalist></div>
         </div>
-        <div class="cpx" id="cpx"></div>
-        <div class="csig" id="csig"></div>
+        <div class="cpx" id="cpx"><span class="cpx-v wv" aria-hidden="true">$00 000.00</span></div>
+        <div class="csig" id="csig"><div class="csig-b wv" aria-hidden="true"></div></div>
         <div class="ctbar">
           <div class="seg mini" id="tfseg" role="group" aria-label="Таймфрейм графика"><button class="tab" data-tf="5m">5м</button><button class="tab" data-tf="15m">15м</button><button class="tab" data-tf="1h">1ч</button><button class="tab" data-tf="4h">4ч</button><button class="tab" data-tf="1d" title="Дневные свечи">1д</button><button class="tab" data-tf="1w" title="Недельные свечи">1н</button></div>
           <button class="c-ico" id="cset" title="Настройки канала: модель, N, k" aria-label="Настройки канала" aria-expanded="false"><svg class="i"><use href="#i-tune"/></svg></button>
@@ -378,7 +378,8 @@
              nearest levels as a ladder (beta.js renderBook, once a second while the card shows «Стакан») -->
         <div class="cbook" id="cBook" aria-live="off"></div>
         <div class="cpair" id="cpair" style="margin-top:12px">
-          <div class="cvwrap"><canvas id="cv" tabindex="0" aria-label="График цены. Стрелки — листать, плюс и минус — масштаб, End — к последней свече, L — свой уровень, T — второй таймфрейм"></canvas><div class="clg"><span><i class="u">—</i> верхняя</span><span>┈ обычная цена</span><span><i class="l">—</i> нижняя</span></div></div>
+          <!-- the first load (app/chart-ch.js): the candles' silhouette of the canvas board «Загрузка» -->
+          <div class="cvwrap first" data-wait="Загружаю график…"><svg class="cvsk" viewBox="0 0 452 252" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M4.9 88.7V134.4M14.7 80.8V118.7M24.6 74.3V111.2M34.4 75.4V106.3M44.2 84.6V115.5M54.0 91.3V119.8M63.9 103.9V141.2M73.7 117.4V148.2M83.5 122.0V168.0M93.3 136.5V176.0M103.2 144.8V174.9M113.0 141.6V162.4M122.8 137.4V167.0M132.7 130.8V166.2M142.5 123.8V161.4M152.3 121.6V141.9M162.1 128.3V160.0M172.0 130.9V168.4M181.8 138.5V158.1M191.6 128.9V156.8M201.4 120.5V151.7M211.3 104.8V143.4M221.1 108.9V151.6M230.9 126.4V155.4M240.7 129.5V172.7M250.6 135.9V167.3M260.4 132.8V164.8M270.2 137.1V175.1M280.0 132.4V165.1M289.9 107.3V149.9M299.7 120.1V143.4M309.5 126.4V155.0M319.3 119.6V170.7M329.2 137.8V178.7M339.0 143.9V175.7M348.8 119.0V159.2M358.7 121.0V157.3M368.5 115.8V150.4M378.3 111.3V138.9M388.1 124.8V149.7M398.0 111.3V139.9M407.8 128.7V171.1M417.6 138.2V164.0M427.4 138.4V168.5M437.3 112.7V160.2M447.1 116.8V142.3"/><path class="b" d="M3 107.6h3.9v17.4h-3.9zM12.8 96.8h3.9v8.9h-3.9zM22.6 90.7h3.9v4.1h-3.9zM32.4 90.7h3.9v1h-3.9zM42.3 93.2h3.9v11.6h-3.9zM52.1 106.8h3.9v7.2h-3.9zM61.9 116h3.9v6.2h-3.9zM71.7 124.2h3.9v11.2h-3.9zM81.6 137.4h3.9v15.9h-3.9zM91.4 155.3h3.9v1.9h-3.9zM101.2 154.9h3.9v2.3h-3.9zM111.1 148.9h3.9v4h-3.9zM120.9 146.9h3.9v1h-3.9zM130.7 146.9h3.9v1.1h-3.9zM140.5 133h3.9v15h-3.9zM150.4 133h3.9v1h-3.9zM160.2 134.1h3.9v15.3h-3.9zM170 146h3.9v3.5h-3.9zM179.8 146h3.9v1h-3.9zM189.7 139.4h3.9v5.9h-3.9zM199.5 133.5h3.9v3.9h-3.9zM209.3 123.6h3.9v7.9h-3.9zM219.1 123.6h3.9v13.4h-3.9zM229 139h3.9v1h-3.9zM238.8 140.5h3.9v16.5h-3.9zM248.6 149.8h3.9v7.2h-3.9zM258.4 143.7h3.9v4h-3.9zM268.3 143.7h3.9v14h-3.9zM278.1 143.5h3.9v14.2h-3.9zM287.9 127.3h3.9v14.2h-3.9zM297.7 127.3h3.9v4.1h-3.9zM307.6 133.5h3.9v2.6h-3.9zM317.4 138h3.9v14.3h-3.9zM327.2 154.3h3.9v15.2h-3.9zM337.1 152.7h3.9v16.9h-3.9zM346.9 133.4h3.9v17.3h-3.9zM356.7 133.4h3.9v8.5h-3.9zM366.5 134.1h3.9v7.8h-3.9zM376.4 129.9h3.9v2.3h-3.9zM386.2 129.9h3.9v1h-3.9zM396 130.2h3.9v4.3h-3.9zM405.8 136.6h3.9v14.9h-3.9zM415.7 153.5h3.9v1.4h-3.9zM425.5 146.6h3.9v8.4h-3.9zM435.3 129.3h3.9v15.2h-3.9zM445.1 129.3h3.9v7.4h-3.9z"/></svg><canvas id="cv" tabindex="0" aria-label="График цены. Стрелки — листать, плюс и минус — масштаб, End — к последней свече, L — свой уровень, T — второй таймфрейм"></canvas><div class="clg"><span><i class="u">—</i> верхняя</span><span>┈ обычная цена</span><span><i class="l">—</i> нижняя</span></div></div>
           <div id="tf2box" class="tf2 hidden"><div class="tf2head"><span>Второй таймфрейм</span><div class="seg mini" id="tf2seg"><button class="tab" data-tf2="15m">15м</button><button class="tab" data-tf2="1h">1ч</button><button class="tab" data-tf2="4h">4ч</button><button class="tab" data-tf2="1d">1д</button><button class="tab" data-tf2="1w">1н</button></div><span class="mute" id="tf2stat"></span></div>
             <div class="cvwrap"><canvas id="cv2" tabindex="0" aria-label="График монеты на втором таймфрейме"></canvas></div></div>
         </div>
@@ -390,7 +391,7 @@
           <div class="seg mini" id="cmode" role="group" aria-label="Что показать"><button class="tab on" data-cm="ch" aria-pressed="true" title="Разбор: почему сигнал, стены в стакане и что сделает бот; на графике — канал, сигналы, свои уровни, второй таймфрейм">Разбор</button><button class="tab" data-cm="ob" aria-pressed="false" title="Стакан: заявки, сделки и ликвидации Binance вживую на графике этой монеты">Стакан</button></div>
           <span class="csrc" id="csrc"></span>
         </div>
-        <div class="detail" id="detail"></div>
+        <div class="detail" id="detail"><div class="dsk" aria-hidden="true"><div><i class="wv" style="width:36%"></i><i class="wv"></i></div><div><i class="wv" style="width:44%"></i><i class="wv"></i></div><div><i class="wv" style="width:32%"></i><i class="wv"></i></div></div></div>
         <div class="cwalls" id="cwalls" title="Снимок стакана спота Binance раз в 30 секунд. На сигнал и бота стены не влияют"></div>
         <div class="detail" id="dmore"></div>
         <div class="cfoot">
@@ -439,20 +440,25 @@
         </div>
         <div class="fchips hidden" id="fchips" aria-live="polite"></div>
         <div class="tablewrap" id="mtable"><table>
-          <thead><tr id="mhead"></tr></thead>
+          <thead><tr id="mhead"><th data-s="fav">★</th><th data-s="sym">Монета</th><th data-s="price" class="num">Цена</th><th data-s="pB" class="mc-pB num">Диапазон</th><th data-s="label" class="mc-label">Сигнал</th><th data-s="score" class="mc-score num">Сила</th><th data-s="hl" class="mc-hl num">T½</th></tr></thead>
           <tbody id="tb">
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-            <tr class="sk"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr class="sk" style="--n:58;--m:34" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:44;--m:46" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:66;--m:38" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:50;--m:42" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:62;--m:30" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:40;--m:44" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:54;--m:36" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:48;--m:40" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:60;--m:34" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:46;--m:46" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:58;--m:38" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:44;--m:42" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
+            <tr class="sk" style="--n:66;--m:30" aria-hidden="true"><td></td><td><span class="skc"><i class="wv"></i><span><i class="wv"></i><i class="wv"></i></span></span></td><td><i class="wv"></i><i class="wv"></i></td><td><i class="wv"></i></td><td class="mc-sig"><i class="wv"></i></td><td><i class="wv"></i></td><td><i class="wv"></i></td></tr>
           </tbody>
         </table></div>
+        <!-- the first load longer than 10 s: what it waits for, under the placeholder rows (app/market.js slowLine) -->
+        <div class="slow" id="mkSlow" role="status"></div>
       </div>
     </div>
     <!-- «Развернуть» (the card's «Стакан»): the market at full width is the live charts' workspace — 1, 2 or 4 charts and

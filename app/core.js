@@ -89,6 +89,11 @@ function toast(title, body = '', kind = 'info', onClick, ms = 5000) {   // 5 s: 
 }
 
 const BASES = ['https://data-api.binance.vision', 'https://api.binance.com'];
+// the first load longer than this: the placeholders stay and a line says what is awaited (canvas «Загрузка», 15.12)
+const SLOW_MS = 10000, SLOW_TXT = 'Дольше обычного. Ждём ответ Binance…';
+// why a request failed, in plain words (the browser's own text is English: «Failed to fetch», «signal timed out»)
+const netErr = e => { const m = String(e?.message || ''), h = /HTTP (\d+)/.exec(m);
+  return h ? `Binance ответил ошибкой ${h[1]}` : /timed? ?out|abort/i.test(m + (e?.name || '')) ? 'Binance не ответил вовремя' : !m || /fetch|network|load failed/i.test(m) ? 'нет связи с Binance' : m; };
 // a host that didn't answer (a timeout or no connection — a VPN, a region, a blocked domain) is tried last for 5 minutes: before
 // 04.12 every request of a scan waited its 10 s there first, and the market's first load took minutes (owner: «так выглядит, пока
 // не перезагрузишь»). An HTTP error (429, 451…) is an answer: the host stays first
@@ -325,5 +330,5 @@ function tickLive() {
   });
 }
 
-export {$, firstShow, DEF, SCAN_MS, load, save, setOnSaved, PC, pal, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
+export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, load, save, setOnSaved, PC, pal, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
   money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, grab, start, startTips};

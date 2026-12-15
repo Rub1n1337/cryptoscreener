@@ -130,7 +130,7 @@ function renderLearn() {
   const box = $('#learnBody');
   if (!LEARN) {
     // loading: the list's shape in grey; an error says so with a retry (the texts are a file of this site, not the network's)
-    box.innerHTML = '<div class="lmods" aria-busy="true" aria-label="Загружаю уроки">' + '<div class="panel lmod lsk"><i></i><i></i><i></i><i></i></div>'.repeat(2) + '</div>';
+    box.innerHTML = '<div class="lmods" aria-busy="true" aria-label="Загружаю уроки">' + '<div class="panel lmod lsk"><i class="wv"></i><i class="wv"></i><i class="wv"></i><i class="wv"></i></div>'.repeat(2) + '</div>';
     loadLearn().then(() => { if (hooks.page() === 'learn') renderLearn(); }, () => {
       if (hooks.page() !== 'learn') return;
       box.innerHTML = '<div class="banner bad"><svg class="i"><use href="#i-bad"/></svg><div><b>Не удалось загрузить уроки.</b> Проверьте интернет и попробуйте ещё раз. <div style="margin-top:8px"><button id="lRetry">Повторить</button></div></div></div>';

@@ -5,6 +5,7 @@
 // keeps what is not the chart's: the title and numbers, the level alerts (once a minute, as before), the second timeframe's
 // switch. Loaded by market.js's startCharts only on such a device; nothing runs at load.
 import {Pane, put, K, TFL, calc} from './chart-pane.js';
+import {SLOW_MS, SLOW_TXT, netErr} from './core.js';
 
 // the second timeframe by default: the next one up that tells something new
 const NEXT = {'1m':'15m', '5m':'1h', '15m':'4h', '30m':'4h', '1h':'1d', '4h':'1d', '1d':'1w', '1w':'1d'};
@@ -28,27 +29,30 @@ export function start(api) {
     defSpan:p => main(p) ? Math.min(S.candles, Math.max(80, Math.round(p.cv.clientWidth / 5)))
       : Math.min(p.d.c.length - p.d.N, Math.max(60, Math.round(p.cv.clientWidth / 5))),
     draw,
-    loaded(p) { delete p.el.dataset.wait; p.parK = parKey(p); p.dirty = true; if (!main(p)) stat2(p); },
+    loaded(p) { settled(p); delete p.el.dataset.wait; p.parK = parKey(p); p.dirty = true; if (!main(p)) stat2(p); },
     failed(p, e) {
       if (!main(p)) { $('#tf2stat').textContent = '· не удалось загрузить'; return; }
-      p.el.dataset.wait = 'Не удалось загрузить график';
+      settled(p); p.el.dataset.wait = 'Не удалось загрузить график';
       $('#chartNote').textContent = /HTTP 400/.test(e?.message) ? `Пары ${K.pair(p.sym)} нет на Binance. Нужна монета к USDT, например BTC или SOL.`
-        : `Не удалось загрузить график (${e?.message || 'нет связи'}). Попробую снова через минуту.`;
+        : `Не удалось загрузить график (${netErr(e)}). Попробую снова через минуту.`;
       $('#chartErr').classList.remove('hidden');
     },
   };
+  // the first load is over (candles or an error): the candles' silhouette and the «longer than usual» line go
+  const settled = p => { clearTimeout(p.slowT); p.el.classList.remove('first'); };
   const parKey = p => [S.method, S.N, S.k, p.d?.c.length].join();
 
   function draw(p) {
     const d = p.d, cv = p.cv; if (!d) return;
     const clear = () => { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); p.geo = null; };
-    if (main(p) && d.c.length < 20) { clear(); p.el.dataset.wait = 'Мало истории для графика'; return; }
+    if (main(p) && d.c.length < 20) { clear(); p.drawn = false; p.el.dataset.wait = 'Мало истории для графика'; return; }
     if (!main(p) && d.c.length < d.N + 10) { clear(); return; }
     const r = K.viewRange(d.c.length, d.N - 1, p.view, p.defSpan()), {levels, zones} = api.layers(d.t);
     p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),
       priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
 
       ...(main(p) ? {fitPrice:api.fit(d, r)} : {})});
+    p.drawn = cv.clientWidth > 0;   // a phone loads the chart before its sheet opens: nothing was seen yet
     p.zs.sync();
     if (!main(p)) stat2(p);
   }
@@ -76,7 +80,9 @@ export function start(api) {
   function want(p, sym, tf) {
     if (p.sym === sym && p.tf === tf && p.capN === ch.cap(p) && (p.d || p.busy)) return;
     p.sym = sym; p.tf = tf; p.capN = ch.cap(p); p.view = null; p.hoverI = null;
-    p.el.dataset.wait = 'Загружаю график…'; p.busy = true;
+    p.el.dataset.wait = 'Загружаю график…'; p.busy = true; clearTimeout(p.slowT);
+    // nothing drawn yet to fade: the silhouette of candles instead, and after 10 s what it waits for (canvas «Загрузка»)
+    if (main(p) && !p.drawn) { p.el.classList.add('first'); p.slowT = setTimeout(() => { p.el.dataset.wait = SLOW_TXT; }, SLOW_MS); }
     p.restart().finally(() => { p.busy = false; });
   }
   function load() {
