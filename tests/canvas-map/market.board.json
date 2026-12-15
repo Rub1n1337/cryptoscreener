@@ -716,6 +716,30 @@
      "ay": 349,
      "rel": "tab-sig"
     },
+    "q-gap": {
+     "sel": "main >> section >> nth=2 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 224,
+     "y": 334,
+     "w": 716,
+     "h": 57,
+     "r": 940,
+     "b": 391,
+     "shown": true,
+     "fs": 16,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "radius": 0,
+     "gap": "8/8",
+     "pad": "14 20 14 20",
+     "opacity": 1,
+     "text": "Сигналы Диапазон Объём Таблица: 4ч ▾ Все 149 Сила ▾ Сторона ▾ ★ Избранное"
+    },
     "more": {
      "absent": true
     },
@@ -1888,6 +1912,30 @@
      "ax": 795.9,
      "ay": 349,
      "rel": "tab-sig"
+    },
+    "q-gap": {
+     "sel": "main >> section >> nth=2 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 224,
+     "y": 334,
+     "w": 716,
+     "h": 57,
+     "r": 940,
+     "b": 391,
+     "shown": true,
+     "fs": 16,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "radius": 0,
+     "gap": "8/8",
+     "pad": "14 20 14 20",
+     "opacity": 1,
+     "text": "Сигналы Диапазон Объём Таблица: 4ч ▾ Все 149 Сила ▾ Сторона ▾ ★ Избранное"
     },
     "more": {
      "absent": true
@@ -3062,6 +3110,30 @@
      "ay": 401.2,
      "rel": "tab-sig"
     },
+    "q-gap": {
+     "sel": "main >> section >> nth=2 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 64,
+     "y": 386.2,
+     "w": 960,
+     "h": 57,
+     "r": 1024,
+     "b": 443.2,
+     "shown": true,
+     "fs": 16,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "radius": 0,
+     "gap": "8/8",
+     "pad": "14 20 14 20",
+     "opacity": 1,
+     "text": "Сигналы Диапазон Объём Таблица: 4ч ▾ Все 149 Сила ▾ Сторона ▾ ★ Избранное"
+    },
     "more": {
      "absent": true
     },
@@ -4204,6 +4276,30 @@
      "ax": 635.9,
      "ay": 401.2,
      "rel": "tab-sig"
+    },
+    "q-gap": {
+     "sel": "main >> section >> nth=2 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 64,
+     "y": 386.2,
+     "w": 960,
+     "h": 57,
+     "r": 1024,
+     "b": 443.2,
+     "shown": true,
+     "fs": 16,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "radius": 0,
+     "gap": "8/8",
+     "pad": "14 20 14 20",
+     "opacity": 1,
+     "text": "Сигналы Диапазон Объём Таблица: 4ч ▾ Все 149 Сила ▾ Сторона ▾ ★ Избранное"
     },
     "more": {
      "absent": true

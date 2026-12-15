@@ -50,7 +50,9 @@ export async function run({ limit = 8 } = {}) {
   }
   if (matchMedia('(pointer: coarse)').matches) out.small = all.filter(el => el.matches('button, a[href], select, input:not([type=hidden]), [role=button]'))
     .map(el => [el.matches('input') && el.closest('label') || el, el])   // a checkbox inside its label: the label is what is tapped
-    .map(([t, el]) => [el, t.getBoundingClientRect()]).filter(([el, r]) => r.width && r.height < 36 && !el.closest('#cmdk'))
+    // an invisible band over a smaller control (an absolute ::after, the board's size kept visible) is what the finger hits
+    .map(([t, el]) => [el, t.getBoundingClientRect()]).filter(([el, r]) => { const a = getComputedStyle(el, '::after');
+      return r.width && r.height < 36 && !(a.content !== 'none' && a.position === 'absolute' && parseFloat(a.height) >= 36) && !el.closest('#cmdk'); })
     .slice(0, limit).map(([el, r]) => `${sel(el)} ${Math.round(r.width)}×${Math.round(r.height)}`);
   // every browser-storage key is declared «profile» or «device» (KEYS in app/account.js): a new one is not synced, or kept, by accident
   const K = window.__sr?.KEYS;

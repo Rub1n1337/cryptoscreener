@@ -278,11 +278,15 @@ function renderCards() {
   const [a, aw, b, bw] = med > 65 ? [hot, 'дороже', cold, 'дешевле'] : [cold, 'дешевле', hot, 'дороже'];
   const ofN = `из ${N} ${N % 10 === 1 && N % 100 !== 11 ? 'монеты' : 'монет'}`;
   const names = strong.map(r => base(r.sym));
-  $('#c1s').textContent = stale ? `${a} ${ofN} ${a === 1 ? 'была' : 'были'} ${aw} обычного. Пробуем обновить снова.`
+  const many = () => strong.length === 2 ? `Сильных разворотов два — ${names[0]} и ${names[1]}.` : `Сильных разворотов ${strong.length}.`;
+  const chg = stale ? '' : moodChange(cold, hot);
+  // a phone says it shorter (board «Рынок на телефоне»: «59 из 149 дешевле обычного. Сильный разворот — REQ.»); CSS shows one of the two
+  const long = stale ? `${a} ${ofN} ${a === 1 ? 'была' : 'были'} ${aw} обычного. Пробуем обновить снова.`
     : `${a} ${ofN} ${aw} обычного, ${b < 5 ? `${bw} — ${NW[b]}` : `${b} — ${bw}`}. `
-      + (!strong.length ? 'Сильных разворотов пока нет.' : strong.length === 1 ? `Сильный разворот один — ${names[0]}.`
-        : strong.length === 2 ? `Сильных разворотов два — ${names[0]} и ${names[1]}.` : `Сильных разворотов ${strong.length}.`)
-      + moodChange(cold, hot);
+      + (!strong.length ? 'Сильных разворотов пока нет.' : strong.length === 1 ? `Сильный разворот один — ${names[0]}.` : many()) + chg;
+  const short = stale ? long : `${a} из ${N} ${aw} обычного. `
+    + (!strong.length ? 'Сильных разворотов пока нет.' : strong.length === 1 ? `Сильный разворот — ${names[0]}.` : many()) + chg;
+  $('#c1s').innerHTML = `<span class="mk-sl">${esc(long)}</span><span class="mk-ss">${esc(short)}</span>`;
   radarPaint($('#c1r'), rows); $('#radTip').classList.add('hidden');
   if (!$('#radWin').classList.contains('hidden')) radRender();
   $('#c2').textContent = cold; bump($('#c2'), cold, scanCtx); $('#c2s').textContent = 'возможен отскок вверх';

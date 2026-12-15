@@ -2,7 +2,9 @@
   "title": "«Рынок» на телефоне (390, 320) с шапкой и нижней панелью",
   "wave": "4",
   "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета. Строки списка — первая на доске и первая на сайте.",
-  "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10" },
+  "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [{ "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'" }] },
+  "glass": "Доски MarketPhone / MarketPhoneLight / Market320 — стекло «Выкл» (у «Мягко» свои доски MarketPhoneSoft…): сайт сверяется в том же состоянии, sr_glass = 0.",
   "variants": [
     { "board": "MarketPhone", "theme": "dark" },
     { "board": "MarketPhoneLight", "theme": "light" },

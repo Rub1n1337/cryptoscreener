@@ -67,9 +67,10 @@
       "rel": "tab-sig",
       "props": ["x", "y", "h", "radius", "bg", "border", "fs", "fw", "color"]
     },
-    { "id": "q-str", "what": "чип «Сила ▾»", "board": "main >> section >> nth=2 >> span:has-text('Сила')", "site": "#mkQs [data-qp='#fmin']", "rel": "tab-sig", "props": ["x", "y", "w", "h", "radius", "bg", "border", "fs", "color"] },
-    { "id": "q-side", "what": "чип «Сторона ▾»", "board": "main >> section >> nth=2 >> span:has-text('Сторона')", "site": "#mkQs [data-qp='#fside']", "rel": "tab-sig", "props": ["x", "w", "h"] },
-    { "id": "q-fav", "what": "чип «★ Избранное»", "board": "main >> section >> nth=2 >> span:has-text('Избранное')", "site": "#mkQs [data-q='fav']", "rel": "tab-sig", "props": ["x", "w", "h"] },
+    { "id": "q-str", "what": "чип «Сила ▾»", "board": "main >> section >> nth=2 >> span:has-text('Сила')", "site": "#mkQs [data-qp='#fmin']", "rel": "tab-sig", "props": ["y", "w", "h", "radius", "bg", "border", "fs", "color"] },
+    { "id": "q-side", "what": "чип «Сторона ▾»", "board": "main >> section >> nth=2 >> span:has-text('Сторона')", "site": "#mkQs [data-qp='#fside']", "rel": "tab-sig", "props": ["w", "h"] },
+    { "id": "q-fav", "what": "чип «★ Избранное»", "board": "main >> section >> nth=2 >> span:has-text('Избранное')", "site": "#mkQs [data-q='fav']", "rel": "tab-sig", "props": ["w", "h"] },
+    { "id": "q-gap", "what": "промежуток между чипами (места чипов после «Все N» зависят от числа монет в данных — доска 149, фикстура 51, — поэтому сравнивается промежуток и ширины, не x)", "board": "main >> section >> nth=2 >> :scope > div >> nth=0", "site": "#mkQs", "props": ["gap"] },
     { "id": "more", "what": "кнопка «Фильтры» справа от чипов", "board": null, "site": "#more" },
     { "id": "thead", "what": "заголовок таблицы", "board": "main >> section >> nth=2 >> div.thd", "site": "#mhead", "rel": [null, "tab-sig"], "props": ["x", "y", "w", "h", "bg"] },
     { "id": "th-coin", "what": "«Монета»", "board": "main >> section >> nth=2 >> div.thd >> :scope > span >> nth=0", "site": "#mhead th:visible >> nth=0", "rel": "thead", "props": ["x", "fs", "fw", "color", "text"] },

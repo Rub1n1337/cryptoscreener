@@ -290,8 +290,8 @@ for (const name of maps) {
     for (const r of rows) {
       const b = board[r.id], s = site[r.id], tol = { ...TOL, ...map.tol, ...r.tol };
       if (!b || b.none) continue;
-      if (b.absent) {
-        // not on the board: the site must not show it either
+      if (b.absent || b.shown === false) {
+        // not on the board (or there but hidden, as the tiles' second line below 1440): the site must not show it either
         if (s && !s.none && !s.absent && s.shown) {
           const k = knownFor(map, v, r.id, 'shown');
           table.push([r.id, r.what || '', 'есть', 'нет', 'есть', k ? `известно (${k.owner})` : '✗ лишний на сайте']);
