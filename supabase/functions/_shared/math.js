@@ -2,6 +2,7 @@
 // Used by the site (index.html imports it as an ES module) and by the shared bot (Supabase Edge Function).
 // Any change here changes both — the site picks it up on the next Vercel deploy, the bot on the next function deploy.
 
+/** @type {Record<string, number>} */
 export const TFMS = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
 // stablecoins, gold tokens and wrapped coins: their price follows the dollar, gold or another coin, so a "signal" on them means nothing
 export const STABLE = new Set(['USDC','FDUSD','TUSD','BUSD','DAI','USDP','AEUR','EUR','EURI','USDE','USD1','BFUSD','XUSD','PYUSD','RLUSD','UST','USTC','SUSD','U','PAXG','XAUT','WBTC','WBETH','BNSOL']);
@@ -454,6 +455,8 @@ export function closeTrade(p, exit, reason, now) {
 }
 // one bot step: manage exits, then open new positions. Pure — the caller persists the result.
 // start: the starting balance, the stake of S.fixedRisk (without it the stake is the balance, see planEntry)
+// market and start matter only with entries: an exits-only step (allowEntries false) leaves them out
+/** @param {{rows: any[], klines: any, open: any[], recentSyms: any[], balance: number, S: any, now: number, allowEntries?: boolean, market?: any, start?: number}} a */
 export function botTick({ rows, klines, open, recentSyms, balance, S, now, allowEntries = true, market, start }) {
   const closed = [], stillOpen = [];
   for (const p of open) {
@@ -484,6 +487,7 @@ export function botTick({ rows, klines, open, recentSyms, balance, S, now, allow
   }
   return { closed, stillOpen, opened, balance };
 }
+/** @returns {string[]} */
 export function pickSymbols(ticker, top, extra, now) {
   const list = ticker.filter(x => x.symbol.endsWith('USDT') && !STABLE.has(x.symbol.slice(0, -4)) && +x.quoteVolume > 0 && x.closeTime > now - 864e5)
     .sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, top).map(x => x.symbol);
@@ -695,7 +699,7 @@ export function backtest(hist, S, { start = 10000, from = 0, only = null, top = 
   const study = isStudy(S), obFilter = S.strategy === 'smc_ob' && studyOf(S).obEntry === 'bounce';
   for (const [sym, K] of Object.entries(hist)) {
     if (K.length < S.N + 20) continue;
-    const Q = prepare(K, S); Q.idx = new Map(Q.t.map((t, i) => [t, i])); P[sym] = Q;
+    const Q = /** @type {any} */ (prepare(K, S)); Q.idx = new Map(Q.t.map((t, i) => [t, i])); P[sym] = Q;
     if (study) { if (obFilter) Q.ob = obBlocks(Q, studyOf(S).obSwing); else Q.ev = studyEvents(Q, S); }
   }
   // BTC/ETH/SOL drive the market regime; they may be loaded only for that (`only` = coins that are actually traded)
@@ -740,7 +744,7 @@ export function backtest(hist, S, { start = 10000, from = 0, only = null, top = 
     }
     if (top && Math.floor(T / 36e5) !== activeHour) {   // the ranking is refreshed hourly, like a ticker read now and then
       activeHour = Math.floor(T / 36e5);
-      active = ranked.map(s => [s, turnover(s, T)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, top).map(x => x[0]);
+      active = ranked.map(s => /** @type {[string, number]} */ ([s, turnover(s, T)])).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, top).map(x => x[0]);
     }
     if (open.length < slots) {
       const cands = [], mkt = BTC ? marketOf(s => regAt(s, T)) : null;
@@ -878,7 +882,7 @@ export function randomSetup(hist, S, trades, { from = 0, only = null, top = 0, s
     if (!a) {
       a = [];
       for (let T0 = Math.max(t0, t0 + Math.ceil((hr * 36e5 - t0) / tfms) * tfms); !a.length && T0 < (hr + 1) * 36e5 && T0 <= t1; T0 += tfms)
-        a = syms.map(s => [s, turnover(C[s], T0)]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, top).map(x => x[0]);
+        a = syms.map(s => /** @type {[string, number]} */ ([s, turnover(C[s], T0)])).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, top).map(x => x[0]);
       hours.set(hr, a);
     }
     return a;

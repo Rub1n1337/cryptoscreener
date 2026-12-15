@@ -433,7 +433,7 @@ class Pane {
     const bk = this.book, mm = bk?.ok && this.mid();
     if (mm && bk.cov && Date.now() - (this.lastSync || 0) > (this.mkt === 'fut' ? 15e3 : 60e3) && Math.min(mm - bk.minB, bk.maxA - mm) < bk.cov * 0.4) { this.lastSync = Date.now(); this.resyncNow?.(); return; }
     if (!this.book?.ok || !this.d) return;
-    const W = this.wc = this.walls(), thr = C('wallAlert'), m = this.mid(); if (!thr || !m) return;
+    this.wc = this.walls(); const thr = C('wallAlert'), m = this.mid(); if (!thr || !m) return;
     // a notice is about an order that was just placed: the exact changes of the last 1.5 s (levels we already knew, or inside the
     // snapshot) add up to the alert amount in one bin, and not because an order moved over from the next bin;
     // beyond what the browser knows, the server's far book: a bin it already had grew between two of its updates.
@@ -1120,7 +1120,7 @@ class Pane {
     }
   }
   drawRuler(g, G) {   // a box from A to B with the move in %, in $, in candles and in time
-    const {a, b} = ruler, d = this.d, PC = K.PC, x0 = G.X(a.i), x1 = G.X(b.i), y0 = G.Y(a.p), y1 = G.Y(b.p);
+    const {a, b} = ruler, PC = K.PC, x0 = G.X(a.i), x1 = G.X(b.i), y0 = G.Y(a.p), y1 = G.Y(b.p);
     if (ruler.kind === 'fib') { this.drawFib(g, G, {t0:a.t, p0:a.p, t1:b.t, p1:b.p}, true); return; }   // previews while dragging
     if (ruler.kind === 'raff') { if (Math.abs(b.i - a.i) >= 2) this.drawRaff(g, G, {t0:Math.min(a.t, b.t), t1:Math.max(a.t, b.t)}, true); return; }
     if (ruler.kind === 'frvp') {   // while dragging a range: a band over the chosen candles
@@ -1482,9 +1482,9 @@ function cfgPop(id, anchor) {
   const it = ITEMS.find(x => x.id === id), P = PARAMS[id];
   openPop(anchor || $('#bIndBtn'), head(it.name) + `<p class="phint" style="margin:-4px 0 12px">${it.hint}</p><div class="sel-cfg">${P.map(ctl).join('')}</div>`
     + `<div class="pact"><button data-back>Все индикаторы</button><button data-def="${id}">По умолчанию</button></div>`, 'cfg');
-  cfgFor = id; cfgAnchor = anchor;
+  cfgAnchor = anchor;
 }
-let cfgFor = null, cfgAnchor = null;
+let cfgAnchor = null;
 const COLS = [['acc', 'жёлтый'], ['lo', 'зелёный'], ['up', 'красный'], ['rsi', 'синий'], ['trade', 'фиолетовый']];
 let noteDraft = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));

@@ -124,18 +124,6 @@ function eqRestore(key) {
 let eqMove = null, eqTap = null;
 const eqMoveSoon = perFrame(() => { if (eqMove?.el.isConnected) eqShow(eqMove.el, eqAt(eqMove.el, eqMove.x)); });
 const eqOf = e => { const el = e.target.closest?.('.hchart[data-eq]'); return el && EQ.has(el.dataset.eq) ? el : null; };
-function equitySvg(D, W = 150, H = 26) {
-  const pts = [D.start]; [...D.closed].sort((a, b) => a.tclose - b.tclose).forEach(x => pts.push(pts[pts.length-1] + x.pnl));
-  if (pts.length < 2) return '';
-  const mn = Math.min(...pts, D.start), mx = Math.max(...pts, D.start), pad = 3;
-  const Y = v => (pad + (H - 2 * pad) * (1 - (mx === mn ? 0.5 : (v - mn) / (mx - mn)))).toFixed(1);
-  const d = pts.map((v, i) => `${(i / (pts.length - 1) * W).toFixed(1)},${Y(v)}`).join(' ');
-  const col = pts[pts.length-1] >= D.start ? PC.lo : PC.up;
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;width:100%;max-width:${W}px;height:${H}px">
-    <line x1="0" x2="${W}" y1="${Y(D.start)}" y2="${Y(D.start)}" stroke="${PC.base}" stroke-dasharray="3 3"/>
-    <polyline points="0,${H} ${d} ${W},${H}" fill="${col}" fill-opacity=".08" stroke="none"/>
-    <polyline points="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
-}
 const scoreOf = p => p.snap?.score ?? (String(p.note || '').match(/(?:оценка|сила) (\d+)/)?.[1] ?? '—');
 let [jSort, jDir] = savedSort('sr_jsort', '#jhead', ['tclose', -1]);
 const journalData = () => hooks.jMode() === 'shared' ? hooks.SJ() : (hooks.BP().where === 'server' ? hooks.SB_MINE() : hooks.J());
@@ -166,7 +154,7 @@ function journalInsight(D, st) {
 function renderJournal() { const r = keepFocus(renderJournalNow); eqRestore('j'); return r; }
 function renderJournalNow() {
   const {renderServer, profSet, activeProfile, sharedNoEdge, sharedIdle, sharedProf, profPlain, profSummary, liveTag, tickLive, openPnl} = hooks;
-  const S = hooks.S(), SJ = hooks.SJ(), jMode = hooks.jMode(), tgBot = hooks.tgBot();
+  const SJ = hooks.SJ(), jMode = hooks.jMode(), tgBot = hooks.tgBot();
   document.querySelectorAll('.jm').forEach(b => b.classList.toggle('on', b.dataset.m === jMode));
   $('#jmine').classList.toggle('hidden', jMode !== 'mine');
   $('#pimp').classList.toggle('off', jMode !== 'mine');   // a shared profile's offer is for «Мой бот» (.hidden stays its own: shown / answered)
@@ -174,7 +162,7 @@ function renderJournalNow() {
   const D = journalData(), shared = jMode === 'shared';
   const slots = M.slotsOf(shared ? SJ?.settings : profSet(activeProfile()));   // how many positions this bot may hold at once
   if (!D) { $('#jdesc').textContent = shared ? 'Загружаю журнал общего бота…' : 'Загружаю журнал вашего бота с сервера…'; ['#jwarn', '#jcards', '#jopen', '#jclosed', '#jcoins tbody'].forEach(s => $(s).innerHTML = ''); ['#jfilters', '#jshown'].forEach(s => $(s).classList.add('hidden')); return; }
-  const st = M.journalStats(baseOf(D), D.closed), set = shared ? SJ.settings : S;
+  const st = M.journalStats(baseOf(D), D.closed);
   $('#jwarn').innerHTML = shared && sharedNoEdge() ? `<div class="banner warn noedge"><svg class="i"><use href="#i-warn"/></svg><div><b>У правил общего бота не найдено преимущества.</b>
         На честной проверке — топ-50 монет на каждый момент, включая снятые с биржи, — они в минусе каждый из трёх последних лет: <span class="term" title="R — риск одной сделки: сумма, которую она теряет, если сработал стоп. −0.42R на сделку — в среднем каждая сделка теряла почти половину этой суммы">−0.42R, −0.40R и −0.30R на сделку</span>.
         Общий бот показывает, как работает бот, а не стратегию, по которой стоит торговать. Проверить самому — кнопка «Проверить в бэктесте» ниже.</div></div>` : '';

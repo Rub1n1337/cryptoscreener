@@ -42,7 +42,7 @@ function renderChart(cv, d, o = {}) {
   const D = [6e4, 12e4, 3e5, 6e5, 9e5, 18e5, 36e5, 72e5, 108e5, 144e5, 216e5, 432e5, 864e5, 1728e5, 2592e5, 3456e5, 4320e5, 6048e5, 12096e5, 2592e6, 7776e6, 15552e6, 31536e6].find(x => x >= need && x >= step) || need;
   const per = i => Math.floor((tAt(i) + tz - (D % 6048e5 ? 0 : 3456e5)) / D);   // weeks start on Monday (1970-01-01 was a Thursday)
   const tLabels = []; g.font = '11px system-ui';
-  for (let i = Math.max(1, s), last = -Infinity; i <= Math.floor(eView + 0.5) && step; i++) {
+  if (step) for (let i = Math.max(1, s), last = -Infinity; i <= Math.floor(eView + 0.5); i++) {
     if (per(i) === per(i - 1)) continue;
     const txt = dt(tAt(i)), w = g.measureText(txt).width, x0 = X(i) - w / 2;
     if (x0 < padL || x0 + w > W - padR || x0 < last + 12) continue;

@@ -135,7 +135,7 @@ function ask({title, text = '', ok = 'Готово', no:noText = 'Отмена',
     const done = v => {
       $('#dlg').classList.add('hidden');
       $('#dlg').onkeydown = $('#dlg').onclick = $('#dlgOk').onclick = $('#dlgNo').onclick = null;
-      back?.focus?.({preventScroll:true}); res(v);
+      /** @type {HTMLElement} */ (back)?.focus?.({preventScroll:true}); res(v);
     };
     const no = () => done(withInput ? null : false), away = () => dismiss === undefined ? no() : done(dismiss);
     $('#dlgOk').onclick = () => done(withInput ? inp.value : true);
@@ -173,13 +173,13 @@ function startTips() { if (matchMedia('(hover: none)').matches) {
   };
   document.addEventListener('click', e => {
     if (!tip.hidden) { const was = shownFor; hide(); if (was && was.contains(e.target)) { e.preventDefault(); return; } }   // the same thing again: just close
-    const el = e.target.closest('[title]');
-    if (!el || e.target.closest(ACT) || el.closest(ACT)) return;   // an action keeps its tap; its text is on a long press
+    const el = /** @type {Element} */ (e.target).closest('[title]');
+    if (!el || /** @type {Element} */ (e.target).closest(ACT) || el.closest(ACT)) return;   // an action keeps its tap; its text is on a long press
     if (show(el)) e.preventDefault();
   }, true);
   document.addEventListener('touchstart', e => {
     lpShown = false; clearTimeout(lp);
-    const el = e.target.closest('[title]'); if (!el || e.target.closest('canvas')) return;
+    const el = /** @type {Element} */ (e.target).closest('[title]'); if (!el || /** @type {Element} */ (e.target).closest('canvas')) return;
     lp = setTimeout(() => { lpShown = show(el); }, 500);
   }, {passive:true});
   document.addEventListener('touchmove', () => clearTimeout(lp), {passive:true});
@@ -190,7 +190,7 @@ function startTips() { if (matchMedia('(hover: none)').matches) {
 // ---------- what ran at load: the page calls start() first (startTips() at its old place, near the end) ----------
 function start() {
   // a block's entrance animation plays once (firstShow)
-  document.addEventListener('animationend', e => { const k = e.target.closest?.('[data-first]')?.dataset.first; if (k) seenFirst.add(k); });
+  document.addEventListener('animationend', e => { const k = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest?.('[data-first]'))?.dataset.first; if (k) seenFirst.add(k); });
   pal();
   // browsers keep sound started by a timer muted until the page is clicked or a key is pressed; the next touch unmutes it
   for (const ev of ['pointerup', 'keydown']) addEventListener(ev, () => { if (actx?.state === 'suspended') actx.resume(); }, {passive:true});
@@ -202,21 +202,21 @@ function keepFocus(fn) {
   if (!a || a === document.body) return fn();
   const key = a.tagName.toLowerCase() + [...a.attributes].filter(x => x.name === 'id' || x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
   const r = fn();
-  if (!a.isConnected && key.includes('[')) document.querySelector(key)?.focus({preventScroll:true});
+  if (!a.isConnected && key.includes('[')) /** @type {HTMLElement} */ (document.querySelector(key))?.focus({preventScroll:true});
   return r;
 }
 // a table's order is remembered if its column still exists; the market's default 'ext' (favourites, then signals) has no
 // header — the «Сортировка» chip above the table brings it back
 function savedSort(k, head, def) {
   const m = load(k, null);
-  return Array.isArray(m) && [...document.querySelectorAll(head + ' th')].some(th => th.dataset.s === m[0]) ? [m[0], m[1] > 0 ? 1 : -1] : def;
+  return Array.isArray(m) && [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(head + ' th'))].some(th => th.dataset.s === m[0]) ? [m[0], m[1] > 0 ? 1 : -1] : def;
 }
 
 // live freshness badge: a pulsing dot + "обновлено N с назад", ticking every second; amber when the data is stale
 const ago = ms => ms < 60e3 ? Math.max(0, Math.round(ms / 1000)) + ' с' : ms < 36e5 ? Math.round(ms / 6e4) + ' мин' : Math.round(ms / 36e5) + ' ч';
 const liveTag = (ts, staleMs, label = 'обновлено') => `<span class="live" data-ts="${ts || 0}" data-stale="${staleMs}" data-l="${label}"><i></i><span></span></span>`;
 function tickLive() {
-  document.querySelectorAll('.live[data-ts]').forEach(el => {
+  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.live[data-ts]')).forEach(el => {
     const ts = +el.dataset.ts, age = Date.now() - ts, st = !ts ? 'wait' : age > +el.dataset.stale ? 'stale' : '';
     el.className = 'live ' + st;
     el.lastChild.textContent = !ts ? 'ждём данные…' : `${el.dataset.l} ${ago(age)} назад${st ? ' · данные устарели' : ''}`;

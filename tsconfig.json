@@ -1,0 +1,15 @@
+{
+  "//": "tsc --checkJs for the site's modules, a few at a time (scripts/check-types.sh): the files listed in «files» are checked, and so is every JS file they import — add a module here once it and its imports pass. Not a // @ts-check line in the file: Deno checks a JS file with that line strictly (noImplicitAny) when a function imports it, and math.js is imported by the bot.",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "strict": false,
+    "skipLibCheck": true
+  },
+  "files": ["app/core.js", "supabase/functions/_shared/math.js"]
+}
