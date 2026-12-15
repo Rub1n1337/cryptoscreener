@@ -129,10 +129,11 @@ function learnPage(x) {
 function renderLearn() {
   const box = $('#learnBody');
   if (!LEARN) {
+    if (box.querySelector('.lsk')) return;   // already loading: drawn again, the placeholders' wave would start over (motion.js)
     // loading: the list's shape in grey; an error says so with a retry (the texts are a file of this site, not the network's)
     box.innerHTML = '<div class="lmods" aria-busy="true" aria-label="Загружаю уроки">' + '<div class="panel lmod lsk"><i class="wv"></i><i class="wv"></i><i class="wv"></i><i class="wv"></i></div>'.repeat(2) + '</div>';
     loadLearn().then(() => { if (hooks.page() === 'learn') renderLearn(); }, () => {
-      if (hooks.page() !== 'learn') return;
+      if (hooks.page() !== 'learn') { box.innerHTML = ''; return; }   // the next visit loads afresh
       box.innerHTML = '<div class="banner bad"><svg class="i"><use href="#i-bad"/></svg><div><b>Не удалось загрузить уроки.</b> Проверьте интернет и попробуйте ещё раз. <div style="margin-top:8px"><button id="lRetry">Повторить</button></div></div></div>';
       $('#lRetry').onclick = renderLearn;
     });
