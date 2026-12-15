@@ -101,22 +101,31 @@ jobs:
   # the v4 canvas check (tests/canvas-diff.mjs, docs/DESIGN-V4-GUIDE.md §5): the site on the fixture against the boards' numbers kept
   # in tests/canvas-map/<screen>.board.json — places, sizes, fonts, colours, radii of the elements each map pairs. Red on a difference
   # the map has no owner-approved entry for, or when a board changed after its numbers were taken (the canvas runtime that draws the
-  # boards is not in the repository: numbers are retaken locally with --boards … --snap). Report and pictures: artifact «canvas-diff»
+  # boards is not in the repository: numbers are retaken locally with --boards … --snap). Report and pictures: artifacts «canvas-diff-screens» and «canvas-diff-charts»
+  # two jobs: the full-screen chart's boards take ~10 s each (steps bring the chart to the board's state), the other screens ~3 s
   canvas:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: screens
+            maps: --skip=chart-full,chart-book,chart-grid
+          - part: charts
+            maps: --only=chart-full,chart-book,chart-grid
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/playwright
         with:
           engine: chromium
       - name: Canvas check (site against the v4 boards)
-        run: node tests/canvas-diff.mjs --url=http://localhost:8000/index.html
+        run: node tests/canvas-diff.mjs ${{ matrix.maps }} --url=http://localhost:8000/index.html
       - name: Upload the report and the pictures
         if: always() && hashFiles('tests/canvas-out/report.md') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: canvas-diff
+          name: canvas-diff-${{ matrix.part }}
           path: tests/canvas-out/
           retention-days: 14
   motion:

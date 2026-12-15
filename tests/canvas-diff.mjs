@@ -14,6 +14,7 @@
 //   node tests/canvas-diff.mjs --boards=<dir>         the same, the boards measured live from <dir> (a copy of docs/design-v4/src with
 //                                                    support.js in it) and the pictures side by side «board | site»
 //   node tests/canvas-diff.mjs --boards=<dir> --snap  write the board numbers (after a new canvas copy or a map change), then compare
+//   --skip=chart-full,chart-book                     all maps but these (CI runs the charts and the other screens as two jobs)
 //   --url=http://localhost:8000/index.html          a site already served (CI); without it the script serves this folder itself
 //   CHROME=<path to chrome / msedge>                 a local browser instead of Playwright's own
 //
@@ -34,7 +35,7 @@ import { open, until, settle, freeze } from './fake-site.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'docs/design-v4/src'), MAPS = join(ROOT, 'tests/canvas-map'), OUT = join(ROOT, 'tests/canvas-out');
 const arg = (k, d = null) => { const a = process.argv.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : process.argv.includes(`--${k}`) ? true : d; };
-const BOARDS = arg('boards'), SNAP = !!arg('snap'), ONLY = arg('only'), VARIANT = arg('variant');
+const BOARDS = arg('boards'), SNAP = !!arg('snap'), ONLY = arg('only'), SKIP = arg('skip'), VARIANT = arg('variant');
 if (SNAP && !BOARDS) { console.error('--snap needs --boards=<a copy of docs/design-v4/src with support.js>'); process.exit(2); }
 if (BOARDS && !existsSync(join(BOARDS, 'support.js'))) { console.error(`${BOARDS}/support.js not found: put the artifact type's dc-runtime.js there under that name (DESIGN-V4-GUIDE.md §1)`); process.exit(2); }
 const summary = process.env.GITHUB_STEP_SUMMARY;
@@ -126,7 +127,7 @@ function boardSize(name) {
   return { width: +m[1], height: +m[2] };
 }
 const maps = readdirSync(MAPS).filter(f => f.endsWith('.json') && !f.endsWith('.board.json')).map(f => f.slice(0, -5))
-  .filter(m => !ONLY || String(ONLY).split(',').includes(m));
+  .filter(m => (!ONLY || String(ONLY).split(',').includes(m)) && !(SKIP && String(SKIP).split(',').includes(m)));
 if (!maps.length) { console.error('no maps' + (ONLY ? ` named ${ONLY}` : '') + ' in tests/canvas-map'); process.exit(2); }
 // a row may be limited to some boards: "in": ["Market", "MarketLight"] or "notIn": […]
 const rowsFor = (map, v) => map.rows.filter(r => (!r.in || r.in.includes(v.board)) && !(r.notIn || []).includes(v.board));
@@ -196,6 +197,10 @@ async function steps(page, list = []) {
     await page.waitForTimeout(s.wait ?? 500);
   }
 }
+// a board's limit: page.evaluate has none of its own, so a step waiting for something that never comes held the whole job until CI
+// cancelled it, with no report (15.12: «ChartFullSet» on a site without the sets). The board turns red by name, the others go on
+const BOARD_MS = 90_000;
+const within = (p, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what}: не ответила за ${BOARD_MS / 1000} с`)), BOARD_MS); })]).finally(() => clearTimeout(t)); };
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let boardSrv = null, siteSrv = null;
 if (BOARDS) boardSrv = await serve(BOARDS);
@@ -260,8 +265,8 @@ for (const name of maps) {
       size = boardSize(fileOf(v));
       const hash = sha(fileOf(v));
       if (BOARDS) {
-        const { ctx, page } = await boardPage(v, size);
-        board = await measureRows(page, rows, v, 'board');
+        const { ctx, page } = await within(boardPage(v, size), 'доска');
+        board = await within(measureRows(page, rows, v, 'board'), 'доска');
         bshot = await page.screenshot();
         await ctx.close();
         if (SNAP) snap.boards[v.board] = { src: hash, size: [size.width, size.height], rows: board };
@@ -273,13 +278,14 @@ for (const name of maps) {
         for (const r of rows) if (!board[r.id] || (!board[r.id].none && ((board[r.id].sel ?? null) !== selOf(r.board, v) || JSON.stringify(board[r.id].rel ?? null) !== JSON.stringify(r.rel ?? null) || tokVars(r, 'board', v).some(t => !(t in (board[r.id].vars || {})))))) throw new Error(`строка ${r.id} карты новее снятых чисел — снять заново: --boards=… --snap --only=${name}`);
       }
       for (const r of rows) if (board[r.id]?.none) lines.push({ fail: true, text: `доска: ${r.id} (${selOf(r.board, v)}) — ${board[r.id].none}; поправить карту` });
-      const sp = await sitePage(map, v, size);
-      site = await measureRows(sp.page, rows, v, 'site');
+      const sp = await within(sitePage(map, v, size), 'страница сайта');
+      site = await within(measureRows(sp.page, rows, v, 'site'), 'страница сайта');
       sshot = await sp.page.screenshot();
       for (const e of [...new Set(sp.errors)]) lines.push({ fail: false, text: 'сайт: ' + e });
       await sp.ctx.close();
     } catch (e) {
       red++;
+      for (const c of browser.contexts()) await c.close().catch(() => {});   // a page left open goes on drawing under the next boards
       note(`### ✗ ${label}: ${String(e.message || e).split('\n')[0]}`);
       report.push(`### ✗ ${v.board} (${v.theme}): ${String(e.message || e).split('\n')[0]}`, '');
       console.log(`::error title=canvas ${label}::${String(e.message || e).split('\n')[0]}`);
