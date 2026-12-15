@@ -2469,11 +2469,12 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 #bHeadR .bhmore{display:none}
 .bpop .pmore{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:var(--sp2) var(--sp3);font-size:var(--fs-12);color:var(--mute)}
 .bpop .pmore .seg{justify-self:end}.bpop.more .pact{margin-top:var(--sp3)}.bpop.more .pact button{flex:1;gap:6px;white-space:nowrap;padding:0 var(--sp2)}
-/* up to 1100 px too: at 1024 the board squeezes the buttons to 16 px and its last one is outside the window */
-@media(min-width:701px) and (max-width:1100px){
-  #bWork #bMktBtn,#bWork #bMktBtn+.bsep,#bWork #bTypeBtn,#bWork #bHeadR [data-act=undo],#bWork #bHeadR [data-act=redo],#bWork #bHeadR [data-act=lay],#bWork #bHeadR [data-act=snap]{display:none}
+/* the header of a narrow full screen, see «a tablet's header» below: from 1024 px every button stands in it */
+@media(min-width:701px) and (max-width:1023px){
+  #bWork #bMktBtn,#bWork #bMktBtn+.bsep,#bWork #bHeadR [data-act=lay],#bWork #bHeadR [data-act=snap]{display:none}
   #bWork #bHeadR .bhmore{display:inline-flex}
 }
+@media(min-width:701px) and (max-width:879px){#bWork #bTypeBtn,#bWork #bHeadR [data-act=undo],#bWork #bHeadR [data-act=redo]{display:none}}
 @media(min-width:701px){#bWork #bHeadR{align-self:center;align-items:center;height:auto;min-height:0}}
 
 #bWork #bCoinPx i{font-style:normal}
@@ -2596,9 +2597,17 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .pschg{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:var(--r-s);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-12);color:var(--mute)}.pschg>span{flex:1}
 .bpop .pschg button{all:unset;box-sizing:border-box;padding:5px 10px;border-radius:999px;color:var(--mute);cursor:pointer;white-space:nowrap}.bpop .pschg [data-setsave]{padding:5px 12px;background:var(--s1);color:var(--text)}
 .bpop :is(.pset,.ps-b,[data-setmenu],.pschg button):focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-  #bWork[data-lay="1"] .bpane>.bph .tfl{margin-left:-6px}
+@media(min-width:701px){#bWork[data-lay="1"] .bpane>.bph .tfl{margin-left:-6px}}
+
+/* a tablet's header (owner 15.12, «лучшее из обоих»): the board keeps every button but squeezes them to 16 px and pushes «Выйти» off the
+   window; here the buttons keep 36 px and the words «Свеча:», «Набор:», «Индикаторы» give way, then a long set's name */
+@media(min-width:701px){#bWork #bHeadR .pick-btn:not(#bLink){min-width:30px;flex-shrink:50}#bWork #bCoinPx span{flex-shrink:50}#bWork #bCoinPx b{white-space:nowrap}#bWork #bSetBtn{min-width:48px}#bWork #bSetL{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bWork #bSetBtn :is(.i,.bs-t,.bs-dot),#bWork #bHeadR #bLink{flex:none}}
+@media(min-width:701px) and (max-width:1279px){#bWork:not([data-lay="1"]) #bCoinPx span,#bWork #bHeadR #bLink .ib-t{display:none}}
+@media(min-width:701px) and (max-width:1179px){
+  #bWork .bs-mk,#bWork #bIndBtn .ib-t,#bWork .bbar :is(.bf-t,.bs-t){display:none}
+  #bWork #bHeadR .pick-btn:not(#bLink){flex:none}#bWork .bbar>:is(.pick-btn,.ind-btn,#bCollapse,#bCoinBtn,#bTypeBtn){padding:0 8px}
 }
 
-@media(min-width:701px) and (max-width:1100px){#bWork .bs-mk{display:none}}
-@media(min-width:701px) and (max-width:900px){#bWork #bIndBtn .ib-t,#bWork #bCoinPx span,#bWork .bbar :is(.bf-t,.bs-t){display:none}}
+@media(min-width:701px) and (max-width:879px){#bWork #bCoinPx i{display:none}}
+@media(min-width:701px) and (max-width:767px){#bWork #bCoinPx span{display:none}#bWork .bbar>#bCollapse{font-size:0;gap:0}}
 @media(min-width:701px) and (max-width:1100px){#bWork:not([data-side=on]) .bmain .bbody{margin-right:0}}

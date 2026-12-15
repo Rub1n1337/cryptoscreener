@@ -436,6 +436,14 @@ scenario('full-sets', async () => {
   await A.fill('#bSetN', 'Мой'); await A.keyboard.press('Enter'); await A.waitForTimeout(200);
   let own = await ls(A, 'sr_bsets'); eq([own.length, own[0].n, own[0].ind, own[0].tf, await name(A), await dot(A)], [1, 'Мой', ['bb', 'vol', 'rsi', 'walls'], '4h', 'Мой', false], 'saved and in use');
   await click(A, '#bSetBtn'); await click(A, '#bPop [data-setmenu]'); await A.fill('#bSetN', 'Утро'); await click(A, '#bPop [data-setname]'); eq([(await ls(A, 'sr_bsets'))[0].n, await name(A)], ['Утро', 'Утро'], 'renamed');
+  // a tablet: however long the set's name, every header button keeps its size and «Выйти» stays in the window (15.12)
+  const vp = A.viewportSize();
+  for (const w of [1180, 1024, 880, 768]) {
+    await A.setViewportSize({ width: w, height: 800 }); await A.waitForTimeout(300);
+    const b = await A.evaluate(() => { document.querySelector('#bSetL').textContent = 'Утро биткоин и эфир 15 м'; const r = [...document.querySelectorAll('#bHeadR .pick-btn')].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect()); return [Math.min(...r.map(x => x.width)), Math.max(...r.map(x => x.right))]; });
+    ok(b[0] >= (w < 1180 ? 36 : 30) && b[1] <= w, `the header at ${w}: the narrowest button ${b[0]}, the last one ends at ${b[1]}`);
+  }
+  await A.setViewportSize(vp); await A.evaluate(() => { document.querySelector('#bSetL').textContent = 'Утро'; });
   // another tab adds its own set: this tab's next write keeps it
   await A.evaluate(() => { const L = JSON.parse(localStorage.sr_bsets); L.push({ id: 'uB', n: 'Чужой', tf: '1h', mkt: 'spot', ind: ['vol'], tab: 'why' }); localStorage.sr_bsets = JSON.stringify(L); });
   await click(A, '#bSetBtn'); await click(A, '#bPop [data-setmenu]'); await click(A, '#bPop [data-setdel]'); await A.waitForTimeout(200);
