@@ -387,19 +387,19 @@ class Pane {
   // what the chosen indicators need besides candles: the order book (depth stream, a snapshot and our collector), the trades
   // (aggTrade), futures liquidations. Hidden ones (the eye) need nothing
   needs() {
-    if (this.ch) return {book:false, trades:false, liq:false};   // the «Канал»: candles only
+    if (this.ch) return {book:this.ch.book(this), trades:false, liq:false};   // the card's chart: candles, and the book in its «Стакан»
     const w = id => this.on(id);
     return {book:BOOK_IDS.some(w) || (bookWant && panes[active] === this), trades:TRADE_IDS.some(w), liq:this.mkt === 'fut' && w('liq')};
   }
   // the live part (app/chart-live.js) is needed: a stream above, or our collector's liquidation history
-  liveOn() { if (this.ch) return false; const n = this.needs(); return n.book || n.trades || n.liq || this.on('liqheat'); }
+  liveOn() { if (this.ch) return this.ch.book(this); const n = this.needs(); return n.book || n.trades || n.liq || this.on('liqheat'); }
   // the streams of what the indicators need. Spot: one connection for everything; futures: Binance serves the book on /public
   // and trades, candles, funding and liquidations on /market. Without the book: the candle stream (+ trades, liquidations,
   // funding on futures) alone — no snapshot (the 5000-level one costs 250 of the 6000 request weight per minute)
   connect() {
     if (this.liveOn() && !live) {   // the live part first: the chart isn't drawn without it (draw), so nothing flickers
       this.disconnect();
-      loadLive().then(() => { if (loopOn && !this.dead && !this.el.classList.contains('hidden') && !this.ws) this.connect(); }, () => {});
+      loadLive().then(() => { if ((this.ch ? this.ch.shown(this) : loopOn) && !this.dead && !this.el.classList.contains('hidden') && !this.ws) this.connect(); }, () => {});
       return;
     }
     this.disconnect();
@@ -896,5 +896,5 @@ export const loadLive = () => liveP ||= import('./chart-live.js').then(m => { m.
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, WS, WSF_PUB, WSF_MKT,
   sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
-  drawings, undoS, redoS, drw, mutate, undo, redo, lvOf, setLevels, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
+  boardFonts, drawings, undoS, redoS, drw, mutate, undo, redo, lvOf, setLevels, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
   setActive, openPop, head};

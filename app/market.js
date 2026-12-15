@@ -518,7 +518,9 @@ function renderTableNow() {
 const drawChartSoon = perFrame(() => drawChart()), drawChart2Soon = perFrame(() => drawChart2());
 const computeChartSoon = perFrame(() => computeChart());
 let chartSym = load('sr_chart', 'BTCUSDT'), chart = null, chartK = null, chartReq = 0, hoverI = null, hoverY = null, chartGeo = null, chartView = null, zm = null, lastPx = {};
-let cmode = load('sr_cmode', 'ch') === 'ob' ? 'ob' : 'ch';   // the card's view: «Канал» (ch) or «Стакан» (ob, setCmode)
+let cmode = load('sr_cmode', 'ch') === 'ob' ? 'ob' : 'ch';   // what is under the card's chart: «Разбор» (ch) or «Стакан» (ob, setCmode)
+let chartOf = '';   // whose candles chartK holds: coin and timeframe. While they are not the card's, its numbers are not drawn (computeChart, renderDetail)
+const chartId = () => chartSym + '|' + S.tf;
 let bexp = false;   // «Развернуть»: the market at full width is the live charts' workspace (setExp; not kept over a reload)
 let whyCopy = () => {};   // the full screen's panel «Разбор» (startLive)
 // v4 Г3: the card's chart is the live charts' engine (app/chart-ch.js) for everyone; a device that opened the site with ?chart=0
@@ -526,59 +528,75 @@ let whyCopy = () => {};   // the full screen's panel «Разбор» (startLive
 // the new one) is no longer read. Its controller once loaded (startCharts)
 const CHNEW = (() => { try { const q = new URLSearchParams(location.search).get('chart'); if (q === '0') localStorage.setItem('sr_chart0', '1'); if (q === '1') localStorage.removeItem('sr_chart0'); return localStorage.getItem('sr_chart0') !== '1'; } catch { return true; } })();
 let chx = null;
+if (!CHNEW) cmode = 'ch';   // the book under the chart is the new chart's: the old one opens the full screen instead (setCmode)
 async function loadChart(sym) {
   if (sym && sym !== chartSym) { chartView = null; chart2View = null; }
   chartSym = sym || chartSym; save('sr_chart', chartSym);
   if (hooks.page() === 'market') setHash();
   loadWalls();
-  if (cmode === 'ob') betaSync();   // «Стакан»: the same coin on its chart
   const req = ++chartReq, want = chartSym, wrap = $('#cv').parentElement;
-  $('#chartErr').classList.add('hidden');
-  // another coin: until its candles come, the previous coin's chart must not pass for this one (on a phone network that
-  // takes seconds): the title says what is loading, the old chart fades under «Загружаю график…» (.cvwrap[data-wait])
-  // another coin: its name at once with «загрузка…» under it; the price and the signal block as a shimmer of their own size, so
-  // the card does not jump when the candles come (tests/motion.js, 07.12)
-  if (!chart || chart.sym !== want) { cardTitle(want, 'загрузка…'); cardWait(want); }
-  if (chart && chart.sym !== want && !CHNEW) wrap.dataset.wait = 'Загружаю график…';   // the new «Канал» says it of its own candles
+  chartFail(null);
+  // another coin or timeframe: until its candles come, the previous one's chart and numbers must not pass for this one (on a phone
+  // network that takes seconds): the title says what is loading, the old chart fades under «Загружаю график…» (.cvwrap[data-wait]),
+  // the signal block and the reasons (another coin: the price too) are a shimmer of their own size, so the card does not jump when
+  // the candles come (tests/motion.js, 07.12). Until 15.12 another timeframe kept the old levels and T½ under «разбор по 5м»
+  const other = chart?.sym !== want, fresh = chartOf !== chartId();
+  if (fresh) { cardTitle(want, 'загрузка…'); cardWait(want, other); }
+  if (chart && other && !CHNEW) wrap.dataset.wait = 'Загружаю график…';   // the new «Канал» says it of its own candles
   if (CHNEW) chx?.load();
   try {
     const K = await klines(want, S.tf, Math.min(1000, S.candles + S.N + 5));
     if (req !== chartReq) return; // a newer request superseded this one
-    chartK = K; computeChart(); if (!CHNEW) { delete wrap.dataset.wait; wrap.classList.remove('first'); }
+    chartK = K; chartOf = chartId(); computeChart(); if (!CHNEW) { delete wrap.dataset.wait; wrap.classList.remove('first'); }
   } catch (e) {
     if (req !== chartReq) return;
     if (wrap.dataset.wait && !CHNEW) { wrap.dataset.wait = 'Не удалось загрузить график'; wrap.classList.remove('first'); }
-    // a minute's refresh that failed keeps the chart and its numbers (a note says they are old); another coin that failed
-    // clears the previous coin's numbers. Either way «Повторить» is right there, and the next minute tries again
-    const kept = chart?.sym === want;
-    if (!kept) { cardTitle(want, 'график недоступен'); $('#cpx').innerHTML = $('#csig').innerHTML = ''; if (!chartK) $('#detail').innerHTML = ''; }
-    $('#chartNote').textContent = /HTTP 400/.test(e.message) ? `Пары ${pair(want)} нет на Binance. Нужна монета к USDT, например BTC или SOL.`
-      : kept ? 'Не удалось обновить график — показаны данные прошлого обновления.' : `Не удалось загрузить график (${netErr(e)}). Попробую снова через минуту.`;
-    $('#chartErr').classList.remove('hidden');
+    // a minute's refresh that failed keeps the chart and its numbers (the line under the name says they are old); another coin or
+    // timeframe that failed clears the previous one's numbers, and the reason with «Повторить» stands in the chart's place
+    // (canvas «Загрузка»). The next minute tries again by itself
+    if (!fresh) cardTitle(want, 'не обновилось', true);
+    else {
+      cardTitle(want, 'график недоступен'); if (other) $('#cpx').innerHTML = '';
+      $('#csig').innerHTML = $('#detail').innerHTML = $('#dmore').innerHTML = ''; detailWait(false); detR = null; chart = null; chartK = null; chartOf = '';
+      chartFail(e);
+    }
   }
   document.querySelectorAll('tr.row[data-sym]').forEach(tr => tr.classList.toggle('sel', tr.dataset.sym === chartSym));
   renderLv(); loadTf2();
 }
+// the chart could not be loaded: the reason and «Повторить» in its place (canvas «Загрузка»); null — it is loading again or has come.
+// The numbers' candles (loadChart) and the chart's own (app/chart-ch.js) are two requests: either one that failed shows it
+function chartFail(e) {
+  if (e) $('#chartNote').textContent = /HTTP 400/.test(e.message) ? `Пары ${pair(chartSym)} нет на Binance. Нужна монета к USDT, например BTC или SOL.`
+    : `${(t => t[0].toUpperCase() + t.slice(1))(netErr(e))}. Повторю сам через минуту.`;
+  const w = $('#cv').parentElement; w.classList.toggle('err', !!e); if (e) { w.classList.remove('first'); delete w.dataset.wait; }
+}
 // the card's head: the coin's letter or logo, «BTC/USDT», under it the channel («лог-канал 210 / 3») or what is happening
 // («загрузка…»); on a phone the table's timeframe beside the name instead (canvas «Монета на телефоне»). The star shows the favourite
-function cardTitle(sym, note) {
+function cardTitle(sym, note, stale) {   // stale: the last refresh failed (a phone, which has no line under the name, says it there instead of the timeframe)
   const ch = `${METHOD_NAME[S.method]} ${S.N} / ${S.k}`;
   $('#ctitle').innerHTML = coin(sym).replace(/<b>[^<]*<\/b><\/span>$/, `<span class="ct-t"><b>${pair(sym)}</b><em class="ct-tf">${TFL[S.tf] || S.tf}</em>`
-    + `<small${note ? '' : ` title="Как считается диапазон: модель «${METHOD_NAME[S.method]}», окно ${S.N} свечей, ширина ${S.k}σ. Меняется в настройках канала"`}>${note || ch}</small></span></span>`);
+    + `<small${stale ? ' class="st" title="Не удалось обновить: график и числа — с прошлого раза. Повторю сам через минуту"' : note ? '' : ` title="Как считается диапазон: модель «${METHOD_NAME[S.method]}», окно ${S.N} свечей, ширина ${S.k}σ. Меняется в настройках канала"`}>${note || ch}</small></span></span>`);
+  cardStar(sym);
+}
+function cardStar(sym) {
   const fav = favs.has(sym), f = $('#cpanel [data-cfav]');
   f.classList.toggle('on', fav); f.setAttribute('aria-pressed', String(fav));
   f.setAttribute('aria-label', fav ? 'Убрать из избранного' : 'Добавить в избранное'); f.title = fav ? 'Убрать из избранного' : 'В избранное — будет наверху таблицы';
 }
-// until another coin's candles come: the previous coin's price and signal must not pass for this one
+// until another coin's or timeframe's candles come: the previous signal (px: and price) must not pass for this one
 // The signal block's shimmer takes its size from the coin's table row (the same block drawn hidden): a block with a signal and
 // levels is taller than the fixed 95 px, and on a phone the card jumped by ~40 px when the candles came (tests/motion.js, 14.12)
-function cardWait(sym) {
-  $('#cpx').innerHTML = '<span class="cpx-v wv" aria-hidden="true">$00 000.00</span>';
+function cardWait(sym, px) {
+  detR = null; detailWait(true);
+  if (px) $('#cpx').innerHTML = '<span class="cpx-v wv" aria-hidden="true">$00 000.00</span>';
   const row = rows.find(x => x.sym === sym);
   $('#csig').innerHTML = row ? csigBlock(row).html.replace('class="csig-b"', 'class="csig-b wv fit" aria-hidden="true"') : '<div class="csig-b wv" aria-hidden="true"></div>';
 }
+// «Разбор» under the chart keeps its place and size while the next candles load: its lines as a shimmer, the rest unseen (app.css .dwait)
+function detailWait(on) { for (const s of ['#detail', '#dmore']) { $(s).classList.toggle('dwait', on); $(s).setAttribute('aria-busy', String(on)); } }
 function computeChart() {
-  if (!chartK) return;
+  if (!chartK || chartOf !== chartId()) return;   // the candles of the coin or timeframe left: the new ones are on their way
   const d = parse(chartK);
   // a coin with almost no candles (just listed, or none on this timeframe): no channel to draw — the scale would be ±Infinity
   if (d.c.length < 20) {
@@ -692,7 +710,9 @@ function csigBlock(r) {
 let detR = null;   // the last analysis of the card's coin: the full screen's panel «Разбор» reads it (whyCopy)
 function renderDetail() {
   const el = $('#detail'), more = $('#dmore'); detR = null;
-  if (!chartK) return;   // the first load: the placeholder rows of the markup stay until the candles (or an error, loadChart)
+  // the first load: the placeholder rows of the markup stay until the candles (or an error, loadChart); another coin or timeframe — the shimmer
+  if (!chartK || chartOf !== chartId()) return;
+  detailWait(false);
   const KA = forAnalysis(chartK), r = M.analyze(chartSym, KA, S);   // the chart shows more; the verdict reads what the bots read
   if (!r) { el.innerHTML = '<div class="mute">Мало истории для расчёта канала — уменьшите N.</div>'; more.innerHTML = $('#csig').innerHTML = ''; return; }
   detR = r;
@@ -740,14 +760,15 @@ function renderDetail() {
   // Without one — what the bot does and how fast the coin comes back
   let html = '';
   if (sig) {
-    const ok = (y, t) => `<li class="${y ? 'ok' : 'no'}"><svg class="i" aria-hidden="true"><use href="#i-${y ? 'check' : 'x'}"/></svg>${t}</li>`, rsi = Math.round(+r.rsi);
+    const two = (w, p) => `<span class="wy-w">${w}</span><span class="wy-p">${p}</span>`;   // a computer's words and a phone's shorter ones (the boards' texts)
+    const ok = (y, t, tip) => `<li class="${y ? 'ok' : 'no'}"${tip ? ` title="${tip}"` : ''}><svg class="i" aria-hidden="true"><use href="#i-${y ? 'check' : 'x'}"/></svg><span>${t}</span></li>`, rsi = Math.round(+r.rsi);
     const hlOk = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5;
     html += `<ul class="why" aria-label="Почему сигнал">`
-      + ok(r.exc >= 0.05, r.exc >= 0.05 ? `Цена вышла за ${low ? 'нижнюю' : 'верхнюю'} границу на ${(+r.exc).toFixed(r.exc < 1 ? 2 : 1)}σ` : `Цена коснулась ${edge} границы, но почти не вышла за неё`)
+      + ok(r.exc >= 0.05, r.exc >= 0.05 ? `${two('Цена вышла', 'Вышла')} за ${low ? 'нижнюю' : 'верхнюю'} границу на ${(+r.exc).toFixed(r.exc < 1 ? 2 : 1)}σ` : two(`Цена коснулась ${edge} границы, но почти не вышла за неё`, `Только коснулась ${edge} границы`))
       + ok(r.checks?.volume, `Объём ×${(+r.volX || 0).toFixed(1)} к обычному${r.checks?.volume ? '' : ' — нужен повышенный'}`)
       + ok(low ? rsi < 35 : rsi > 65, `RSI ${rsi} — ${low ? (rsi < 35 ? 'монету перепродали' : 'перепроданности нет') : (rsi > 65 ? 'монету перекупили' : 'перекупленности нет')}`)
-      + ok(r.rev, r.rev ? 'Разворот подтверждён закрытием свечи' : 'Разворота пока нет')
-      + ok(hlOk && r.hl <= 20, hlOk ? `К центру возвращается наполовину за ${dur(r.hl * TFMS[S.tf])} (${r.hl.toFixed(0)} свечей)` : 'Монета в тренде и к центру не тянется')
+      + ok(r.rev, r.rev ? `Разворот подтверждён${two(' закрытием свечи', '')}` : 'Разворота пока нет')
+      + ok(hlOk && r.hl <= 20, hlOk ? two(`К центру возвращается ${r.hl <= 20 ? '' : 'медленно: '}наполовину за ${dur(r.hl * TFMS[S.tf])}`, `К центру ${r.hl <= 20 ? 'быстро' : 'медленно'}: T½ ${dur(r.hl * TFMS[S.tf])}`) : two('Монета в тренде и к центру не тянется', 'В тренде, к центру не тянется'), hlOk ? `${r.hl.toFixed(0)} свечей; быстрым считается возврат до 20 свечей` : '')
       + `</ul>`;
     el.innerHTML = html; html = `<div class="verdict">${verdict}</div>${lvNote}`;
   } else { el.innerHTML = `<div class="verdict">${verdict}</div><div class="mute chl">${hlTxt}</div>`; html = ''; }
@@ -799,7 +820,11 @@ async function loadWalls() {
   if (sym !== chartSym) return loadWalls();   // the coin changed while its book was loading: this one is not shown, the new one's is fetched
   cw = res; renderWalls();
 }
+// the nearest wall on each side, as the line «Стены» names them: in «Стакан» the chart draws them (canvas MarketBook)
+const nearWall = s => cw.walls.filter(w => w.side === s).sort((a, b) => Math.abs(a.price - cw.m) - Math.abs(b.price - cw.m))[0];
+const nearWalls = () => !cw?.walls || cw.sym !== chartSym ? [] : [nearWall('ask'), nearWall('bid')].filter(Boolean);
 function renderWalls() {
+  if (cmode === 'ob') chx?.redraw();
   // one line, as on the canvas: «Стены», the nearest wall above the price (sellers) and the nearest below (buyers); the rule of a
   // wall and the range — in the line's title. All the walls and the book itself — in «Стакан»
   const el = $('#cwalls'), h = '<span class="cw-t">Стены</span>';
@@ -807,7 +832,7 @@ function renderWalls() {
   if (cw.err) { el.innerHTML = h + '<span class="cw-m">стакан Binance не загрузился, повтор через 30 с</span>'; return; }
   const pct = v => { const d = (v / cw.m - 1) * 100; return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + '%'; };
   const R = '±' + (cw.range * 100).toFixed(cw.range < 0.01 ? 2 : 1) + '%';
-  const near = s => cw.walls.filter(w => w.side === s).sort((a, b) => Math.abs(a.price - cw.m) - Math.abs(b.price - cw.m))[0];
+  const near = nearWall;
   const one = (w, s) => w ? `<span class="cw-w mono ${s}">${fp(w.price).replace(/^\$/, '')} <span class="cw-p">${pct(w.price)}</span> <b>${usdS(w.usd)}</b></span>`
     : `<span class="cw-w cw-m">${s === 'ask' ? 'выше' : 'ниже'} — нет</span>`;
   el.title = `Снимок стакана спота Binance в пределах ${R} от цены, раз в 30 секунд. Стена — уровень, где заявок в ${cw.x} ${cw.x % 10 >= 2 && cw.x % 10 <= 4 && (cw.x % 100 < 12 || cw.x % 100 > 14) ? 'раза' : 'раз'} больше обычного и не меньше ${usdS(cw.min)}; здесь — ближайшая к цене с каждой стороны. На сигнал и бота стены не влияют. Все стены и сам стакан — во вкладке «Стакан»`;
@@ -819,7 +844,9 @@ function renderWalls() {
 let sheetY = 0, sheetOut = 0;
 // the sheet's step in the history: a new one, or the current one when it is a sheet's already (left by a reload or reached
 // by «Вперёд») or the step of a «Развернуть» that is folded (it took the sheet's place)
-const sheetStep = () => { const s = history.state; if (s?.sheet) return; s?.bexp ? history.replaceState({sheet:1}, '') : history.pushState({sheet:1}, ''); };
+const sheetStep = () => { const s = history.state; if (s?.sheet) { if (s.full) history.replaceState({sheet:1}, ''); return; } s?.bexp ? history.replaceState({sheet:1}, '') : history.pushState({sheet:1}, ''); };
+// the coin's whole page instead of the half sheet; the step remembers it, so «Назад» from a section the card led to brings the page
+function fullSheet() { document.body.classList.add('sheet-full'); if (history.state?.sheet) history.replaceState({sheet:1, full:1}, ''); drawChart(); }
 function openSheet() {
   if (bexp) return setExp(false);   // the card is hidden under «Развернуть»: fold it first (setExp opens the sheet itself)
   if (sheetOut) { clearTimeout(sheetOut); sheetOut = 0; document.body.classList.remove('sheet-out'); sheetStep(); return; }   // a coin tapped while the sheet was leaving: it stays
@@ -875,7 +902,7 @@ function restoreFilters() {
 // the profile's sync there): this one takes them, so its next save doesn't write its own older copy back, to the profile too.
 // Until 3.4 a tab kept what it read at its start
 function otherTab(e) {
-  if (e.key === 'sr_favs') { favs = new Set(load('sr_favs', [])); renderTable(); computeChart(); }
+  if (e.key === 'sr_favs') { favs = new Set(load('sr_favs', [])); renderTable(); cardStar(chartSym); }
   else if (e.key === 'sr_settings') { Object.assign(S, load('sr_settings', {})); syncInputs(); loadChart(); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); }
   else if (e.key === 'sr_lv') { ULV = load('sr_lv', {}) || {}; renderLv(); drawChart(); }
   else if (e.key === 'sr_tfilt') { restoreFilters(); renderTable(); }
@@ -905,7 +932,9 @@ function setLevelMode(on) {
   levelMode = on;
   document.querySelectorAll('#cv, #cv2').forEach(c => c.classList.toggle('picking', on));
   $('#cLv').classList.toggle('on', on); $('#cLv').setAttribute('aria-pressed', String(on));
-  if (on) toast('Нажмите на график на нужной цене', 'появится ваш уровень; когда цена его пересечёт — придёт уведомление. Нажать рядом с уровнем — удалить его', 'info', null, 5000);
+  // what to do, in the chart itself where the lines' names are (as the full screen's hint): a toast stood over the card's buttons until 15.12
+  $('#cvHint').classList.toggle('hidden', !on);
+  if (on) $('#cv').parentElement.scrollIntoView({block:'nearest'});   // the button stands at the card's bottom, the chart may be scrolled away
 }
 // a press in level mode: next to an existing level (within 6 px) removes it, elsewhere adds one
 function pickLevel(e, geo, canvas) {
@@ -975,49 +1004,46 @@ function setTf2(on) {
 }
 const cv2 = $('#cv2');
 
-// ---------- live charts with the order book (beta.js, loaded on first use): the card's «Стакан» and «Развернуть» ----------
+// ---------- live charts (beta.js, loaded on first use): the full screen; the card's «Стакан» is the card's own chart with its book ----------
 // The closed «Бета» became the tab «Графики» in 2.88 and part of «Рынок» in 2.92–2.93 (the tab is gone; #charts and #beta
-// lead to the card's «Стакан»). The closed test's access codes stay in the database (beta_* functions and tables) for a
+// lead to the card's «Стакан»). Until 15.12 the card's «Стакан» was one of these charts, moved into the card (canvas MarketBook). The closed test's access codes stay in the database (beta_* functions and tables) for a
 // future closed check; the site no longer calls them. sr_beta, this device's old access check, is dropped.
-// One set of elements (the bar, the charts, their pop-ups, the live line) moves to where it is shown: the card (#cBeta) or
-// the full-width workspace (#bWork); ids stay, beta.js finds them by id. The indicator window (#bInd) lives in <body>.
 let betaMod = null, betaPause = null, betaHold = false;   // betaHold: a change of several steps syncs once, at its end
-// where the live charts are on screen: the market at full width («Развернуть»), the card in «Стакан» (on a phone — the open
-// sheet), or nowhere
-const betaWhere = () => hooks.page() !== 'market' || cmode !== 'ob' ? null : bexp ? 'full' : !isSheet() || document.body.classList.contains('sheet') ? 'card' : null;
+// the live charts are on screen: the market at full width («во весь экран»)
+const betaWhere = () => bexp && hooks.page() === 'market';
 // streams run only where the charts are seen; anywhere else — and after a minute in a background tab — they pause
 function betaSync() {
   if (betaHold) return;
-  const w = betaWhere();
-  if (!w || betaBgPaused) return betaPause?.();
-  const m = $('.bmain'), box = w === 'card' ? $('#cBeta') : $('#bWork .bgrid'), liveBox = w === 'card' ? $('#cBeta') : matchMedia('(min-width:701px)').matches ? $('#bFootLive') : $('#bWork .bwh');
-  if (m.parentElement !== box) box.prepend(m);   // moved only when the place changes: a move drops the focus
-  if ($('#bLive').parentElement !== liveBox) liveBox.append($('#bLive'));
-  betaOpen(w);
+  if (!betaWhere() || betaBgPaused) return betaPause?.();
+  const liveBox = matchMedia('(min-width:701px)').matches ? $('#bFootLive') : $('#bWork .bwh');
+  if ($('#bLive').parentElement !== liveBox) liveBox.append($('#bLive'));   // moved only when the place changes
+  betaOpen();
 }
-// the card's view: «Канал» or «Стакан» (remembered on this device); each keeps its own timeframe
+// what is under the card's chart: «Разбор» or «Стакан» (remembered on this device). The chart, its timeframe and its settings are the
+// same in both (canvas MarketBook); the book's stream runs only in «Стакан» (app/chart-ch.js)
 function setCmode(m) {
-  cmode = m; save('sr_cmode', m); fullCh = null;
-  if (m === 'ch' && bexp) { bexp = false; $('#market').classList.remove('bx'); }   // «Развернуть» belongs to «Стакан»
+  if (m === 'ob' && !CHNEW) return expandOb();   // the old chart (?chart=0) has no book: the full screen has
+  cmode = m; save('sr_cmode', m);
   $('#cpanel').classList.toggle('ob', m === 'ob');
   document.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === m); b.setAttribute('aria-pressed', String(b.dataset.cm === m)); });
-  if (m === 'ob' && levelMode) setLevelMode(false);
-  if (m === 'ch') requestAnimationFrame(drawChart);   // the canvas had no size while hidden
-  cardSrc(); betaSync();
+  cardSrc(); chx?.mode();
 }
-// a phone's full screen from «Разбор» (canvas: the button over the chart): the live charts' workspace with the card's coin and
-// timeframe. {sym, tf} until the charts took them, then true; folding it brings «Разбор» back. Not the person's choice of the
-// card's view, so it isn't saved: after a reload the card is in «Разбор»
-let fullCh = null;
-// right of «Разбор | Стакан»: what is under it (canvas); the full-screen button says what it opens in each
-function cardSrc() {
-  $('#csrc').innerHTML = cmode === 'ob' ? '<i class="on"></i>Binance, вживую' : `<i></i>разбор по ${TFL[S.tf] || S.tf}`;
+let fullCh = null;   // the full screen opens with the card's coin and timeframe: {sym, tf} until its charts took them
+// right of «Разбор | Стакан»: what is under it (canvas); in «Стакан» — how the book's stream is (Pane.state, from app/chart-ch.js)
+const OB_SRC = {live:'спот Binance, вживую', sync:'стакан загружается…', quiet:'Binance не отвечает', off:'нет связи с Binance', offline:'нет интернета'};
+let obState = 'sync';
+function cardSrc(st) {
+  if (st) obState = st;
+  const h = cmode === 'ob' ? `<i${obState === 'live' ? ' class="on"' : ''}></i>${OB_SRC[obState]}` : `<i></i>разбор по ${TFL[S.tf] || S.tf}`;
+  if ($('#csrc').innerHTML !== h) $('#csrc').innerHTML = h;
   const b = $('#cExp');
   b.title = 'График во весь экран' + (isPhone() ? '' : ' (F)');
   b.setAttribute('aria-label', 'График во весь экран');
 }
-// the walls block's link (and the search's «Стакан»): the card in «Стакан», scrolled to its chart
+// the search's «Стакан»: the card in «Стакан», scrolled to its chart
 function showOb() {
+  if (!CHNEW) return expandOb();
+  if (bexp) setExp(false, true);
   if (cmode !== 'ob') setCmode('ob');
   if (document.body.classList.contains('sheet')) $('#cpanel').scrollTo({top:0, behavior:'smooth'});
   else scrollTo({top:Math.max(0, $('#cpanel').getBoundingClientRect().top + scrollY - 72), behavior:'smooth'});
@@ -1037,8 +1063,7 @@ function setExp(on, own) {
     else {
       const a = !own && betaMod?.activeSym();   // a spot coin, or one the market scans, can be the card's coin; a futures-only one can't
       if (a && a.sym !== chartSym && (a.mkt === 'spot' || rows.some(r => r.sym === a.sym))) loadChart(a.sym);
-      if (fullCh) setCmode('ch');   // opened from «Разбор»: back to it
-      if (isSheet() && !own) { openSheet(); if (fullPage) document.body.classList.add('sheet-full'); }
+      if (isSheet() && !own) { openSheet(); if (fullPage) fullSheet(); }
       fullPage = false;
     }
   } finally { betaHold = false; }
@@ -1053,19 +1078,19 @@ function setExp(on, own) {
 let bexpTok = 0, folding = false, fullPage = false;
 function expandOb() {
   if (bexp) return;
-  if (cmode === 'ch') { cmode = 'ob'; fullCh = {sym:chartSym, tf:S.tf}; $('#cpanel').classList.add('ob'); if (levelMode) setLevelMode(false); }
+  fullCh = {sym:chartSym, tf:S.tf}; if (levelMode) setLevelMode(false);
   fullPage = document.body.classList.contains('sheet-full');
   bexpTok = Date.now();
   if (document.body.classList.contains('sheet')) history.replaceState({bexp:bexpTok}, ''); else history.pushState({bexp:bexpTok}, '');
   setExp(true);
 }
-async function betaOpen(w) {
+async function betaOpen() {
   try {
     betaMod ||= await import('../beta.js'); betaPause = betaMod.pause;
-    if (betaWhere() !== w || betaBgPaused) return;   // left while beta.js was loading: start no streams out of sight
-    const f = fullCh?.sym ? fullCh : null; if (f) fullCh = true;   // once: later calls must not undo a coin or timeframe picked there
-    betaMod.open(window.__sr.kit, w === 'card' ? chartSym : f?.sym, w, f?.tf);
-  } catch (e) { toast('Графики не загрузились', String(e.message || e), 'bad'); if (cmode === 'ob') setCmode('ch'); }
+    if (!betaWhere() || betaBgPaused) return;   // left while beta.js was loading: start no streams out of sight
+    const f = fullCh; fullCh = null;   // once: later calls must not undo a coin or timeframe picked there
+    betaMod.open(window.__sr.kit, f?.sym, f?.tf);
+  } catch (e) { toast('Графики не загрузились', String(e.message || e), 'bad'); setExp(false); }
 }
 // a forgotten background tab must not keep the live streams (10 book updates a second per chart) busy:
 // after a minute out of sight they close, and come back — with a fresh book — when the tab is looked at again.
@@ -1153,8 +1178,6 @@ function fitStrip() {
 const marketInView = () => hooks.page() === 'market' && !document.hidden;
 export function start(h) {
 hooks = h;
-// the walls block's link puts the card in «Стакан»; «Развернуть» — in the card's header (computer) or the sheet's bar (phone)
-document.addEventListener('click', e => { if (e.target.closest('#cpanel [data-charts]')) showOb(); if (e.target.closest('#cpanel [data-bexp]')) expandOb(); });
 window.addEventListener('storage', otherTab);
 }
 // ...the market's part of UI wiring and the phone sheet's buttons...
@@ -1276,7 +1299,7 @@ $('#refresh').onclick = () => { clearTimeout(scanTimer); scan(); };
 // the chart header: the favourite star (the table's star column hides on narrow screens)
 $('#cpanel .chead').onclick = e => {
   if (!e.target.closest('[data-cfav]')) return;
-  favs.has(chartSym) ? favs.delete(chartSym) : favs.add(chartSym); save('sr_favs', [...favs]); cardTitle(chartSym); renderTable();
+  favs.has(chartSym) ? favs.delete(chartSym) : favs.add(chartSym); save('sr_favs', [...favs]); cardStar(chartSym); renderTable();
 };
 // the full-screen button (F): 1 / 2 / 4 charts with the panel «Разбор | Стакан | Монеты»; folding returns to the card's mode
 $('#cExp').onclick = expandOb;
@@ -1289,13 +1312,13 @@ $('#cBt').onclick = () => {
   for (const s of ['#btTop', '#btCustom', '#btTf']) $(s).dispatchEvent(new Event('change', {bubbles:true}));
   $('#btCustom').scrollIntoView({block:'center'}); $('#btRun').focus({preventScroll:true});
 };
-$('#cLv').onclick = () => { if (cmode === 'ob') setCmode('ch'); setLevelMode(!levelMode); };
+$('#cLv').onclick = () => setLevelMode(!levelMode);
 $('#cTg').onclick = () => {
   go('journal'); $('#journal .jm[data-m="mine"]')?.click();
   requestAnimationFrame(() => { const t = $('#btg'); if (t?.getClientRects().length) { t.scrollIntoView({block:'center', behavior:'smooth'}); t.querySelector('button')?.focus({preventScroll:true}); } });
 };
 $('#chartRetry').onclick = () => loadChart();
-$('#chartList').onclick = () => document.body.classList.contains('sheet') ? $('#sheetBack').click() : $('.tpanel').scrollIntoView({block:'start', behavior:'smooth'});
+$('#cvHint').onclick = e => { if (e.target.closest('button')) setLevelMode(false); };
 // the table filters combine (search + quick filter + position + strength + T½ + side); all but the search are remembered
 restoreFilters();
 TF_FILTERS.forEach(s => $(s).onchange = filtersChanged);
@@ -1323,7 +1346,7 @@ $('#sheetBack').onclick = () => history.state?.sheet ? history.back() : closeShe
 document.body.addEventListener('click', e => { if (e.target === document.body && document.body.classList.contains('sheet')) $('#sheetBack').click(); });
 // a phone (canvas «Лист монеты»): the card opens as a sheet from 84 px over the dimmed list; ⌃ opens the coin's page
 // (the whole screen, ‹ back to the list), the handle or a swipe down on the head closes the half sheet
-$('#cOpen').onclick = () => { document.body.classList.add('sheet-full'); $('#sheetBack').focus({preventScroll:true}); };
+$('#cOpen').onclick = () => { fullSheet(); $('#sheetBack').focus({preventScroll:true}); };
 grab($('#cpanel'), $('#cpanel .chead'), () => $('#sheetBack').click(), () => document.body.classList.contains('sheet') && !document.body.classList.contains('sheet-full'));
 // the actions at the card's bottom: a soft fade above them while more of the card is under them (data-more, app.css), none at the end;
 // ≥ 1100 the part of the card under the window's edge is added to its scroll (cfroom, app.css), so its end is the true end there too
@@ -1342,12 +1365,12 @@ window.addEventListener('popstate', () => {
   if (document.body.classList.contains('sheet')) closeSheet();
   // back to the market from a section the card's «Бэктест» / «Telegram» led to: the sheet's step brings the sheet back
   // (go() closed it without leaving that step, so «Назад» landed on a step that showed nothing)
-  else if (history.state?.sheet && isSheet() && !bexp) setTimeout(() => { if (hooks.page() === 'market' && history.state?.sheet && !document.body.classList.contains('sheet')) openSheet(); });
+  else if (history.state?.sheet && isSheet() && !bexp) setTimeout(() => { if (hooks.page() === 'market' && history.state?.sheet && !document.body.classList.contains('sheet')) { const full = history.state.full; openSheet(); if (full) fullSheet(); } });
   // #coin/ and #charts/ links fold it themselves (readHash: the link's coin, the sheet after the address): folding here
   // too opened the phone's sheet first and left an extra step, so «Назад» brought the link back and reopened the card
   else if (bexp && history.state?.bexp !== bexpTok && /^(#market(\/.*)?)?$/.test(location.hash)) setExp(false);
 });
-matchMedia(SHEET_MQ).addEventListener('change', e => { if (!e.matches && document.body.classList.contains('sheet')) { closeSheet(true); drawChart(); } betaSync(); });   // rotated to a wide screen; a phone's closed card has no live charts
+matchMedia(SHEET_MQ).addEventListener('change', e => { if (!e.matches && document.body.classList.contains('sheet')) { closeSheet(true); drawChart(); } betaSync(); });   // rotated to a wide screen
 // summary cards are shortcuts to the matching filter; a second tap clears it
 document.querySelectorAll('.card[data-cf]').forEach(c => {
   c.onclick = () => {
@@ -1401,7 +1424,8 @@ if (CHNEW) {
   // the new «Канал»: fresh canvases with the same ids (so styles, level mode and Ctrl+K find them) and none of the old handlers
   for (const id of ['cv', 'cv2']) { const o = $('#' + id); o.replaceWith(o.cloneNode()); }
   import('./chart-ch.js').then(m => {
-    chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && cmode === 'ch',
+    chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && !bexp, ob:() => cmode === 'ob', src:cardSrc, fail:chartFail,
+      walls:nearWalls, plain:isPhone, price:() => !isPhone() || document.body.classList.contains('sheet-full'),
       layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand});
     drawChart();
   }, e => { toast('Не удалось загрузить новый график', String(e?.message || e), 'bad'); });
@@ -1426,7 +1450,6 @@ if (tf2On) setTf2(true);
 // ...and the live charts' switches (before the first scan)
 export function startLive() {
 try { localStorage.removeItem('sr_beta'); } catch {}
-// two switches: in the card's header (phones, «Канал») and in the charts' bar (a computer's «Стакан», 2.95)
 $('#cpanel').addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (b && b.dataset.cm !== cmode) setCmode(b.dataset.cm); });
 $('#cpanel').classList.toggle('ob', cmode === 'ob');
 document.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === cmode); b.setAttribute('aria-pressed', String(b.dataset.cm === cmode)); });
@@ -1454,12 +1477,12 @@ function whyHtml() {
   else if (sig) h += '<div class="bw-wn">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</div>';
   else h += `<div class="bw-lv">${cell('Нижняя', r.lo, 'pos')}${cell('Центр', r.mid)}${cell('Верхняя', r.up, 'neg')}</div>`;
   const li = [...document.querySelectorAll('#detail ul.why>li')];
-  h += li.length ? `<ul class="bw-ul">${li.map(x => { const ok = x.classList.contains('ok'); return `<li class="${ok ? 'ok' : 'no'}"><i>${ok ? '✓' : '✕'}</i><span>${x.textContent}</span></li>`; }).join('')}</ul>`
+  h += li.length ? `<ul class="bw-ul">${li.map(x => { const ok = x.classList.contains('ok'); return `<li class="${ok ? 'ok' : 'no'}"><i>${ok ? '✓' : '✕'}</i>${x.innerHTML.replace(/<svg[^]*?<\/svg>/, '')}</li>`; }).join('')}</ul>`
     : `<div class="bw-v">${$('#detail .verdict')?.innerHTML || ''}</div>`;
   h += '<div class="bw-hr"></div><div class="bw-wh"><span>Стены рядом</span><button data-bsw title="Весь стакан — во вкладке «Стакан»">Стакан</button></div>';
   if (!cw || cw.sym !== chartSym || cw.err) h += `<div class="bw-wn">${cw?.err && cw.sym === chartSym ? 'Стакан Binance не загрузился, повтор через 30 с.' : 'Стакан загружается…'}</div>`;
   else {
-    const near = s => cw.walls.filter(w => w.side === s).sort((a, b) => Math.abs(a.price - cw.m) - Math.abs(b.price - cw.m))[0];
+    const near = nearWall;
     const row = (w, s) => { if (!w) return `<span class="faint">${s === 'ask' ? 'выше' : 'ниже'} нет</span><span></span><span></span>`; const d = (w.price / cw.m - 1) * 100;
       return `<span class="${s === 'ask' ? 'neg' : 'pos'}">${n(w.price)}</span><span>${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}%</span><span>${usdS(w.usd)}</span>`; };
     h += `<div class="bw-wt mono">${row(near('ask'), 'ask')}<span>${n(cw.m)}</span><span>цена</span><span></span>${row(near('bid'), 'bid')}</div>`

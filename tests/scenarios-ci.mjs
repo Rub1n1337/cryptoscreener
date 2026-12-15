@@ -480,7 +480,10 @@ scenario('card-phone-full', async () => {
   await A.tap('#cOpen'); await A.tap('#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx'), null, 'the full screen again');
   await A.waitForTimeout(500); await click(A, '#bCollapse'); await until(A, () => document.body.classList.contains('sheet'), null, '«Свернуть» brings the card');
   s = await st(); eq([s.page, s.full, s.ob], [true, false, false], 'the coin\'s page in «Разбор»');
-  // «Стакан» keeps its own way: the full screen folds back to it
+  // left from the page for «Бэктест»: «Назад» brings the page, not the half sheet
+  await A.tap('#cBt'); await until(A, () => !document.body.classList.contains('sheet'), null, 'the backtest'); await A.goBack();
+  await until(A, () => document.body.classList.contains('sheet'), null, '«Назад» brings the card'); await A.waitForTimeout(300); eq((await st()).page, true, 'the coin\'s page again');
+  // «Стакан»: the full screen folds back to it
   await A.tap('#cmode [data-cm=ob]'); await A.waitForTimeout(400); await A.tap('#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx'), null, 'the full screen from «Стакан»');
   await A.waitForTimeout(400); await click(A, '#bCollapse'); await until(A, () => document.body.classList.contains('sheet'), null, 'back to the card');
   s = await st(); eq([s.full, s.ob, s.saved], [false, true, 'ob'], '«Стакан» again');
@@ -512,13 +515,54 @@ scenario('first-load', async () => {
   const wait = { rows: true, verdict: true, chart: true, slow: false, slowChart: false, err: false, shimmer: true }, none = { rows: false, verdict: false, chart: false, slow: false, slowChart: false, err: false, shimmer: false };
   await until(A, () => !!window.__sr?.chx, null, 'the page started'); eq(await st(), wait, 'the first load');
   await A.waitForTimeout(10_700); eq(await st(), { ...wait, slow: true, slowChart: true }, 'longer than 10 s');
-  set('fail'); await until(A, () => !!document.querySelector('.tbl-err') && !document.querySelector('#chartErr').classList.contains('hidden'), null, 'the errors');
+  set('fail'); await until(A, () => !!document.querySelector('.tbl-err') && !!document.querySelector('#chartErr').offsetWidth, null, 'the errors');
   eq(await st(), { ...none, err: true }, 'an error takes the placeholders away');
   ok(!/fetch/i.test(await A.evaluate(() => document.querySelector('#market').innerText)), 'the reason is in plain words');
   mode = 'hold'; await click(A, '#tb [data-retry]'); await click(A, '#chartRetry'); await A.waitForTimeout(300); eq(await st(), wait, '«Повторить» — the first load again');
   set('ok'); await until(A, () => document.querySelectorAll('#tb tr.row').length >= 10 && !!window.__sr.chx.panes()[0]?.geo && !document.querySelector('#market .wv'), null, 'the data'); eq(await st(), none, 'nothing shimmers');
   mode = 'hold'; await A.evaluate(() => { import('/app/market.js').then(m => { m.scan(); }); }); await A.waitForTimeout(10_700); eq(await st(), none, 'a refresh that hangs');
   set('ok');
+});
+
+// the card's chart on another timeframe (15.12): while its candles load, and when they fail, nothing of the previous timeframe passes
+// for the new one; a late reply of the timeframe left changes nothing. Then «Стакан»: the same chart, the book's stream only there
+scenario('card-tf', async () => {
+  const srv = fakeServer(), ctx = await context(srv); let mode = 'ok'; const held = [];
+  await ctx.addInitScript(() => {   // the streams open here, and the book's says it moves on (fake-site's never open)
+    window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 0; (window.__ws ||= []).push(this); const s = /[=/](\w+@depth@100ms)/.exec(u)?.[1]; let n = 1;
+      setTimeout(() => { if (this.readyState) return; this.readyState = 1; this.onopen?.();
+        this.t = setInterval(() => this.onmessage?.({ data: JSON.stringify(s ? { stream: s, data: { U: n + 1, u: ++n, b: [], a: [] } } : { stream: 'x@markPrice@1s', data: { r: 0, T: 0, p: 1 } }) }), 300); }, 50); }
+      close() { clearInterval(this.t); this.readyState = 3; this.onclose?.(); } send() {} };
+  });
+  await ctx.route(/\/api\/v3\/klines/, async r => {
+    if (mode === 'hold') await new Promise(f => held.push(f));
+    return (mode === 'fail' ? r.abort() : r.fallback()).catch(() => {});
+  });
+  await ctx.route(/\/api\/v3\/depth/, (r, q) => { const p = PRICE(new URL(q.url()).searchParams.get('symbol')), lv = s => Array.from({ length: 50 }, (_, i) => [String(p * (1 + s * (i + 1) * 4e-4)), String(1 + i * 7 % 13)]); return json(r, { lastUpdateId: 1, bids: lv(-1), asks: lv(1) }); });
+  const A = await tab(ctx), tf = async t => { await click(A, `#tfseg [data-tf="${t}"]`); await A.waitForTimeout(300); };
+  const st = () => A.evaluate(() => { const see = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).color !== 'rgba(0, 0, 0, 0)').length;
+    return { src: document.querySelector('#csrc').textContent, levels: see('#csig .csig-g b'), why: see('#detail li .wy-w, #detail li > span, #detail .verdict'), price: see('#cpx .cpx-v'), err: !!document.querySelector('#chartErr').offsetWidth }; });
+  let s = await st(); ok(s.levels === 4 && s.why > 0, 'the card has its levels and reasons'); const lv = () => A.textContent('#csig'), was = await lv();
+  mode = 'hold'; await tf('15m'); eq(await st(), { src: 'разбор по 15м', levels: 0, why: 0, price: 1, err: false }, 'loading: no levels and reasons of the previous timeframe');
+  await tf('5m'); eq((await st()).levels, 0, 'the next one, still loading');
+  mode = 'fail'; held.splice(0).forEach(f => f()); await until(A, () => !!document.querySelector('#chartErr').offsetWidth, null, 'the reason in the chart\'s place');
+  eq(await st(), { src: 'разбор по 5м', levels: 0, why: 0, price: 1, err: true }, 'failed: nothing of the previous timeframe');
+  ok(!/fetch/i.test(await A.textContent('#chartErr')), 'the reason is in plain words');
+  mode = 'ok'; await click(A, '#chartRetry'); await until(A, () => !document.querySelector('#chartErr').offsetWidth && document.querySelectorAll('#csig .csig-g b').length === 4 && !document.querySelector('#detail').classList.contains('dwait'), null, '«Повторить»');
+  await tf('4h'); await until(A, w => document.querySelector('#csig').textContent === w, was, 'back on 4ч — its own levels');
+  // a minute's refresh that fails keeps the chart and the numbers
+  mode = 'fail'; await A.evaluate(() => { import('/app/market.js').then(m => m.loadChart()); }); await until(A, () => /не обновилось/.test(document.querySelector('#ctitle').textContent), null, 'it says the numbers are old');
+  s = await st(); ok(s.levels === 4 && !s.err, 'and keeps them'); mode = 'ok'; await A.evaluate(() => { import('/app/market.js').then(m => m.loadChart()); }); await until(A, () => /лог-канал/.test(document.querySelector('#ctitle').textContent), null, 'the next one is fine');
+  // «Стакан»
+  const ws = () => A.evaluate(() => window.__ws.filter(w => w.readyState === 1 && /kline_4h/.test(w.url)).map(w => /depth/.test(w.url)));
+  eq(await ws(), [false], '«Разбор»: candles only');
+  await click(A, '#cmode [data-cm=ob]'); await until(A, () => document.querySelectorAll('#cBook .bk-r').length === 7, null, 'the ladder');
+  eq(await ws(), [true], '«Стакан»: the same connection with the book'); ok(await A.evaluate(() => !!document.querySelector('#cv').offsetWidth && !!document.querySelector('#tfseg').offsetWidth && !document.querySelector('#detail').offsetWidth), 'the chart and its timeframes stay, the reasons go');
+  eq((await st()).src, 'спот Binance, вживую', 'the source');
+  const px = await A.evaluate(() => [...document.querySelectorAll('#cBook .bk-r > span:first-of-type')].map(e => +e.textContent.replace(/\s/g, ''))); ok(px.every((p, i) => !i || p < px[i - 1]), 'prices go down the ladder: ' + px);
+  await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForTimeout(1600); eq(await ws(), [], 'another section: no streams');
+  await A.goBack(); await until(A, () => document.querySelectorAll('#cBook .bk-r').length === 7, null, 'back'); await A.waitForTimeout(1500); eq(await ws(), [true], 'the book again');
+  await click(A, '#cmode [data-cm=ch]'); await A.waitForTimeout(400); eq(await ws(), [false], '«Разбор»: the book is closed');
 });
 
 // ---------- run ----------

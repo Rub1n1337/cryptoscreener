@@ -78,7 +78,7 @@ document.querySelectorAll('#mhead th[data-s], #jhead th[data-s], #jchead th[data
 document.querySelectorAll('.jm').forEach(b => b.onclick = () => { setJMode(b.dataset.m); save('sr_jmode', jMode); renderJournal(); if (jMode === 'shared') fetchShared(); else fetchServerBot(); });
 // ---------- «Учёба»: the section is app/learn-ui.js (wave 3); its listeners start here ----------
 LEARN_UI.start({page:() => page, go:t => go(t), setHash:() => setHash(), setTitle:() => setTitle(), PROFILE_DEF, cmode:() => cmode, setCmode:m => setCmode(m),
-  openCoin:s => openCoin(s), showOb:() => showOb(), loadBeta:() => loadBeta()});
+  openCoin:s => openCoin(s), expandOb:() => expandOb(), loadBeta:() => loadBeta()});
 
 // ---------- routing: #market[/SYMBOL] · #journal · #backtest · #help · #changes (#charts[/SYMBOL], #beta: the market's «Стакан») ----------
 const PAGES = ['market', 'journal', 'backtest', 'learn', 'help', 'changes', 'legal', 'gate'];   // legal has no tab: «Ещё», the help page, the sign-in screen and Ctrl K lead to it
@@ -112,7 +112,7 @@ function go(t, push = true) {
   $('#foot').classList.toggle('hidden', t !== 'market');   // the scanner status belongs to the market tab
   if (push) setHash(true);
   if (t === 'changes') { save('sr_seenv', CHANGELOG[0].v); $('#ver').classList.remove('fresh'); loadOldChangelog(); }
-  betaSync();   // the live charts: in the card's «Стакан» or the market's «Развернуть», paused elsewhere
+  betaSync();   // the live charts: in the market's full screen, paused elsewhere
   if (t === 'backtest') { btCacheShow(); }
   if (t === 'market') { drawChart(); loadWalls(); botRefresh(); }
   if (t === 'journal') { renderJournal(); fetchShared(); fetchServerBot(); }
@@ -455,14 +455,13 @@ const focusEl = sel => setTimeout(() => {
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }, 150);
 const openMine = () => openJournal('mine');
-// the channel chart's commands (its settings, a level, the second timeframe): the card in «Канал», on a phone opened —
-// in «Стакан» and under «Развернуть» the channel chart is hidden
-const showCh = () => { go('market'); if (cmode !== 'ch') setCmode('ch'); if (isSheet()) openSheet(); };
+// the card chart's commands (its settings, a level, the second timeframe): the card, on a phone opened; the full screen hides it
+const showCh = () => { go('market'); if (bexp) setExp(false, true); if (isSheet()) openSheet(); };
 const openMore = sel => { openMine(); $('.bmore').open = true; focusEl(sel); };
 const editActive = sel => { openMine(); openForm(activeProfile()); focusEl(sel); };
 const CMD_PAGES = [
   {label:'Рынок', hint:'сканер и график', kw:['рынок', 'market', 'сканер', 'scanner'], run:() => go('market')},
-  {label:'Стакан', hint:'живой график монеты: заявки, сделки, ликвидации', kw:['стакан', 'графики', 'бета', 'book', 'стен', 'ликвидац', 'футпринт'],
+  {label:'Стакан', hint:'заявки на покупку и продажу у цены, вживую', kw:['стакан', 'book', 'стен', 'заявк'],
     run:() => { go('market'); if (isSheet()) { setCmode('ob'); openSheet(); } else showOb(); }},
   {label:'Журнал общего бота', hint:'один бот для всех, 24/7', kw:['журнал', 'общий', 'shared', 'journal'], run:() => { setJMode('shared'); save('sr_jmode', jMode); go('journal'); }},
   {label:'Мой бот', hint:'профили и журнал', kw:['мой', 'бот', 'my', 'bot', 'личн'], run:openMine},
@@ -495,7 +494,7 @@ const CMD_SETTINGS = [
   {label:'Профиль: тема, навигация, стекло и уведомления', kw:['вид', 'стекло', 'жидкое', 'прозрачн', 'glass', 'настройк', 'уведомл', 'навигац', 'рейка', 'меню', 'вкладки', 'слева', 'сверху'], run:() => openAuth()},
   {label:'Провести свой уровень на графике', kw:['уровень', 'level', 'линия', 'line', 'алерт', 'alert', 'оповещ'], run:() => { showCh(); setLevelMode(true); }},
   {label:'Второй таймфрейм: показать или убрать', when:() => !isPhone(), kw:['второй', 'таймфрейм', 'два', '2 тф', 'mtf', 'старш'], run:() => { showCh(); setTf2(!tf2On); focusEl(tf2On ? '#cv2' : '#cv'); }},
-  {label:'График во весь экран', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график'], run:() => { go('market'); expandOb(); }},
+  {label:'График во весь экран', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график', 'графики', 'бета', 'ликвидац', 'футпринт', 'сделк'], run:() => { go('market'); expandOb(); }},
 ];
 let cmdItems = [], cmdIdx = 0, cmdBack = null;
 const recentGet = () => load('sr_recent', []);
@@ -655,7 +654,7 @@ async function checkUpdate() {
   let h; try { h = await fetchVersion(); } finally { updBusy = false; }
   if (reloading || h == null || h === selfHash) return;
   // never reload over a running backtest (a year of history is minutes of downloads), unsaved edits, an open dialog, an open trade
-  // card or live charts (the card's «Стакан», «Развернуть»: a reload re-syncs their books) — ask once instead (the next check after
+  // card or the full screen's live charts (a reload folds them and re-syncs their books) — ask once instead (the next check after
   // they end reloads by itself). Until 12.11 (after 2.119) a backtest was waited out silently: one run after another never got the new version
   const dirty = formDirty();
   if (btBusy || dirty || !$('#dlg').classList.contains('hidden') || !$('#modal').classList.contains('hidden') || betaWhere()) {

@@ -5,11 +5,11 @@
   "glass": "Доски — стекло «Выкл»: сайт сверяется при sr_glass = 0.",
   "site": {"hash":"#market","ready":"document.querySelectorAll('#tb tr.row').length >= 10","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'; localStorage.setItem('sr_bcfg', '{\"wallX\":1.5,\"wallMin\":1000}')"},{"click":"#tb tr.row[data-sym='BTCUSDT']","until":"!!document.querySelector('#csig .csig-b:not(.sk)') && !!document.querySelector('#cwalls .cw-w.bid')","wait":1500},{"click":"#cOpen","wait":800}]},
   "variants": [
-    {"board":"CoinPhone","theme":"dark","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}]},
-    {"board":"CoinPhoneLight","theme":"light","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}]},
-    {"board":"Coin320","theme":"dark","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}]},
-    {"board":"Coin360","theme":"dark","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}]},
-    {"board":"Coin430","theme":"dark","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}]}
+    {"board":"CoinPhone","theme":"dark","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}, {"eval":"document.querySelectorAll('#detail .why li span').forEach(s => { for (const n of s.childNodes) if (n.nodeType === 3) n.textContent = n.textContent.replace('верхнюю', 'нижнюю').replace('перекупили', 'перепродали'); })","wait":50}] },
+    {"board":"CoinPhoneLight","theme":"light","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}, {"eval":"document.querySelectorAll('#detail .why li span').forEach(s => { for (const n of s.childNodes) if (n.nodeType === 3) n.textContent = n.textContent.replace('верхнюю', 'нижнюю').replace('перекупили', 'перепродали'); })","wait":50}] },
+    {"board":"Coin320","theme":"dark","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}, {"eval":"document.querySelectorAll('#detail .why li span').forEach(s => { for (const n of s.childNodes) if (n.nodeType === 3) n.textContent = n.textContent.replace('верхнюю', 'нижнюю').replace('перекупили', 'перепродали'); })","wait":50}] },
+    {"board":"Coin360","theme":"dark","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}, {"eval":"document.querySelectorAll('#detail .why li span').forEach(s => { for (const n of s.childNodes) if (n.nodeType === 3) n.textContent = n.textContent.replace('верхнюю', 'нижнюю').replace('перекупили', 'перепродали'); })","wait":50}] },
+    {"board":"Coin430","theme":"dark","do":[{"eval":"const t = document.querySelector('#csig .tag'); t.className = 'tag loc'; t.textContent = '▲ LONG'","wait":100}, {"eval":"document.querySelectorAll('#detail .why li span').forEach(s => { for (const n of s.childNodes) if (n.nodeType === 3) n.textContent = n.textContent.replace('верхнюю', 'нижнюю').replace('перекупили', 'перепродали'); })","wait":50}] }
   ],
   "rows": [
     {"id":"panel","what":"страница монеты","board":"div:has(> header)","site":"#cpanel","props":["x","y","w","h","bg"]},
@@ -61,7 +61,14 @@
     {"id":"foot","what":"полоса кнопок","board":"header + div + div","site":"#cpanel .cfoot","props":["x","y","w","h","border","gap"]},
     {"id":"act-bt","what":"«Бэктест»","board":"header + div + div >> button >> nth=0","site":"#cBt","rel":"foot","props":["x","y","w","h","radius","bg","fs","fw","color"]},
     {"id":"act-tg","what":"«Сигналы в Telegram»","board":"header + div + div >> button >> nth=1","site":"#cTg","rel":"foot","props":["x","y","w","h","radius","bg","fs","fw","color"]},
-    {"id":"act-lv","what":"кнопка «Уровень»","board":null,"site":"#cpanel .c-lv"}
+    {"id":"act-lv","what":"кнопка «Уровень»","board":null,"site":"#cpanel .c-lv"},
+    {"id":"lv-tp","what":"«Тейк»: значение зелёное","board":"header + div >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1","site":"#csig .csig-g b >> nth=1","props":["fs","fw","color"]},
+    {"id":"lv-sl","what":"«Стоп»: значение красное","board":"header + div >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=2 >> :scope > div >> nth=1","site":"#csig .csig-g b >> nth=2","props":["fs","fw","color"]},
+    {"id":"why-t1","what":"текст пункта 1","board":"header + div >> :scope > div >> nth=5 >> :scope > div >> nth=0","site":"#detail .why li >> nth=0","props":["words"]},
+    {"id":"why-t2","what":"текст пункта 2","board":"header + div >> :scope > div >> nth=5 >> :scope > div >> nth=1","site":"#detail .why li >> nth=1","props":["words"]},
+    {"id":"why-t3","what":"текст пункта 3","board":"header + div >> :scope > div >> nth=5 >> :scope > div >> nth=2","site":"#detail .why li >> nth=2","props":["words"]},
+    {"id":"why-t4","what":"текст пункта 4","board":"header + div >> :scope > div >> nth=5 >> :scope > div >> nth=3","site":"#detail .why li >> nth=3","props":["words"]},
+    {"id":"why-t5","what":"текст пункта 5","board":"header + div >> :scope > div >> nth=5 >> :scope > div >> nth=4","site":"#detail .why li >> nth=4","props":["words"]}
   ],
   "known": [
     { "row": "foot", "prop": "border", "owner": "2026-12-08", "why": "замечание владельца 08.12: линия над кнопками резала карточку жёстким швом — вместо неё затухание 24 px" },

@@ -47,7 +47,7 @@ const note = s => { console.log(s); if (summary) appendFileSync(summary, s + '\n
 const TOL = { px: 2, fs: 0.5, fw: 0, lh: 1, color: 6, alpha: 0.03, radius: 1, gap: 1, pad: 1 };
 const PROPS = {
   x: 'px', y: 'px', w: 'px', h: 'px', r: 'px', b: 'px', fs: 'fs', fw: 'fw', lh: 'lh', font: 'eq', color: 'color', bg: 'color', border: 'color', bw: 'px', ring: 'color',
-  radius: 'radius', gap: 'gap', pad: 'pad', text: 'eq', opacity: 'alpha',
+  radius: 'radius', gap: 'gap', pad: 'pad', text: 'eq', words: 'eq', opacity: 'alpha',   // words: the text without its numbers (they are data)
 };
 // runs in the page: every property of one element (the board's numbers are kept whole, so a map can ask for more later without a new snapshot)
 // A token property "--t2>--mute" reads the custom property --t2 on the board's element and --mute on the site's ("--acc" alone: the same
@@ -76,6 +76,7 @@ function measure(el, vars = []) {
     radius: n(s.borderTopLeftRadius), gap: s.display.includes('flex') || s.display.includes('grid') ? n(s.columnGap === 'normal' ? 0 : s.columnGap) + '/' + n(s.rowGap === 'normal' ? 0 : s.rowGap) : 'none',
     pad: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(n).join(' '), opacity: n(s.opacity),
     text: (el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80),
+    words: (el.innerText ?? el.textContent ?? '').replace(/^\s*[✓✕✗×]/, '').replace(/[\d.,]+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 80),
   };
 }
 const rgba = c => {

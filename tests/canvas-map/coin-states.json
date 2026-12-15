@@ -1,0 +1,30 @@
+{
+  "title": "Карточка монеты: загрузка, ошибка, без сигнала",
+  "wave": "6",
+  "about": "Загрузка — образец карточки на доске «Загрузка»; ошибка — там же, «Не загрузилось» и кнопка .btn (на доске это правило, не место в карточке: сравниваются точка, текст и кнопка). «Нет сигнала» на досках нет: блок сравнивается с блоком сигнала доски «Рынок» (размер, поля, шрифты), текст — решение владельца 08.12.",
+  "glass": "Доски — стекло «Выкл»: сайт сверяется при sr_glass = 0.",
+  "site": {"hash":"#market","ready":"document.querySelectorAll('#tb tr.row').length >= 10 && !!document.querySelector('#cpx .cpx-v') && !!window.__sr.chx","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'; localStorage.setItem('sr_bcfg', '{\"wallX\":1.5,\"wallMin\":1000}')"}]},
+  "variants": [
+    {"board":"Loading","theme":"dark","do":[{"eval":"const f = window.fetch; window.fetch = (u, o) => /klines/.test(String(u?.url || u)) ? new Promise(() => {}) : f(u, o); document.querySelector('#tfseg [data-tf=\"1h\"]').click()","wait":500}]},
+    {"board":"LoadingLight","theme":"light","do":[{"eval":"const f = window.fetch; window.fetch = (u, o) => /klines/.test(String(u?.url || u)) ? new Promise(() => {}) : f(u, o); document.querySelector('#tfseg [data-tf=\"1h\"]').click()","wait":500}]},
+    {"board":"LoadingErr","file":"Loading","theme":"dark","do":[{"eval":"const f = window.fetch; window.fetch = (u, o) => /klines/.test(String(u?.url || u)) ? Promise.reject(new TypeError('Failed to fetch')) : f(u, o); document.querySelector('#tfseg [data-tf=\"1h\"]').click()","until":"!!document.querySelector('.cvwrap.err')","wait":400}]},
+    {"board":"LoadingLightErr","file":"LoadingLight","theme":"light","do":[{"eval":"const f = window.fetch; window.fetch = (u, o) => /klines/.test(String(u?.url || u)) ? Promise.reject(new TypeError('Failed to fetch')) : f(u, o); document.querySelector('#tfseg [data-tf=\"1h\"]').click()","until":"!!document.querySelector('.cvwrap.err')","wait":400}]},
+    {"board":"MarketNoSig","file":"Market","theme":"dark","do":[{"click":"#tb tr.row[data-sym='KAVAUSDT']","until":"!!document.querySelector('#csig .tag.none')","wait":800}]},
+    {"board":"MarketLightNoSig","file":"MarketLight","theme":"light","do":[{"click":"#tb tr.row[data-sym='KAVAUSDT']","until":"!!document.querySelector('#csig .tag.none')","wait":800}]}
+  ],
+  "rows": [
+    {"id":"ld-note","what":"«загрузка…» под именем","in":["Loading","LoadingLight"],"board":"section:has(> .cap:has-text(\"Карточка монеты · имя\")) > .box >> .cap >> nth=0","site":"#ctitle small","props":["fs","color","text"]},
+    {"id":"ld-sig","what":"место блока сигнала","in":["Loading","LoadingLight"],"board":"section:has(> .cap:has-text(\"Карточка монеты · имя\")) > .box > .k","site":"#csig .csig-b","props":["w","h","radius"],"tol":{"px":3}},
+    {"id":"ld-tf","what":"таймфреймы видны сразу","in":["Loading","LoadingLight"],"board":"section:has(> .cap:has-text(\"Карточка монеты · имя\")) > .box > .seg","site":"#tfseg","props":["h","bg","fs"]},
+    {"id":"er-dot","what":"точка ошибки","in":["LoadingErr","LoadingLightErr"],"board":".f:has-text(\"Не загрузилось\") > i","site":"#chartErr b i","props":["w","h","radius","bg"]},
+    {"id":"er-t","what":"«Не загрузилось»","in":["LoadingErr","LoadingLightErr"],"board":".f:has-text(\"Не загрузилось\")","site":"#chartErr b","props":["fs","fw","color","gap","text"]},
+    {"id":"er-btn","what":"«Повторить» (.btn)","in":["LoadingErr","LoadingLightErr"],"board":".btn >> nth=0","site":"#chartRetry","props":["h","radius","bg","fs","fw","color"]},
+    {"id":"er-sig","what":"прежнего блока сигнала нет","in":["LoadingErr","LoadingLightErr"],"board":null,"site":"#csig .csig-b"},
+    {"id":"ns-b","what":"блок без сигнала","in":["MarketNoSig","MarketLightNoSig"],"board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=2","site":"#csig .csig-b","props":["w","h","radius","bg","pad","gap"]},
+    {"id":"ns-tag","what":"метка «нет сигнала»","in":["MarketNoSig","MarketLightNoSig"],"board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=0 >> :scope > span >> nth=0","site":"#csig .tag","rel":"ns-b","props":["x","y","h","radius","fs","fw"]},
+    {"id":"ns-say","what":"строка рядом","in":["MarketNoSig","MarketLightNoSig"],"board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=0 >> :scope > span >> nth=1","site":"#csig .csig-s","props":["fs","fw","color"]},
+    {"id":"ns-k","what":"подпись «Нижняя»","in":["MarketNoSig","MarketLightNoSig"],"board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=0 >> :scope > div >> nth=0","site":"#csig .csig-g i >> nth=0","rel":"ns-b","props":["x","y","fs","color"]},
+    {"id":"ns-v","what":"её значение","in":["MarketNoSig","MarketLightNoSig"],"board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=0 >> :scope > div >> nth=1","site":"#csig .csig-g b >> nth=0","rel":"ns-b","props":["x","y","fs","font"]}
+  ],
+  "known": []
+}

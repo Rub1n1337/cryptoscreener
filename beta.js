@@ -1,5 +1,5 @@
 // Live charts with the order book (the closed «Бета», then the tab «Графики»; the file, ids and storage keys keep the old
-// name): order book and order flow on top of the usual chart, inside «Рынок» — the coin card's «Стакан» and «Развернуть».
+// name): order book and order flow on top of the usual chart, inside «Рынок» — its full screen.
 // Loaded on first use (betaSync in app/market.js).
 // The chart engine (Pane: candles, streams, drawing) is app/chart-pane.js since v4 Г1, its order book / trades part
 // app/chart-live.js (loaded with the first indicator that needs it); this file is the page around the charts: the toolbar,
@@ -90,7 +90,7 @@ const maxDays = tf => Math.floor((MAXBARS - C('bbN') - 30) * TFMS[tf] / 864e5 * 
 function setActive(i) {
   if (i < 0 || i === active) return;
   put({active:i, sel:panes[i].sel, hidden:panes[i].hid}); K.save('sr_bact', i); closePop(); renderInd();   // the window and the chips edit this chart's indicators  // an open timeframe / history panel belonged to the previous chart
-  panes.forEach((p, k) => p.el.classList.toggle('on', k === i)); syncBar(); renderList(); redrawAll(); if (!card) syncFoot();
+  panes.forEach((p, k) => p.el.classList.toggle('on', k === i)); syncBar(); renderList(); redrawAll(); syncFoot();
   if (bookFor) { panes.forEach(p => p.reneed()); renderBook(); }   // the ladder follows the active chart: its book, not the previous one's
 }
 function syncBar() {
@@ -108,11 +108,10 @@ function syncSet() {
 }
 // sr_bpanes is in the profile, and each device opens its own number of charts (sr_blay is not): a phone with one chart keeps
 // the profile's charts 2–4 as they are instead of cutting the list to its own
-// In the coin card the chart follows the card's coin, which stays on this device (sr_chart): the profile keeps the full
-// view's coin, so browsing the market doesn't tell other devices «настройки изменены». A chart put on spot only
+// A chart put on spot only
 // because futures don't list its coin (autoSpot) keeps «фьючерсы»
 const savePanes = () => { const was = K.load('sr_bpanes', []), w = Array.isArray(was) ? was : [];
-  const own = pool.map((p, i) => ({sym:card && i === cardAt && w[i]?.sym || p.sym, tf:p.tf, range:p.range, mkt:p.autoSpot ? 'fut' : p.mkt}));
+  const own = pool.map((p, i) => ({sym:p.sym, tf:p.tf, range:p.range, mkt:p.autoSpot ? 'fut' : p.mkt}));
   K.save('sr_bpanes', own.concat(w.slice(own.length, 4))); };
 // v4 Г4 (§3.4): the indicators of each chart — sr_binds (profile) [{ind, set}], apart from sr_bpanes, which an older version rewrites
 // whole. sr_bind goes on holding the first chart's (a rollback and an older tab read and write it, so it wins for that chart).
@@ -129,9 +128,7 @@ function saveBinds() {
   if (!active) { K.save('sr_bind', [...p.sel]); K.save('sr_bhide', [...p.hid]); }
 }
 // panes are kept (hidden, streams closed) when the layout shrinks, so switching back is instant and the heatmap survives.
-// card: the charts sit in the market's coin card («Стакан») — one chart, the one that is active at full width (cardAt);
-// the chosen layout (sr_blay) waits for «Развернуть»
-let pool = [], card = false, cardAt = 0;
+let pool = [];
 function setLayout(n) { K.save('sr_blay', n); applyLayout(); }
 function applyLayout() {
   let n = K.load('sr_blay', 1); if (n > 2 && SMALL.matches) n = 2;   // the choice is kept: turning the phone or widening the window brings it back
@@ -140,13 +137,12 @@ function applyLayout() {
     const used = new Set(pool.map(p => p.sym)), conf = saved[i] || {sym:DEF_SYMS.find(s => !used.has(s)) || 'BTCUSDT', tf:pool[0]?.tf || '5m'};
     pool[i] = new Pane({...conf, ...indConf(i)});
   }
-  if (card && !pool[cardAt]) cardAt = 0;
-  const show = i => card ? i === cardAt : i < n;
+  const show = i => i < n;
   pool.forEach((p, i) => {
     p.el.classList.toggle('hidden', !show(i));
     if (!show(i)) p.disconnect(); else if (loopOn && !p.ws) p.d ? p.connect() : p.restart();
   });
-  put({panes:card ? [pool[cardAt]] : pool.slice(0, n)});
+  put({panes:pool.slice(0, n)});
   put({layout:panes.length}); $('#bPanes').dataset.lay = layout;
   if (active >= layout) put({active:0});
   put({sel:act().sel, hidden:act().hid}); $('#bWork').dataset.lay = layout; pool.forEach(p => p.label());
@@ -204,17 +200,17 @@ function syncFoot() {
   const d = new Date(), z = x => String(x).padStart(2, '0'), off = -d.getTimezoneOffset() / 60;
   $('#bClock').textContent = `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())} UTC${off >= 0 ? '+' : '−'}${Math.abs(off)}`;
 }
-// the full screen on a computer (ChartFull): «История» sits in the footer; the coin card and a phone keep it in the bar
+// the full screen on a computer (ChartFull): «История» sits in the footer; a phone keeps it in the bar
 const WIDE = matchMedia('(min-width:701px)');
 function shell() {
-  const c = $('#bCollapse'), wide = !card && WIDE.matches, inBar = c.parentElement.classList.contains('bbar');
+  const c = $('#bCollapse'), wide = WIDE.matches, inBar = c.parentElement.classList.contains('bbar');
   if (wide && !inBar) document.querySelector('.bmain .bbar').prepend(c); else if (!wide && inBar) document.querySelector('#bWork .bwh').prepend(c);
   c.lastChild.textContent = wide ? 'Рынок' : 'Свернуть';
-  if (!card) (wide ? $('#bFootLive') : document.querySelector('#bWork .bwh')).append($('#bLive'));
+  (wide ? $('#bFootLive') : document.querySelector('#bWork .bwh')).append($('#bLive'));
   pool.forEach(p => { p.label(); p.lgHtml = null; p.dirty = true; }); renderChips();   // market.js betaSync puts it the same way
-  // «вместе» stands in the header's row of buttons (ChartGrid4); the card and a phone keep it by 1 | 2 | 4
+  // «вместе» stands in the header's row of buttons (ChartGrid4); a phone keeps it by 1 | 2 | 4
   const l = $('#bLink'); if (wide) document.querySelector('#bHeadR [data-act=lay]').before(l); else document.querySelector('.bmain .bbar-r').append(l);
-  const r = $('#bRangeBtn'); if (!card && WIDE.matches) { if (r.parentElement.id !== 'bFoot') $('#bFoot').prepend(r); } else if (r.parentElement.id === 'bFoot') $('#bTfBtn').after(r); }
+  const r = $('#bRangeBtn'); if (wide) { if (r.parentElement.id !== 'bFoot') $('#bFoot').prepend(r); } else if (r.parentElement.id === 'bFoot') $('#bTfBtn').after(r); }
 function syncDrawActs() {
   document.querySelectorAll('[data-act=mag]').forEach(b => { b.classList.toggle('on', prefs.mag); b.setAttribute('aria-pressed', prefs.mag); });
   document.querySelectorAll('[data-act=hide]').forEach(b => {
@@ -501,10 +497,10 @@ function fillSuggest(rows) {   // the coin search suggests the coins of the mark
   if (rows.length === suggestN) return; suggestN = rows.length;
   $('#bSymList').innerHTML = rows.map(r => `<option value="${K.base(r.sym)}">`).join('');
 }
-// v4 Г3: the book as the boards draw it (MarketBook, ChartFull's panel «Стакан»): buyers against sellers within the imbalance
+// v4 Г3: the book as ChartFull's panel «Стакан» draws it (the coin card's own ladder: app/chart-ch.js): buyers against sellers within the imbalance
 // range, then the nearest levels — sellers above the price, buyers below, $ per level of the chart's book step, a bar by size;
-// a level much bigger than the others shown stands out. The card shows 3 a side, the full screen's panel 10
-let bookFor = null;   // which boxes show a ladder now: 'card', 'side' or null — set by bookOn
+// a level much bigger than the others shown stands out.
+let bookFor = null;   // the panel shows a ladder now: 'side' or null — set by bookOn
 function bookHtml(p, n) {
   if (!p?.book?.ok || !p.buckets) return `<div class="bk-m">${['offline', 'quiet'].includes(p?.state?.()) ? 'нет связи с Binance — стакан появится, когда она вернётся' : 'стакан загружается…'}</div>`;
   const bk = p.buckets(Math.max(0.01, C('imbRange') / 100 * 4)), im = p.imbalance(); if (!bk) return '<div class="bk-m">стакан загружается…</div>';
@@ -552,18 +548,18 @@ function bookSum(p) {
 }
 function renderBook() {
   if (!bookFor) return;
-  const el = bookFor === 'card' ? $('#cBook') : $('#bSideBook'); if (!el) return;
-  if (bookFor === 'side' && ui.full()) {
+  const el = $('#bSideBook'); if (!el) return;
+  if (ui.full()) {
     const put = () => { const h = sideBookHtml(act(), el.querySelector('.bb-l')?.clientHeight || 600); if (el.innerHTML !== h) el.innerHTML = h; };
     const first = !el.querySelector('.bb-l'); put(); if (first && el.querySelector('.bb-l')) put();   // the ladder's height is known only once it is there
     return;
   }
-  const h = bookHtml(act(), bookFor === 'card' ? 3 : 10); if (el.innerHTML !== h) el.innerHTML = h;
+  const h = bookHtml(act(), 10); if (el.innerHTML !== h) el.innerHTML = h;
 }
-// the ladder is on screen in the card's «Стакан» (where 'card') and in the full screen when its panel shows «Стакан»: the active
+// the ladder is on screen when the full screen's panel shows «Стакан»: the active
 // chart then takes the book even without a book indicator (Pane.needs, bookWant). Called by open() and by the page on the panel's tab
 export function bookOn() {
-  const s = $('.bside'), w = !loopOn ? null : card ? 'card' : s?.dataset.tab === 'book' && getComputedStyle(s).display !== 'none' ? 'side' : null;
+  const s = $('.bside'), w = !loopOn ? null : s?.dataset.tab === 'book' && getComputedStyle(s).display !== 'none' ? 'side' : null;
   // drawn now even when the place didn't change: open() with another coin must not leave the previous coin's ladder for a second
   if (w !== bookFor) { bookFor = w; put({bookWant:!!w}); panes.forEach(p => p.reneed()); redrawAll(); }   // redrawAll: the column at the scale goes when the panel has the book
   renderBook();
@@ -605,8 +601,7 @@ function chipSum(id, p) {
     walls:() => `±${C('domRange')}% · ×${C('wallX')}${C('wallAlert') ? ' · увед. от $' + fmtUsd(C('wallAlert')) : ''}`, bubbles:() => `топ ${C('bubPct')}%`,
     vwap:() => `с начала ${['дня', 'недели', 'месяца'][C('vwapPer')]}${C('vwapBand') ? ' · ±' + C('vwapBand') + 'σ' : ''}`,     mk:() => `${['покупки/продажи', 'перевес', 'объём'][C('mkMode')]} · топ ${C('mkTop')}%`,     vp:() => `${C('vpPx')}px · ${C('vpW')}%`, fp:() => C('fpStep') ? 'шаг $' + niceNum((p?.base || 0) * BOOK_STEPS[C('fpStep') - 1]) : 'шаг авто', bb:() => `${C('bbN')} / ${C('bbK')}σ`}[id]?.() || '';
 }
-// chipsOpen: the full view's choice (kept, sr_bchips); chipsCard: the coin card's — folded after a reload, its chart is short
-let chipsOpen = true, chipsCard = false;
+let chipsOpen = true;   // kept: sr_bchips
 // the full screen's labels (ChartFull, ChartBook): an icon and the name; with 2 or 4 charts — short names in the chart's header (ChartGrid4).
 // The book's parts (dynamics, the tape, the imbalance, Σ) are one label with the book, as on the board
 const LCOL = {vol:'lo', heat:'lo', walls:'lo', bubbles:'lo', rsi:'c-rsi'}, GNAME = {heat:'Карта', oi:'Откр. интерес', rsi:'RSI 14'};
@@ -615,7 +610,7 @@ const chipIds = p => [...p.sel].filter(id => SHORT[id] && !(BOOK_PARTS.includes(
 const chipName = id => id === 'bb' ? `Канал ${C('bbN')} / ${C('bbK')}` : layout > 1 || innerWidth <= 900 ? GNAME[id] || SHORT[id] : id === 'rsi' ? 'RSI 14' : ITEMS.find(x => x.id === id).name;
 const renderChips = () => pool.forEach(paneChips);
 function paneChips(p) {
-  const ids = [...p.sel].filter(id => SHORT[id]), hidden = p.hid, open = card ? chipsCard : chipsOpen || ui.full();
+  const ids = [...p.sel].filter(id => SHORT[id]), hidden = p.hid, open = chipsOpen || ui.full();
   const html = ui.full() ? chipIds(p).map(id => { const off = hidden.has(id); return `<button class="lchip${off ? ' off' : ''}" data-lchip="${id}" title="${esc(ITEMS.find(x => x.id === id).name)}: ${PARAMS[id] ? 'настройки' : 'в окне индикаторов'}${off ? ' (скрыт)' : ''}">${layout > 1 ? '' : `<svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg>`}${chipName(id)}</button>`; }).join('') : `<button class="bchip-t" data-chips aria-expanded="${open}" title="${open ? 'Свернуть' : 'Показать'} индикаторы">${ic('layers')}<span>${ids.length}</span></button>`
     + (open ? ids.map(id => { const off = hidden.has(id), s = chipSum(id, p);
       return `<span class="bchip${off ? ' off' : ''}" title="${esc(ITEMS.find(x => x.id === id).hint)}"><b>${SHORT[id]}</b>${s ? `<span class="s">${esc(s)}</span>` : ''}`
@@ -628,7 +623,7 @@ function wireChips() {
   $('#bPanes').addEventListener('click', e => {
     const b = e.target.closest('.bchips button'); if (!b) return;
     const ds = b.dataset;
-    if ('chips' in ds) { if (card) chipsCard = !chipsCard; else { chipsOpen = !chipsOpen; K.save('sr_bchips', chipsOpen); } renderChips(); return; }
+    if ('chips' in ds) { chipsOpen = !chipsOpen; K.save('sr_bchips', chipsOpen); renderChips(); return; }
     if (ds.eye) { hidden.has(ds.eye) ? hidden.delete(ds.eye) : hidden.add(ds.eye); saveInd(); }
     if (ds.tog) { sel.delete(ds.tog); hidden.delete(ds.tog); saveInd(); }
     if (ds.cfgc) { const id = ds.cfgc; setTimeout(() => cfgPop(id, b)); }
@@ -770,7 +765,7 @@ function wire() {
   });
   window.addEventListener('resize', redrawAll);
   matchMedia('(max-width:900px)').addEventListener('change', renderChips);   // the chips' names are shorter there
-  // the charts move between places (the coin card, the full view), and the phone's card opens and closes: draw at the new size
+  // the place of the charts changes (the panel beside them, the window): draw at the new size
   new ResizeObserver(redrawAll).observe($('#bPanes'));
   SMALL.addEventListener('change', () => { if (K.load('sr_blay', 1) > 2) applyLayout(); });
   WIDE.addEventListener('change', shell);   // a phone turned, a window resized
@@ -794,7 +789,7 @@ function wire() {
 function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoSpot = false; p.prevSym = p.sym; p.sym = sym; savePanes(); p.restart(); renderList(); renderBook(); coinPx(); }
 // a coin sent from outside (the market's coin card, a #charts/SYM link) goes on the active chart, as if typed there.
 // Before the streams start (open() connects next), only the pane's coin changes: its old candles are dropped, so it restarts
-// tf — the full screen of the card's «Разбор» on a phone: its chart's timeframe too
+// tf — its timeframe too (the full screen opens with the card's)
 function want(sym, tf) {
   const p = act(); if (!p) return;
   if (tf && tf !== p.tf) { p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; if (p.sym === sym) { p.d = null; savePanes(); syncBar(); p.label(); if (loopOn) p.restart(); } }
@@ -829,11 +824,9 @@ function loop() {
 }
 
 // ---------- public: called by app/market.js when the charts come into view / leave it ----------
-// sym — a coin for the active chart (the card's coin); where — 'card' (the market's coin card in «Стакан»: the active chart
-// alone) or 'full' (the market at full width after «Развернуть»: 1 / 2 / 4 charts and the list). app/market.js moves their
-// elements there first
+// sym, tf — a coin and timeframe for the active chart (the card's), or nothing: as they were left
 let wired = false, sampler = null;
-export function open(kit, sym, where = 'full', tf = null) {
+export function open(kit, sym, tf = null) {
   put({K:kit});
   if (!wired) {
     wired = true;
@@ -862,17 +855,13 @@ export function open(kit, sym, where = 'full', tf = null) {
     K.save('sr_bactph', true);
     chipsOpen = K.load('sr_bchips', !PHONE.matches); wire(); wireChips();
   }
-  const c = where === 'card';
-  if (!pool.length || c !== card) {
-    if (c && !card) cardAt = active; else if (!c && card) put({active:cardAt});   // the card shows the active chart, and keeps it active
-    card = c; closePop(); applyLayout(); shell();
-  }
+  if (!pool.length) { closePop(); applyLayout(); shell(); }
   if (sym) want(sym, tf);
   pendInd.splice(0).forEach(f => f());   // a lesson's indicators asked for before the first open
   if (loopOn) { bookOn(); return; }
   put({loopOn:true}); bookOn(); renderList();
   let tick = 0, tickAt = Date.now();
-  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); if (!card) { syncFoot(); coinPx(); } }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
+  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); syncFoot(); coinPx(); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
   for (const p of panes) p.d ? p.connect() : p.restart();
   requestAnimationFrame(loop);
 }
@@ -918,4 +907,4 @@ export const activeSym = () => { const p = act(); return p ? {sym:p.sym, mkt:p.m
 // The crosshair goes too: a tap leaves it with no mouseleave, and it stood at the old place on «Стакан» again
 export function pause() { if (!loopOn) return; put({loopOn:false}); bookOn(); clearInterval(sampler); panes.forEach(p => { p.disconnect(); p.hoverI = p.hoverY = null; }); put({hoverT:null, under:null}); closePop(); closeInd(); if (tool) setTool(null); }
 // the engine (app/chart-pane.js, app/chart-live.js) calls the page's functions through these
-Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, syncFoot, expand:() => (card ? $('#bExpBtn') : $('#bCollapse')).click(), full:() => !card && WIDE.matches, popFor:() => popFor});
+Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, syncFoot, expand:() => $('#bCollapse').click(), full:() => WIDE.matches, popFor:() => popFor});

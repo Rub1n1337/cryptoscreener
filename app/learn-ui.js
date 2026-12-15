@@ -174,14 +174,14 @@ function learnTry(t, x) {
   toast(`Урок «${x.l.title}»: запускаю бэктест`, `${t.label}. «Назад» в браузере вернёт к уроку.`, 'info', () => { location.hash = '#learn/' + x.key; });
 }
 
-// «Проверьте сами» → a coin on the market: go:{sym ('BTCUSDT'), mode ('ob' «Стакан», the default | 'ch' «Канал»), ind:[beta.js
+// «Проверьте сами» → a coin on the market: go:{sym ('BTCUSDT'), mode ('ob' — its live chart in the full screen, the default | 'ch' — its card), ind:[beta.js
 // indicator ids], mkt ('fut' — the chart on futures, beta.js setMkt; optional)}. The indicators stay on (owner 11.11, docs/PLAN-LEARN.md): saved like a pick in the window, and the toast takes
-// back only the ones the lesson turned on. «Назад» in the browser returns to the lesson (go('market') pushes the address)
+// back only the ones the lesson turned on. «Назад» in the browser folds the full screen, then returns to the lesson (go('market') pushes the address)
 async function learnGo(g, x) {
   const ind = g.ind || [], m = g.mode || 'ob';
-  if (hooks.cmode() !== m) hooks.setCmode(m);
+  if (m === 'ch' && hooks.cmode() !== m) hooks.setCmode(m);
   hooks.openCoin(g.sym);
-  if (m === 'ob' && !isPhone()) hooks.showOb();
+  if (m === 'ob') hooks.expandOb();   // the indicators are the full screen's (the card's «Стакан» is the book alone, canvas MarketBook)
   if (!ind.length) return;
   let betaMod, added, was = null;
   try { betaMod = await hooks.loadBeta(); added = await betaMod.setInd(ind); if (g.mkt) was = await betaMod.setMkt(g.mkt); }
@@ -189,9 +189,9 @@ async function learnGo(g, x) {
   const nm = ids => ids.map(i => `«${betaMod.indName(i)}»`).join(', '), ids = added.filter(a => !a.gone).map(a => a.id);   // gone: a background or lower pane the lesson's one replaced
   // go.mkt ('fut'): the chart switched to futures — said in the toast, and «убрать» puts the market back too
   const mk = was ? (g.mkt === 'fut' ? 'фьючерсы' : 'спот') : '';
-  if (!added.length && !was) { toast(ind.length > 1 ? `Индикаторы ${nm(ind)} уже включены` : `Индикатор ${nm(ind)} уже включён`, '«Назад» в браузере вернёт к уроку.', 'info'); return; }
+  if (!added.length && !was) { toast(ind.length > 1 ? `Индикаторы ${nm(ind)} уже включены` : `Индикатор ${nm(ind)} уже включён`, '«Назад» вернёт к карточке монеты, ещё раз — к уроку.', 'info'); return; }
   const head = ids.length ? (ids.length > 1 ? `Включены индикаторы ${nm(ids)}` : `Включён индикатор ${nm(ids)}`) : '';
-  toast(head ? head + (mk ? ` · ${mk}` : '') : `Открыты ${mk}`, `Урок «${x.l.title}». Нажмите здесь, чтобы убрать${was ? ` и вернуть ${was === 'fut' ? 'фьючерсы' : 'спот'}` : ''}; «Назад» в браузере вернёт к уроку.`, 'info',
+  toast(head ? head + (mk ? ` · ${mk}` : '') : `Открыты ${mk}`, `Урок «${x.l.title}». Нажмите здесь, чтобы убрать${was ? ` и вернуть ${was === 'fut' ? 'фьючерсы' : 'спот'}` : ''}; «Назад» — к карточке монеты, ещё раз — к уроку.`, 'info',
     () => { betaMod.undoInd(added); if (was) betaMod.setMkt(was); }, 10000);
 }
 

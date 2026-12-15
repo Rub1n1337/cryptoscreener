@@ -1,0 +1,46 @@
+{
+  "title": "Карточка монеты, вкладка «Стакан»: 1440",
+  "wave": "6",
+  "about": "Доска одна (MarketBook, 1440, тёмная): узких и светлой нет — там та же вёрстка. Монеты разные, числа не сравниваются. Положения — от шапки; всё, что ниже графика, — от «Разбор | Стакан» (высота графика — принятое отличие). Поток Binance в проверке поддельный: соединение открывается, стакан — снимок из фикстуры.",
+  "glass": "Доски — стекло «Выкл»: сайт сверяется при sr_glass = 0.",
+  "site": {"hash":"#market","ready":"document.querySelectorAll('#tb tr.row').length >= 10 && !!document.querySelector('#cpx .cpx-v') && !!window.__sr.chx","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'; localStorage.setItem('sr_bcfg', '{\"wallX\":1.5,\"wallMin\":1000}')"},{"eval":"window.WebSocket = class { constructor(u) { this.readyState = 0; const s = /[=/](\\w+@depth@100ms)/.exec(u)?.[1]; let n = 1; setTimeout(() => { if (this.readyState) return; this.readyState = 1; this.onopen?.(); this.t = setInterval(() => this.onmessage?.({ data: JSON.stringify(s ? { stream: s, data: { U: n + 1, u: ++n, b: [], a: [] } } : { stream: 'x@markPrice@1s', data: { r: 0, T: 0, p: 1 } }) }), 300); }, 50); } close() { clearInterval(this.t); this.readyState = 3; this.onclose?.(); } send() {} }"},{"click":"#cmode [data-cm=ob]","until":"!!document.querySelector('#cBook .bk-r.at')","wait":400}]},
+  "variants": [
+    {"board":"MarketBook","theme":"dark"}
+  ],
+  "rows": [
+    {"id":"head","what":"шапка карточки","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=0","site":"#cpanel .chead","props":["w","h"]},
+    {"id":"tfs","what":"таймфреймы: те же, что в «Разборе»","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > div >> nth=0","site":"#tfseg","rel":"head","props":["x","h","radius","bg","fs"]},
+    {"id":"set","what":"«Настройки канала»","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button","site":"#cset","rel":"head","props":["r","w","h"]},
+    {"id":"full","what":"«График во весь экран»","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > a","site":"#cExp","rel":"head","props":["r","w","h"]},
+    {"id":"chart","what":"график карточки остаётся","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=4","site":"#cpair .cvwrap >> nth=0","rel":"head","props":["x","y","w","h"]},
+    {"id":"chart-bg","what":"фон графика","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=4","site":"#cv","props":["bg","radius"]},
+    {"id":"mode","what":"«Разбор | Стакан»","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> :scope > div >> nth=0","site":"#cmode","rel":["head",null],"props":["x","w","h","radius","bg"]},
+    {"id":"mode-on","what":"«Стакан» (выбран)","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=1","site":"#cmode .tab.on","rel":"mode","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"src","what":"«спот Binance, вживую»","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> :scope > span","site":"#csrc","rel":["head","mode"],"props":["r","y","fs","fw","color","gap","text"]},
+    {"id":"src-dot","what":"зелёная точка","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> :scope > span >> span","site":"#csrc i","props":["w","h","radius","bg"]},
+    {"id":"im","what":"строка «покупатели — продавцы»","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0","site":"#cBook .bk-im","rel":["head","mode"],"props":["x","y","w","h","pad","gap","fs"]},
+    {"id":"im-b","what":"«покупатели 58%»","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0 >> :scope > span >> nth=0","site":"#cBook .bk-b","rel":"im","props":["x","y","fs","fw","color"]},
+    {"id":"im-bar","what":"полоса","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0 >> :scope > div","site":"#cBook .bk-bar","rel":"im","props":["y","h","radius"]},
+    {"id":"im-s","what":"«42% продавцы»","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0 >> :scope > span >> nth=1","site":"#cBook .bk-s","rel":"im","props":["r","y","fs","fw","color"]},
+    {"id":"lad","what":"лесенка: семь строк","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1","site":"#cBook .bk-l","rel":["head","im"],"props":["x","y","w","h","font","fs"]},
+    {"id":"ask","what":"дальний уровень продавцов","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=0","site":"#cBook .bk-r >> nth=0","rel":"lad","props":["x","y","w","h","pad"]},
+    {"id":"ask-p","what":"его цена","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > span >> nth=0","site":"#cBook .bk-r.ask:not(.big) span >> nth=0","props":["fs","fw","color"]},
+    {"id":"ask-v","what":"сумма заявок","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=0 >> :scope > span >> nth=1","site":"#cBook .bk-r >> nth=0 >> span >> nth=1","rel":"lad","props":["r","fs","fw","color"]},
+    {"id":"ask-bar","what":"полоса уровня","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div","site":"#cBook .bk-r.ask:not(.big) i >> nth=0","props":["h","bg"]},
+    {"id":"at","what":"строка цены","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=3","site":"#cBook .bk-r.at","rel":"lad","props":["x","y","w","h","bg","radius"]},
+    {"id":"at-p","what":"цена","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=3 >> :scope > span >> nth=0","site":"#cBook .bk-r.at span >> nth=0","rel":"lad","props":["x","fs","color"]},
+    {"id":"at-t","what":"«цена»","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=3 >> :scope > span >> nth=1","site":"#cBook .bk-r.at span >> nth=1","rel":"lad","props":["r","fs","color","text"]},
+    {"id":"bid","what":"ближний уровень покупателей","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=4","site":"#cBook .bk-r.bid >> nth=0","rel":"lad","props":["x","y","w","h"]},
+    {"id":"bid-p","what":"его цена","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=4 >> :scope > span >> nth=0","site":"#cBook .bk-r.bid:not(.big) span >> nth=0","props":["fs","fw","color"]},
+    {"id":"bid-bar","what":"полоса уровня","board":"aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1 >> :scope > div >> nth=4 >> :scope > div","site":"#cBook .bk-r.bid:not(.big) i >> nth=0","props":["h","bg"]},
+    {"id":"no-why","what":"«почему» в «Стакане» нет","board":null,"site":"#detail"},
+    {"id":"no-walls","what":"строки «Стены» нет","board":null,"site":"#cwalls"},
+    {"id":"no-more","what":"вердикта и шкал нет","board":null,"site":"#dmore"},
+    {"id":"act-bt","what":"кнопка «Бэктест»","board":"aside button.act >> nth=0","site":"#cBt","props":["w","h","radius","bg"]},
+    {"id":"act-lv","what":"кнопка «Уровень»","board":"aside button.act >> nth=1","site":"#cLv","props":["h","radius","bg"]},
+    {"id":"act-tg","what":"кнопка «Сигналы в Telegram»","board":"aside button.act.a","site":"#cTg","props":["h","radius","bg"]}
+  ],
+  "known": [
+    {"row":"chart","prop":"h","owner":"2026-12-15","why":"высота графика остаётся: под свечами объём и RSI — вопрос 1 владельцу, «делай как по твоим советам»"}
+  ]
+}

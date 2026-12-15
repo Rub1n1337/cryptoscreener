@@ -109,10 +109,14 @@ class Live {
     return M.wallsOf(bk, med, {x:C('wallX'), min:C('wallMin'), n:C('wallN')});
   }
   // once a second: walls are recomputed (not on every frame) and a new big one raises a notice
-  scanWalls() {
-    // the price walked towards the edge of what the snapshot covers: take a fresh one (at most once a minute)
+  // the price walked towards the edge of what the snapshot covers: take a fresh one (at most once a minute)
+  nearEdge() {
     const bk = this.book, mm = bk?.ok && this.mid();
-    if (mm && bk.cov && Date.now() - (this.lastSync || 0) > (this.mkt === 'fut' ? 15e3 : 60e3) && Math.min(mm - bk.minB, bk.maxA - mm) < bk.cov * 0.4) { this.lastSync = Date.now(); this.resyncNow?.(); return; }
+    if (mm && bk.cov && Date.now() - (this.lastSync || 0) > (this.mkt === 'fut' ? 15e3 : 60e3) && Math.min(mm - bk.minB, bk.maxA - mm) < bk.cov * 0.4) { this.lastSync = Date.now(); this.resyncNow?.(); return true; }
+    return false;
+  }
+  scanWalls() {
+    const bk = this.book; if (this.nearEdge()) return;
     if (!this.book?.ok || !this.d) return;
     this.wc = this.walls();
     const thr = C('wallAlert'), m = this.mid(); if (!thr || !m) return;
@@ -185,7 +189,7 @@ class Live {
       syncing = true; this.book = null;
       try {
         await snapGate(); if (ws !== this.ws) return;
-        const snap = await rest(this, `/api/v3/depth?symbol=${this.sym}&limit=${this.mkt === 'fut' ? 1000 : this === act() ? 5000 : 1000}`); if (ws !== this.ws) return;   // futures: 1000 levels at most
+        const snap = await rest(this, `/api/v3/depth?symbol=${this.sym}&limit=${this.mkt === 'fut' ? 1000 : this.ch || this === act() ? 5000 : 1000}`); if (ws !== this.ws) return;   // futures: 1000 levels at most
         const b = {bids:new Map(snap.bids.map(([p, q]) => [+p, +q])), asks:new Map(snap.asks.map(([p, q]) => [+p, +q])), id:snap.lastUpdateId, ok:false,
           minB:+(snap.bids[snap.bids.length - 1]?.[0] ?? 0), maxA:+(snap.asks[snap.asks.length - 1]?.[0] ?? Infinity)};   // how deep the snapshot reaches
         for (const ev of buffer.splice(0)) if (!applyDepth(b, ev)) throw new Error('snapshot older than the stream');

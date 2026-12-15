@@ -16,7 +16,9 @@ function renderChart(cv, d, o = {}) {
   // s0…e0 one more on each side, so lines run to the edges (the plot is clipped)
   // v4 Г4, o.board: {font, line, grid, gutter, rsiIn} — the full screen's axes as on the ChartFull board: the plot from the left edge, a
   // column of prices behind a hairline in the mono font without «$», dates as «1 ноя» and hours as «13:00», no grid unless grid
-  const BD = o.board, AF = BD ? '11px ' + BD.font : '11px system-ui', ax = BD ? x => fp(x).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2') : fp;
+  // BD.size: the axes' font size (11), BD.gut: the price column's least width (64); BD.plain (a phone's coin card): no price column and
+  // no dates, the candles end 52 px before the edge (12 without BD.price, a level's tag if there is one) and only the price's tag (BD.price) and the user's own levels stand over it
+  const BD = o.board, AF = BD ? `${BD.size || 11}px ${BD.font}` : '11px system-ui', ax = BD ? x => fp(x).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2') : fp;
   const tTxt = BD ? (x, day) => { const q = new Date(x); return !day ? q.toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'}) : q.getDate() + ' ' + 'янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ')[q.getMonth()]; } : dt;
   const {t, h, l, c, v, B, R} = d, op = d.o, n = c.length, f = clamp(o.from ?? 0, 0, n - 1);
   const eView = Math.max(f + 1, o.to ?? n - 1), s = Math.floor(f + 1e-6), e = Math.min(Math.ceil(eView - 1e-6), n - 1), s0 = Math.max(0, s - 1), e0 = Math.min(n - 1, e + 1);
@@ -28,8 +30,8 @@ function renderChart(cv, d, o = {}) {
   // v4 Г4, o.stack: [{h, kind:'vol' | 'rsi' | 'bars' | 'line', label, values, fmt}] — panes of a given height one under another, each
   // with a line on top, the time axis at the very bottom (ChartFull, ChartBook); o.vol / o.lower / o.sub are not read then
   const ST = o.stack, showV = !ST && o.vol !== false, showR = !ST && o.lower !== false;
-  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = clamp(Math.ceil(tagW) + 18, BD ? 64 : 56, 130) + RC;
-  let pH = ST ? H - 24 - ST.reduce((a, p) => a + p.h, 0) : Math.round(H * (showV && showR ? 0.7 : showV ? 0.84 : showR ? 0.76 : 1) - (showV || showR ? 0 : 24));
+  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.plain ? o.levels?.length || o.ulevels?.length ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, 130) + RC, axH = BD?.plain ? 6 : 24;
+  let pH = ST ? H - axH - ST.reduce((a, p) => a + p.h, 0) : Math.round(H * (showV && showR ? 0.7 : showV ? 0.84 : showR ? 0.76 : 1) - (showV || showR ? 0 : 24));
   // the lower pane (RSI, or the Beta's delta) keeps at least 56 px: on a phone, at 52 % of a 667 px screen, it was 24 px and
   // its 30 / 70 lines ran into the value. The price pane gives the difference
   if (showR) { const r0 = H - (showV ? pH + 24 + Math.round(H * 0.08) + 22 : pH + 30) - 6; if (r0 < 56) pH -= 56 - r0; }
@@ -145,7 +147,7 @@ function renderChart(cv, d, o = {}) {
     const x0 = L.i0 != null ? X(clamp(L.i0, s, e)) - bw / 2 : padL, x1 = L.i1 != null ? X(clamp(L.i1, s, e)) + bw / 2 : W - padR;
     g.setLineDash([4, 3]); g.strokeStyle = L.col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0, Y(L.v)); g.lineTo(W - padR, Y(L.v)); g.stroke(); g.setLineDash([]);
     if (x1 < W - padR) { g.strokeStyle = L.col + '55'; g.beginPath(); g.moveTo(x1, Y(L.v)); g.lineTo(W - padR, Y(L.v)); g.stroke(); } // faded after the exit
-    if (!L.noTag) tags.push({y:Y(L.v), text:`${L.tag || ''} ${fp(L.v)}`.trim(), col:L.col, box:true});   // noTag: a line without a price tag
+    if (!L.noTag) tags.push({y:Y(L.v), text:`${L.tag || ''} ${BD?.gut ? ax(L.v) : fp(L.v)}`.trim(), col:L.col, box:true});   // noTag: a line without a price tag
   }
   // entry / exit marks; their labels step away from each other when a short trade puts them on top of one another
   const placed = [];
@@ -173,8 +175,8 @@ function renderChart(cv, d, o = {}) {
   if (o.live && cur >= mn && cur <= mx) { g.setLineDash([3, 3]); g.strokeStyle = curCol + '88'; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, Y(cur)); g.lineTo(W - padR, Y(cur)); g.stroke(); g.setLineDash([]); }
   g.restore();   // the plot clip: price tags go to the right margin
   // a border off the plot (the scale fits the candles) is pinned to the edge with an arrow, so it never disappears
-  if (isFinite(B.up[e])) tags.push(!o.fitPrice || B.up[e] <= mx ? {y:Y(B.up[e]), text:ax(B.up[e]), col:PC.up} : {y:T0, text:'↑ ' + ax(B.up[e]), col:PC.up});
-  if (isFinite(B.lo[e])) tags.push(!o.fitPrice || B.lo[e] >= mn ? {y:Y(B.lo[e]), text:ax(B.lo[e]), col:PC.lo} : {y:pH - 6, text:'↓ ' + ax(B.lo[e]), col:PC.lo});
+  if (!BD?.plain && isFinite(B.up[e])) tags.push(!o.fitPrice || B.up[e] <= mx ? {y:Y(B.up[e]), text:ax(B.up[e]), col:PC.up} : {y:T0, text:'↑ ' + ax(B.up[e]), col:PC.up});
+  if (!BD?.plain && isFinite(B.lo[e])) tags.push(!o.fitPrice || B.lo[e] >= mn ? {y:Y(B.lo[e]), text:ax(B.lo[e]), col:PC.lo} : {y:pH - 6, text:'↓ ' + ax(B.lo[e]), col:PC.lo});
   // extra price tags from the caller (Beta: VWAP, POC); with pin, a level off the visible range stays at the edge with an arrow
   for (const T of o.tags || []) { if (T.v >= mn && T.v <= mx) tags.push({y:Y(T.v), text:T.text, col:T.col, box:true}); else if (T.pin && isFinite(T.v)) tags.push({y:T.v > mx ? T0 : pH - 6, text:(T.v > mx ? '↑ ' : '↓ ') + T.text, col:T.col, box:true}); }
   const pTag = {y:Y(clamp(cur, mn, mx)), text:ax(cur) + (o.live && o.priceSub ? ' · ' + o.priceSub : ''), col:curCol, box:true, fill:!!o.solidTags};   // priceSub: e.g. time left in the candle
@@ -191,23 +193,24 @@ function renderChart(cv, d, o = {}) {
     arr.forEach(away);
   };
   side(upT, -1, T0); side(dnT, 1, pH - 6);
-  tags.push(pTag);
-  if (BD) { g.fillStyle = BD.line; g.fillRect(W - padR + RC, 0, 1, H - 24); g.fillRect(0, H - 24, W, 1); }
+  if (!BD?.plain || BD.price) tags.push(pTag);
+  if (BD && !BD.plain) { g.fillStyle = BD.line; g.fillRect(W - padR + RC, 0, 1, H - 24); g.fillRect(0, H - 24, W, 1); }
   g.font = AF; g.fillStyle = BD ? PC.label : PC.axis;
-  for (const v of gridV) if (!tags.some(tg => Math.abs(tg.ty - Y(v)) < 11)) g.fillText(axTxt(v), W - padR + RC + 8, Y(v));
+  if (!BD?.plain) for (const v of gridV) if (!tags.some(tg => Math.abs(tg.ty - Y(v)) < 11)) g.fillText(axTxt(v), W - padR + RC + 8, Y(v));
   for (const tg of tags) {
-    const tx = W - padR + RC + 4, w = g.measureText(tg.text).width + 8;
+    const w = g.measureText(tg.text).width + 8, tx = BD?.plain ? W - w - 8 : W - padR + RC + 4;
     // fill: a solid tag with the canvas's colour for text (v4: the price and the user's own levels, as on the ChartFull board)
     if (tg.box) {
+      if (BD?.plain) { g.fillStyle = PC.canvas; g.beginPath(); g.roundRect(tx, tg.ty - 8.5, w, 17, 3); g.fill(); }   // over the plot: its lines must not show through the tint
       g.fillStyle = tg.fill ? tg.col : tg.col + '26';
-      if (BD) { g.beginPath(); g.roundRect(W - padR + RC + 2, tg.ty - 8.5, w + 4, 17, 4); g.fill(); } else g.fillRect(tx, tg.ty - 7, w, 14);
+      if (BD) { g.beginPath(); g.roundRect(BD.plain ? tx : W - padR + RC + 2, tg.ty - 8.5, BD.plain ? w : w + 4, 17, BD.size === 10 ? 3 : 4); g.fill(); } else g.fillRect(tx, tg.ty - 7, w, 14);
     }
-    if (Math.abs(tg.ty - tg.y) > 2) { g.strokeStyle = tg.col + '88'; g.lineWidth = 1; g.beginPath(); g.moveTo(W - padR + RC, tg.y); g.lineTo(tx, tg.ty); g.stroke(); }
+    if (Math.abs(tg.ty - tg.y) > 2 && !BD?.plain) { g.strokeStyle = tg.col + '88'; g.lineWidth = 1; g.beginPath(); g.moveTo(W - padR + RC, tg.y); g.lineTo(tx, tg.ty); g.stroke(); }
     g.fillStyle = tg.fill ? PC.canvas : tg.col; g.fillText(tg.text, tx + 4, tg.ty);
   }
   // time axis
   g.font = AF; g.fillStyle = BD ? PC.label : PC.axis;
-  for (const L of tLabels) g.fillText(L.txt, L.x0, axY);
+  if (!BD?.plain) for (const L of tLabels) g.fillText(L.txt, L.x0, axY);
   // volume
   if (showV) {
   let vmax = 0; for (let i = s; i <= e; i++) vmax = Math.max(vmax, v[i]);

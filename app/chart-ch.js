@@ -1,17 +1,17 @@
-// v4 Г2: the market card's «Канал» on the live charts' engine (Pane, app/chart-pane.js) — behind ?chart=1 on the device until
-// Г3 makes it the one chart (docs/PLAN-V4.md §3.3). The candles come over REST and then live from the kline stream (no book,
-// no trades, no collector); the layers are the old chart's, drawn by the same renderChart: the channel by the scan's model / N / k,
+// v4 Г2: the market card's chart on the live charts' engine (Pane, app/chart-pane.js; docs/PLAN-V4.md §3.3). The candles come over
+// REST and then live from the kline stream; in «Стакан» (canvas MarketBook) the same stream brings the spot order book too: the
+// ladder under the chart (#cBook) and the nearest walls as two lines on it. No trades, no collector. The layers are the old chart's, drawn by the same renderChart: the channel by the scan's model / N / k,
 // its touch marks and RSI, the bots' positions with their zones, the user's own levels, the candle tooltip. The page (app/market.js)
 // keeps what is not the chart's: the title and numbers, the level alerts (once a minute, as before), the second timeframe's
-// switch. Loaded by market.js's startCharts only on such a device; nothing runs at load.
-import {Pane, put, K, TFL, calc} from './chart-pane.js';
-import {SLOW_MS, SLOW_TXT, netErr} from './core.js';
+// switch. Loaded by market.js's startCharts; nothing runs at load.
+import {Pane, put, K, C, TFL, calc, niceStep, fmtUsd, boardFonts} from './chart-pane.js';
+import {SLOW_MS, SLOW_TXT} from './core.js';
 
 // the second timeframe by default: the next one up that tells something new
 const NEXT = {'1m':'15m', '5m':'1h', '15m':'4h', '30m':'4h', '1h':'1d', '4h':'1d', '1d':'1w', '1w':'1d'};
 
 export function start(api) {
-  put({K:window.__sr.kit});
+  put({K:window.__sr.kit}); put({cfg:K.load('sr_bcfg', {}) || {}});   // the book's settings (the range of «покупатели / продавцы») are the live charts'
   const {S} = api, $ = s => document.querySelector(s);
   // the chart's timeframe is the card's buttons' (S.tf). Its own one (sr_chtf, the list over the phone's chart) went with the buttons
   // on the chart (canvas, owner 15.12): a kept value would leave the chart on a timeframe nothing on the card changes
@@ -24,18 +24,18 @@ export function start(api) {
   const effN = (len, tf) => tf === '1d' || tf === '1w' ? Math.max(20, Math.min(S.N, len - 20)) : S.N;
   const ch = {
     shown:p => api.shown() && (main(p) || api.tf2()),
+    book:p => main(p) && api.ob() && api.shown(),   // the order book's stream: only while «Стакан» is open
     cap:p => Math.min(1000, main(p) ? S.candles + S.N + 5 : S.N + 400),
     par:(p, len) => ({N:effN(len, p.tf), k:S.k, method:S.method}),
-    defSpan:p => main(p) ? Math.min(S.candles, Math.max(80, Math.round(p.cv.clientWidth / 5)))
+    // a phone: 36 candles at every width, as on its boards (80 were under 3 px each at 320, and the chart became a line)
+    defSpan:p => main(p) ? api.plain() ? 36 : Math.min(S.candles, Math.max(80, Math.round(p.cv.clientWidth / 5)))
       : Math.min(p.d.c.length - p.d.N, Math.max(60, Math.round(p.cv.clientWidth / 5))),
     draw,
     loaded(p) { settled(p); delete p.el.dataset.wait; p.parK = parKey(p); p.dirty = true; if (!main(p)) stat2(p); },
     failed(p, e) {
       if (!main(p)) { $('#tf2stat').textContent = '· не удалось загрузить'; return; }
-      settled(p); p.el.dataset.wait = 'Не удалось загрузить график';
-      $('#chartNote').textContent = /HTTP 400/.test(e?.message) ? `Пары ${K.pair(p.sym)} нет на Binance. Нужна монета к USDT, например BTC или SOL.`
-        : `Не удалось загрузить график (${netErr(e)}). Попробую снова через минуту.`;
-      $('#chartErr').classList.remove('hidden');
+      settled(p); p.drawn = false;   // the reason stands in the chart's place; «Повторить» starts from the candles' silhouette
+      api.fail(e);
     },
   };
   // the first load is over (candles or an error): the candles' silhouette and the «longer than usual» line go
@@ -47,10 +47,18 @@ export function start(api) {
     const clear = () => { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); p.geo = null; };
     if (main(p) && d.c.length < 20) { clear(); p.drawn = false; p.el.dataset.wait = 'Мало истории для графика'; return; }
     if (!main(p) && d.c.length < d.N + 10) { clear(); return; }
-    const r = K.viewRange(d.c.length, d.N - 1, p.view, p.defSpan()), {levels, zones} = api.layers(d.t);
+    const r = K.viewRange(d.c.length, d.N - 1, p.view, p.defSpan()), {levels, zones} = api.layers(d.t), phone = api.plain();
+    // the boards: a column of prices behind a hairline, mono 10 px without «$», dates «9 ноя» at the very bottom; a phone has neither
+    // (its page — the price's tag over the plot, its half sheet — not even that). Volume and RSI stay (owner 15.12)
+    const h = cv.clientHeight, low = Math.round(h * 0.1) + 16, rsi = Math.max(56, Math.round(h * 0.17));
+    const walls = main(p) && api.ob() ? api.walls() : [];
     p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),
       priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
-
+      board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price()},
+      stack:[{h:low, kind:'vol', label:'Объём'}, {h:rsi, kind:'rsi', label:'RSI 14'}],
+      over:(g, G) => { for (const w of walls) if (w.price >= G.mn && w.price <= G.mx) {
+        g.save(); g.setLineDash([]); g.globalAlpha = 0.8; g.strokeStyle = w.side === 'ask' ? K.PC.up : K.PC.lo; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(G.padL, G.Y(w.price)); g.lineTo(G.W - G.padR, G.Y(w.price)); g.stroke(); g.restore(); } },
       ...(main(p) ? {fitPrice:api.fit(d, r)} : {})});
     p.drawn = cv.clientWidth > 0;   // a phone loads the chart before its sheet opens: nothing was seen yet
     p.zs.sync();
@@ -62,6 +70,43 @@ export function start(api) {
     const i = d.c.length - 1, pB = (d.c[i] - d.B.lo[i]) / (d.B.up[i] - d.B.lo[i]);
     const t = d.c.length < d.N + 10 ? `на ${TFL[p.tf]} у монеты мало истории для канала` : `· ${(pB * 100).toFixed(0)}% диапазона на ${TFL[p.tf]}`;
     if ($('#tf2stat').textContent !== t) $('#tf2stat').textContent = t;
+  }
+
+  // the book under the chart (canvas MarketBook): buyers against sellers near the price, then three levels a side on round prices about
+  // 0.2 % apart — everything that stands between a price and the one before it (asks up to it, bids down to it). A finer step where
+  // the snapshot doesn't reach that far. A level much bigger than the others stands out (the rule of the full screen's ladder)
+  const ROWS = 3, STEPS = [0.002, 0.001, 0.0005, 0.0002, 0.0001, 0.00005];
+  // a connection being opened is «загружается», not «нет связи» (Pane.state can't tell them apart)
+  const bookState = p => !p.d || navigator.onLine && !p.wsFails && !p.waitRe && (!p.ws || !p.ws.readyState) ? 'sync' : p.state();
+  function bookHtml(p) {
+    const b = p.book, m = b?.ok && p.mid(), wait = bookState(p) === 'sync';
+    if (!m) return `<div class="bk-im" aria-hidden="true"><span class="bk-b">покупатели</span><span class="bk-bar"></span><span class="bk-s">продавцы</span></div><div class="bk-l bk-w${wait ? ' wv' : ''}">${wait ? '' : 'Стакан появится, когда вернётся связь с Binance'}</div>`;
+    const reach = b.cov || Infinity, step = STEPS.map(k => niceStep(m, k)).find(x => x * ROWS <= reach) || niceStep(m, STEPS.at(-1)), im = p.imbalance();
+    const ka = Math.floor(m / step) + 1, kb = Math.ceil(m / step) - 1, ask = Array(ROWS).fill(0), bid = Array(ROWS).fill(0);
+    for (const [x, q] of b.asks) { const i = Math.ceil(x / step - 1e-9) - ka; if (i < ROWS) ask[Math.max(0, i)] += x * q; }
+    for (const [x, q] of b.bids) { const i = kb - Math.floor(x / step + 1e-9); if (i < ROWS) bid[Math.max(0, i)] += x * q; }
+    const all = [...ask, ...bid], max = Math.max(1, ...all), med = [...all].sort((x, y) => x - y)[ROWS];
+    // prices with the decimals their step needs, so two neighbours never read the same
+    let dec = 0; while (dec < 12 && Math.abs(step * 10 ** dec - Math.round(step * 10 ** dec)) > 1e-6) dec++;
+    const px = v => v.toFixed(dec).replace(/^(\d{2,})(\d{3})(?=\.|$)/, '$1 $2');
+    const row = (v, at, side) => { const big = v >= 3 * med && v >= 0.5 * max;
+      return `<div class="bk-r ${side}${big ? ' big' : ''}"><i style="width:${(v / max * 100).toFixed(1)}%"></i><span>${px(at * step)}</span><span>$${fmtUsd(v)}</span></div>`; };
+    const sh = im ? Math.round(im.share * 100) : 50;
+    return `<div class="bk-im" title="Заявки на покупку и продажу в пределах ±${C('imbRange')}% от цены"><span class="bk-b">покупатели ${sh}%</span><span class="bk-bar"><i style="width:${sh}%"></i></span><span class="bk-s">${100 - sh}% продавцы</span></div>`
+      + `<div class="bk-l mono" title="Сколько долларов в заявках от одной цены до следующей: выше цены — на продажу, ниже — на покупку">${ask.map((v, i) => row(v, ka + i, 'ask')).reverse().join('')}<div class="bk-r at"><span>${K.fp(m).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2')}</span><span>цена</span></div>${bid.map((v, i) => row(v, kb - i, 'bid')).join('')}</div>`;
+  }
+  function book() {
+    const p = P1, el = $('#cBook'); if (!api.ob()) { if (el.innerHTML) el.innerHTML = ''; return; }
+    if (!p || !api.shown()) return;
+    if (p.d && !p.base) p.base = niceStep(p.d.c.at(-1), 0.0005);   // «покупатели / продавцы» count in its bins (Pane.buckets)
+    const h = bookHtml(p); if (el.innerHTML !== h) el.innerHTML = h;
+    api.src(bookState(p));
+  }
+  // «Разбор | Стакан»: the stream is opened again with the book or without it; the chart and its view stay
+  function mode() {
+    if (!P1) return;
+    if (P1.d && ch.shown(P1) && !!P1.nd?.book !== ch.book(P1)) P1.connect();
+    P1.dirty = true; book();
   }
 
   function make(cv, isMain) {
@@ -110,12 +155,12 @@ export function start(api) {
     for (const p of [P1, P2]) {
       if (!p?.d || p.dead) continue;
       if (!ch.shown(p)) { if (p.ws) p.disconnect(); continue; }
-      if (!p.ws && !p.waitRe) p.connect(); else p.watch(slept);
+      if (!p.ws && !p.waitRe) p.connect(); else if (p.ws && !!p.nd?.book !== ch.book(p)) p.connect(); else { p.watch(slept); if (p.nd?.book) p.nearEdge?.(); }
     }
-    paint();
+    paint(); book();
   }, 1000);
   load();
-  const ctl = {load, redraw, panes:() => [P1, P2]};
+  const ctl = {load, redraw, mode, panes:() => [P1, P2]};
   if (window.__sr) window.__sr.chx = ctl;   // for the checks in the preview (bands against the old chart's)
   return ctl;
 }

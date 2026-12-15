@@ -31,7 +31,8 @@
      "gap": "12/12",
      "pad": "14 24 16 24",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн"
+     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн",
+     "words": "R REQ/USDT лог-канал # / # $# −#% за #ч ▲ LONG Разворот вверх от нижней границы "
     },
     "head": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=0",
@@ -56,7 +57,8 @@
      "gap": "12/12",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3"
+     "text": "R REQ/USDT лог-канал 210 / 3",
+     "words": "R REQ/USDT лог-канал # / #"
     },
     "icon": {
      "sel": "aside div.ci",
@@ -82,6 +84,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "R",
+     "words": "R",
      "ax": 965,
      "ay": 350,
      "rel": "head"
@@ -110,6 +113,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "REQ/USDT",
+     "words": "REQ/USDT",
      "ax": 1009,
      "ay": 348,
      "rel": "head"
@@ -138,6 +142,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "лог-канал 210 / 3",
+     "words": "лог-канал # / #",
      "ax": 1009,
      "ay": 368,
      "rel": "head"
@@ -166,6 +171,7 @@
      "pad": "1 6 1 6",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1384,
      "ay": 350,
      "rel": "head"
@@ -197,6 +203,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670 −2.1% за 24ч",
+     "words": "$# −#% за #ч",
      "ax": 965,
      "ay": 396,
      "rel": "head"
@@ -224,7 +231,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$0.04670"
+     "text": "$0.04670",
+     "words": "$#"
     },
     "price-cur": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=0 >> :scope > span >> nth=0",
@@ -249,7 +257,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$"
+     "text": "$",
+     "words": "$"
     },
     "price-ch": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> span.mono",
@@ -274,7 +283,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "−2.1%"
+     "text": "−2.1%",
+     "words": "−#%"
     },
     "sig": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2",
@@ -300,6 +310,7 @@
      "pad": "14 16 14 16",
      "opacity": 1,
      "text": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $0.04670 Тейк $0.04857 ",
+     "words": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $# Тейк $# Стоп $# Риск",
      "ax": 965,
      "ay": 444,
      "rel": "head"
@@ -328,6 +339,7 @@
      "pad": "3 9 3 9",
      "opacity": 1,
      "text": "▲ LONG",
+     "words": "▲ LONG",
      "ax": 981,
      "ay": 458,
      "rel": "sig"
@@ -355,7 +367,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Разворот вверх от нижней границы подтверждён"
+     "text": "Разворот вверх от нижней границы подтверждён",
+     "words": "Разворот вверх от нижней границы подтверждён"
     },
     "lv-label": {
      "sel": "aside >> div:text-is('Вход')",
@@ -381,6 +394,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Вход",
+     "words": "Вход",
      "ax": 981,
      "ay": 493,
      "rel": "sig"
@@ -409,6 +423,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670",
+     "words": "$#",
      "ax": 981,
      "ay": 509,
      "rel": "sig"
@@ -437,6 +452,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Тейк",
+     "words": "Тейк",
      "ax": 1091.9,
      "ay": 493,
      "rel": "sig"
@@ -465,6 +481,7 @@
      "pad": "3 3 3 3",
      "opacity": 1,
      "text": "5м 15м 1ч 4ч 1д 1н",
+     "words": "#м #м #ч #ч #д #н",
      "ax": 965,
      "ay": 553,
      "rel": "head"
@@ -492,7 +509,8 @@
      "gap": "none",
      "pad": "5 10 5 10",
      "opacity": 1,
-     "text": "4ч"
+     "text": "4ч",
+     "words": "#ч"
     },
     "tf-set": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button",
@@ -518,6 +536,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1346,
      "ay": 553,
      "rel": "head"
@@ -546,6 +565,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "▲ 0.04970 0.04856 0.04742 0.04670 9 ноя 11 ноя 13 ноя 15 ноя — верхняя ┈ обычная",
+     "words": "▲ # # # # # ноя # ноя # ноя # ноя — верхняя ┈ обычная цена — нижняя",
      "ax": 965,
      "ay": 587,
      "rel": "head"
@@ -577,6 +597,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "— верхняя ┈ обычная цена — нижняя",
+     "words": "— верхняя ┈ обычная цена — нижняя",
      "ax": 975,
      "ay": 595,
      "rel": "chart"
@@ -604,7 +625,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-l": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=-1",
@@ -629,7 +651,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-under": {
      "absent": true
@@ -657,7 +680,8 @@
      "gap": "2/2",
      "pad": "3 3 3 3",
      "opacity": 1,
-     "text": "Разбор Стакан"
+     "text": "Разбор Стакан",
+     "words": "Разбор Стакан"
     },
     "mode-on": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=0",
@@ -682,7 +706,8 @@
      "gap": "none",
      "pad": "5 12 5 12",
      "opacity": 1,
-     "text": "Разбор"
+     "text": "Разбор",
+     "words": "Разбор"
     },
     "why": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
@@ -707,7 +732,8 @@
      "gap": "10/10",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Цена вышла за нижнюю границу на 0.12σ"
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
     },
     "walls": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=7",
@@ -732,7 +758,8 @@
      "gap": "12/12",
      "pad": "9 12 9 12",
      "opacity": 1,
-     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K"
+     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K",
+     "words": "Стены # +#% $#K # −#% $#K"
     },
     "price-b": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=2",
@@ -757,7 +784,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "за 24ч"
+     "text": "за 24ч",
+     "words": "за #ч"
     },
     "full": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > a",
@@ -783,6 +811,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1384,
      "ay": 553,
      "rel": "head"
@@ -811,6 +840,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "разбор по 4ч",
+     "words": "разбор по #ч",
      "ax": 1328.2,
      "ay": 757,
      "rel": [
@@ -842,6 +872,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Цена вышла за нижнюю границу на 0.12σ Объём ×1.8 к обычному RSI 31 — монету пере",
+     "words": "Цена вышла за нижнюю границу на #σ Объём ×# к обычному RSI # — монету перепродал",
      "ax": 965,
      "ay": 793,
      "rel": [
@@ -873,6 +904,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 965,
      "ay": 795,
      "rel": "why-list"
@@ -900,7 +932,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Уровень"
+     "text": "Уровень",
+     "words": "Уровень"
     },
     "dmore": {
      "absent": true
@@ -928,7 +961,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Бэктест"
+     "text": "Бэктест",
+     "words": "Бэктест"
     },
     "act-tg": {
      "sel": "aside button.act.a",
@@ -953,7 +987,190 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Сигналы в Telegram"
+     "text": "Сигналы в Telegram",
+     "words": "Сигналы в Telegram"
+    },
+    "lv-tp": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 1091.9,
+     "y": 509,
+     "w": 67.2,
+     "h": 18,
+     "r": 1159.1,
+     "b": 527,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(59, 212, 138)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04857",
+     "words": "$#"
+    },
+    "lv-sl": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=2 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 1202.8,
+     "y": 509,
+     "w": 67.2,
+     "h": 18,
+     "r": 1270,
+     "b": 527,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(240, 108, 126)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04577",
+     "words": "$#"
+    },
+    "why-t1": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 965,
+     "y": 793,
+     "w": 451,
+     "h": 18,
+     "r": 1416,
+     "b": 811,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
+    },
+    "why-t2": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 965,
+     "y": 818,
+     "w": 451,
+     "h": 17,
+     "r": 1416,
+     "b": 835,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Объём ×1.8 к обычному",
+     "words": "Объём ×# к обычному"
+    },
+    "why-t3": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=2",
+     "vars": {},
+     "x": 965,
+     "y": 842,
+     "w": 451,
+     "h": 17,
+     "r": 1416,
+     "b": 859,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "RSI 31 — монету перепродали",
+     "words": "RSI # — монету перепродали"
+    },
+    "why-t4": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=3",
+     "vars": {},
+     "x": 965,
+     "y": 866,
+     "w": 451,
+     "h": 17,
+     "r": 1416,
+     "b": 883,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Разворот подтверждён закрытием свечи",
+     "words": "Разворот подтверждён закрытием свечи"
+    },
+    "why-t5": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=4",
+     "vars": {},
+     "x": 965,
+     "y": 890,
+     "w": 451,
+     "h": 17,
+     "r": 1416,
+     "b": 907,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(125, 130, 138)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "К центру возвращается медленно: наполовину за 5.2д",
+     "words": "К центру возвращается медленно: наполовину за #д"
     }
    }
   },
@@ -987,7 +1204,8 @@
      "gap": "12/12",
      "pad": "14 24 16 24",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн"
+     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн",
+     "words": "R REQ/USDT лог-канал # / # $# −#% за #ч ▲ LONG Разворот вверх от нижней границы "
     },
     "head": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=0",
@@ -1012,7 +1230,8 @@
      "gap": "12/12",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3"
+     "text": "R REQ/USDT лог-канал 210 / 3",
+     "words": "R REQ/USDT лог-канал # / #"
     },
     "icon": {
      "sel": "aside div.ci",
@@ -1038,6 +1257,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "R",
+     "words": "R",
      "ax": 965,
      "ay": 350,
      "rel": "head"
@@ -1066,6 +1286,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "REQ/USDT",
+     "words": "REQ/USDT",
      "ax": 1009,
      "ay": 348,
      "rel": "head"
@@ -1094,6 +1315,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "лог-канал 210 / 3",
+     "words": "лог-канал # / #",
      "ax": 1009,
      "ay": 368,
      "rel": "head"
@@ -1122,6 +1344,7 @@
      "pad": "1 6 1 6",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1384,
      "ay": 350,
      "rel": "head"
@@ -1153,6 +1376,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670 −2.1% за 24ч",
+     "words": "$# −#% за #ч",
      "ax": 965,
      "ay": 396,
      "rel": "head"
@@ -1180,7 +1404,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$0.04670"
+     "text": "$0.04670",
+     "words": "$#"
     },
     "price-cur": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=0 >> :scope > span >> nth=0",
@@ -1205,7 +1430,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$"
+     "text": "$",
+     "words": "$"
     },
     "price-ch": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> span.mono",
@@ -1230,7 +1456,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "−2.1%"
+     "text": "−2.1%",
+     "words": "−#%"
     },
     "sig": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2",
@@ -1256,6 +1483,7 @@
      "pad": "14 16 14 16",
      "opacity": 1,
      "text": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $0.04670 Тейк $0.04857 ",
+     "words": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $# Тейк $# Стоп $# Риск",
      "ax": 965,
      "ay": 444,
      "rel": "head"
@@ -1284,6 +1512,7 @@
      "pad": "3 9 3 9",
      "opacity": 1,
      "text": "▲ LONG",
+     "words": "▲ LONG",
      "ax": 981,
      "ay": 458,
      "rel": "sig"
@@ -1311,7 +1540,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Разворот вверх от нижней границы подтверждён"
+     "text": "Разворот вверх от нижней границы подтверждён",
+     "words": "Разворот вверх от нижней границы подтверждён"
     },
     "lv-label": {
      "sel": "aside >> div:text-is('Вход')",
@@ -1337,6 +1567,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Вход",
+     "words": "Вход",
      "ax": 981,
      "ay": 493,
      "rel": "sig"
@@ -1365,6 +1596,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670",
+     "words": "$#",
      "ax": 981,
      "ay": 509,
      "rel": "sig"
@@ -1393,6 +1625,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Тейк",
+     "words": "Тейк",
      "ax": 1091.9,
      "ay": 493,
      "rel": "sig"
@@ -1421,6 +1654,7 @@
      "pad": "3 3 3 3",
      "opacity": 1,
      "text": "5м 15м 1ч 4ч 1д 1н",
+     "words": "#м #м #ч #ч #д #н",
      "ax": 965,
      "ay": 553,
      "rel": "head"
@@ -1448,7 +1682,8 @@
      "gap": "none",
      "pad": "5 10 5 10",
      "opacity": 1,
-     "text": "4ч"
+     "text": "4ч",
+     "words": "#ч"
     },
     "tf-set": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button",
@@ -1474,6 +1709,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1346,
      "ay": 553,
      "rel": "head"
@@ -1502,6 +1738,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "▲ 0.04970 0.04856 0.04742 0.04670 9 ноя 11 ноя 13 ноя 15 ноя — верхняя ┈ обычная",
+     "words": "▲ # # # # # ноя # ноя # ноя # ноя — верхняя ┈ обычная цена — нижняя",
      "ax": 965,
      "ay": 587,
      "rel": "head"
@@ -1533,6 +1770,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "— верхняя ┈ обычная цена — нижняя",
+     "words": "— верхняя ┈ обычная цена — нижняя",
      "ax": 975,
      "ay": 595,
      "rel": "chart"
@@ -1560,7 +1798,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-l": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=-1",
@@ -1585,7 +1824,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-under": {
      "absent": true
@@ -1613,7 +1853,8 @@
      "gap": "2/2",
      "pad": "3 3 3 3",
      "opacity": 1,
-     "text": "Разбор Стакан"
+     "text": "Разбор Стакан",
+     "words": "Разбор Стакан"
     },
     "mode-on": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=0",
@@ -1638,7 +1879,8 @@
      "gap": "none",
      "pad": "5 12 5 12",
      "opacity": 1,
-     "text": "Разбор"
+     "text": "Разбор",
+     "words": "Разбор"
     },
     "why": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
@@ -1663,7 +1905,8 @@
      "gap": "10/10",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Цена вышла за нижнюю границу на 0.12σ"
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
     },
     "walls": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=7",
@@ -1688,7 +1931,8 @@
      "gap": "12/12",
      "pad": "9 12 9 12",
      "opacity": 1,
-     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K"
+     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K",
+     "words": "Стены # +#% $#K # −#% $#K"
     },
     "price-b": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=2",
@@ -1713,7 +1957,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "за 24ч"
+     "text": "за 24ч",
+     "words": "за #ч"
     },
     "full": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > a",
@@ -1739,6 +1984,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1384,
      "ay": 553,
      "rel": "head"
@@ -1767,6 +2013,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "разбор по 4ч",
+     "words": "разбор по #ч",
      "ax": 1328.2,
      "ay": 757,
      "rel": [
@@ -1798,6 +2045,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Цена вышла за нижнюю границу на 0.12σ Объём ×1.8 к обычному RSI 31 — монету пере",
+     "words": "Цена вышла за нижнюю границу на #σ Объём ×# к обычному RSI # — монету перепродал",
      "ax": 965,
      "ay": 793,
      "rel": [
@@ -1829,6 +2077,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 965,
      "ay": 795,
      "rel": "why-list"
@@ -1856,7 +2105,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Уровень"
+     "text": "Уровень",
+     "words": "Уровень"
     },
     "dmore": {
      "absent": true
@@ -1884,7 +2134,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Бэктест"
+     "text": "Бэктест",
+     "words": "Бэктест"
     },
     "act-tg": {
      "sel": "aside button.act.a",
@@ -1909,7 +2160,190 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Сигналы в Telegram"
+     "text": "Сигналы в Telegram",
+     "words": "Сигналы в Telegram"
+    },
+    "lv-tp": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 1091.9,
+     "y": 509,
+     "w": 67.2,
+     "h": 18,
+     "r": 1159.1,
+     "b": 527,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(10, 113, 66)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04857",
+     "words": "$#"
+    },
+    "lv-sl": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=2 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 1202.8,
+     "y": 509,
+     "w": 67.2,
+     "h": 18,
+     "r": 1270,
+     "b": 527,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(185, 47, 69)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04577",
+     "words": "$#"
+    },
+    "why-t1": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 965,
+     "y": 793,
+     "w": 451,
+     "h": 18,
+     "r": 1416,
+     "b": 811,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
+    },
+    "why-t2": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 965,
+     "y": 818,
+     "w": 451,
+     "h": 17,
+     "r": 1416,
+     "b": 835,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Объём ×1.8 к обычному",
+     "words": "Объём ×# к обычному"
+    },
+    "why-t3": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=2",
+     "vars": {},
+     "x": 965,
+     "y": 842,
+     "w": 451,
+     "h": 17,
+     "r": 1416,
+     "b": 859,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "RSI 31 — монету перепродали",
+     "words": "RSI # — монету перепродали"
+    },
+    "why-t4": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=3",
+     "vars": {},
+     "x": 965,
+     "y": 866,
+     "w": 451,
+     "h": 17,
+     "r": 1416,
+     "b": 883,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Разворот подтверждён закрытием свечи",
+     "words": "Разворот подтверждён закрытием свечи"
+    },
+    "why-t5": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=4",
+     "vars": {},
+     "x": 965,
+     "y": 890,
+     "w": 451,
+     "h": 17,
+     "r": 1416,
+     "b": 907,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(97, 102, 110)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "К центру возвращается медленно: наполовину за 5.2д",
+     "words": "К центру возвращается медленно: наполовину за #д"
     }
    }
   },
@@ -1943,7 +2377,8 @@
      "gap": "12/12",
      "pad": "14 24 16 24",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн"
+     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн",
+     "words": "R REQ/USDT лог-канал # / # $# −#% за #ч ▲ LONG Разворот вверх от нижней границы "
     },
     "head": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=0",
@@ -1968,7 +2403,8 @@
      "gap": "12/12",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3"
+     "text": "R REQ/USDT лог-канал 210 / 3",
+     "words": "R REQ/USDT лог-канал # / #"
     },
     "icon": {
      "sel": "aside div.ci",
@@ -1994,6 +2430,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "R",
+     "words": "R",
      "ax": 649,
      "ay": 16,
      "rel": "head"
@@ -2022,6 +2459,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "REQ/USDT",
+     "words": "REQ/USDT",
      "ax": 693,
      "ay": 14,
      "rel": "head"
@@ -2050,6 +2488,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "лог-канал 210 / 3",
+     "words": "лог-канал # / #",
      "ax": 693,
      "ay": 34,
      "rel": "head"
@@ -2078,6 +2517,7 @@
      "pad": "1 6 1 6",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 924,
      "ay": 16,
      "rel": "head"
@@ -2109,6 +2549,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670 −2.1% за 24ч",
+     "words": "$# −#% за #ч",
      "ax": 649,
      "ay": 62,
      "rel": "head"
@@ -2136,7 +2577,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$0.04670"
+     "text": "$0.04670",
+     "words": "$#"
     },
     "price-cur": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=0 >> :scope > span >> nth=0",
@@ -2161,7 +2603,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$"
+     "text": "$",
+     "words": "$"
     },
     "price-ch": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> span.mono",
@@ -2186,7 +2629,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "−2.1%"
+     "text": "−2.1%",
+     "words": "−#%"
     },
     "sig": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2",
@@ -2212,6 +2656,7 @@
      "pad": "14 16 14 16",
      "opacity": 1,
      "text": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $0.04670 Тейк $0.04857 ",
+     "words": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $# Тейк $# Стоп $# Риск",
      "ax": 649,
      "ay": 110,
      "rel": "head"
@@ -2240,6 +2685,7 @@
      "pad": "3 9 3 9",
      "opacity": 1,
      "text": "▲ LONG",
+     "words": "▲ LONG",
      "ax": 665,
      "ay": 129.5,
      "rel": "sig"
@@ -2267,7 +2713,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Разворот вверх от нижней границы подтверждён"
+     "text": "Разворот вверх от нижней границы подтверждён",
+     "words": "Разворот вверх от нижней границы подтверждён"
     },
     "lv-label": {
      "sel": "aside >> div:text-is('Вход')",
@@ -2293,6 +2740,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Вход",
+     "words": "Вход",
      "ax": 665,
      "ay": 170,
      "rel": "sig"
@@ -2321,6 +2769,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670",
+     "words": "$#",
      "ax": 665,
      "ay": 186,
      "rel": "sig"
@@ -2349,6 +2798,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Тейк",
+     "words": "Тейк",
      "ax": 742.6,
      "ay": 170,
      "rel": "sig"
@@ -2377,6 +2827,7 @@
      "pad": "3 3 3 3",
      "opacity": 1,
      "text": "5м 15м 1ч 4ч 1д 1н",
+     "words": "#м #м #ч #ч #д #н",
      "ax": 649,
      "ay": 230,
      "rel": "head"
@@ -2404,7 +2855,8 @@
      "gap": "none",
      "pad": "5 10 5 10",
      "opacity": 1,
-     "text": "4ч"
+     "text": "4ч",
+     "words": "#ч"
     },
     "tf-set": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button",
@@ -2430,6 +2882,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 930,
      "ay": 230,
      "rel": "head"
@@ -2458,6 +2911,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "▲ 0.04970 0.04856 0.04742 0.04670 9 ноя 11 ноя 13 ноя 15 ноя — верхняя ┈ обычная",
+     "words": "▲ # # # # # ноя # ноя # ноя # ноя — верхняя ┈ обычная цена — нижняя",
      "ax": 649,
      "ay": 264,
      "rel": "head"
@@ -2489,6 +2943,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "— верхняя ┈ обычная цена — нижняя",
+     "words": "— верхняя ┈ обычная цена — нижняя",
      "ax": 659,
      "ay": 272,
      "rel": "chart"
@@ -2516,7 +2971,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-l": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=-1",
@@ -2541,7 +2997,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-under": {
      "absent": true
@@ -2569,7 +3026,8 @@
      "gap": "2/2",
      "pad": "3 3 3 3",
      "opacity": 1,
-     "text": "Разбор Стакан"
+     "text": "Разбор Стакан",
+     "words": "Разбор Стакан"
     },
     "mode-on": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=0",
@@ -2594,7 +3052,8 @@
      "gap": "none",
      "pad": "5 12 5 12",
      "opacity": 1,
-     "text": "Разбор"
+     "text": "Разбор",
+     "words": "Разбор"
     },
     "why": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
@@ -2619,7 +3078,8 @@
      "gap": "10/10",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Цена вышла за нижнюю границу на 0.12σ"
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
     },
     "walls": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=7",
@@ -2644,7 +3104,8 @@
      "gap": "12/12",
      "pad": "9 12 9 12",
      "opacity": 1,
-     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K"
+     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K",
+     "words": "Стены # +#% $#K # −#% $#K"
     },
     "price-b": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=2",
@@ -2669,7 +3130,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "за 24ч"
+     "text": "за 24ч",
+     "words": "за #ч"
     },
     "full": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > a",
@@ -2695,6 +3157,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 968,
      "ay": 230,
      "rel": "head"
@@ -2723,6 +3186,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "разбор по 4ч",
+     "words": "разбор по #ч",
      "ax": 912.2,
      "ay": 424,
      "rel": [
@@ -2754,6 +3218,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Цена вышла за нижнюю границу на 0.12σ Объём ×1.8 к обычному RSI 31 — монету пере",
+     "words": "Цена вышла за нижнюю границу на #σ Объём ×# к обычному RSI # — монету перепродал",
      "ax": 649,
      "ay": 460,
      "rel": [
@@ -2785,6 +3250,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 649,
      "ay": 462,
      "rel": "why-list"
@@ -2812,7 +3278,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "0.04700 +0.6% $92K"
+     "text": "0.04700 +0.6% $92K",
+     "words": "# +#% $#K"
     },
     "act-lv": {
      "sel": "aside button.act >> nth=1",
@@ -2837,7 +3304,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Уровень"
+     "text": "Уровень",
+     "words": "Уровень"
     },
     "close": {
      "sel": "aside button[aria-label='Закрыть карточку']",
@@ -2863,6 +3331,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 968,
      "ay": 16,
      "rel": "head"
@@ -2893,7 +3362,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Бэктест"
+     "text": "Бэктест",
+     "words": "Бэктест"
     },
     "act-tg": {
      "sel": "aside button.act.a",
@@ -2918,7 +3388,216 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Telegram"
+     "text": "Telegram",
+     "words": "Telegram"
+    },
+    "lv-tp": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 742.6,
+     "y": 186,
+     "w": 67.2,
+     "h": 18,
+     "r": 809.8,
+     "b": 204,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(59, 212, 138)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04857",
+     "words": "$#"
+    },
+    "lv-sl": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=2 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 820.2,
+     "y": 186,
+     "w": 67.2,
+     "h": 18,
+     "r": 887.4,
+     "b": 204,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(240, 108, 126)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04577",
+     "words": "$#"
+    },
+    "why-t1": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 649,
+     "y": 460,
+     "w": 351,
+     "h": 18,
+     "r": 1000,
+     "b": 478,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
+    },
+    "why-t2": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 649,
+     "y": 485,
+     "w": 351,
+     "h": 17,
+     "r": 1000,
+     "b": 502,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Объём ×1.8 к обычному",
+     "words": "Объём ×# к обычному"
+    },
+    "why-t3": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=2",
+     "vars": {},
+     "x": 649,
+     "y": 509,
+     "w": 351,
+     "h": 17,
+     "r": 1000,
+     "b": 526,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "RSI 31 — монету перепродали",
+     "words": "RSI # — монету перепродали"
+    },
+    "why-t4": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=3",
+     "vars": {},
+     "x": 649,
+     "y": 533,
+     "w": 351,
+     "h": 17,
+     "r": 1000,
+     "b": 550,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Разворот подтверждён закрытием свечи",
+     "words": "Разворот подтверждён закрытием свечи"
+    },
+    "why-t5": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=4",
+     "vars": {},
+     "x": 649,
+     "y": 557,
+     "w": 351,
+     "h": 34,
+     "r": 1000,
+     "b": 591,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(125, 130, 138)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "К центру возвращается медленно: наполовину за 5.2д",
+     "words": "К центру возвращается медленно: наполовину за #д"
+    },
+    "veil": {
+     "sel": "div[aria-hidden=\"true\"][style*=\"z-index: 25\"]",
+     "vars": {},
+     "x": 0,
+     "y": 0,
+     "w": 1024,
+     "h": 768,
+     "r": 1024,
+     "b": 768,
+     "shown": true,
+     "fs": 16,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "color(srgb 0.0392157 0.0431373 0.0509804 / 0.45)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "",
+     "words": ""
     }
    }
   },
@@ -2952,7 +3631,8 @@
      "gap": "12/12",
      "pad": "14 24 16 24",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн"
+     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн",
+     "words": "R REQ/USDT лог-канал # / # $# −#% за #ч ▲ LONG Разворот вверх от нижней границы "
     },
     "head": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=0",
@@ -2977,7 +3657,8 @@
      "gap": "12/12",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3"
+     "text": "R REQ/USDT лог-канал 210 / 3",
+     "words": "R REQ/USDT лог-канал # / #"
     },
     "icon": {
      "sel": "aside div.ci",
@@ -3003,6 +3684,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "R",
+     "words": "R",
      "ax": 649,
      "ay": 16,
      "rel": "head"
@@ -3031,6 +3713,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "REQ/USDT",
+     "words": "REQ/USDT",
      "ax": 693,
      "ay": 14,
      "rel": "head"
@@ -3059,6 +3742,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "лог-канал 210 / 3",
+     "words": "лог-канал # / #",
      "ax": 693,
      "ay": 34,
      "rel": "head"
@@ -3087,6 +3771,7 @@
      "pad": "1 6 1 6",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 924,
      "ay": 16,
      "rel": "head"
@@ -3118,6 +3803,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670 −2.1% за 24ч",
+     "words": "$# −#% за #ч",
      "ax": 649,
      "ay": 62,
      "rel": "head"
@@ -3145,7 +3831,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$0.04670"
+     "text": "$0.04670",
+     "words": "$#"
     },
     "price-cur": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=0 >> :scope > span >> nth=0",
@@ -3170,7 +3857,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$"
+     "text": "$",
+     "words": "$"
     },
     "price-ch": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> span.mono",
@@ -3195,7 +3883,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "−2.1%"
+     "text": "−2.1%",
+     "words": "−#%"
     },
     "sig": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2",
@@ -3221,6 +3910,7 @@
      "pad": "14 16 14 16",
      "opacity": 1,
      "text": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $0.04670 Тейк $0.04857 ",
+     "words": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $# Тейк $# Стоп $# Риск",
      "ax": 649,
      "ay": 110,
      "rel": "head"
@@ -3249,6 +3939,7 @@
      "pad": "3 9 3 9",
      "opacity": 1,
      "text": "▲ LONG",
+     "words": "▲ LONG",
      "ax": 665,
      "ay": 129.5,
      "rel": "sig"
@@ -3276,7 +3967,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Разворот вверх от нижней границы подтверждён"
+     "text": "Разворот вверх от нижней границы подтверждён",
+     "words": "Разворот вверх от нижней границы подтверждён"
     },
     "lv-label": {
      "sel": "aside >> div:text-is('Вход')",
@@ -3302,6 +3994,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Вход",
+     "words": "Вход",
      "ax": 665,
      "ay": 170,
      "rel": "sig"
@@ -3330,6 +4023,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670",
+     "words": "$#",
      "ax": 665,
      "ay": 186,
      "rel": "sig"
@@ -3358,6 +4052,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Тейк",
+     "words": "Тейк",
      "ax": 742.6,
      "ay": 170,
      "rel": "sig"
@@ -3386,6 +4081,7 @@
      "pad": "3 3 3 3",
      "opacity": 1,
      "text": "5м 15м 1ч 4ч 1д 1н",
+     "words": "#м #м #ч #ч #д #н",
      "ax": 649,
      "ay": 230,
      "rel": "head"
@@ -3413,7 +4109,8 @@
      "gap": "none",
      "pad": "5 10 5 10",
      "opacity": 1,
-     "text": "4ч"
+     "text": "4ч",
+     "words": "#ч"
     },
     "tf-set": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button",
@@ -3439,6 +4136,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 930,
      "ay": 230,
      "rel": "head"
@@ -3467,6 +4165,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "▲ 0.04970 0.04856 0.04742 0.04670 9 ноя 11 ноя 13 ноя 15 ноя — верхняя ┈ обычная",
+     "words": "▲ # # # # # ноя # ноя # ноя # ноя — верхняя ┈ обычная цена — нижняя",
      "ax": 649,
      "ay": 264,
      "rel": "head"
@@ -3498,6 +4197,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "— верхняя ┈ обычная цена — нижняя",
+     "words": "— верхняя ┈ обычная цена — нижняя",
      "ax": 659,
      "ay": 272,
      "rel": "chart"
@@ -3525,7 +4225,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-l": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=-1",
@@ -3550,7 +4251,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-under": {
      "absent": true
@@ -3578,7 +4280,8 @@
      "gap": "2/2",
      "pad": "3 3 3 3",
      "opacity": 1,
-     "text": "Разбор Стакан"
+     "text": "Разбор Стакан",
+     "words": "Разбор Стакан"
     },
     "mode-on": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=0",
@@ -3603,7 +4306,8 @@
      "gap": "none",
      "pad": "5 12 5 12",
      "opacity": 1,
-     "text": "Разбор"
+     "text": "Разбор",
+     "words": "Разбор"
     },
     "why": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
@@ -3628,7 +4332,8 @@
      "gap": "10/10",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Цена вышла за нижнюю границу на 0.12σ"
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
     },
     "walls": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=7",
@@ -3653,7 +4358,8 @@
      "gap": "12/12",
      "pad": "9 12 9 12",
      "opacity": 1,
-     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K"
+     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K",
+     "words": "Стены # +#% $#K # −#% $#K"
     },
     "price-b": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=2",
@@ -3678,7 +4384,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "за 24ч"
+     "text": "за 24ч",
+     "words": "за #ч"
     },
     "full": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > a",
@@ -3704,6 +4411,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 968,
      "ay": 230,
      "rel": "head"
@@ -3732,6 +4440,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "разбор по 4ч",
+     "words": "разбор по #ч",
      "ax": 912.2,
      "ay": 424,
      "rel": [
@@ -3763,6 +4472,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Цена вышла за нижнюю границу на 0.12σ Объём ×1.8 к обычному RSI 31 — монету пере",
+     "words": "Цена вышла за нижнюю границу на #σ Объём ×# к обычному RSI # — монету перепродал",
      "ax": 649,
      "ay": 460,
      "rel": [
@@ -3794,6 +4504,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 649,
      "ay": 462,
      "rel": "why-list"
@@ -3821,7 +4532,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "0.04700 +0.6% $92K"
+     "text": "0.04700 +0.6% $92K",
+     "words": "# +#% $#K"
     },
     "act-lv": {
      "sel": "aside button.act >> nth=1",
@@ -3846,7 +4558,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Уровень"
+     "text": "Уровень",
+     "words": "Уровень"
     },
     "close": {
      "sel": "aside button[aria-label='Закрыть карточку']",
@@ -3872,6 +4585,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 968,
      "ay": 16,
      "rel": "head"
@@ -3902,7 +4616,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Бэктест"
+     "text": "Бэктест",
+     "words": "Бэктест"
     },
     "act-tg": {
      "sel": "aside button.act.a",
@@ -3927,7 +4642,216 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Telegram"
+     "text": "Telegram",
+     "words": "Telegram"
+    },
+    "lv-tp": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 742.6,
+     "y": 186,
+     "w": 67.2,
+     "h": 18,
+     "r": 809.8,
+     "b": 204,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(10, 113, 66)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04857",
+     "words": "$#"
+    },
+    "lv-sl": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=2 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 820.2,
+     "y": 186,
+     "w": 67.2,
+     "h": 18,
+     "r": 887.4,
+     "b": 204,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(185, 47, 69)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04577",
+     "words": "$#"
+    },
+    "why-t1": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 649,
+     "y": 460,
+     "w": 351,
+     "h": 18,
+     "r": 1000,
+     "b": 478,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
+    },
+    "why-t2": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 649,
+     "y": 485,
+     "w": 351,
+     "h": 17,
+     "r": 1000,
+     "b": 502,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Объём ×1.8 к обычному",
+     "words": "Объём ×# к обычному"
+    },
+    "why-t3": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=2",
+     "vars": {},
+     "x": 649,
+     "y": 509,
+     "w": 351,
+     "h": 17,
+     "r": 1000,
+     "b": 526,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "RSI 31 — монету перепродали",
+     "words": "RSI # — монету перепродали"
+    },
+    "why-t4": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=3",
+     "vars": {},
+     "x": 649,
+     "y": 533,
+     "w": 351,
+     "h": 17,
+     "r": 1000,
+     "b": 550,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Разворот подтверждён закрытием свечи",
+     "words": "Разворот подтверждён закрытием свечи"
+    },
+    "why-t5": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=4",
+     "vars": {},
+     "x": 649,
+     "y": 557,
+     "w": 351,
+     "h": 34,
+     "r": 1000,
+     "b": 591,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(97, 102, 110)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "К центру возвращается медленно: наполовину за 5.2д",
+     "words": "К центру возвращается медленно: наполовину за #д"
+    },
+    "veil": {
+     "sel": "div[aria-hidden=\"true\"][style*=\"z-index: 25\"]",
+     "vars": {},
+     "x": 0,
+     "y": 0,
+     "w": 1024,
+     "h": 768,
+     "r": 1024,
+     "b": 768,
+     "shown": true,
+     "fs": 16,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "color(srgb 0.964706 0.964706 0.956863 / 0.45)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "",
+     "words": ""
     }
    }
   },
@@ -3961,7 +4885,8 @@
      "gap": "12/12",
      "pad": "14 24 16 24",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн"
+     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн",
+     "words": "R REQ/USDT лог-канал # / # $# −#% за #ч ▲ LONG Разворот вверх от нижней границы "
     },
     "head": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=0",
@@ -3986,7 +4911,8 @@
      "gap": "12/12",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3"
+     "text": "R REQ/USDT лог-канал 210 / 3",
+     "words": "R REQ/USDT лог-канал # / #"
     },
     "icon": {
      "sel": "aside div.ci",
@@ -4012,6 +4938,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "R",
+     "words": "R",
      "ax": 805,
      "ay": 77,
      "rel": "head"
@@ -4040,6 +4967,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "REQ/USDT",
+     "words": "REQ/USDT",
      "ax": 849,
      "ay": 75,
      "rel": "head"
@@ -4068,6 +4996,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "лог-канал 210 / 3",
+     "words": "лог-канал # / #",
      "ax": 849,
      "ay": 95,
      "rel": "head"
@@ -4096,6 +5025,7 @@
      "pad": "1 6 1 6",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1124,
      "ay": 77,
      "rel": "head"
@@ -4127,6 +5057,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670 −2.1% за 24ч",
+     "words": "$# −#% за #ч",
      "ax": 805,
      "ay": 123,
      "rel": "head"
@@ -4154,7 +5085,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$0.04670"
+     "text": "$0.04670",
+     "words": "$#"
     },
     "price-cur": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=0 >> :scope > span >> nth=0",
@@ -4179,7 +5111,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$"
+     "text": "$",
+     "words": "$"
     },
     "price-ch": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> span.mono",
@@ -4204,7 +5137,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "−2.1%"
+     "text": "−2.1%",
+     "words": "−#%"
     },
     "sig": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2",
@@ -4230,6 +5164,7 @@
      "pad": "14 16 14 16",
      "opacity": 1,
      "text": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $0.04670 Тейк $0.04857 ",
+     "words": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $# Тейк $# Стоп $# Риск",
      "ax": 805,
      "ay": 171,
      "rel": "head"
@@ -4258,6 +5193,7 @@
      "pad": "3 9 3 9",
      "opacity": 1,
      "text": "▲ LONG",
+     "words": "▲ LONG",
      "ax": 821,
      "ay": 190.5,
      "rel": "sig"
@@ -4285,7 +5221,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Разворот вверх от нижней границы подтверждён"
+     "text": "Разворот вверх от нижней границы подтверждён",
+     "words": "Разворот вверх от нижней границы подтверждён"
     },
     "lv-label": {
      "sel": "aside >> div:text-is('Вход')",
@@ -4311,6 +5248,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Вход",
+     "words": "Вход",
      "ax": 821,
      "ay": 231,
      "rel": "sig"
@@ -4339,6 +5277,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670",
+     "words": "$#",
      "ax": 821,
      "ay": 247,
      "rel": "sig"
@@ -4367,6 +5306,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Тейк",
+     "words": "Тейк",
      "ax": 898.6,
      "ay": 231,
      "rel": "sig"
@@ -4395,6 +5335,7 @@
      "pad": "3 3 3 3",
      "opacity": 1,
      "text": "5м 15м 1ч 4ч 1д 1н",
+     "words": "#м #м #ч #ч #д #н",
      "ax": 805,
      "ay": 291,
      "rel": "head"
@@ -4422,7 +5363,8 @@
      "gap": "none",
      "pad": "5 10 5 10",
      "opacity": 1,
-     "text": "4ч"
+     "text": "4ч",
+     "words": "#ч"
     },
     "tf-set": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button",
@@ -4448,6 +5390,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1086,
      "ay": 291,
      "rel": "head"
@@ -4476,6 +5419,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "▲ 0.04970 0.04856 0.04742 0.04670 9 ноя 11 ноя 13 ноя 15 ноя — верхняя ┈ обычная",
+     "words": "▲ # # # # # ноя # ноя # ноя # ноя — верхняя ┈ обычная цена — нижняя",
      "ax": 805,
      "ay": 325,
      "rel": "head"
@@ -4507,6 +5451,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "— верхняя ┈ обычная цена — нижняя",
+     "words": "— верхняя ┈ обычная цена — нижняя",
      "ax": 815,
      "ay": 333,
      "rel": "chart"
@@ -4534,7 +5479,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-l": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=-1",
@@ -4559,7 +5505,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-under": {
      "absent": true
@@ -4587,7 +5534,8 @@
      "gap": "2/2",
      "pad": "3 3 3 3",
      "opacity": 1,
-     "text": "Разбор Стакан"
+     "text": "Разбор Стакан",
+     "words": "Разбор Стакан"
     },
     "mode-on": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=0",
@@ -4612,7 +5560,8 @@
      "gap": "none",
      "pad": "5 12 5 12",
      "opacity": 1,
-     "text": "Разбор"
+     "text": "Разбор",
+     "words": "Разбор"
     },
     "why": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
@@ -4637,7 +5586,8 @@
      "gap": "10/10",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Цена вышла за нижнюю границу на 0.12σ"
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
     },
     "walls": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=7",
@@ -4662,7 +5612,8 @@
      "gap": "12/12",
      "pad": "9 12 9 12",
      "opacity": 1,
-     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K"
+     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K",
+     "words": "Стены # +#% $#K # −#% $#K"
     },
     "price-b": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=2",
@@ -4687,7 +5638,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "за 24ч"
+     "text": "за 24ч",
+     "words": "за #ч"
     },
     "full": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > a",
@@ -4713,6 +5665,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1124,
      "ay": 291,
      "rel": "head"
@@ -4741,6 +5694,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "разбор по 4ч",
+     "words": "разбор по #ч",
      "ax": 1068.2,
      "ay": 485,
      "rel": [
@@ -4772,6 +5726,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Цена вышла за нижнюю границу на 0.12σ Объём ×1.8 к обычному RSI 31 — монету пере",
+     "words": "Цена вышла за нижнюю границу на #σ Объём ×# к обычному RSI # — монету перепродал",
      "ax": 805,
      "ay": 521,
      "rel": [
@@ -4803,6 +5758,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 805,
      "ay": 523,
      "rel": "why-list"
@@ -4830,7 +5786,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Уровень"
+     "text": "Уровень",
+     "words": "Уровень"
     },
     "dmore": {
      "absent": true
@@ -4858,7 +5815,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Бэктест"
+     "text": "Бэктест",
+     "words": "Бэктест"
     },
     "act-tg": {
      "sel": "aside button.act.a",
@@ -4883,7 +5841,190 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Telegram"
+     "text": "Telegram",
+     "words": "Telegram"
+    },
+    "lv-tp": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 898.6,
+     "y": 247,
+     "w": 67.2,
+     "h": 18,
+     "r": 965.8,
+     "b": 265,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(59, 212, 138)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04857",
+     "words": "$#"
+    },
+    "lv-sl": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=2 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 976.2,
+     "y": 247,
+     "w": 67.2,
+     "h": 18,
+     "r": 1043.4,
+     "b": 265,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(240, 108, 126)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04577",
+     "words": "$#"
+    },
+    "why-t1": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 805,
+     "y": 521,
+     "w": 351,
+     "h": 18,
+     "r": 1156,
+     "b": 539,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
+    },
+    "why-t2": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 805,
+     "y": 546,
+     "w": 351,
+     "h": 17,
+     "r": 1156,
+     "b": 563,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Объём ×1.8 к обычному",
+     "words": "Объём ×# к обычному"
+    },
+    "why-t3": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=2",
+     "vars": {},
+     "x": 805,
+     "y": 570,
+     "w": 351,
+     "h": 17,
+     "r": 1156,
+     "b": 587,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "RSI 31 — монету перепродали",
+     "words": "RSI # — монету перепродали"
+    },
+    "why-t4": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=3",
+     "vars": {},
+     "x": 805,
+     "y": 594,
+     "w": 351,
+     "h": 17,
+     "r": 1156,
+     "b": 611,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Разворот подтверждён закрытием свечи",
+     "words": "Разворот подтверждён закрытием свечи"
+    },
+    "why-t5": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=4",
+     "vars": {},
+     "x": 805,
+     "y": 618,
+     "w": 351,
+     "h": 34,
+     "r": 1156,
+     "b": 652,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(125, 130, 138)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "К центру возвращается медленно: наполовину за 5.2д",
+     "words": "К центру возвращается медленно: наполовину за #д"
     }
    }
   },
@@ -4917,7 +6058,8 @@
      "gap": "12/12",
      "pad": "14 24 16 24",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн"
+     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн",
+     "words": "R REQ/USDT лог-канал # / # $# −#% за #ч ▲ LONG Разворот вверх от нижней границы "
     },
     "head": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=0",
@@ -4942,7 +6084,8 @@
      "gap": "12/12",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3"
+     "text": "R REQ/USDT лог-канал 210 / 3",
+     "words": "R REQ/USDT лог-канал # / #"
     },
     "icon": {
      "sel": "aside div.ci",
@@ -4968,6 +6111,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "R",
+     "words": "R",
      "ax": 805,
      "ay": 77,
      "rel": "head"
@@ -4996,6 +6140,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "REQ/USDT",
+     "words": "REQ/USDT",
      "ax": 849,
      "ay": 75,
      "rel": "head"
@@ -5024,6 +6169,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "лог-канал 210 / 3",
+     "words": "лог-канал # / #",
      "ax": 849,
      "ay": 95,
      "rel": "head"
@@ -5052,6 +6198,7 @@
      "pad": "1 6 1 6",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1124,
      "ay": 77,
      "rel": "head"
@@ -5083,6 +6230,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670 −2.1% за 24ч",
+     "words": "$# −#% за #ч",
      "ax": 805,
      "ay": 123,
      "rel": "head"
@@ -5110,7 +6258,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$0.04670"
+     "text": "$0.04670",
+     "words": "$#"
     },
     "price-cur": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=0 >> :scope > span >> nth=0",
@@ -5135,7 +6284,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$"
+     "text": "$",
+     "words": "$"
     },
     "price-ch": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> span.mono",
@@ -5160,7 +6310,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "−2.1%"
+     "text": "−2.1%",
+     "words": "−#%"
     },
     "sig": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2",
@@ -5186,6 +6337,7 @@
      "pad": "14 16 14 16",
      "opacity": 1,
      "text": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $0.04670 Тейк $0.04857 ",
+     "words": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $# Тейк $# Стоп $# Риск",
      "ax": 805,
      "ay": 171,
      "rel": "head"
@@ -5214,6 +6366,7 @@
      "pad": "3 9 3 9",
      "opacity": 1,
      "text": "▲ LONG",
+     "words": "▲ LONG",
      "ax": 821,
      "ay": 190.5,
      "rel": "sig"
@@ -5241,7 +6394,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Разворот вверх от нижней границы подтверждён"
+     "text": "Разворот вверх от нижней границы подтверждён",
+     "words": "Разворот вверх от нижней границы подтверждён"
     },
     "lv-label": {
      "sel": "aside >> div:text-is('Вход')",
@@ -5267,6 +6421,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Вход",
+     "words": "Вход",
      "ax": 821,
      "ay": 231,
      "rel": "sig"
@@ -5295,6 +6450,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670",
+     "words": "$#",
      "ax": 821,
      "ay": 247,
      "rel": "sig"
@@ -5323,6 +6479,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Тейк",
+     "words": "Тейк",
      "ax": 898.6,
      "ay": 231,
      "rel": "sig"
@@ -5351,6 +6508,7 @@
      "pad": "3 3 3 3",
      "opacity": 1,
      "text": "5м 15м 1ч 4ч 1д 1н",
+     "words": "#м #м #ч #ч #д #н",
      "ax": 805,
      "ay": 291,
      "rel": "head"
@@ -5378,7 +6536,8 @@
      "gap": "none",
      "pad": "5 10 5 10",
      "opacity": 1,
-     "text": "4ч"
+     "text": "4ч",
+     "words": "#ч"
     },
     "tf-set": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button",
@@ -5404,6 +6563,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1086,
      "ay": 291,
      "rel": "head"
@@ -5432,6 +6592,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "▲ 0.04970 0.04856 0.04742 0.04670 9 ноя 11 ноя 13 ноя 15 ноя — верхняя ┈ обычная",
+     "words": "▲ # # # # # ноя # ноя # ноя # ноя — верхняя ┈ обычная цена — нижняя",
      "ax": 805,
      "ay": 325,
      "rel": "head"
@@ -5463,6 +6624,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "— верхняя ┈ обычная цена — нижняя",
+     "words": "— верхняя ┈ обычная цена — нижняя",
      "ax": 815,
      "ay": 333,
      "rel": "chart"
@@ -5490,7 +6652,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-l": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=-1",
@@ -5515,7 +6678,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-under": {
      "absent": true
@@ -5543,7 +6707,8 @@
      "gap": "2/2",
      "pad": "3 3 3 3",
      "opacity": 1,
-     "text": "Разбор Стакан"
+     "text": "Разбор Стакан",
+     "words": "Разбор Стакан"
     },
     "mode-on": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=0",
@@ -5568,7 +6733,8 @@
      "gap": "none",
      "pad": "5 12 5 12",
      "opacity": 1,
-     "text": "Разбор"
+     "text": "Разбор",
+     "words": "Разбор"
     },
     "why": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
@@ -5593,7 +6759,8 @@
      "gap": "10/10",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Цена вышла за нижнюю границу на 0.12σ"
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
     },
     "walls": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=7",
@@ -5618,7 +6785,8 @@
      "gap": "12/12",
      "pad": "9 12 9 12",
      "opacity": 1,
-     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K"
+     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K",
+     "words": "Стены # +#% $#K # −#% $#K"
     },
     "price-b": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=2",
@@ -5643,7 +6811,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "за 24ч"
+     "text": "за 24ч",
+     "words": "за #ч"
     },
     "full": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > a",
@@ -5669,6 +6838,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 1124,
      "ay": 291,
      "rel": "head"
@@ -5697,6 +6867,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "разбор по 4ч",
+     "words": "разбор по #ч",
      "ax": 1068.2,
      "ay": 485,
      "rel": [
@@ -5728,6 +6899,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Цена вышла за нижнюю границу на 0.12σ Объём ×1.8 к обычному RSI 31 — монету пере",
+     "words": "Цена вышла за нижнюю границу на #σ Объём ×# к обычному RSI # — монету перепродал",
      "ax": 805,
      "ay": 521,
      "rel": [
@@ -5759,6 +6931,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 805,
      "ay": 523,
      "rel": "why-list"
@@ -5786,7 +6959,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Уровень"
+     "text": "Уровень",
+     "words": "Уровень"
     },
     "dmore": {
      "absent": true
@@ -5814,7 +6988,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Бэктест"
+     "text": "Бэктест",
+     "words": "Бэктест"
     },
     "act-tg": {
      "sel": "aside button.act.a",
@@ -5839,7 +7014,190 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Telegram"
+     "text": "Telegram",
+     "words": "Telegram"
+    },
+    "lv-tp": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 898.6,
+     "y": 247,
+     "w": 67.2,
+     "h": 18,
+     "r": 965.8,
+     "b": 265,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(10, 113, 66)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04857",
+     "words": "$#"
+    },
+    "lv-sl": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=2 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 976.2,
+     "y": 247,
+     "w": 67.2,
+     "h": 18,
+     "r": 1043.4,
+     "b": 265,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(185, 47, 69)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04577",
+     "words": "$#"
+    },
+    "why-t1": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 805,
+     "y": 521,
+     "w": 351,
+     "h": 18,
+     "r": 1156,
+     "b": 539,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
+    },
+    "why-t2": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 805,
+     "y": 546,
+     "w": 351,
+     "h": 17,
+     "r": 1156,
+     "b": 563,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Объём ×1.8 к обычному",
+     "words": "Объём ×# к обычному"
+    },
+    "why-t3": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=2",
+     "vars": {},
+     "x": 805,
+     "y": 570,
+     "w": 351,
+     "h": 17,
+     "r": 1156,
+     "b": 587,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "RSI 31 — монету перепродали",
+     "words": "RSI # — монету перепродали"
+    },
+    "why-t4": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=3",
+     "vars": {},
+     "x": 805,
+     "y": 594,
+     "w": 351,
+     "h": 17,
+     "r": 1156,
+     "b": 611,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Разворот подтверждён закрытием свечи",
+     "words": "Разворот подтверждён закрытием свечи"
+    },
+    "why-t5": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=4",
+     "vars": {},
+     "x": 805,
+     "y": 618,
+     "w": 351,
+     "h": 34,
+     "r": 1156,
+     "b": 652,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(97, 102, 110)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "К центру возвращается медленно: наполовину за 5.2д",
+     "words": "К центру возвращается медленно: наполовину за #д"
     }
    }
   },
@@ -5873,7 +7231,8 @@
      "gap": "12/12",
      "pad": "14 24 16 24",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн"
+     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн",
+     "words": "R REQ/USDT лог-канал # / # $# −#% за #ч ▲ LONG Разворот вверх от нижней границы "
     },
     "head": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=0",
@@ -5898,7 +7257,8 @@
      "gap": "12/12",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3"
+     "text": "R REQ/USDT лог-канал 210 / 3",
+     "words": "R REQ/USDT лог-канал # / #"
     },
     "icon": {
      "sel": "aside div.ci",
@@ -5924,6 +7284,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "R",
+     "words": "R",
      "ax": 393,
      "ay": 16,
      "rel": "head"
@@ -5952,6 +7313,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "REQ/USDT",
+     "words": "REQ/USDT",
      "ax": 437,
      "ay": 14,
      "rel": "head"
@@ -5980,6 +7342,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "лог-канал 210 / 3",
+     "words": "лог-канал # / #",
      "ax": 437,
      "ay": 34,
      "rel": "head"
@@ -6008,6 +7371,7 @@
      "pad": "1 6 1 6",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 668,
      "ay": 16,
      "rel": "head"
@@ -6039,6 +7403,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670 −2.1% за 24ч",
+     "words": "$# −#% за #ч",
      "ax": 393,
      "ay": 62,
      "rel": "head"
@@ -6066,7 +7431,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$0.04670"
+     "text": "$0.04670",
+     "words": "$#"
     },
     "price-cur": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=0 >> :scope > span >> nth=0",
@@ -6091,7 +7457,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$"
+     "text": "$",
+     "words": "$"
     },
     "price-ch": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> span.mono",
@@ -6116,7 +7483,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "−2.1%"
+     "text": "−2.1%",
+     "words": "−#%"
     },
     "sig": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2",
@@ -6142,6 +7510,7 @@
      "pad": "14 16 14 16",
      "opacity": 1,
      "text": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $0.04670 Тейк $0.04857 ",
+     "words": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $# Тейк $# Стоп $# Риск",
      "ax": 393,
      "ay": 110,
      "rel": "head"
@@ -6170,6 +7539,7 @@
      "pad": "3 9 3 9",
      "opacity": 1,
      "text": "▲ LONG",
+     "words": "▲ LONG",
      "ax": 409,
      "ay": 129.5,
      "rel": "sig"
@@ -6197,7 +7567,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Разворот вверх от нижней границы подтверждён"
+     "text": "Разворот вверх от нижней границы подтверждён",
+     "words": "Разворот вверх от нижней границы подтверждён"
     },
     "lv-label": {
      "sel": "aside >> div:text-is('Вход')",
@@ -6223,6 +7594,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Вход",
+     "words": "Вход",
      "ax": 409,
      "ay": 170,
      "rel": "sig"
@@ -6251,6 +7623,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670",
+     "words": "$#",
      "ax": 409,
      "ay": 186,
      "rel": "sig"
@@ -6279,6 +7652,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Тейк",
+     "words": "Тейк",
      "ax": 486.6,
      "ay": 170,
      "rel": "sig"
@@ -6307,6 +7681,7 @@
      "pad": "3 3 3 3",
      "opacity": 1,
      "text": "5м 15м 1ч 4ч 1д 1н",
+     "words": "#м #м #ч #ч #д #н",
      "ax": 393,
      "ay": 230,
      "rel": "head"
@@ -6334,7 +7709,8 @@
      "gap": "none",
      "pad": "5 10 5 10",
      "opacity": 1,
-     "text": "4ч"
+     "text": "4ч",
+     "words": "#ч"
     },
     "tf-set": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button",
@@ -6360,6 +7736,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 674,
      "ay": 230,
      "rel": "head"
@@ -6388,6 +7765,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "▲ 0.04970 0.04856 0.04742 0.04627 0.04670 9 ноя 11 ноя 13 ноя 15 ноя — верхняя ┈",
+     "words": "▲ # # # # # # ноя # ноя # ноя # ноя — верхняя ┈ обычная цена — нижняя",
      "ax": 393,
      "ay": 264,
      "rel": "head"
@@ -6419,6 +7797,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "— верхняя ┈ обычная цена — нижняя",
+     "words": "— верхняя ┈ обычная цена — нижняя",
      "ax": 403,
      "ay": 272,
      "rel": "chart"
@@ -6446,7 +7825,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-l": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=-1",
@@ -6471,7 +7851,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-under": {
      "absent": true
@@ -6499,7 +7880,8 @@
      "gap": "2/2",
      "pad": "3 3 3 3",
      "opacity": 1,
-     "text": "Разбор Стакан"
+     "text": "Разбор Стакан",
+     "words": "Разбор Стакан"
     },
     "mode-on": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=0",
@@ -6524,7 +7906,8 @@
      "gap": "none",
      "pad": "5 12 5 12",
      "opacity": 1,
-     "text": "Разбор"
+     "text": "Разбор",
+     "words": "Разбор"
     },
     "why": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
@@ -6549,7 +7932,8 @@
      "gap": "10/10",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Цена вышла за нижнюю границу на 0.12σ"
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
     },
     "walls": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=7",
@@ -6574,7 +7958,8 @@
      "gap": "12/12",
      "pad": "9 12 9 12",
      "opacity": 1,
-     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K"
+     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K",
+     "words": "Стены # +#% $#K # −#% $#K"
     },
     "price-b": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=2",
@@ -6599,7 +7984,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "за 24ч"
+     "text": "за 24ч",
+     "words": "за #ч"
     },
     "full": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > a",
@@ -6625,6 +8011,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 712,
      "ay": 230,
      "rel": "head"
@@ -6653,6 +8040,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "разбор по 4ч",
+     "words": "разбор по #ч",
      "ax": 656.2,
      "ay": 584,
      "rel": [
@@ -6684,6 +8072,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Цена вышла за нижнюю границу на 0.12σ Объём ×1.8 к обычному RSI 31 — монету пере",
+     "words": "Цена вышла за нижнюю границу на #σ Объём ×# к обычному RSI # — монету перепродал",
      "ax": 393,
      "ay": 620,
      "rel": [
@@ -6715,6 +8104,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 393,
      "ay": 622,
      "rel": "why-list"
@@ -6742,7 +8132,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "0.04700 +0.6% $92K"
+     "text": "0.04700 +0.6% $92K",
+     "words": "# +#% $#K"
     },
     "act-lv": {
      "sel": "aside button.act >> nth=1",
@@ -6767,7 +8158,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Уровень"
+     "text": "Уровень",
+     "words": "Уровень"
     },
     "close": {
      "sel": "aside button[aria-label='Закрыть карточку']",
@@ -6793,6 +8185,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 712,
      "ay": 16,
      "rel": "head"
@@ -6823,7 +8216,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Бэктест"
+     "text": "Бэктест",
+     "words": "Бэктест"
     },
     "act-tg": {
      "sel": "aside button.act.a",
@@ -6848,7 +8242,216 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Telegram"
+     "text": "Telegram",
+     "words": "Telegram"
+    },
+    "lv-tp": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 486.6,
+     "y": 186,
+     "w": 67.2,
+     "h": 18,
+     "r": 553.8,
+     "b": 204,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(59, 212, 138)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04857",
+     "words": "$#"
+    },
+    "lv-sl": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=2 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 564.2,
+     "y": 186,
+     "w": 67.2,
+     "h": 18,
+     "r": 631.4,
+     "b": 204,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(240, 108, 126)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04577",
+     "words": "$#"
+    },
+    "why-t1": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 393,
+     "y": 620,
+     "w": 351,
+     "h": 18,
+     "r": 744,
+     "b": 638,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
+    },
+    "why-t2": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 393,
+     "y": 645,
+     "w": 351,
+     "h": 17,
+     "r": 744,
+     "b": 662,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Объём ×1.8 к обычному",
+     "words": "Объём ×# к обычному"
+    },
+    "why-t3": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=2",
+     "vars": {},
+     "x": 393,
+     "y": 669,
+     "w": 351,
+     "h": 17,
+     "r": 744,
+     "b": 686,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "RSI 31 — монету перепродали",
+     "words": "RSI # — монету перепродали"
+    },
+    "why-t4": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=3",
+     "vars": {},
+     "x": 393,
+     "y": 693,
+     "w": 351,
+     "h": 17,
+     "r": 744,
+     "b": 710,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Разворот подтверждён закрытием свечи",
+     "words": "Разворот подтверждён закрытием свечи"
+    },
+    "why-t5": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=4",
+     "vars": {},
+     "x": 393,
+     "y": 717,
+     "w": 351,
+     "h": 34,
+     "r": 744,
+     "b": 751,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(125, 130, 138)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "К центру возвращается медленно: наполовину за 5.2д",
+     "words": "К центру возвращается медленно: наполовину за #д"
+    },
+    "veil": {
+     "sel": "div[aria-hidden=\"true\"][style*=\"z-index: 25\"]",
+     "vars": {},
+     "x": 0,
+     "y": 0,
+     "w": 768,
+     "h": 1024,
+     "r": 768,
+     "b": 1024,
+     "shown": true,
+     "fs": 16,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "color(srgb 0.0392157 0.0431373 0.0509804 / 0.45)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "",
+     "words": ""
     }
    }
   },
@@ -6882,7 +8485,8 @@
      "gap": "12/12",
      "pad": "14 24 16 24",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн"
+     "text": "R REQ/USDT лог-канал 210 / 3 $0.04670 −2.1% за 24ч ▲ LONG Разворот вверх от нижн",
+     "words": "R REQ/USDT лог-канал # / # $# −#% за #ч ▲ LONG Разворот вверх от нижней границы "
     },
     "head": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=0",
@@ -6907,7 +8511,8 @@
      "gap": "12/12",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "R REQ/USDT лог-канал 210 / 3"
+     "text": "R REQ/USDT лог-канал 210 / 3",
+     "words": "R REQ/USDT лог-канал # / #"
     },
     "icon": {
      "sel": "aside div.ci",
@@ -6933,6 +8538,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "R",
+     "words": "R",
      "ax": 393,
      "ay": 16,
      "rel": "head"
@@ -6961,6 +8567,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "REQ/USDT",
+     "words": "REQ/USDT",
      "ax": 437,
      "ay": 14,
      "rel": "head"
@@ -6989,6 +8596,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "лог-канал 210 / 3",
+     "words": "лог-канал # / #",
      "ax": 437,
      "ay": 34,
      "rel": "head"
@@ -7017,6 +8625,7 @@
      "pad": "1 6 1 6",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 668,
      "ay": 16,
      "rel": "head"
@@ -7048,6 +8657,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670 −2.1% за 24ч",
+     "words": "$# −#% за #ч",
      "ax": 393,
      "ay": 62,
      "rel": "head"
@@ -7075,7 +8685,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$0.04670"
+     "text": "$0.04670",
+     "words": "$#"
     },
     "price-cur": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=0 >> :scope > span >> nth=0",
@@ -7100,7 +8711,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "$"
+     "text": "$",
+     "words": "$"
     },
     "price-ch": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> span.mono",
@@ -7125,7 +8737,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "−2.1%"
+     "text": "−2.1%",
+     "words": "−#%"
     },
     "sig": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2",
@@ -7151,6 +8764,7 @@
      "pad": "14 16 14 16",
      "opacity": 1,
      "text": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $0.04670 Тейк $0.04857 ",
+     "words": "▲ LONG Разворот вверх от нижней границы подтверждён Вход $# Тейк $# Стоп $# Риск",
      "ax": 393,
      "ay": 110,
      "rel": "head"
@@ -7179,6 +8793,7 @@
      "pad": "3 9 3 9",
      "opacity": 1,
      "text": "▲ LONG",
+     "words": "▲ LONG",
      "ax": 409,
      "ay": 129.5,
      "rel": "sig"
@@ -7206,7 +8821,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Разворот вверх от нижней границы подтверждён"
+     "text": "Разворот вверх от нижней границы подтверждён",
+     "words": "Разворот вверх от нижней границы подтверждён"
     },
     "lv-label": {
      "sel": "aside >> div:text-is('Вход')",
@@ -7232,6 +8848,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Вход",
+     "words": "Вход",
      "ax": 409,
      "ay": 170,
      "rel": "sig"
@@ -7260,6 +8877,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "$0.04670",
+     "words": "$#",
      "ax": 409,
      "ay": 186,
      "rel": "sig"
@@ -7288,6 +8906,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Тейк",
+     "words": "Тейк",
      "ax": 486.6,
      "ay": 170,
      "rel": "sig"
@@ -7316,6 +8935,7 @@
      "pad": "3 3 3 3",
      "opacity": 1,
      "text": "5м 15м 1ч 4ч 1д 1н",
+     "words": "#м #м #ч #ч #д #н",
      "ax": 393,
      "ay": 230,
      "rel": "head"
@@ -7343,7 +8963,8 @@
      "gap": "none",
      "pad": "5 10 5 10",
      "opacity": 1,
-     "text": "4ч"
+     "text": "4ч",
+     "words": "#ч"
     },
     "tf-set": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button",
@@ -7369,6 +8990,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 674,
      "ay": 230,
      "rel": "head"
@@ -7397,6 +9019,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "▲ 0.04970 0.04856 0.04742 0.04627 0.04670 9 ноя 11 ноя 13 ноя 15 ноя — верхняя ┈",
+     "words": "▲ # # # # # # ноя # ноя # ноя # ноя — верхняя ┈ обычная цена — нижняя",
      "ax": 393,
      "ay": 264,
      "rel": "head"
@@ -7428,6 +9051,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "— верхняя ┈ обычная цена — нижняя",
+     "words": "— верхняя ┈ обычная цена — нижняя",
      "ax": 403,
      "ay": 272,
      "rel": "chart"
@@ -7455,7 +9079,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-l": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=-1",
@@ -7480,7 +9105,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "—"
+     "text": "—",
+     "words": "—"
     },
     "legend-under": {
      "absent": true
@@ -7508,7 +9134,8 @@
      "gap": "2/2",
      "pad": "3 3 3 3",
      "opacity": 1,
-     "text": "Разбор Стакан"
+     "text": "Разбор Стакан",
+     "words": "Разбор Стакан"
     },
     "mode-on": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=0",
@@ -7533,7 +9160,8 @@
      "gap": "none",
      "pad": "5 12 5 12",
      "opacity": 1,
-     "text": "Разбор"
+     "text": "Разбор",
+     "words": "Разбор"
     },
     "why": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
@@ -7558,7 +9186,8 @@
      "gap": "10/10",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "Цена вышла за нижнюю границу на 0.12σ"
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
     },
     "walls": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=7",
@@ -7583,7 +9212,8 @@
      "gap": "12/12",
      "pad": "9 12 9 12",
      "opacity": 1,
-     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K"
+     "text": "Стены 0.04700 +0.6% $92K 0.04640 −0.6% $118K",
+     "words": "Стены # +#% $#K # −#% $#K"
     },
     "price-b": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=1 >> :scope > span >> nth=2",
@@ -7608,7 +9238,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "за 24ч"
+     "text": "за 24ч",
+     "words": "за #ч"
     },
     "full": {
      "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > a",
@@ -7634,6 +9265,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 712,
      "ay": 230,
      "rel": "head"
@@ -7662,6 +9294,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "разбор по 4ч",
+     "words": "разбор по #ч",
      "ax": 656.2,
      "ay": 584,
      "rel": [
@@ -7693,6 +9326,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "Цена вышла за нижнюю границу на 0.12σ Объём ×1.8 к обычному RSI 31 — монету пере",
+     "words": "Цена вышла за нижнюю границу на #σ Объём ×# к обычному RSI # — монету перепродал",
      "ax": 393,
      "ay": 620,
      "rel": [
@@ -7724,6 +9358,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 393,
      "ay": 622,
      "rel": "why-list"
@@ -7751,7 +9386,8 @@
      "gap": "none",
      "pad": "0 0 0 0",
      "opacity": 1,
-     "text": "0.04700 +0.6% $92K"
+     "text": "0.04700 +0.6% $92K",
+     "words": "# +#% $#K"
     },
     "act-lv": {
      "sel": "aside button.act >> nth=1",
@@ -7776,7 +9412,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Уровень"
+     "text": "Уровень",
+     "words": "Уровень"
     },
     "close": {
      "sel": "aside button[aria-label='Закрыть карточку']",
@@ -7802,6 +9439,7 @@
      "pad": "0 0 0 0",
      "opacity": 1,
      "text": "",
+     "words": "",
      "ax": 712,
      "ay": 16,
      "rel": "head"
@@ -7832,7 +9470,8 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Бэктест"
+     "text": "Бэктест",
+     "words": "Бэктест"
     },
     "act-tg": {
      "sel": "aside button.act.a",
@@ -7857,7 +9496,216 @@
      "gap": "8/8",
      "pad": "0 14 0 14",
      "opacity": 1,
-     "text": "Telegram"
+     "text": "Telegram",
+     "words": "Telegram"
+    },
+    "lv-tp": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=1 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 486.6,
+     "y": 186,
+     "w": 67.2,
+     "h": 18,
+     "r": 553.8,
+     "b": 204,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(10, 113, 66)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04857",
+     "words": "$#"
+    },
+    "lv-sl": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> :scope > div >> nth=1 >> :scope > div >> nth=2 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 564.2,
+     "y": 186,
+     "w": 67.2,
+     "h": 18,
+     "r": 631.4,
+     "b": 204,
+     "shown": true,
+     "fs": 14,
+     "fw": 400,
+     "lh": "normal",
+     "font": "jetbrains mono",
+     "color": "rgb(185, 47, 69)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "$0.04577",
+     "words": "$#"
+    },
+    "why-t1": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0",
+     "vars": {},
+     "x": 393,
+     "y": 620,
+     "w": 351,
+     "h": 18,
+     "r": 744,
+     "b": 638,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Цена вышла за нижнюю границу на 0.12σ",
+     "words": "Цена вышла за нижнюю границу на #σ"
+    },
+    "why-t2": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=1",
+     "vars": {},
+     "x": 393,
+     "y": 645,
+     "w": 351,
+     "h": 17,
+     "r": 744,
+     "b": 662,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Объём ×1.8 к обычному",
+     "words": "Объём ×# к обычному"
+    },
+    "why-t3": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=2",
+     "vars": {},
+     "x": 393,
+     "y": 669,
+     "w": 351,
+     "h": 17,
+     "r": 744,
+     "b": 686,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "RSI 31 — монету перепродали",
+     "words": "RSI # — монету перепродали"
+    },
+    "why-t4": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=3",
+     "vars": {},
+     "x": 393,
+     "y": 693,
+     "w": 351,
+     "h": 17,
+     "r": 744,
+     "b": 710,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "Разворот подтверждён закрытием свечи",
+     "words": "Разворот подтверждён закрытием свечи"
+    },
+    "why-t5": {
+     "sel": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=4",
+     "vars": {},
+     "x": 393,
+     "y": 717,
+     "w": 351,
+     "h": 34,
+     "r": 744,
+     "b": 751,
+     "shown": true,
+     "fs": 13,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(97, 102, 110)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "10/10",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "К центру возвращается медленно: наполовину за 5.2д",
+     "words": "К центру возвращается медленно: наполовину за #д"
+    },
+    "veil": {
+     "sel": "div[aria-hidden=\"true\"][style*=\"z-index: 25\"]",
+     "vars": {},
+     "x": 0,
+     "y": 0,
+     "w": 768,
+     "h": 1024,
+     "r": 768,
+     "b": 1024,
+     "shown": true,
+     "fs": 16,
+     "fw": 400,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(17, 18, 20)",
+     "bg": "color(srgb 0.964706 0.964706 0.956863 / 0.45)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "text": "",
+     "words": ""
     }
    }
   }

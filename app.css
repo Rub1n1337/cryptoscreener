@@ -42,7 +42,7 @@
   /* how strong the glass is: every light and every see-through below is multiplied by this one number, set per device in
      the profile (data-glass on <html>, the rules right after the light theme): 0 no glass, .35 quiet, .7 soft (default), 1 full, 1.5 bright */
   --g:.7;
-  --topbg:rgba(10,11,13,calc(1 - .18*var(--g)));--navbg:rgba(10,11,13,calc(1 - .06*var(--g)));--backdrop:rgba(10,11,13,.84);--ring:rgba(255,255,255,.05);
+  --topbg:rgba(10,11,13,calc(1 - .18*var(--g)));--navbg:rgba(10,11,13,calc(1 - .06*var(--g)));--backdrop:rgba(10,11,13,.84);--veil:rgba(10,11,13,.45);--ring:rgba(255,255,255,.05);
   --hover:#414448;--row-line:#1c1d20;--sel:#272416;--canvas:#0e0f11;   /* selected row: a gold tint, as in the light theme */
   --intro:linear-gradient(135deg,#1c1912,#131517);--intro-line:#403723;
   --glow:rgba(242,179,61,calc(.07*var(--g)));--logo-glow:0 0 0 1px rgba(242,179,61,calc(.4*var(--g))),0 8px 30px -10px rgba(242,179,61,calc(.5*var(--g)));   /* gold light behind the logo */
@@ -92,7 +92,7 @@
   --hov:rgba(10,11,13,.04);--prs:rgba(10,11,13,.08);
   --on-acc:#FFFFFF;--on-up:#FFFFFF;--acc-h:#976A00;
   --lo-tint:rgba(11,125,74,.08);--up-tint:rgba(185,47,69,.08);--warn-bg:rgba(138,97,0,.08);
-  --topbg:rgba(246,246,244,calc(1 - .15*var(--g)));--navbg:rgba(255,255,255,calc(1 - .06*var(--g)));--backdrop:rgba(246,246,244,.88);--ring:rgba(15,23,42,.06);
+  --topbg:rgba(246,246,244,calc(1 - .15*var(--g)));--navbg:rgba(255,255,255,calc(1 - .06*var(--g)));--backdrop:rgba(246,246,244,.88);--veil:rgba(246,246,244,.45);--ring:rgba(15,23,42,.06);
   --hover:#b9c1ce;--row-line:#edf0f4;--sel:#fff6dc;--canvas:#ffffff;
   --intro:linear-gradient(135deg,#fffaf0,#f6f8fc);--intro-line:#ecdcb4;
   --glow:rgba(245,183,10,calc(.1*var(--g)));--logo-glow:0 0 0 1px rgba(194,138,0,calc(.35*var(--g))),0 8px 24px -10px rgba(194,138,0,calc(.45*var(--g)));
@@ -327,6 +327,10 @@ canvas:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
    «к последней свече →» while the view is in the past — over the chart at every width, so it moves nothing */
 #cpair .ctools{position:absolute;top:28px;left:8px;margin:0}
 .clg{position:absolute;left:10px;top:8px;z-index:1;display:flex;gap:var(--sp3);font-size:var(--fs-11);line-height:normal;color:var(--faint);white-space:nowrap;pointer-events:none}
+/* own level being placed: what to do, where the names of the lines are */
+.cvh{position:absolute;left:var(--sp2);right:var(--sp2);top:6px;z-index:3;display:flex;align-items:center;gap:var(--sp2);padding:3px 3px 3px var(--sp3);border-radius:var(--r-l);background:var(--s2);color:var(--text);font-size:var(--fs-12);line-height:1.3}
+.cvh.hidden{display:none}.cvh button{margin-left:auto;flex:none;height:28px;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:var(--s3);font-size:var(--fs-12)}.cvwrap:has(.cvh:not(.hidden)) .clg{visibility:hidden}
+@media(pointer:coarse){.cvh button{height:36px}}
 .clg i{font-style:normal}.clg .u{color:var(--up)}.clg .l{color:var(--lo)}
 @media(max-width:700px){#cpair .ctools{top:8px}.clg,#tf2box{display:none}}
 .zoomhint{font-size:12px;color:var(--faint);margin-top:6px}
@@ -420,7 +424,7 @@ i.wv{display:block;height:10px}
 /* the signal breakdown: the plan (entry, take, stop, take : stop), why it is a signal, the strength's parts folded away */
 .pnote{font-size:12px;margin:6px 0 12px;text-wrap:pretty}.ptitle.sm{font-size:13px;margin:0 0 6px}
 .why{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px;font-size:12px}.why li{display:flex;gap:8px;align-items:baseline;text-wrap:pretty}
-.why li span{flex:0 0 auto;width:12px;font-weight:600}.why li.faint{color:var(--mute)}
+.why li>span:first-child{flex:0 0 auto;width:12px;font-weight:600}.why li.faint{color:var(--mute)}
 .scales.one{grid-template-columns:minmax(0,1fr)}
 .scomp{margin-top:2px}.scomp>summary{cursor:pointer;font-size:12px;color:var(--blue);min-height:36px;display:flex;align-items:center}
 
@@ -659,10 +663,6 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 /* where the full label doesn't fit, «Индикаторы» keeps a short one: an icon and a number alone don't say what the button is */
 .ib-s{display:none}
 @media(max-width:1250px){#bIndBtn .ib-t{display:none}#bIndBtn .ib-s{display:inline}}
-/* the coin card's two views: «Канал» (the channel chart) and «Стакан» (the charts' bar and one chart, moved in from beta.js's
-   place). In the card the coin comes from the card (its search, the list), so the charts' own coin field and layout hide */
-#cpanel.ob #cpair,#cpanel.ob #ulv,#cpanel.ob>.legend,#cpanel.ob #sheet,#cpanel.ob #tfseg,#cpanel.ob #cset,#cpanel:not(.ob) #cBeta{display:none}
-#cpanel:not(.ob) [data-bexp],#cpanel.ob [data-charts]{display:none}   /* «Развернуть» belongs to «Стакан»; the walls' link leads to it */
 /* «Развернуть»: the market at full width is the live charts' workspace (1 / 2 / 4 charts and their list) instead of the card,
    the summary cards and the coin table */
 #market.bx>.grid,#market.bx>.cards,#market.bx>.botnow,#market.bx>.intro,#market:not(.bx)>#bWork{display:none}
@@ -674,27 +674,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
   #market.bx>#bWork{position:fixed;inset:0;z-index:58;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);padding:var(--sp2) var(--sp3) calc(var(--sp6) + env(safe-area-inset-bottom))}
   html:has(#market.bx:not(.hidden)){overflow:hidden}
 }
-.cbeta{margin-top:12px}.cbeta .bmain{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-.cbeta .bsym,.cbeta .bbar-r{display:none}.cbeta .bcv{height:clamp(440px,60vh,700px)}
-.cbeta #bLive{margin-top:8px;font-size:12px}
-/* the card's «Стакан» on a computer: one bar — the view switch, market, timeframe, history, indicators, «Рисование» (the nine
-   drawing buttons as one list) and «Развернуть»; the card's own switch and «Развернуть» above hide. In a narrow card the
-   buttons keep their icons only. The chart's line (OHLC…) shares a row with the folded indicator chips; open chips take a
-   row of their own. A phone keeps its rows (the sheet scrolls) */
-.bcm,#bDrawBtn,#bExpBtn{display:none}
-.cbeta{container:cbar/inline-size}.cbeta .bph b{display:none}   /* the coin is in the card's header */
-#bDrawBtn.on{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}
-@media(min-width:701px){
-  .cbeta .bcm,.cbeta #bDrawBtn,.cbeta #bExpBtn{display:inline-flex}.cbeta #bExpBtn{margin-left:auto}
-  .cbeta #bTools,#cpanel.ob .cact #cmode,#cpanel.ob .cact #cExp{display:none}
-  .cbeta .bpane{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px}
-  .cbeta .bpane>.bchips{order:-1;flex:0 0 auto}.cbeta .bpane>.bchips.open{order:0;flex:1 1 100%}
-  .cbeta .bpane>.bph{flex:1 1 0;min-width:0;padding-bottom:6px}.cbeta .bpane>.cvwrap{flex:1 1 100%}
-}
-@container cbar (max-width:900px){.cbeta .bbar .ib-t{display:none}.cbeta #bIndBtn .ib-s{display:inline}}
-/* the chart's line (O H L C, change, volume, price) is empty until the candles come and then wraps to two or three rows in a
-   narrow card: its rows are kept from the start — the chart dropped 35 px a moment after «Стакан» opened (motion.js, 07.12) */
-@container cbar (max-width:620px){.cbeta .bpane>.bph{min-height:43px}}@container cbar (max-width:450px){.cbeta .bpane>.bph{min-height:61px}}
+#bDrawBtn{display:none}#bDrawBtn.on{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}
 .bpop.draw{width:min(340px,calc(100vw - 32px))}.bpop.draw .pact button{flex:1;white-space:nowrap;padding:0 8px}.bpop .pdraw{display:grid;gap:4px}
 .bpop .pdraw button{justify-content:flex-start;gap:10px;height:38px;padding:0 10px;font-weight:600}.bpop .pdraw kbd{margin-left:auto}
 .bpop .pdraw button.on{background:var(--blue-fill);border-color:var(--blue-fill);color:#fff}.bpop.draw .pact button{gap:6px;font-size:12px}
@@ -856,8 +836,13 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
 .tpanel .tablewrap{background:var(--s1)}
 /* a coin that didn't load this minute keeps its previous numbers, dimmed (scan); the chart's load error with «Повторить» */
 tr.row.stale{opacity:.55}
-#chartErr{margin:10px 0 0;align-items:center;flex-wrap:wrap;gap:8px 12px}#chartErr .bnact{margin-left:auto;display:flex;gap:8px}
-@media(min-width:701px){#chartList{display:none}}   /* the list is beside the card */
+/* the reason and «Повторить» in the chart's place (canvas «Загрузка»: a dot, what is wrong, why, the button) */
+#chartErr{display:none}.cvwrap.err #chartErr{position:absolute;inset:0;border-radius:var(--r);background:var(--s1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp2);padding:var(--sp4);text-align:center}
+.cvwrap.err :is(canvas,.clg,.ctools){visibility:hidden}
+#chartErr b{display:inline-flex;align-items:center;gap:var(--sp2);font-size:var(--fs-13);font-weight:500}#chartErr b i{width:8px;height:8px;border-radius:50%;background:var(--up)}
+#chartNote{max-width:38ch;font-size:var(--fs-12);color:var(--mute);text-wrap:pretty}
+#chartErr button{height:36px;margin-top:var(--sp1);padding:0 var(--sp4);border:0;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);font-weight:500}@media(hover:hover){#chartErr button:hover{background:var(--hov)}}
+@media(pointer:coarse){#chartErr button{height:44px}}
 /* a phone's live charts: «к последней свече» is an arrow (the full text pushed the toolbar over the indicator button), and
    open indicator chips take the chart's width */
 @media(max-width:700px){
@@ -2179,7 +2164,7 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
     border:0;border-left:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:var(--shadow);padding:0 var(--sp4) var(--sp6);
     animation:drawerin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
   body.sheet-out #cpanel{opacity:0;transform:translateX(24px);pointer-events:none}
-  body.sheet::after{content:"";position:fixed;inset:0;z-index:59;background:var(--backdrop)}
+  body.sheet::after{content:"";position:fixed;inset:0;z-index:59;background:var(--veil)}
 }
 @keyframes drawerin{from{transform:translateX(32px);opacity:0}}
 /* ---------- v4 wave 6: the coin card (canvas «Рынок» card, «Карточка монеты · планшет 768 / 1024», «Монета на телефоне»).
@@ -2216,14 +2201,16 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 #cpanel :is(#tfseg,#cmode) .tab{height:auto;min-height:0;padding:5px 10px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--mute);font-size:var(--fs-12);font-weight:400;line-height:normal;box-shadow:none}
 #cpanel #cmode .tab{padding:5px 12px}
 @media(hover:hover){#cpanel :is(#tfseg,#cmode) .tab:hover{background:var(--hov);color:var(--text)}}#cpanel :is(#tfseg,#cmode) .tab.on{background:var(--s3);color:var(--text)}
-#cpanel.ob .ctbar #cExp{margin-left:auto}
 #cpanel .cpair{margin-top:0!important}
 /* canvas: the chart 2 px under the timeframes (no settings and no message between them) */
-@media(min-width:701px){#cpanel:not(.ob) .ctbar:has(+ .hidden + .hidden){margin-bottom:-10px}}
+@media(min-width:701px){#cpanel .ctbar:has(+ .hidden){margin-bottom:-10px}}
 .ctabs{display:flex;align-items:center;gap:10px}
 .csrc{margin-left:auto;font-size:var(--fs-12);color:var(--faint);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .csrc i{width:6px;height:6px;border-radius:50%;background:var(--faint)}.csrc i.on{background:var(--lo)}
 #cpanel .detail{margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+/* another coin or timeframe is loading: the old reasons keep their place as a shimmer, the rest of the breakdown its room */
+.wy-p{display:none}@media(max-width:700px){.wy-w{display:none}.wy-p{display:inline}}   /* «почему»: a phone's lines are shorter (canvas) */
+.dwait{pointer-events:none}.dwait>*{visibility:hidden}.dwait :is(li,.verdict,.chl){visibility:visible;color:transparent!important;border-radius:var(--r-s);background:var(--wave) 0 0/200% 100%;animation:sk 1.4s infinite linear}.dwait :is(li,.verdict,.chl) *{visibility:hidden}
 .dsk{display:grid;gap:14px;padding:var(--sp1) 0}.dsk>div{display:flex;justify-content:space-between}.dsk i+i{width:64px}
 #cpanel .why{margin:0;gap:7px;font-size:var(--fs-13);line-height:normal}#cpanel .why li{align-items:center;gap:10px;color:var(--text)}
 #cpanel .why li .i{flex:none;width:14px;height:14px;stroke-width:2}#cpanel .why li.no,#cpanel .why li.no .i{color:var(--faint)}
@@ -2234,7 +2221,6 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .cw-t{color:var(--faint)}.cw-m{color:var(--faint)}.cw-sp{flex:1}.cw-w{white-space:nowrap}
 .cw-w.ask{color:var(--up-t)}.cw-w.bid{color:var(--lo-t)}.cw-p{color:var(--faint)}.cw-w b{color:var(--text);font-weight:400}
 #cpanel.ob :is(#detail,#dmore,#cwalls){display:none}
-#cpanel .cbeta .bcm,#cpanel .cbeta #bExpBtn{display:none!important}   /* «Разбор | Стакан» is under the chart, full screen in the bar above */
 .cfoot{--cf-bg:var(--bg);position:sticky;bottom:0;z-index:3;margin-top:auto!important;display:flex;gap:var(--sp2);padding:var(--sp3) 0 var(--sp4);background:var(--cf-bg)}
 /* no line over the card running under the actions (a hard seam, owner 08.12): a 24 px fade into the bar's own colour while more of
    the card is under it (data-more, market.js), nothing at the end — every width: the phone's sheet, the tablet's drawer, the card */
@@ -2278,7 +2264,7 @@ body.sheet #cpanel{overscroll-behavior:none}
   #cpanel .c-back{display:inline-grid;order:-1;width:44px;height:44px;background:transparent;color:var(--mute)}#cpanel .c-back .i{width:20px;height:20px}
   #cpanel .chead .c-fav{width:44px;height:44px;color:var(--mute)}#cpanel .chead .c-fav .i{width:18px;height:18px}
   #cpanel .ctitle .coin i{width:26px;height:26px}#cpanel .ctitle .coin{gap:var(--sp2)}#cpanel .ctitle{font-size:var(--fs-16)}
-  .ct-t{flex-direction:row;align-items:baseline;gap:var(--sp2)}.ct-t small{display:none}.ct-tf{display:inline;font-style:normal;font-weight:400;font-size:var(--fs-12);color:var(--faint)}
+  .ct-t{flex-direction:row;align-items:baseline;gap:var(--sp2)}.ct-t small:not(.st){display:none}.ct-t small.st{font-size:var(--fs-12)}.ct-tf:has(+.st){display:none!important}.ct-tf{display:inline;font-style:normal;font-weight:400;font-size:var(--fs-12);color:var(--faint)}
   body.sheet-full #cpanel{gap:13px}body.sheet-full #cpanel .cpx{margin-top:calc(var(--sp1) - 13px)}   /* canvas: the price 4 px under the head */
   .cpx{gap:10px}#cpanel .cpx-c{gap:var(--sp2)}.cpx-c .cpx-b{font-family:var(--mono);font-size:var(--fs-13);color:var(--mute)}   /* canvas: «−2.1% за 24ч» in one style */
   #cpanel .cs-d,#cpanel .csrc i:not(.on){display:none}   /* canvas phone: «разворот подтверждён» (the label says which way), no dot */
@@ -2331,11 +2317,11 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 
 /* ---------- v4 Г3: the book's ladder (card «Стакан» — MarketBook / CoinSheetPhone; the full screen's panel — ChartFull) ---------- */
 #cpanel:not(.ob) #cBook,#cpanel.ob #cBook:empty{display:none}
-.cbook{margin-top:var(--sp3)}
 .bk-im{display:flex;align-items:center;gap:var(--sp2);padding:0 var(--sp2);font-size:var(--fs-12);margin-bottom:var(--sp2)}
 .bk-im .bk-b{color:var(--lo);white-space:nowrap}.bk-im .bk-s{color:var(--up);white-space:nowrap}
 .bk-bar{flex:1;display:flex;height:5px;border-radius:var(--r-pill);overflow:hidden;background:var(--up)}.bk-bar i{background:var(--lo)}
 .bk-l{font-size:var(--fs-12)}
+.cbook .bk-im{gap:10px}.cbook .bk-r{height:19px}.cbook .bk-r.at{border-radius:0}.bk-w{height:133px;display:grid;place-items:center;color:var(--faint);text-align:center}.bk-w.wv{border-radius:var(--r-s)}
 .bk-r{position:relative;height:20px;display:flex;align-items:center;padding:0 var(--sp2)}
 .bk-r i{position:absolute;right:0;top:1px;bottom:1px}
 .bk-r span{position:relative}.bk-r span+span{margin-left:auto;color:var(--text)}
