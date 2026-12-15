@@ -53,12 +53,15 @@ export async function record(action, {ms = 2000, label = ''} = {}) {
   po('longtask', e => tasks.push({d:Math.round(e.duration), t:rel(e.startTime)}));
   po('long-animation-frame', e => frames.push({d:Math.round(e.duration), block:Math.round(e.blockingDuration || 0), t:rel(e.startTime),
     scripts:(e.scripts || []).filter(s => s.duration >= 10).slice(0, 3).map(s => `${s.invoker || '?'} ${(s.sourceURL || '').split('/').pop().split('?')[0]}${s.sourceFunctionName ? ':' + s.sourceFunctionName : ''} ${Math.round(s.duration)}ms`)}));
-  const onStart = e => starts.push({el:e.target, n:e.animationName + (e.pseudoElement || ''), t:rel(performance.now()), inf:getComputedStyle(e.target).animationIterationCount === 'infinite'});
+  // again: the first element that ran this animation at this place was already thrown away when this one started. Asked here, at the
+  // start: asked after the recording, siblings that started together counted too once their block had been replaced by its data
+  const firstAt = new Map(), again = (el, n) => { const k = name(el) + ' ' + n, f = firstAt.get(k); if (!f) { firstAt.set(k, el); return false; } return f !== el && !f.isConnected; };
+  const onStart = e => starts.push({again:again(e.target, e.animationName + (e.pseudoElement || '')), el:e.target, n:e.animationName + (e.pseudoElement || ''), t:rel(performance.now()), inf:getComputedStyle(e.target).animationIterationCount === 'infinite'});
   document.addEventListener('animationstart', onStart, true);
   // what animationstart doesn't report: element.animate() and the like (transitions are state changes, not appearances)
   for (const a of document.getAnimations()) seen.add(a);
   const poll = setInterval(() => { for (const a of document.getAnimations()) if (!seen.has(a)) { seen.add(a);
-    if (a.constructor.name === 'Animation' && a.effect?.target) starts.push({el:a.effect.target, n:'js:' + (a.id || 'animate'), t:rel(performance.now()), inf:a.effect.getTiming?.().iterations === Infinity}); } }, 40);
+    if (a.constructor.name === 'Animation' && a.effect?.target) starts.push({again:again(a.effect.target, 'js:' + (a.id || 'animate')), el:a.effect.target, n:'js:' + (a.id || 'animate'), t:rel(performance.now()), inf:a.effect.getTiming?.().iterations === Infinity}); } }, 40);
   const muts = new Map();   // block → {batches, rebuilds}
   const mo = new MutationObserver(list => {
     const touched = new Map();
@@ -80,9 +83,9 @@ export async function record(action, {ms = 2000, label = ''} = {}) {
   // the same place (block + tag) animating again on a new element after the first one was thrown away: a block rebuilt
   // mid-animation (an entrance replays, a blinking dot starts its blink over). Siblings animating together are not this
   const byPath = new Map();
-  for (const s of starts) { const k = name(s.el) + ' ' + s.n; const v = byPath.get(k) || {later:0, inf:s.inf, first:null};
-    if (v.first && v.first.t < s.t && v.first.el !== s.el && !v.first.el.isConnected) v.later++;
-    v.first ||= s; byPath.set(k, v); }
+  for (const s of starts) { const k = name(s.el) + ' ' + s.n; const v = byPath.get(k) || {later:0, inf:s.inf};
+    if (s.again) v.later++;
+    byPath.set(k, v); }
   const restarts = [...byPath].filter(([, v]) => v.later > 0).map(([k, v]) => `${k} ×${v.later + 1}${v.inf ? ' (infinite)' : ''}`);
   // an entrance inside a running entrance: two motions stacked on one appearance (a window that pops in while its content slides
   // in). A backdrop that only fades (fadein) under its box (popin) is the designed pair, not this

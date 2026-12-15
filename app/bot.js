@@ -354,7 +354,8 @@ async function botStep() {
     for (const p of res.opened) notifyUser(`Мой бот: ${p.side} ${pair(p.sym)}`, `«${P.name}» · вход ${fp(p.entry)} · тейк ${fp(p.tp)} · стоп ${fp(p.sl)}`, 'info', () => openJournal('mine'));
     for (const t of res.closed) notifyUser(`Мой бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', () => openJournal('mine'));
     renderGuard(); renderBotPanel();
-    if (!$('#journal').classList.contains('hidden')) renderJournal();
+    // only «Мой бот»: this step changes nothing in the shared journal, and the scan has just drawn it
+    if (jMode === 'mine' && !$('#journal').classList.contains('hidden')) renderJournal();
     if (hooks.chart()) drawChart();
     if (botErr) { botErr = ''; renderGuard(); }
   } catch (e) { console.warn('my bot', e); botErr = String(e?.message || e).slice(0, 200); renderGuard(); }   // said in the guard, not only the console
