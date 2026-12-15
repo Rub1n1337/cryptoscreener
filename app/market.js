@@ -689,11 +689,13 @@ function csigBlock(r) {
   }
   return {html:`<div class="csig-b"><div class="csig-h">${pill}<span class="csig-s">${say}</span></div>${box}</div>`, lvNote};
 }
+let detR = null;   // the last analysis of the card's coin: the full screen's panel «Разбор» reads it (whyCopy)
 function renderDetail() {
-  const el = $('#detail'), more = $('#dmore');
+  const el = $('#detail'), more = $('#dmore'); detR = null;
   if (!chartK) return;   // the first load: the placeholder rows of the markup stay until the candles (or an error, loadChart)
   const KA = forAnalysis(chartK), r = M.analyze(chartSym, KA, S);   // the chart shows more; the verdict reads what the bots read
   if (!r) { el.innerHTML = '<div class="mute">Мало истории для расчёта канала — уменьшите N.</div>'; more.innerHTML = $('#csig').innerHTML = ''; return; }
+  detR = r;
   const name = base(chartSym), pct = (r.pB * 100).toFixed(0) + '%';
   const hlTxt = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5
     ? `${name} обычно проходит половину пути обратно к своей цене за <b class="${hlCls(r.hl)}">${dur(r.hl * TFMS[S.tf])}</b> (${r.hl.toFixed(0)} свечей ${S.tf})`
@@ -886,13 +888,9 @@ function clearFilters() { for (const s of TF_FILTERS) $(s).selectedIndex = 0; $(
 function setSort(k, d) { MS = {...MS, [tabNow()]:[k, d]}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow(); renderTable(); }
 
 const cv = $('#cv');
-// wide mode: the chart takes the whole row (remembered); the coin list moves under it
+
 let fitCard = () => {};   // the card's height ≥ 1100 (startWiring)
-const setWide = on => {
-  document.body.classList.toggle('wide', on); save('sr_wide', on); fitCard();
-  cardSrc();
-  requestAnimationFrame(drawChart);
-};
+
 // ---------- the user's own levels: per coin, kept in this browser; crossing one sends a notification ----------
 let ULV = load('sr_lv', {}), levelMode = false;
 const lvOf = sym => ULV[sym] || [];
@@ -901,7 +899,8 @@ function renderLv() {
   $('#ulv').innerHTML = L.length ? `<span class="faint">Ваши уровни ${base(chartSym)}:</span>`
     + L.map((v, i) => `<button class="chipb" data-ulv="${i}" title="Удалить уровень" aria-label="Удалить уровень ${fp(v)}">${fp(v)} ✕</button>`).join('') : '';
 }
-function setLv(L) { if (L.length) ULV[chartSym] = L; else delete ULV[chartSym]; save('sr_lv', ULV); renderLv(); drawChart(); }
+// sym: the live charts set the levels of their own coin (window.__sr.kit.setLevels — app/chart-pane.js)
+function setLv(L, sym = chartSym) { if (L.length) ULV[sym] = L; else delete ULV[sym]; save('sr_lv', ULV); if (sym === chartSym) { renderLv(); drawChart(); } }
 function setLevelMode(on) {
   levelMode = on;
   document.querySelectorAll('#cv, #cv2').forEach(c => c.classList.toggle('picking', on));
@@ -1013,9 +1012,9 @@ let fullCh = null;
 // right of «Разбор | Стакан»: what is under it (canvas); the full-screen button says what it opens in each
 function cardSrc() {
   $('#csrc').innerHTML = cmode === 'ob' ? '<i class="on"></i>Binance, вживую' : `<i></i>разбор по ${TFL[S.tf] || S.tf}`;
-  const b = $('#cExp'), wide = document.body.classList.contains('wide');
-  b.title = cmode === 'ob' ? 'Развернуть: 1, 2 или 4 графика со стаканом и список монет' : isPhone() ? 'График во весь экран' : wide ? 'Вернуть карточку рядом со списком (F)' : 'График во всю ширину (F)';
-  b.setAttribute('aria-label', cmode === 'ob' ? 'Развернуть графики' : isPhone() ? 'График во весь экран' : wide ? 'Вернуть карточку рядом со списком' : 'График во всю ширину');
+  const b = $('#cExp');
+  b.title = 'График во весь экран' + (isPhone() ? '' : ' (F)');
+  b.setAttribute('aria-label', 'График во весь экран');
 }
 // the walls block's link (and the search's «Стакан»): the card in «Стакан», scrolled to its chart
 function showOb() {
@@ -1173,7 +1172,7 @@ const cfpin = CSS.supports('animation-timeline: scroll()');
 document.documentElement.classList.toggle('cfpin', cfpin);
 fitCard = perFrame(() => {
   const c = $('#cpanel');
-  if (!matchMedia('(min-width:1100px)').matches || document.body.classList.contains('wide') || $('#market').classList.contains('bx') || hooks.page() !== 'market') { c.style.height = ''; return; }
+  if (!matchMedia('(min-width:1100px)').matches || $('#market').classList.contains('bx') || hooks.page() !== 'market') { c.style.height = ''; return; }
   const stick = parseFloat(getComputedStyle(c).top) || 0;
   if (cfpin) {   // the card's row starts with a block that does not stick — the verdict 1100–1439 (the card beside it), the table's panel
     // from 1440: its place in the page is the card's unstuck place
@@ -1279,9 +1278,8 @@ $('#cpanel .chead').onclick = e => {
   if (!e.target.closest('[data-cfav]')) return;
   favs.has(chartSym) ? favs.delete(chartSym) : favs.add(chartSym); save('sr_favs', [...favs]); cardTitle(chartSym); renderTable();
 };
-// the full-screen button: «Разбор» — the chart over the whole row (F), on a phone the full screen; «Стакан» — «Развернуть», 1 / 2 / 4
-// charts with their book and the coin list
-$('#cExp').onclick = () => cmode === 'ob' || isPhone() ? expandOb() : setWide(!document.body.classList.contains('wide'));
+// the full-screen button (F): 1 / 2 / 4 charts with the panel «Разбор | Стакан | Монеты»; folding returns to the card's mode
+$('#cExp').onclick = expandOb;
 // the actions at the bottom (canvas): a backtest of this coin on the card's timeframe and channel; a level of one's own on the
 // chart (as L); Telegram — «Мой бот» → Telegram, where signals and trades are switched on
 $('#cBt').onclick = () => {
@@ -1396,9 +1394,9 @@ $('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]'
 }
 // ...the chart's pointer, zoom, wide mode, levels and second timeframe (before applyTheme)...
 export function startCharts() {
-// the main chart's own keys (both charts): L — own level, T — second timeframe, F — wide (attachZoom's expand)
+// the main chart's own keys (both charts): L — own level, T — second timeframe, F — the full screen (attachZoom's expand)
 const key = k => { if (k === 'l' || k === 'д') { setLevelMode(!levelMode); return true; } if (k === 't' || k === 'е') { setTf2(!tf2On); return true; } return false; };
-const expand = () => setWide(!document.body.classList.contains('wide'));
+const expand = expandOb;
 if (CHNEW) {
   // the new «Канал»: fresh canvases with the same ids (so styles, level mode and Ctrl+K find them) and none of the old handlers
   for (const id of ['cv', 'cv2']) { const o = $('#' + id); o.replaceWith(o.cloneNode()); }
@@ -1419,7 +1417,7 @@ cv2.onmouseleave = () => { hover2 = null; hover2Y = null; drawChart2Soon(); };
 zm2 = attachZoom(cv2, {wheelGate:true, bare:true, state:() => chart2 && {n:chart2.c.length, minFrom:chart2.N - 1, defSpan:chart2DefSpan(), view:chart2View, geo:chart2Geo},
   set:v => { chart2View = v; drawChart2Soon(); }, pick:e => pickLevel(e, chart2Geo, cv2)});
 }
-if (load('sr_wide', false)) setWide(true);
+
 $('#ulv').onclick = e => { const b = e.target.closest('[data-ulv]'); if (!b) return; const L = [...lvOf(chartSym)]; L.splice(+b.dataset.ulv, 1); setLv(L); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && levelMode) setLevelMode(false); });
 document.querySelectorAll('#tf2seg .tab').forEach(b => b.onclick = () => { tf2Pref = b.dataset.tf2; save('sr_tf2tf', tf2Pref); chart2View = null; loadTf2(); });
@@ -1442,9 +1440,36 @@ whyCopy = () => { if (!bexp || side.dataset.tab !== 'why') return;
   const a = betaMod?.activeSym(), ok = a && (a.mkt === 'spot' || rows.some(r => r.sym === a.sym));
   if (a && !ok) { why.innerHTML = `<div class="bk-m">Разбор есть у монет спота, которые сканирует «Рынок». ${base(a.sym)} на этом графике — фьючерсы: переключите график на спот.</div>`; return; }
   if (a && a.sym !== chartSym) { loadChart(a.sym); return; }   // the card redraws for this coin; the observer below copies it
-  const h = `<div class="bsw-h">${$('#ctitle').innerHTML}</div><div class="bsw-px">${$('#cpx').innerHTML}</div>${$('#csig').innerHTML}<div class="detail">${$('#detail').innerHTML}</div>`
-    + `<div class="cwalls">${$('#cwalls').innerHTML}</div>`;
+  const h = isPhone() ? `<div class="bsw-h">${$('#ctitle').innerHTML}</div><div class="bsw-px">${$('#cpx').innerHTML}</div>${$('#csig').innerHTML}<div class="detail">${$('#detail').innerHTML}</div>`
+    + `<div class="cwalls">${$('#cwalls').innerHTML}</div>` : whyHtml();
   if (why.innerHTML !== h) why.innerHTML = h; };
+// v4 Г4, the panel «Разбор» of the full screen as on the ChartFull board: the signal and its strength, entry / take / stop (without a
+// signal — the channel's edges and centre), why, the nearest wall on each side, the market's other signals
+function whyHtml() {
+  const r = detR; if (!r) return '<div class="bk-m">Разбор загружается…</div>';
+  const n = v => fp(v).replace('$', ''), sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low', tf = TFL[S.tf] || S.tf;
+  const lv = sig ? M.levels(r, {...S, rr:0, strategy:'revert'}) : null, cell = (t, v, c = '') => `<div><i>${t}</i><b class="mono ${c}">${isFinite(v) ? n(v) : '—'}</b></div>`;
+  let h = `<div class="bw-h"><span class="bw-tag ${r.rev ? low ? 'lo' : 'up' : ''}">${r.rev ? low ? '▲ LONG' : '▼ SHORT' : sig ? `касание ${low ? '↓' : '↑'}` : 'нет сигнала'}</span><span class="bw-src">${sig ? `сила ${r.score}` : `${(r.pB * 100).toFixed(0)}% диапазона`} · разбор по ${tf}</span></div>`;
+  if (lv) h += `<div class="bw-lv">${cell('Вход', lv.e)}${cell('Тейк', lv.tp, 'pos')}${cell('Стоп', lv.sl, 'neg')}</div>`;
+  else if (sig) h += '<div class="bw-wn">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</div>';
+  else h += `<div class="bw-lv">${cell('Нижняя', r.lo, 'pos')}${cell('Центр', r.mid)}${cell('Верхняя', r.up, 'neg')}</div>`;
+  const li = [...document.querySelectorAll('#detail ul.why>li')];
+  h += li.length ? `<ul class="bw-ul">${li.map(x => { const ok = x.classList.contains('ok'); return `<li class="${ok ? 'ok' : 'no'}"><i>${ok ? '✓' : '✕'}</i><span>${x.textContent}</span></li>`; }).join('')}</ul>`
+    : `<div class="bw-v">${$('#detail .verdict')?.innerHTML || ''}</div>`;
+  h += '<div class="bw-hr"></div><div class="bw-wh"><span>Стены рядом</span><button data-bsw title="Весь стакан — во вкладке «Стакан»">Стакан</button></div>';
+  if (!cw || cw.sym !== chartSym || cw.err) h += `<div class="bw-wn">${cw?.err && cw.sym === chartSym ? 'Стакан Binance не загрузился, повтор через 30 с.' : 'Стакан загружается…'}</div>`;
+  else {
+    const near = s => cw.walls.filter(w => w.side === s).sort((a, b) => Math.abs(a.price - cw.m) - Math.abs(b.price - cw.m))[0];
+    const row = (w, s) => { if (!w) return `<span class="faint">${s === 'ask' ? 'выше' : 'ниже'} нет</span><span></span><span></span>`; const d = (w.price / cw.m - 1) * 100;
+      return `<span class="${s === 'ask' ? 'neg' : 'pos'}">${n(w.price)}</span><span>${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}%</span><span>${usdS(w.usd)}</span>`; };
+    h += `<div class="bw-wt mono">${row(near('ask'), 'ask')}<span>${n(cw.m)}</span><span>цена</span><span></span>${row(near('bid'), 'bid')}</div>`
+      + '<div class="bw-wn">Снимок стакана спота, раз в 30 с. На сигнал и бота стены не влияют.</div>';
+  }
+  const more = rows.filter(x => x.sym !== chartSym && x.side && (x.rev || x.touch)).sort((a, b) => !!b.rev - !!a.rev || b.score - a.score).slice(0, 3);
+  if (more.length) h += `<div class="bw-hr"></div><div class="bw-mh">Ещё сигналы</div><div class="bw-ms">${more.map(x => `<button data-bsym="${x.sym}" title="Открыть ${base(x.sym)} на этом графике"><span><b>${base(x.sym)}</b> <span class="${x.rev ? x.side === 'low' ? 'pos' : 'neg' : ''}">${x.rev ? x.side === 'low' ? 'LONG' : 'SHORT' : `касание ${x.side === 'low' ? '↓' : '↑'}`}</span></span><span class="mono">${x.score}</span></button>`).join('')}</div>`;
+  return h;
+}
+why.onclick = e => { if (e.target.closest('[data-bsw]')) setSide('book'); const c = e.target.closest('[data-bsym]'); if (c) betaMod?.pickSym(c.dataset.bsym); };
 new MutationObserver(whyCopy).observe($('#cpanel'), {childList:true, subtree:true, characterData:true});
 function setSide(t) {
   side.dataset.tab = t;
@@ -1471,5 +1496,5 @@ export const setChartSym = s => { if (s !== chartSym) { chartView = null; chart2
 export const loadBeta = async () => betaMod ||= await import('../beta.js');   // the lessons' «Проверьте сами»
 
 export {S, favs, barsFor, rows, cache, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
-  drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setWide, setLevelMode,
+  drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
   tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, renderCards};

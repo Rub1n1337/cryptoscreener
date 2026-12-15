@@ -3,7 +3,7 @@
 // markers, liquidations. Loaded by loadLive() in app/chart-pane.js with the first indicator that needs it; install() puts these
 // methods on Pane. Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
-import {K, C, on, act, panes, labels, loopOn, clamp, fl, fmtUsd, fmtQty, niceNum, niceStep, rest, TFMS, TFL, BOOK_STEPS, DOM_STEPS, QUIET_SHOW, STATE_SHORT,
+import {K, C, act, panes, labels, loopOn, clamp, fl, fmtUsd, fmtQty, niceNum, niceStep, rest, TFMS, TFL, BOOK_STEPS, DOM_STEPS, QUIET_SHOW, STATE_SHORT,
   WS, WSF_PUB, WSF_MKT, setActive, openPop, head} from './chart-pane.js';
 
 // ---------- our collector server (server/ on Railway): full books and heatmap history; without it the Beta works as before ----------
@@ -244,7 +244,7 @@ class Live {
   }
   // footprint history from our server: market buys / sells per minute and price bin, folded into this chart's candles
   async loadFp() {
-    if (!(on('fp') || on('mk')) || !this.d || !(await srvHas(this.sym, this.mkt))) return;
+    if (!(this.on('fp') || this.on('mk')) || !this.d || !(await srvHas(this.sym, this.mkt))) return;
     const tf = TFMS[this.tf], r = await this.srvRows('fp', `/fp?symbol=${this.sym}${this.sq()}`);
     if (!r) return;
     const hist = new Map();
@@ -422,7 +422,7 @@ class Live {
   }
   // liquidation heatmap from our server (it listens to all futures liquidations): per candle and price bin, longs and shorts closed by force
   async loadLiqHeat() {
-    if (!on('liqheat') || !this.d || !(await srvHas(this.sym, 'fut'))) return;   // liquidations are futures-only on the server
+    if (!this.on('liqheat') || !this.d || !(await srvHas(this.sym, 'fut'))) return;   // liquidations are futures-only on the server
     const tf = TFMS[this.tf], r = await this.srvRows('liq', `/liq?symbol=${this.sym}`);
     if (!r) return;
     const lh = new Map();
@@ -526,8 +526,8 @@ class Live {
     const PC = K.PC, xA = G.W - G.padR + this.tw, aw = this.aw, x0 = xA + aw, cw = this.rc - this.tw - aw, ph = G.pH - G.T0, m = this.mid();
     g.fillStyle = PC.grid; g.globalAlpha = 0.16; g.fillRect(x0, G.T0, cw, ph); g.globalAlpha = 1;   // the book's lane
     if (!this.book?.ok || !m) { const st = this.state(); g.save(); g.translate(x0 + cw / 2, G.T0 + ph / 2); g.rotate(-Math.PI / 2); g.font = '11px system-ui'; g.textAlign = 'center'; g.fillStyle = PC.mute; g.fillText(STATE_SHORT[st === 'live' ? 'sync' : st], 0, 0); g.restore(); return; }
-    const im = on('imb') ? this.imbalance() : null, sw = im ? 4 : 0, right = x0 + cw - sw - (im ? 2 : 0), bw = right - x0;
-    if (on('dom') && bw > 8) {
+    const im = this.on('imb') ? this.imbalance() : null, sw = im ? 4 : 0, right = x0 + cw - sw - (im ? 2 : 0), bw = right - x0;
+    if (this.on('dom') && bw > 8) {
       const step = this.bookStep(G); this.lastBookStep = step;
       // how deep the loaded book reaches: rows beyond it are unknown, not empty
       const bLo = this.book.minB || 0, aHi = this.book.maxA || Infinity;
@@ -546,7 +546,7 @@ class Live {
       const farLo = Math.min(kLo, this.far ? this.farLo ?? kLo : kLo), farHi = Math.max(kHi, this.far ? this.farHi ?? kHi : kHi);
       const k0 = keyOf(G.mn) - 1, k1 = keyOf(G.mx) + 1;
       // the rows stay between the step label on top and the Σ strip at the bottom, so neither covers a row
-      const sumH = on('obsum') && totA + totB > 0 ? 36 : 0, rT = G.T0 + 17, rB = G.pH - sumH;
+      const sumH = this.on('obsum') && totA + totB > 0 ? 36 : 0, rT = G.T0 + 17, rB = G.pH - sumH;
       // bar length: by side within a row (the price row holds both), scaled by the 97th percentile so one wall doesn't flatten the rest
       const vals = [...byK.values()].flatMap(r => [r.a, r.b]).filter(Boolean).sort((a, b) => a - b), ref = vals[Math.floor(vals.length * 0.97)] || vals[vals.length - 1] || 1;
       const yP = Math.round(G.Y(m)), rowPx = Math.abs(G.Y(0) - G.Y(step)), gap = rowPx >= 7 ? 1 : 0;   // 1 px between rows once they are tall enough

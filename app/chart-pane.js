@@ -35,8 +35,8 @@ const STATE_SHORT = {offline:'нет интернета', off:'нет связи
 // the indicators drawn from the live part (app/chart-live.js): from the order book, from the trades; liquidations and
 // their history (futures) are Pane.needs' third and fourth
 const BOOK_IDS = ['dom', 'imb', 'act', 'obsum', 'heat', 'walls'], TRADE_IDS = ['tape', 'bubbles', 'fp', 'mk'];
-let sel, hidden, labels = true;      // chosen indicators, chosen-but-hidden ones (the eye), text labels on the chart
-const on = id => sel.has(id) && !hidden.has(id);
+// v4 Г4: each chart has its own (Pane.sel, Pane.hid); sel and hidden are the active chart's — the same Sets, for the page around it
+let sel = new Set(), hidden = new Set(), labels = true;      // chosen indicators, chosen-but-hidden ones (the eye), text labels on the chart
 // per-indicator settings (the gear next to a chosen indicator); values live in cfg and are saved in localStorage
 const stepParam = {k:'stepX', name:'Шаг цены: уровни склеиваются в строки по', min:0.5, max:10, step:0.5, def:1, u:v => { const p = act(); return p?.base ? '$' + niceNum(p.base * v) : v + '×'; }};
 const PARAMS = {
@@ -89,13 +89,29 @@ const sessStart = (t, per) => per === 1 ? (Math.floor((t / 864e5 + 3) / 7) * 7 -
 // ---------- drawings (Smart VWAP anchors, text notes): per coin, saved, with undo / redo ----------
 let drawings = {}, undoS = [], redoS = [];
 const drw = sym => drawings[sym] || [];
+// the full screen's axes: the site's fonts and hairline (renderChart's o.board), read from the tokens once per theme
+let bfT = null, bf = null;
+const boardFonts = () => {
+  const th = document.documentElement.dataset.theme || ''; if (bfT === th) return bf;
+  const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); bfT = th;
+  return bf = {font:v('--mono'), sans:v('--sans'), line:v('--line')};
+};
+// v4 Г4 (§3.4): the user's own levels are the market's (sr_lv, app/market.js: K.levels / K.setLevels) — the same on «Разбор» and on every
+// live chart; a change made here is a step of the undo too ({lv} — the coin's levels before it)
+const lvOf = sym => K.levels?.(sym) || [];
+const LV_MAX = 10;
+function setLevels(sym, L) {
+  undoS.push({sym, lv:lvOf(sym).slice()}); if (undoS.length > 100) undoS.shift(); redoS = [];
+  K.setLevels(sym, L.sort((a, b) => b - a)); redrawAll();
+}
 function mutate(sym, fn) {
   undoS.push({sym, prev:JSON.stringify(drw(sym))}); if (undoS.length > 100) undoS.shift(); redoS = [];
   const a = drw(sym).slice(); fn(a); drawings[sym] = a; K.save('sr_bdraw', drawings); redrawAll();
 }
 function undoRedo(from, to) {
   const h = from.pop(); if (!h) { K.toast(from === undoS ? 'Нечего отменять' : 'Нечего повторять', '', 'info'); return; }
-  to.push({sym:h.sym, prev:JSON.stringify(drw(h.sym))}); drawings[h.sym] = JSON.parse(h.prev); K.save('sr_bdraw', drawings); redrawAll();
+  if (h.lv) { to.push({sym:h.sym, lv:lvOf(h.sym).slice()}); K.setLevels(h.sym, h.lv); redrawAll(); }
+  else { to.push({sym:h.sym, prev:JSON.stringify(drw(h.sym))}); drawings[h.sym] = JSON.parse(h.prev); K.save('sr_bdraw', drawings); redrawAll(); }
   if (!panes.some(p => p.sym === h.sym)) K.toast(from === undoS ? 'Отменено' : 'Повторено', `Изменение было на ${K.base(h.sym)} — сейчас эта монета не на экране.`, 'info');
 }
 const undo = () => undoRedo(undoS, redoS), redo = () => undoRedo(redoS, undoS);
@@ -118,14 +134,15 @@ class Pane {
     // conf.ch: the market card's «Канал» on this engine (app/chart-ch.js, v4 Г2, ?chart=1) — the page's own canvas (conf.cv), the
     // channel by the scan's settings, candles and their stream only; its pointer, zoom and layers are chart-ch.js's, not wired here
     if (conf.ch) {
-      Object.assign(this, {sym:conf.sym, mkt:'spot', tf:TFMS[conf.tf] ? conf.tf : '5m', range:0, d:null, view:null, geo:null, hoverI:null, hoverY:null, liqs:[], fund:null,
+      Object.assign(this, {sel:new Set(), hid:new Set(), sym:conf.sym, mkt:'spot', tf:TFMS[conf.tf] ? conf.tf : '5m', range:0, d:null, view:null, geo:null, hoverI:null, hoverY:null, liqs:[], fund:null,
         heat:new Map(), heatKey:'', base:0, trades:[], tradeUsd:[], ws:null, wsTimer:null, book:null, dirty:true, req:0, dead:false, ch:conf.ch, cv:conf.cv, el:conf.cv.parentElement});
       return;
     }
-    Object.assign(this, {sym:conf.sym, mkt:conf.mkt === 'fut' ? 'fut' : 'spot', liqs:[], fund:null, oi:null, tf:TFMS[conf.tf] ? conf.tf : '5m', range:conf.range || 0, d:null, view:null, geo:null, hoverI:null, hoverY:null,
+    // sel, hid — this chart's indicators and the hidden ones; set — the id of the set they were put by (beta.js SETS / own), or null
+    Object.assign(this, {sel:new Set(conf.ind || []), hid:new Set(conf.hid || []), set:conf.set || null, sym:conf.sym, mkt:conf.mkt === 'fut' ? 'fut' : 'spot', liqs:[], fund:null, oi:null, tf:TFMS[conf.tf] ? conf.tf : '5m', range:conf.range || 0, d:null, view:null, geo:null, hoverI:null, hoverY:null,
       ws:null, wsTimer:null, book:null, heat:new Map(), heatKey:'', heatMs:0, base:0, fine:0, trades:[], tradeUsd:[], dirty:true, req:0, dead:false});
     const el = this.el = document.createElement('div'); el.className = 'bpane';
-    el.innerHTML = '<div class="bph"><b></b><span class="tfl"></span><span class="lg"></span><span class="bpx"></span></div><div class="bchips"></div><div class="cvwrap"><canvas class="bcv" tabindex="0" aria-label="График беты: свечи, стакан и сделки"></canvas></div>';
+    el.innerHTML = '<div class="bph"><b></b><span class="tfl"></span><span class="mkl"></span><span class="lg"></span><span class="bpx"></span></div><div class="bchips"></div><div class="bring"></div><div class="cvwrap"><canvas class="bcv" tabindex="0" aria-label="График беты: свечи, стакан и сделки"></canvas></div>';
     $('#bPanes').appendChild(el); this.cv = el.querySelector('canvas');
     el.addEventListener('pointerdown', () => setActive(panes.indexOf(this)), true);
     el.addEventListener('focusin', () => setActive(panes.indexOf(this)));   // Tab to a chart makes it the active one too
@@ -148,11 +165,13 @@ class Pane {
       tools:'<button data-z="pct" class="ct-sc" aria-pressed="false" title="Шкала в процентах от первой свечи на экране" aria-label="Шкала в процентах">%</button><button data-z="log" class="ct-sc" aria-pressed="false" title="Логарифмическая шкала" aria-label="Логарифмическая шкала">log</button>'
         + '<button data-z="yauto" class="ct-yauto" title="Вернуть автомасштаб цены (A, двойной клик по шкале)" aria-label="Автомасштаб цены"><svg class="i"><use href="#i-scale"/></svg><span>авто</span></button><button data-z="help" title="Как управлять графиком" aria-label="Как управлять графиком"><svg class="i"><use href="#i-help"/></svg></button>',
       onTool:(z, b) => { if (z === 'yauto') this.setY(null); if (z === 'pct' || z === 'log') ui.setScale(prefs.scale === z ? '' : z); if (z === 'help') ui.popFor() === b ? closePop() : helpPop(b); },
-      key:k => { const t = {r:'ruler', 'к':'ruler', v:'avwap', 'м':'avwap', t:'note', 'е':'note', p:'frvp', 'з':'frvp', k:'raff', 'л':'raff', f:'fib', 'а':'fib'}[k]; if (k === 'a' || k === 'ф') { this.setY(null); return true; } if (!t) return false; setTool(tool === t ? null : t); return true; }});
+      // v4 Г4: F opens and closes the full screen everywhere (the board's «Клавиши»), so Fibonacci's key is G; L — own level, as on «Разбор»
+      expand:() => ui.expand(),
+      key:k => { const t = {l:'level', 'д':'level', r:'ruler', 'к':'ruler', v:'avwap', 'м':'avwap', t:'note', 'е':'note', p:'frvp', 'з':'frvp', k:'raff', 'л':'raff', g:'fib', 'п':'fib'}[k]; if (k === 'a' || k === 'ф') { this.setY(null); return true; } if (!t) return false; setTool(tool === t ? null : t); return true; }});
     // the price scale: drag it up / down to stretch / squash the candles, wheel over it does the same;
     // once the scale is manual, dragging the chart also moves it up and down; "A" or a double click goes back to auto
     cv.addEventListener('wheel', e => {   // the wheel over the book column changes its price step (up — finer, down — coarser)
-      if (!this.inBook(e) || !on('dom')) return;
+      if (!this.inBook(e) || !this.on('dom')) return;
       e.preventDefault(); e.stopImmediatePropagation();
       const now = performance.now(); if (now - (this.stepWheelAt || 0) < 120) return; this.stepWheelAt = now;
       let cur = C('domStp'); if (!cur) { const s = this.lastBookStep || this.base; cur = DOM_STEPS.findIndex(x => this.base * x >= s * 0.999) + 1 || DOM_STEPS.length; }
@@ -174,11 +193,15 @@ class Pane {
     // a click (not a drag) on a candle opens its footprint details
     cv.addEventListener('mousedown', e => { this.downAt = [e.clientX, e.clientY]; });
     cv.addEventListener('click', e => {
-      if (!on('fp') || tool || !this.downAt || Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4 || this.inScale(e) || this.inBook(e) || this.hitAt(e) || !this.geo) return;
+      if (!this.on('fp') || tool || !this.downAt || Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4 || this.inScale(e) || this.inBook(e) || this.hitAt(e) || !this.geo) return;
       const i = clamp(K.hoverIndex(this.geo, cv, e), 0, this.d.c.length - 1), x = e.clientX, y = e.clientY; setTimeout(() => this.fpPop?.(i, x, y));
     });
     this.label();
   }
+  // an indicator drawn on this chart: chosen and not hidden by the eye
+  on(id) { return this.sel.has(id) && !this.hid.has(id); }
+  // the book has its place in the full screen's panel «Стакан» (one chart, the panel open): no column at the price scale then (ChartBook)
+  bookAside() { return bookWant && layout === 1 && !!ui.full?.(); }
   inBook(e) { const g = this.geo; if (!g || this.rc <= this.tw) return false; const x = e.clientX - this.cv.getBoundingClientRect().left; return x >= g.W - g.padR + this.tw && x <= g.W - g.padR + this.rc; }
   inScale(e) { const g = this.geo; if (!g) return false; const x = e.clientX - this.cv.getBoundingClientRect().left; return x > g.W - g.padR + this.rc && x < g.W; }
   setY(r) {
@@ -198,7 +221,13 @@ class Pane {
     if (y.scale) { const f = Math.exp(dy / 160), c = (a + b) / 2, h = (b - a) / 2 * f; this.setY({mn:from(c - h), mx:from(c + h)}); }
     else { const sh = dy / g.ph * (b - a); this.setY({mn:from(a + sh), mx:from(b + sh)}); }
   }
-  label() { if (this.ch) return; const full = ui.full?.(); this.el.querySelector('.bph b').textContent = full ? K.pair(this.sym) : K.base(this.sym); this.el.querySelector('.bph .tfl').textContent = full ? `· ${TFL[this.tf]} · ${this.mkt === 'fut' ? 'фьючерсы' : 'спот'} Binance` : (this.mkt === 'fut' ? 'фьюч · ' : '') + TFL[this.tf] + (this.range ? ' · ' + RANGES.find(r => r[0] === this.range)[2] : ''); }
+  // with 2 or 4 charts: the market and whether its order flow comes in now (beta.js setLive calls it every second)
+  mktLabel() {
+    const t = !ui.full?.() || layout < 2 ? '' : (this.mkt === 'fut' ? 'фьючерсы' : 'спот') + (this.mkt === 'fut' && this.live() ? ' · вживую' : ''), el = this.el.querySelector('.bph .mkl');
+    if (el.textContent !== t) el.textContent = t;
+  }
+  label() { if (this.ch) return; const full = ui.full?.(), many = full && layout > 1; this.mktLabel();   // two or four charts: the timeframe as a chip, the market apart (ChartGrid4)
+    this.el.querySelector('.bph b').textContent = full ? K.pair(this.sym) : K.base(this.sym); this.el.querySelector('.bph .tfl').textContent = many ? TFL[this.tf] : full ? `· ${TFL[this.tf]} · ${this.mkt === 'fut' ? 'фьючерсы' : 'спот'} Binance` : (this.mkt === 'fut' ? 'фьюч · ' : '') + TFL[this.tf] + (this.range ? ' · ' + RANGES.find(r => r[0] === this.range)[2] : ''); }
   defSpan() {
     if (this.ch) return this.ch.defSpan(this);
     const avail = this.d.c.length - this.d.N;
@@ -252,9 +281,17 @@ class Pane {
     }
     const pt = this.pointAt(e, LINES.includes(tool)); if (!pt) return true;
     if (TWO.includes(tool)) { ruler = {pane:this, a:pt, b:pt, live:true, kind:tool}; this.dirty = true; return true; }
+    if (tool === 'level') { this.pickLevel(pt.p); setTool(null); return true; }
     if (tool === 'avwap') { mutate(this.sym, a => a.push({type:'avwap', t:pt.t})); setTool(null); return true; }
     if (tool === 'note') { const x = e.clientX, y = e.clientY; setTool(null); setTimeout(() => notePop(this, pt, x, y)); return true; }
     return true;
+  }
+
+  // the tool «Свой уровень»: next to a level (within 6 px) it takes it off, elsewhere puts one — as level mode on «Разбор» does
+  pickLevel(p) {
+    const L = lvOf(this.sym).slice(), i = L.findIndex(v => Math.abs(this.geo.Y(v) - this.geo.Y(p)) < 6);
+    if (i >= 0) L.splice(i, 1); else if (L.length < LV_MAX) L.push(+p.toPrecision(5)); else { K.toast(`Не больше ${LV_MAX} уровней на монету`, '', 'warn'); return; }
+    setLevels(this.sym, L);
   }
 
   // ---------- candles ----------
@@ -351,11 +388,11 @@ class Pane {
   // (aggTrade), futures liquidations. Hidden ones (the eye) need nothing
   needs() {
     if (this.ch) return {book:false, trades:false, liq:false};   // the «Канал»: candles only
-    const w = id => sel.has(id) && !hidden.has(id);
+    const w = id => this.on(id);
     return {book:BOOK_IDS.some(w) || (bookWant && panes[active] === this), trades:TRADE_IDS.some(w), liq:this.mkt === 'fut' && w('liq')};
   }
   // the live part (app/chart-live.js) is needed: a stream above, or our collector's liquidation history
-  liveOn() { if (this.ch) return false; const n = this.needs(); return n.book || n.trades || n.liq || (sel.has('liqheat') && !hidden.has('liqheat')); }
+  liveOn() { if (this.ch) return false; const n = this.needs(); return n.book || n.trades || n.liq || this.on('liqheat'); }
   // the streams of what the indicators need. Spot: one connection for everything; futures: Binance serves the book on /public
   // and trades, candles, funding and liquidations on /market. Without the book: the candle stream (+ trades, liquidations,
   // funding on futures) alone — no snapshot (the 5000-level one costs 250 of the 6000 request weight per minute)
@@ -459,7 +496,7 @@ class Pane {
   // futures: open interest ($) by candle, from Binance's 5m…1d history (30 days at most), refreshed every minute
   async loadOI() {
     if (this.mkt !== 'fut' || !this.d) return;
-    const per = {'1m':'5m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'1h', '4h':'4h', '1d':'1d'}[this.tf], key = this.sym + this.tf;
+    const per = {'1m':'5m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'1h', '4h':'4h', '1d':'1d', '1w':'1d'}[this.tf], key = this.sym + this.tf;
     let r; try { r = await fapi(`/futures/data/openInterestHist?symbol=${this.sym}&period=${per}&limit=500`); } catch { return; }
     const d = this.d; if (!d || key !== this.sym + this.tf || !r?.length) return;
     const pts = r.map(x => [+x.timestamp, +x.sumOpenInterestValue]).sort((a, b) => a[0] - b[0]);
@@ -471,7 +508,7 @@ class Pane {
   // candle come coarser — 5m, 15m or 1h, whichever fits one request — plus the chart's own up to the first candle;
   // calc() runs them before the chart's. Until they are here the unfinished first session is not drawn
   async loadPre() {
-    const d = this.d; if (!d || this.preBusy || !(sel.has('vwap') || sel.has('dpoc'))) return;
+    const d = this.d; const sel = this.sel; if (!d || this.preBusy || !(sel.has('vwap') || sel.has('dpoc'))) return;
     const t0 = d.t[0], from = Math.min(sel.has('vwap') ? sessStart(t0, C('vwapPer')) : t0, sel.has('dpoc') ? sessStart(t0, TFMS[this.tf] >= 144e5 ? 1 : 0) : t0);
     if (from >= t0 || d.pre?.from <= from) return;
     this.preBusy = true;
@@ -500,35 +537,40 @@ class Pane {
     const sl = this.yr ? 0 : 0.002, W = this.lastWalls = (this.wc || this.walls?.() || []).filter(w => w.price >= lo * (1 - sl) && w.price <= hi * (1 + sl));   // only walls inside the visible range, so they don't squash the candles
     const cw0 = this.cv.clientWidth, narrow = cw0 < 520;   // phones: walls stay as lines and in the book column, without tags on the scale   // on narrow charts a wall tag is just its size (the colour tells the side)
     const wi0 = Math.max(r.s, n - 1 - Math.round((r.to - r.from) * 0.3));   // wall lines only over the recent third: the book column shows them in full
-    const levels = on('walls') ? W.map(w => ({v:w.price, i0:wi0, noTag:cw0 < 420 && on('dom'), col:w.side === 'ask' ? PC.up : PC.lo, tag:!labels ? '' : narrow ? fmtUsd(w.usd) : `стена ${fmtUsd(w.usd)}`})) : [];
-    const noBand = Array(n).fill(NaN), B = on('bb') ? d.B : {up:noBand, lo:noBand, mid:noBand, z:noBand};
-    // the lower pane holds one of delta / CVD / RSI (they replace each other in the picker); empty says how to fill it
-    const sub = on('delta') ? {label:'Дельта объёма, $', values:d.delta, kind:'bars', fmt:fmtUsd} : on('cvd') ? {label:'CVD, $', values:d.cvd, kind:'line', fmt:fmtUsd} : on('trades') ? {label:'Сделок в свече', values:d.nt, kind:'bars', fmt:v => fmtUsd(v).replace('$', '')}
-      : on('oi') && this.mkt === 'fut' && d.oi ? {label:'Открытый интерес, $', values:d.oi, kind:'line', fmt:fmtUsd}
+    const levels = this.on('walls') ? W.map(w => ({v:w.price, i0:wi0, noTag:cw0 < 420 && this.on('dom'), col:w.side === 'ask' ? PC.up : PC.lo, tag:!labels ? '' : narrow ? fmtUsd(w.usd) : `стена ${fmtUsd(w.usd)}`})) : [];
+    const noBand = Array(n).fill(NaN), B = this.on('bb') ? d.B : {up:noBand, lo:noBand, mid:noBand, z:noBand};
+    // the lower panes: up to two (the picker keeps two, ui.LOWER); one is drawn the old way, two — as a stack
+    const sub = this.on('delta') ? {label:'Дельта объёма, $', values:d.delta, kind:'bars', fmt:fmtUsd} : this.on('cvd') ? {label:'CVD, $', values:d.cvd, kind:'line', fmt:fmtUsd} : this.on('trades') ? {label:'Сделок в свече', values:d.nt, kind:'bars', fmt:v => fmtUsd(v).replace('$', '')}
+      : this.on('oi') && this.mkt === 'fut' && d.oi ? {label:'Открытый интерес, $', values:d.oi, kind:'line', fmt:fmtUsd}
       : null;   // RSI, or nothing at all (the price then takes the room)
+    const full = !!ui.full?.(), stack = this.stack(full);
     // the crosshair of the chart under the mouse is mirrored on the others at the same time (just the line and the time)
     this.hits = []; this.lbls = [];   // clickable drawings (notes, VWAP anchors) and the labels placed so far, filled while drawing
     let hI = this.hoverI, hY = this.hoverY, mirror = false;
     if (ruler?.pane === this) hI = null;   // the candle tooltip would cover the ruler's label
     else if (hoverT && hoverT.src !== this && link) { hI = hoverT.t >= d.t[0] && hoverT.t < d.t[n - 1] + TFMS[this.tf] ? K.barAt(d.t, hoverT.t) : null; hY = null; mirror = true; }
     // VWAP lines get their value as a tag on the price scale (a text label next to the line collided with the price tags)
-    const e = r.e, vv = on('vwapv') ? avwap(d, d.t[r.s]) : null, dr = prefs.hide ? [] : drw(this.sym), av = dr.filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
-    const tags = [...(on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.vwap, pin:true}] : []),
+    const e = r.e, vv = this.on('vwapv') ? avwap(d, d.t[r.s]) : null, dr = prefs.hide ? [] : drw(this.sym), av = dr.filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
+    const lv = lvOf(this.sym);
+    const tags = [...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + K.fp(a.arr[e]), col:PC.vwap, pin:true})),
       ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + K.fp(vv[e]), col:PC.vwap, pin:true}] : []),
-      ...(on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + K.fp(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
+      ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + K.fp(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
     // the column at the price scale, left to right: the tape's lane, the book dynamics strip, the book (or just the imbalance strip)
     const cw = this.cv.clientWidth;
-    this.tw = on('tape') ? (cw < 400 ? 32 : cw < 520 ? 44 : 72) : 0; this.aw = on('act') && on('dom') ? (cw < 400 ? 16 : 24) : 0;
-    this.rc = this.tw + this.aw + (on('dom') ? (cw < 400 ? 40 : cw < 520 ? 52 : 68) : on('imb') ? 34 : 0);
-    this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:PHONE.matches ? 10 : 44, sub, vol:on('vol'), lower:!!sub || on('rsi'), noTip:true, vgrid:true, noMarks:true,
-      priceCol:d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:this.countdown(), fitPrice:true, thin:true,
+    const aside = this.bookAside();
+    this.tw = aside ? 0 : this.on('tape') ? (cw < 400 ? 32 : cw < 520 ? 44 : 72) : 0; this.aw = this.on('act') && this.on('dom') ? (cw < 400 ? 16 : 24) : 0;
+    if (aside) this.aw = 0;
+    this.rc = aside ? 0 : this.tw + this.aw + (this.on('dom') ? (cw < 400 ? 40 : cw < 520 ? 52 : 68) : this.on('imb') ? 34 : 0);
+    this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:full && layout > 1 || PHONE.matches ? 10 : full ? 66 : 44, sub, vol:this.on('vol'), lower:!!sub || this.on('rsi'), stack, noTip:true,
+      ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), grid:false, rsiIn:layout < 2} : null,
+      priceCol:full ? PC.price : d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:this.countdown(), fitPrice:true, thin:true,
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
-      under:(g, G) => { const bg = [...sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && on(x));
-        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (on('vp') || on('poc')) this.drawProfile(g, G); },
+      under:(g, G) => { const bg = [...this.sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && this.on(x));
+        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp') || this.on('poc')) this.drawProfile(g, G); },
       over:(g, G) => {
-        if (on('vwap')) {
+        if (this.on('vwap')) {
           // v4 (IndicatorRules): the average price in its own colour, told apart by the pattern — the session's solid and thicker,
           // its ±σ bands a fine dash, the visible part's dashed; gold is left to the user's levels, the signal and the book's price
           drawLine(g, G, d.vwap, PC.vwap, [], d.vwapNew, 2);
@@ -536,22 +578,23 @@ class Pane {
         }
         if (vv) drawLine(g, G, vv, PC.vwap, [5, 4], null, 1.6);
         for (const a of av) this.drawAvwap(g, G, a);
-        if (on('dpoc')) drawStep(g, G, d.dpoc, PC.vp);
+        if (this.on('dpoc')) drawStep(g, G, d.dpoc, PC.vp);
         // Fibonacci's level labels stay at their lines; the profile and channel labels are placed after them, around what is taken
         for (const x of dr) if (x.type === 'fib') this.drawFib(g, G, x);
         for (const x of dr) if (x.type === 'frvp') this.drawFrvp(g, G, x);
         for (const x of dr) if (x.type === 'raff') this.drawRaff(g, G, x);
         for (const x of dr) if (LINES.includes(x.type)) this.drawShape(g, G, x);
         if (this.rc > this.tw) this.drawBook(g, G);
-        if (on('tape')) this.drawTape(g, G);
-        if (on('heat') && !mirror) this.drawHeatHover(g, G, hI, hY);
-        if (on('fp')) this.drawFootprint(g, G);
-        if (on('mk')) this.drawMarkers(g, G);
-        if (on('bubbles')) this.drawBubbles(g, G);
-        if (on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
+        if (this.on('tape') && !aside) this.drawTape(g, G);
+        this.drawLevels(g, G, lv);
+        if (this.on('heat') && !mirror) this.drawHeatHover(g, G, hI, hY);
+        if (this.on('fp')) this.drawFootprint(g, G);
+        if (this.on('mk')) this.drawMarkers(g, G);
+        if (this.on('bubbles')) this.drawBubbles(g, G);
+        if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);
-        if (labels && on('heat') && this.heatMs < 15 * 6e4) {   // the heatmap only has what was collected while the tab was open: say so
+        if (labels && this.on('heat') && this.heatMs < 15 * 6e4) {   // the heatmap only has what was collected while the tab was open: say so
           const m = Math.floor(this.heatMs / 6e4), st = this.state(), t = st === 'live' ? `карта копится · ${m} мин` : STATE_SHORT[st];
           g.font = '11px system-ui'; g.textBaseline = 'middle'; g.fillStyle = PC.mute; g.fillText(t, Math.max(G.padL + 4, G.X(G.e) - G.bw - 8 - g.measureText(t).width), G.T0 + 8);
         }
@@ -563,13 +606,37 @@ class Pane {
     // the header doubles as the legend: the candle under the cursor (or the last one), instead of a box over the candles
     // each value is one unbreakable item: a narrow chart wraps the legend between items instead of cutting it
     const li = hI != null && hI >= 0 && hI < n ? hI : n - 1, chg = (d.c[li] / d.o[li] - 1) * 100, np = x => K.fp(x).replace('$', ''), it = (k, v) => `<span>${k ? `<i>${k}</i>` : ''}${v}</span>`;
-    const full = ui.full?.(), oc = d.c[li] >= d.o[li] ? 'pos' : 'neg', ov = x => `<span class="${oc}">${np(x)}</span>`;   // the full screen: О М Н З by the candle's colour (ChartFull)
+    const oc = d.c[li] >= d.o[li] ? 'pos' : 'neg', ov = x => `<span class="${oc}">${np(x)}</span>`;   // the full screen: О М Н З by the candle's colour (ChartFull)
     const lg = full ? it('О', ov(d.o[li])) + ' ' + it('М', ov(d.h[li])) + ' ' + it('Н', ov(d.l[li])) + ' ' + it('З', ov(d.c[li])) : it('O', np(d.o[li])) + ' ' + it('H', np(d.h[li])) + ' ' + it('L', np(d.l[li])) + ' ' + it('C', np(d.c[li])) + ' ' + it('', `<span class="${chg >= 0 ? 'pos' : 'neg'}">${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(2)}%</span>`)
       + (full ? '' : ' ' + it('об.', '$' + fmtUsd(d.qv[li])) + ' ' + it('Δ', `<span class="${d.delta[li] >= 0 ? 'pos' : 'neg'}">${d.delta[li] >= 0 ? '+' : ''}${fmtUsd(d.delta[li])}</span>`));
     const fu = this.mkt === 'fut' && this.fund, left = fu ? Math.max(0, this.fund.next - Date.now()) : 0;   // futures: funding rate and time to the next payment
     const lgAll = lg + (fu ? ' ' + it('фанд.', `<span class="${this.fund.rate >= 0 ? 'pos' : 'neg'}">${this.fund.rate >= 0 ? '+' : '−'}${Math.abs(this.fund.rate * 100).toFixed(4)}%</span>`) + ' ' + it('через', `${Math.floor(left / 36e5)}:${String(Math.floor(left % 36e5 / 6e4)).padStart(2, '0')}`) : '');
     if (lgAll !== this.lgHtml) { this.lgHtml = lgAll; this.el.querySelector('.lg').innerHTML = lgAll; }
     if (this === act()) this.note(W);
+  }
+  // the panes under the price for renderChart's o.stack, or null — the old way (the card and a phone with one lower pane at most).
+  // Full screen, one chart: the boards' heights — volume 64, RSI 84, a lower pane alone 110; they never take more than 45 % of the chart
+  stack(full) {
+    const d = this.d, low = [
+      this.on('delta') && {kind:'bars', label:!full ? 'Дельта объёма, $' : layout > 1 ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {kind:'line', label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
+      this.on('trades') && {kind:'bars', label:'Сделок в свече', values:d.nt, fmt:v => fmtUsd(v).replace('$', '')},
+      this.on('oi') && this.mkt === 'fut' && d.oi && {kind:'line', label:full ? 'Открытый интерес' : 'Открытый интерес, $', values:d.oi, fmt:fmtUsd}, this.on('rsi') && {kind:'rsi', label:'RSI 14'}].filter(Boolean).slice(0, 2);
+    if (!full && low.length < 2) return null;
+    const n = d.v.length, vs = d.v.slice(Math.max(0, n - 21), n - 1), avg = vs.reduce((a, b) => a + b, 0) / (vs.length || 1), vol = this.on('vol');
+    const P = [...(vol ? [{kind:'vol', h:64, label:'Объём' + (avg > 0 ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
+    const sum = P.reduce((a, p) => a + p.h, 0), k = Math.min(1, this.cv.clientHeight * 0.45 / (sum || 1));
+    for (const p of P) p.h = Math.max(34, Math.round(p.h * k));
+    return P;
+  }
+  // the user's own levels: the line and the tag are renderChart's; here the label at the line, which is also the place to press (not the
+  // whole line: it crosses the chart, and a drag that starts on it must pan)
+  drawLevels(g, G, L) {
+    for (const v of L) {
+      const y = G.Y(v); if (!(y >= G.T0 && y <= G.pH)) continue;
+      const t = labels ? 'свой уровень ' + K.fp(v).replace('$', '') : ''; g.font = '11px ' + boardFonts().font;
+      if (t) { g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = K.PC.acc; g.fillText(t, G.padL + 4, y - 5); }
+      this.hits.push({x0:G.padL, x1:G.padL + 8 + Math.max(40, g.measureText(t).width), y0:y - 18, y1:y + 5, obj:{type:'level', p:v}});
+    }
   }
   // time left until the current candle closes; shown inside the live price tag (as on order-flow terminals)
   countdown() {
@@ -593,17 +660,17 @@ class Pane {
     while (acc < tot * 0.7 && (va > 0 || vb < rows - 1)) { const da = va > 0 ? vp[va - 1] : -1, db = vb < rows - 1 ? vp[vb + 1] : -1; if (db >= da) acc += vp[++vb]; else acc += vp[--va]; }
     const x0 = G.padL, wMax = (G.W - G.padL - G.padR) * C('vpW') / 100, yOf = k => G.Y(lo + (k + 0.5) * sz);
     g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
-    if (on('vp')) for (let k = 0; k < rows; k++) {
+    if (this.on('vp')) for (let k = 0; k < rows; k++) {
       if (!vp[k]) continue;
       const y0 = G.Y(lo + (k + 1) * sz), y1 = G.Y(lo + k * sz), w = Math.max(1, vp[k] / max * wMax);
       g.fillStyle = k === poc ? PC.vp + 'b3' : k >= va && k <= vb ? PC.vp + '59' : PC.vp + '24';
       g.fillRect(x0, y0, w, Math.max(1, y1 - y0 - 1));
     }
-    if (on('poc')) { g.strokeStyle = PC.vp; g.lineWidth = 1.4; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0, yOf(poc)); g.lineTo(G.W - G.padR, yOf(poc)); g.stroke(); g.setLineDash([]); }
+    if (this.on('poc')) { g.strokeStyle = PC.vp; g.lineWidth = 1.4; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0, yOf(poc)); g.lineTo(G.W - G.padR, yOf(poc)); g.stroke(); g.setLineDash([]); }
     g.restore();
     if (labels) {   // small pills at the left edge
       const pill = (t, y, col) => { if (y < G.T0 + 8 || y > G.pH - 8) return; g.font = '600 10px system-ui'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 10; g.fillStyle = PC.tip; g.fillRect(x0 + 2, y - 8, w, 16); g.strokeStyle = col; g.lineWidth = 1; g.strokeRect(x0 + 2.5, y - 7.5, w - 1, 15); g.fillStyle = col; g.fillText(t, x0 + 7, y); };
-      if (on('vp')) { pill('VAH', G.Y(lo + (vb + 1) * sz), PC.vp); pill('VAL', G.Y(lo + va * sz), PC.vp); }
+      if (this.on('vp')) { pill('VAH', G.Y(lo + (vb + 1) * sz), PC.vp); pill('VAL', G.Y(lo + va * sz), PC.vp); }
       pill('POC', yOf(poc), PC.vp);
     }
   }
@@ -828,6 +895,6 @@ let live = false, liveP = null;
 export const loadLive = () => liveP ||= import('./chart-live.js').then(m => { m.install(Pane); live = true; redrawAll(); }, e => { liveP = null; throw e; });
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, WS, WSF_PUB, WSF_MKT,
-  sel, hidden, labels, on, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
-  drawings, undoS, redoS, drw, mutate, undo, redo, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
+  sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
+  drawings, undoS, redoS, drw, mutate, undo, redo, lvOf, setLevels, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
   setActive, openPop, head};

@@ -64,6 +64,9 @@ const KEYS = {
   // v4 wave 4: the market table's column tab (Сигналы / Диапазон / Объём) and each tab's own sorting, {t, sig, rng, vol}. Replaces
   // sr_msort (one sorting for one set of columns), which is read once as «Сигналы» and kept two releases for a rollback
   sr_msort2:'profile',
+  // v4 Г4: each live chart's indicators with the set they came from ([{ind, set}], sr_bind keeps the first chart's for a rollback),
+  // and the person's own sets ([{id, n, tf, mkt, ind, tab}])
+  sr_binds:'profile', sr_bsets:'profile',
   // the session and the sync's own bookkeeping
   sr_auth:'device', sr_sync:'device',
   // the browser bot's journal: two open devices would both trade one journal; the bot for several devices is the server one,
@@ -75,7 +78,7 @@ const KEYS = {
   // how this screen looks: a phone wants other than a computer (the number of Beta charts, hidden panels, open sections)
   // sr_nav (v4): the sections in a rail on the left or in tabs on top — a choice of this screen's width, like the theme
   sr_theme:'device', sr_glass:'device', sr_nav:'device', sr_wide:'device', sr_more:'device', sr_bmore:'device', sr_btadv:'device',
-  sr_bprof:'device', sr_jmode:'device', sr_blay:'device', sr_bhide:'device', sr_bact:'device', sr_bactph:'device', sr_cmode:'device',
+  sr_bprof:'device', sr_jmode:'device', sr_blay:'device', sr_bhide:'device', sr_bhides:'device', sr_bact:'device', sr_bactph:'device', sr_cmode:'device',
   // v4 waves 7 / 9: the trades' view in the journal and the backtest — list, calendar or by coin, {j, bt} (app/trades.js)
   sr_tview:'device',
   sr_tf2:'device', sr_tf2tf:'device',   // the second timeframe next to the market chart, and which one (until 3.4 not listed here)
@@ -98,7 +101,7 @@ const SYNC = new Set(Object.keys(KEYS).filter(k => KEYS[k] === 'profile'));
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const SHAPE = {sr_settings:isObj, sr_bot:v => isObj(v) && Array.isArray(v.profiles) && v.profiles.length > 0 && v.profiles.every(isObj),
   sr_favs:Array.isArray, sr_lv:isObj, sr_tfilt:isObj, sr_msort:Array.isArray, sr_msort2:isObj, sr_jsort:Array.isArray, sr_bcfg:isObj, sr_bdraw:isObj,
-  sr_bind:Array.isArray, sr_bpanes:Array.isArray, sr_learn:v => isObj(v) && isObj(v.done)};
+  sr_bind:Array.isArray, sr_bpanes:Array.isArray, sr_binds:v => Array.isArray(v) && v.every(x => isObj(x) && Array.isArray(x.ind)), sr_bsets:v => Array.isArray(v) && v.every(isObj), sr_learn:v => isObj(v) && isObj(v.done)};
 const fits = (k, v) => v != null && (SHAPE[k] ? SHAPE[k](v) : true);
 // sr_sync: {uid, v: {key: version this device has}, h: {key: fingerprint of that version's value}, t: {key: when this device
 // last changed it}}. With the fingerprint a change is told by the value, not by the moment it was saved: one made while the

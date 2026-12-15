@@ -209,7 +209,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .sub{color:var(--mute);font-size:13px;margin:4px 0 12px}
 .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
 /* wide mode: the chart takes the whole row, the coin list goes under it */
-body.wide #market .grid{grid-template-columns:minmax(0,1fr)}body.wide #cv{height:min(74vh,820px)}
+
 .grid>*{min-width:0}
 /* two columns: the coin list stays in view while the signal breakdown under the chart scrolls; the list fits the screen height */
 @media(min-width:1201px){body:not(.wide) #market .tpanel{position:sticky;top:calc(var(--top-h) + 14px)}body:not(.wide) #market .tpanel .tablewrap{max-height:min(660px,calc(100vh - 152px - var(--top-h)))}body:not(.wide) #market #mtable.more{max-height:min(660px,calc(100vh - 232px - var(--top-h)))}}   /* 72 = header 58 (--top-h; 0 beside the rail) + gap; open filters (#morebar) take ~80 px more */
@@ -314,9 +314,9 @@ canvas:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .ctools button.on{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}
 #cv.picking,#cv2.picking{cursor:copy}
 /* second timeframe: under the main chart, side by side with it in wide mode */
-.cpair{display:grid;gap:12px}body.wide .cpair.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-#cv2{height:clamp(300px,40vh,460px);cursor:crosshair}body.wide .cpair.two #cv2{height:min(74vh,820px)}
-body.wide .cpair.two .tf2{display:flex;flex-direction:column}body.wide .cpair.two .tf2 .cvwrap{flex:1}
+.cpair{display:grid;gap:12px}
+#cv2{height:clamp(300px,40vh,460px);cursor:crosshair}
+
 .tf2head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;font-weight:600}.tf2head .mute{font-weight:400;font-size:12px}
 .ulv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12px}.ulv:empty{display:none}
 .ctools .ct-latest{display:none}.ctools.away .ct-latest{display:inline-flex;color:var(--acc);border-color:var(--warn-line);width:auto;padding:0 10px;font-size:12px;font-weight:600}
@@ -675,7 +675,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
   html:has(#market.bx:not(.hidden)){overflow:hidden}
 }
 .cbeta{margin-top:12px}.cbeta .bmain{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-.cbeta .bsym,.cbeta .bbar-r{display:none}.cbeta .bcv{height:clamp(440px,60vh,700px)}body.wide .cbeta .bcv{height:min(74vh,820px)}
+.cbeta .bsym,.cbeta .bbar-r{display:none}.cbeta .bcv{height:clamp(440px,60vh,700px)}
 .cbeta #bLive{margin-top:8px;font-size:12px}
 /* the card's «Стакан» on a computer: one bar — the view switch, market, timeframe, history, indicators, «Рисование» (the nine
    drawing buttons as one list) and «Развернуть»; the card's own switch and «Развернуть» above hide. In a narrow card the
@@ -1715,7 +1715,7 @@ html.win-open{overflow:hidden}
     grid-template-areas:"h h" "i i" "v c" "b c" "s c";grid-template-rows:auto auto auto auto 1fr}
   #market:not(.bx)>.mk-head{grid-area:h}#market:not(.bx)>.intro{grid-area:i}#market:not(.bx)>.mk-verd{grid-area:v}#market:not(.bx)>.mk-strip{grid-area:b}
   #market:not(.bx)>.grid{display:contents}#market:not(.bx) #cpanel{grid-area:c;align-self:start}#market:not(.bx) .tpanel{grid-area:s;align-self:start}
-  body.wide #market:not(.bx){grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "i" "v" "b" "c" "s";row-gap:var(--sp4)}
+
 }
 @media(min-width:1440px){#market:not(.bx){--card-w:500px;grid-template-areas:"h h" "i i" "v v" "b b" "s c"}}
 @media(min-width:1920px){#market:not(.bx){--card-w:560px}}
@@ -2256,7 +2256,6 @@ body.sheet #cpanel{overscroll-behavior:none}
 /* a tablet: the card is a drawer from the right, 400 px as on the canvas; ✕ at the right of its head */
 @media(min-width:701px) and (max-width:1099px){
   body.sheet #cpanel{display:flex;width:min(400px,94vw);padding:14px var(--sp6) 0}
-  body.sheet.wide #cpanel{width:100vw}   /* «График во всю ширину» in the drawer: the drawer takes the whole width */
   body.sheet #cpanel .c-back{display:inline-grid;order:9}body.sheet #cpanel .c-back .c-chev{display:none}body.sheet #cpanel .c-back .c-x{display:block}
 }
 /* a phone (canvas «Монета на телефоне»): a 56 px head stuck at the top — ‹, the coin, its timeframe, the star; touch sizes 44;
@@ -2434,7 +2433,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 @media(min-width:701px){
   #bWork .bbar>.bsym{display:none}
   #bWork #bCoinBtn,#bWork #bTypeBtn{display:inline-flex;background:none;border-color:transparent;box-shadow:none}
-  #bWork #bCoinBtn{gap:6px;padding:0 var(--sp2);font-weight:500;color:var(--text)}
+  #bWork #bCoinBtn{gap:6px;padding:0 10px;font-weight:500;color:var(--text)}
   #bWork #bCoinBtn .coin{gap:var(--sp2)}#bWork #bCoinBtn .coin i{width:20px;height:20px;font-size:10px}#bWork #bCoinBtn .coin b{font-weight:500}
   #bWork #bCoinBtn .bc-ch{width:12px;height:12px;color:var(--mute)}
   #bWork #bTypeBtn{width:var(--hc);padding:0;justify-content:center}
@@ -2462,10 +2461,136 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 #bHeadR .bhmore{display:none}
 .bpop .pmore{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:var(--sp2) var(--sp3);font-size:var(--fs-12);color:var(--mute)}
 .bpop .pmore .seg{justify-self:end}.bpop.more .pact{margin-top:var(--sp3)}.bpop.more .pact button{flex:1;gap:6px;white-space:nowrap;padding:0 var(--sp2)}
-@media(min-width:701px) and (max-width:900px){
-  #bWork #bMktBtn,#bWork #bTypeBtn,#bWork #bHeadR>i,#bWork #bHeadR [data-act=undo],#bWork #bHeadR [data-act=redo],#bWork #bHeadR [data-act=lay],#bWork #bHeadR [data-act=snap],#bWork #bIndBtn .ib-t{display:none}
+/* up to 1100 px too: at 1024 the board squeezes the buttons to 16 px and its last one is outside the window */
+@media(min-width:701px) and (max-width:1100px){
+  #bWork #bMktBtn,#bWork #bMktBtn+.bsep,#bWork #bTypeBtn,#bWork #bHeadR [data-act=undo],#bWork #bHeadR [data-act=redo],#bWork #bHeadR [data-act=lay],#bWork #bHeadR [data-act=snap]{display:none}
   #bWork #bHeadR .bhmore{display:inline-flex}
 }
 @media(min-width:701px){#bWork #bHeadR{align-self:center;align-items:center;height:auto;min-height:0}}
-@media(min-width:701px) and (max-width:900px){#bWork #bCoinPx i{display:none}}
+
 #bWork #bCoinPx i{font-style:normal}
+/* v4 Г4 part 2: sets, the own level, the panel «Разбор» / «Стакан» and the grid of 2 / 4 charts by the numbers of the boards ChartFull,
+   ChartFullSet, ChartFullTf, ChartBook, ChartGrid4 (tests/canvas-map/chart-*.json). The card and a phone: none of it shows */
+.bsep,#bSetBtn,.bs-live,.bring,.bph .mkl,:is(#bMktBtn,#bRangeBtn) .bc-ch{display:none}
+.bs-dot{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+@media(min-width:701px){
+  /* header and footer */
+  #bWork .bsep{display:block;width:1px;height:20px;margin:0 var(--sp1);background:var(--line2)}
+  #bWork #bSetBtn,#bWork :is(#bMktBtn,#bRangeBtn) .bc-ch{display:inline-flex}
+  #bWork .bbar{height:48px;min-height:0;padding:0 var(--sp2);align-items:center;flex:none;box-sizing:border-box}
+  #bWork .bbar>.pick-btn,#bWork .bbar>.ind-btn,#bWork .bbar>#bCollapse{height:32px;min-height:0;padding:0 10px;gap:6px;font-size:var(--fs-13);font-weight:400;border:0;border-radius:var(--r-s);color:var(--mute)}
+  #bWork .bbar>.pick-btn:hover,#bWork .bbar>.ind-btn:hover,#bWork .bbar>#bCollapse:hover{background:var(--s2);color:var(--text)}
+  #bWork .bbar>#bTfBtn,#bWork .bbar>#bSetBtn,#bWork .bbar>#bCoinBtn{color:var(--text)}#bWork .bbar>#bCoinBtn{font-weight:500}
+  #bWork .bbar>#bTypeBtn{width:auto;padding:0 10px}
+  #bWork .bbar>[aria-expanded=true]{background:var(--s2)}
+  #bWork .bbar>button>.i{width:16px;height:16px}#bWork .bbar>button>.i:last-child:not(:first-child){width:11px;height:11px}
+  /* too narrow for everything (1180, 1024): the buttons give way together, as on the board — no row of its own, no cut end */
+  #bWork .bbar{overflow:visible}#bWork #bHeadR{display:contents}#bWork .bh-sp{flex:1}#bWork .bbar>*,#bWork #bHeadR>*{flex-shrink:1}#bWork #bCoinPx{display:contents;white-space:normal}
+  #bWork #bIndBtn .ib-s{display:none}#bWork #bIndBtn .ib-t{display:inline}
+  #bWork #bSetBtn .bc-ch{margin-left:-1px}   /* between the boards, which space the two words by 6 or by 3.5 px */
+  #bWork #bIndBtn .ind-n{display:inline-block;min-width:0;height:auto;padding:0 6px;border-radius:999px;background:var(--s3);color:var(--text);font-size:var(--fs-11);font-weight:400;line-height:normal}
+  #bWork #bCoinPx b{padding:0 6px;font-size:var(--fs-14);font-family:var(--mono)}#bWork #bCoinPx span{font-family:var(--mono);line-height:normal}#bWork #bCoinBtn .coin i{background:var(--s3)}
+  #bWork #bHeadR .pick-btn{width:36px;height:36px;min-height:0;border:0;border-radius:var(--r-s);color:var(--mute)}#bWork #bHeadR .pick-btn .i{width:16px;height:16px}
+  #bWork #bHeadR .pick-btn:hover{background:var(--s2);color:var(--text)}
+  #bWork #bHeadR #bLink{width:auto;height:32px;padding:0 10px;gap:6px;font-size:var(--fs-13);font-weight:400;background:none}#bWork #bHeadR #bLink[aria-pressed=true]{color:var(--text);background:none}
+  #bWork #bHeadR #bLink .ib-t{display:inline}
+  #bWork:not([data-lay="1"]) #bHeadR [data-act=lay]{background:var(--s3);color:var(--text)}
+  #bWork .bbar-r{display:none}
+  #bWork .bfoot{box-sizing:border-box;flex:none}
+  #bWork .bfoot .pick-btn{min-height:0;border:0;border-radius:var(--r-s);font-weight:400;color:var(--mute)}
+  #bWork .bfoot #bRangeBtn{height:28px;padding:0 10px;color:var(--text)}#bWork .bfoot [data-act=date]{height:26px;padding:0 10px}
+  #bWork .bfoot #bRangeBtn .i,#bWork .bfoot [data-act=date] .i{width:14px;height:14px}#bWork .bfoot #bRangeBtn .bc-ch{width:11px;height:11px}
+  #bWork .bfoot [data-sc]{height:28px;padding:0 8px;color:var(--faint)}#bWork .bfoot [data-sc].on{color:var(--text);background:none}
+  #bWork #bFootLive.ok .live{display:none}
+  /* the rail: groups 10 px apart (the spacer is a flex item between two gaps of 2) */
+  #bWork #bTools{box-sizing:border-box;gap:2px}#bWork #bTools>i{height:8px;margin-bottom:0}#bWork #bTools .tab{width:36px;height:36px;min-height:0;flex:none;border:0}#bWork #bTools .tab[aria-pressed=true]{background:var(--s3);color:var(--text)}
+  /* the charts */
+  #bWork .bchart{padding:0}#bWork .bpanes{gap:0}#bWork .bpane{border-radius:0;outline:0}
+  #bWork .bpane>.bph{margin:8px 8px 0;padding:6px 8px 0;gap:10px;font-size:var(--fs-12);line-height:normal;flex-wrap:nowrap}
+  #bWork .bpane>.bph .lg{font-family:var(--mono);color:var(--mute);flex:1}#bWork .bpane>.bph .lg i{margin-right:6px}
+  #bWork .bpane>.bchips{margin:0 8px;padding:6px 8px 6px;gap:6px}
+  #bWork .bchips .lchip{box-sizing:border-box;min-height:0;gap:6px;background:var(--backdrop)}#bWork .bchips .lchip .i{width:14px;height:14px}
+  #bWork .bnote,#bWork .bpane .ctools button:not(.ct-latest){display:none}
+  /* 2 and 4 charts: a header of 36 px over each, the chosen one in a thin gold frame (ChartGrid4) */
+  #bWork:not([data-lay="1"]) .bpane{border:solid var(--line);border-width:0 1px 1px 0;grid-template:36px minmax(0,1fr)/minmax(min-content,1fr) minmax(0,auto)}   /* a narrow chart: «фьючерсы · вживую» gives way to the indicators' names */
+  #bWork:not([data-lay="1"]) .bpane>.cvwrap{grid-area:2/1/3/3}
+  #bWork:not([data-lay="1"]) .bpane>.bph{grid-area:1/1/2/2;align-self:center;margin:0;padding:0 0 0 10px;text-shadow:none;align-items:center}
+  #bWork:not([data-lay="1"]) .bpane>.bph .lg{display:none}#bWork:not([data-lay="1"]) .bpane>.bph :is(b,.tfl){flex:none}#bWork:not([data-lay="1"]) .bpane>.bph .mkl{display:block;flex:1 1 0;width:0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--faint);white-space:nowrap}
+  #bWork:not([data-lay="1"]) .bpane>.bph .tfl{padding:2px 8px;border-radius:6px;background:var(--s3);color:var(--mute);font-size:var(--fs-11);font-weight:400}
+  #bWork:not([data-lay="1"]) .bpane.on>.bph .tfl{background:var(--acc);color:var(--on-acc)}
+  #bWork:not([data-lay="1"]) .bpane>.bchips{grid-area:1/2/2/3;align-self:center;justify-content:safe flex-end;flex-wrap:nowrap;overflow:hidden;gap:10px;margin:0;padding:0 10px}
+  #bWork:not([data-lay="1"]) .bchips .lchip{height:22px;padding:0 8px;background:none;flex:none}
+  #bWork:not([data-lay="1"]) .bpane.on .bring{display:block;position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 60%,transparent)}
+  /* the panel */
+  /* the panel stands between the header and the footer, which go the whole width of the window (ChartFull) */
+  #bWork .bgrid,#bWork[data-side=on] .bgrid{position:relative;grid-template-columns:minmax(0,1fr)}
+  #bWork .bmain .bbody{margin-right:300px}#bWork[data-side=off] .bmain .bbody{margin-right:0}
+  #bWork .bside{position:absolute;right:0;top:49px;bottom:37px;box-sizing:border-box;width:300px;padding:14px 16px;gap:14px;line-height:normal}
+  #bWork .bside .bs-top{display:flex;align-items:center;justify-content:space-between;flex:none}
+  #bWork .bside .bstabs{margin:0;padding:3px;gap:2px;border:0;border-radius:999px;background:var(--s2);display:inline-flex;box-shadow:none}
+  #bWork .bside .bstabs .tab{flex:none;height:auto;min-height:0;min-width:0;padding:5px 12px;border:0;border-radius:999px;font-size:var(--fs-12);font-weight:400;line-height:normal;color:var(--mute);background:none;box-shadow:none}
+  #bWork .bside .bstabs .tab.on{background:var(--s3);color:var(--text)}
+  #bWork .bside .seg:not(.bstabs),#bWork .bside .bls{margin-bottom:0}
+  #bWork .bside[data-tab=book] .bs-live{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-11);color:var(--faint)}
+  .bs-live i{width:6px;height:6px;border-radius:50%;background:var(--faint)}.bs-live[data-st=live] i{background:var(--lo)}.bs-live[data-st=off] i,.bs-live[data-st=offline] i{background:var(--up)}
+  #bWork .bside[data-tab=why] .bsw{display:flex;flex-direction:column;gap:14px;max-height:none;overflow:visible}
+  #bWork .bkeys{padding:0;font-size:var(--fs-11);line-height:1.5}#bWork .bside:not([data-tab=why]) .bkeys{display:none}
+  .bw-h{display:flex;align-items:center;gap:8px}.bw-src{font-size:var(--fs-12);color:var(--mute)}
+  .bw-tag{padding:3px 9px;border-radius:999px;font-size:var(--fs-11);font-weight:500;background:var(--s2);color:var(--mute)}
+  .bw-tag.lo{background:var(--lo-tint);color:var(--lo)}.bw-tag.up{background:var(--up-tint);color:var(--up)}
+  .bw-lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bw-lv i{display:block;font-style:normal;font-size:var(--fs-11);color:var(--faint)}.bw-lv b{display:block;font-size:var(--fs-13);font-weight:400}
+  .bw-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font-size:var(--fs-13)}.bw-ul li{display:flex;gap:8px}.bw-ul li.no{color:var(--faint)}
+  .bw-ul i{width:14px;flex:none;font-style:normal}.bw-ul .ok i{color:var(--lo)}.bw-v{font-size:var(--fs-13);line-height:1.45;color:var(--mute)}
+  .bw-hr{height:1px;flex:none;background:var(--line)}
+  .bw-wh{display:flex;align-items:baseline;justify-content:space-between}.bw-wh span,.bw-mh{font-size:var(--fs-12);font-weight:500;color:var(--faint)}
+  .bside .bw-wh button{all:unset;cursor:pointer;font-size:var(--fs-12);color:var(--mute);text-decoration:underline dotted;text-underline-offset:3px}
+  .bw-wt{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;font-size:var(--fs-12)}.bw-wt span{color:var(--text)}.bw-wt span:nth-child(3n+2){color:var(--faint)}.bw-wt span:nth-child(3n){text-align:right}
+  .bw-wt .neg{color:var(--up)}.bw-wt .pos{color:var(--lo)}.bw-wt span:nth-child(4){color:var(--mute)}.bw-wt .faint{color:var(--faint)}
+  .bw-wn{font-size:var(--fs-11);line-height:1.45;color:var(--faint)}
+  .bw-ms{display:flex;flex-direction:column}
+  .bside .bw-ms button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;padding:8px 0;font-size:var(--fs-13);border-bottom:1px solid var(--line);cursor:pointer}
+  .bw-ms b{font-weight:500}.bw-ms button span span:not([class]),.bw-ms button span span[class=""],.bw-ms button>.mono{color:var(--mute)}.bside .bw-ms button:hover{background:var(--s2)}
+  .bside :is(.bw-wh,.bw-ms) button:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+  /* «Стакан» */
+  #bWork .bside[data-tab=book]{padding:0;gap:0;overflow:hidden}#bWork .bside[data-tab=book] .bs-top{padding:14px 16px 10px}
+  #bWork .bside[data-tab=book] .bsb{display:flex;flex-direction:column;flex:1;min-height:0}
+  .bb-im{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;font-size:var(--fs-12)}
+  .bb-im>div:not(.bb-bar){display:flex;justify-content:space-between}.bb-im>div:first-child{font-size:var(--fs-11);color:var(--faint)}
+  .bside .bb-im button{all:unset;cursor:pointer;font-family:var(--mono);font-size:var(--fs-11);color:var(--faint)}.bside .bb-im button:hover{color:var(--text)}.bside .bb-im button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .bb-bar{height:6px;border-radius:999px;overflow:hidden;background:var(--up)}.bb-bar i{display:block;height:100%;background:var(--lo)}
+  :is(.bb-im,.bb-sum) .b{color:var(--lo)}:is(.bb-im,.bb-sum) .s{color:var(--up)}
+  .bb-h{display:grid;grid-template-columns:34px 1fr;padding-top:4px;font-size:var(--fs-11);color:var(--faint)}.bb-h>span:first-child{text-align:center}.bb-h>span+span{display:flex;justify-content:space-between;padding:0 12px 0 8px}
+  .bb-l{position:relative;flex:1;min-height:0;overflow:hidden}
+  .bb-act{position:absolute;left:33px;top:0;bottom:0;width:3px}.bb-act i{position:absolute;left:0;width:3px;height:14px}.bb-act .b,.bb-l>.b{background:var(--lo)}.bb-act .s,.bb-l>.s{background:var(--up)}
+  .bb-l>b{position:absolute;border-radius:50%;transform:translate(-50%,-50%);opacity:.75}
+  .bb-r{position:absolute;left:38px;right:0;height:18px;display:flex;align-items:center;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--fs-11)}
+  .bb-r i{position:absolute;right:0;top:1px;bottom:1px;opacity:.22}.bb-r.big i{opacity:.5}.bb-r.ask i{background:var(--up)}.bb-r.bid i{background:var(--lo)}
+  .bb-r span{position:relative;padding-left:8px}.bb-r span+span{margin-left:auto;padding:0 12px 0 0;color:var(--mute)}
+  .bb-r.ask span:first-of-type{color:var(--up)}.bb-r.bid span:first-of-type{color:var(--lo)}
+  .bb-r.at{background:var(--s3)}.bb-r.at span:first-of-type,.bb-r.big span:first-of-type{color:var(--text);font-weight:500}.bb-r.big span+span{color:var(--text)}
+  .bb-sum{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12)}.bb-sum p{margin:0;font-size:var(--fs-11);color:var(--faint)}.bb-sum div{display:flex;justify-content:space-between}
+  /* windows: «Наборы», «Сколько времени в одной свече», «Сколько истории показать» */
+  #bWork .bpop.lay{width:max-content}#bWork .bpop h4{margin:0;font-size:var(--fs-13);font-weight:500}#bWork .bpop h4 [data-close]{display:none}
+  #bWork .bpop:is(.sets,.setn,.tf,.rng){box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px;width:324px;line-height:normal}#bWork .bpop.sets{width:420px;max-width:calc(100vw - 16px)}
+  #bWork .bpop:is(.sets,.setn,.tf,.rng).hidden{display:none}
+  #bWork .bpop:is(.tf,.rng) .pgrid button{height:34px;min-height:0;padding:0;border:0;border-radius:8px;background:var(--s1);color:var(--mute);font-size:var(--fs-12);font-weight:400;box-shadow:none}
+  #bWork .bpop:is(.tf,.rng) .pgrid button.on,#bWork .pset.on,#bWork .psown.on{background:color-mix(in srgb,var(--acc) 11%,transparent);color:var(--text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)}
+  #bWork .bpop:is(.sets,.setn,.tf,.rng) .phint{margin:0;font-size:var(--fs-12);line-height:1.45;color:var(--faint)}
+}
+.psets{display:flex;flex-direction:column;gap:6px}
+.bpop .pset,.bpop .ps-b{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.bpop .pset{padding:9px 12px;border-radius:var(--r-s);background:var(--s1)}.bpop .pset:hover{background:var(--s2)}
+.pset>span:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:var(--fs-13);color:var(--text)}.pset b,.psown b{font-weight:500;font-size:var(--fs-13);color:var(--text)}
+.ps-m,.ps-l{font-size:var(--fs-12);color:var(--mute)}.pset .ps-l{line-height:1.4}
+.ps-own{display:flex;padding-top:2px;font-size:var(--fs-12);color:var(--faint)}
+.psown{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r-s);background:var(--s1)}.psown .ps-b{flex:1;min-width:0}.psown b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bpop .psown [data-setmenu]{all:unset;box-sizing:border-box;width:30px;height:30px;border-radius:var(--r-s);display:grid;place-items:center;color:var(--mute);cursor:pointer}.bpop .psown [data-setmenu]:hover{background:var(--s2);color:var(--text)}.psown .i{width:16px;height:16px}
+.pschg{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:var(--r-s);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-12);color:var(--mute)}.pschg>span{flex:1}
+.bpop .pschg button{all:unset;box-sizing:border-box;padding:5px 10px;border-radius:999px;color:var(--mute);cursor:pointer;white-space:nowrap}.bpop .pschg [data-setsave]{padding:5px 12px;background:var(--s1);color:var(--text)}
+.bpop :is(.pset,.ps-b,[data-setmenu],.pschg button):focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  #bWork[data-lay="1"] .bpane>.bph .tfl{margin-left:-6px}
+}
+
+@media(min-width:701px) and (max-width:1100px){#bWork .bs-mk{display:none}}
+@media(min-width:701px) and (max-width:900px){#bWork #bIndBtn .ib-t,#bWork #bCoinPx span,#bWork .bbar :is(.bf-t,.bs-t){display:none}}
+@media(min-width:701px) and (max-width:1100px){#bWork:not([data-side=on]) .bmain .bbody{margin-right:0}}

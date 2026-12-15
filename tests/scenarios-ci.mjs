@@ -396,8 +396,9 @@ scenario('card-chart-keys', async () => {
   eq(await A.evaluate(() => [window.__sr.chx.panes()[0].tf, localStorage.getItem('sr_chtf')]), ['4h', null], 'the chart\'s own timeframe of an earlier version is dropped');
   eq(await A.evaluate(() => [...document.querySelectorAll('#cpair .ctools button')].filter(b => b.offsetWidth).length), 0, 'buttons on the chart');
   const key = async k => { await A.focus('#cv'); await A.keyboard.press(k); await A.waitForTimeout(250); };
-  await key('f'); ok(await has('body', 'wide'), 'F — the whole row');
-  await click(A, '#cExp'); ok(!await has('body', 'wide'), 'the button over the chart brings the card back');
+  await key('f'); await until(A, () => document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#bPanes .bcv'), null, 'F — the full screen');
+  await A.waitForTimeout(800); await A.keyboard.press('f'); await until(A, () => !document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#cv').offsetWidth, null, 'F again — the card');
+  ok(!await has('#cpanel', 'ob'), 'in «Разбор»'); await A.waitForTimeout(400);
   await key('t'); ok(!await has('#tf2box', 'hidden'), 'T shows the second timeframe');
   await key('t'); ok(await has('#tf2box', 'hidden'), 'T again hides it');
   await key('l'); ok(await has('#cv', 'picking'), 'L — own level'); await A.keyboard.press('Escape'); ok(!await has('#cv', 'picking'), 'Esc leaves it');
@@ -409,6 +410,49 @@ scenario('card-chart-keys', async () => {
   await until(A, () => !!document.querySelector('#cpair .ct-latest').offsetWidth, null, '«к последней свече» in the past');
   await click(A, '#cpair .ct-latest'); await until(A, () => !document.querySelector('#cpair .ct-latest').offsetWidth, null, 'it goes at the last candle');
   await key('+'); await A.dblclick('#cv'); await A.waitForTimeout(250); eq(await view(), 'null', 'a double click — the usual view');
+});
+// v4 Г4: sets of indicators, each chart's own, and the user's own levels in the full screen
+scenario('full-sets', async () => {
+  const OLD = ['dom', 'vol', 'delta'], srv = fakeServer(), ctx = await context(srv, { sr_bind: OLD, sr_blay: '2', sr_v4mv: true, sr_bvol: true, sr_bactph: true });
+  const A = await tab(ctx), full = async T => { await click(T, '#cExp'); await until(T, () => document.querySelector('#market').classList.contains('bx') && document.querySelectorAll('#bPanes .bpane').length > 1 && !!localStorage.getItem('sr_binds'), null, 'the full screen'); await T.waitForTimeout(700); };
+  const pick = async (T, id) => { await click(T, '#bSetBtn'); await click(T, `#bPop [data-set="${id}"]`); await T.waitForTimeout(400); };
+  const name = T => T.evaluate(() => document.querySelector('#bSetL').textContent), dot = T => T.evaluate(() => !document.querySelector('#bSetBtn .bs-dot').classList.contains('hidden'));
+  const front = async (T, i) => { await T.evaluate(async i => (await import('/app/chart-pane.js')).ui.setActive(i), i); await T.waitForTimeout(200); };
+  await A.evaluate(() => localStorage.setItem('sr_blay', '2')); await full(A);
+  eq((await ls(A, 'sr_binds')).map(b => b.ind), [OLD, OLD, OLD, OLD], 'the move: every chart keeps the indicators shown until now');
+  eq(await name(A), 'не выбран', 'no set yet');
+  await pick(A, 'ch'); eq([await name(A), await dot(A)], ['Канал', false], '«Канал» on the first chart');
+  let b = await ls(A, 'sr_binds'); eq([b[0], b[1].ind], [{ ind: ['bb', 'vol', 'rsi'], set: 'ch' }, OLD], 'the second chart keeps its own');
+  eq(await ls(A, 'sr_bind'), ['bb', 'vol', 'rsi'], 'the old key follows the first chart (a rollback)');
+  await front(A, 1); await pick(A, 'vol'); await front(A, 0); eq(await name(A), 'Канал', 'the header follows the active chart');
+  eq(await ls(A, 'sr_bind'), ['bb', 'vol', 'rsi'], 'a set on the second chart does not touch the old key');
+  // changed → «Вернуть»; changed → «Сохранить как свой», rename, delete, bring back
+  const toggle = () => A.evaluate(async () => (await import('/beta.js')).setInd(['walls']));
+  await toggle(); await A.waitForTimeout(200); ok(await dot(A), 'the dot: the set is changed');
+  await click(A, '#bSetBtn'); ok(/добавлены «Стены»/.test(await A.textContent('#bPop .pschg')), 'what was added'); await click(A, '#bPop [data-setback]');
+  eq([(await ls(A, 'sr_binds'))[0].ind, await dot(A)], [['bb', 'vol', 'rsi'], false], '«Вернуть»');
+  await toggle(); await click(A, '#bSetBtn'); await click(A, '#bPop [data-setsave]'); await A.fill('#bSetN', 'Канал'); await click(A, '#bPop [data-setname]');
+  eq((await ls(A, 'sr_bsets'))?.length ?? 0, 0, 'a built-in name is refused');
+  await A.fill('#bSetN', 'Мой'); await A.keyboard.press('Enter'); await A.waitForTimeout(200);
+  let own = await ls(A, 'sr_bsets'); eq([own.length, own[0].n, own[0].ind, own[0].tf, await name(A), await dot(A)], [1, 'Мой', ['bb', 'vol', 'rsi', 'walls'], '4h', 'Мой', false], 'saved and in use');
+  await click(A, '#bSetBtn'); await click(A, '#bPop [data-setmenu]'); await A.fill('#bSetN', 'Утро'); await click(A, '#bPop [data-setname]'); eq([(await ls(A, 'sr_bsets'))[0].n, await name(A)], ['Утро', 'Утро'], 'renamed');
+  // another tab adds its own set: this tab's next write keeps it
+  await A.evaluate(() => { const L = JSON.parse(localStorage.sr_bsets); L.push({ id: 'uB', n: 'Чужой', tf: '1h', mkt: 'spot', ind: ['vol'], tab: 'why' }); localStorage.sr_bsets = JSON.stringify(L); });
+  await click(A, '#bSetBtn'); await click(A, '#bPop [data-setmenu]'); await click(A, '#bPop [data-setdel]'); await A.waitForTimeout(200);
+  eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Чужой'], 'не выбран'], 'deleted, the other one stays');
+  await A.evaluate(() => document.querySelector('#toasts .toast').click()); await A.waitForTimeout(200); eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Утро', 'Чужой'], 'Утро'], 'brought back from the toast');
+  // three lower panes: the newest two stay
+  await pick(A, 'ch'); await A.evaluate(async () => { const m = await import('/beta.js'); await m.setInd(['delta']); await m.setInd(['cvd']); });
+  eq((await ls(A, 'sr_binds'))[0].ind.filter(x => ['delta', 'cvd', 'rsi'].includes(x)), ['delta', 'cvd'], 'two lower panes');
+  // a level of one's own: L, a click, undo, redo; the card shows the same one
+  await pick(A, 'ch'); await A.keyboard.press('l'); ok(await A.evaluate(() => document.querySelector('#bTools [data-tool=level]').getAttribute('aria-pressed') === 'true'), 'L — own level');
+  const at = await A.evaluate(() => { const r = document.querySelector('#bPanes .bpane.on .bcv').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.3]; });
+  await A.mouse.click(...at); await A.waitForTimeout(300); const lv = async () => ((await ls(A, 'sr_lv')) || {}).BTCUSDT?.length || 0;
+  eq(await lv(), 1, 'the level is placed'); await A.keyboard.press('Control+z'); eq(await lv(), 0, 'undone'); await A.keyboard.press('Control+Shift+z'); eq(await lv(), 1, 'redone');
+  // a reload keeps everything
+  await A.reload(); await until(A, () => !!document.querySelector('#cpx .cpx-v'), null, 'reloaded'); if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await full(A); await A.waitForTimeout(800);
+  b = await ls(A, 'sr_binds'); eq([b[0].set, b[1].set, await name(A)], ['ch', 'vol', 'Канал'], 'after a reload');
+  await A.keyboard.press('Escape'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'Esc — the card'); eq(await A.evaluate(() => document.querySelectorAll('#ulv [data-ulv]').length), 1, 'the level is on the card too');
 });
 scenario('card-phone-full', async () => {
   const srv = fakeServer(), ctx = await context(srv, { sr_tf2: true, sr_bpanes: [{ sym: 'ETHUSDT', tf: '5m', range: 0 }], sr_v4mv: true }, UID1, true);

@@ -24,7 +24,7 @@ import * as JOURNAL from './journal.js';   // wave 5
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
 import {S, favs, barsFor, rows, cache, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon,
-  loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setWide,
+  loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
   setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
 // settings both ways and compare
@@ -495,7 +495,7 @@ const CMD_SETTINGS = [
   {label:'Профиль: тема, навигация, стекло и уведомления', kw:['вид', 'стекло', 'жидкое', 'прозрачн', 'glass', 'настройк', 'уведомл', 'навигац', 'рейка', 'меню', 'вкладки', 'слева', 'сверху'], run:() => openAuth()},
   {label:'Провести свой уровень на графике', kw:['уровень', 'level', 'линия', 'line', 'алерт', 'alert', 'оповещ'], run:() => { showCh(); setLevelMode(true); }},
   {label:'Второй таймфрейм: показать или убрать', when:() => !isPhone(), kw:['второй', 'таймфрейм', 'два', '2 тф', 'mtf', 'старш'], run:() => { showCh(); setTf2(!tf2On); focusEl(tf2On ? '#cv2' : '#cv'); }},
-  {label:'Развернуть график на всю ширину', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график'], run:() => { go('market'); if (isPhone()) return expandOb(); setWide(true); focusEl('#cv'); }},
+  {label:'График во весь экран', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график'], run:() => { go('market'); expandOb(); }},
 ];
 let cmdItems = [], cmdIdx = 0, cmdBack = null;
 const recentGet = () => load('sr_recent', []);
@@ -674,5 +674,5 @@ setInterval(checkUpdate, 3 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 window.__sr = {get rows() { return rows; }, get J() { return J; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
 // the toolkit the Beta module (beta.js) builds on — the same chart, zoom, data and helpers as the rest of the site
-window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, load, save, isPhone, openCoin, coinQ, normQ, coin:CORE.coin,
+window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, load, save, isPhone, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, setLevels:(sym, L) => MK.setLv(L, sym),
   PC, winOpen:CORE.winOpen, winClosed:CORE.winClosed, get rows() { return rows; }, get favs() { return favs; }, get cache() { return cache; }};
