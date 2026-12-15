@@ -1664,6 +1664,8 @@ html.win-open{overflow:hidden}
 .mkp-h .mk-quiet{height:32px;padding:0 var(--sp2)}
 .mkp-b p{margin:0 0 var(--sp2)}.mkp-b p:last-child{margin-bottom:0}
 .mkp-f{margin-top:var(--sp4)}.mkp-f button{width:100%;height:40px}
+/* «Фильтры» is taller than a laptop's window under the bar: it ends at the window's bottom (--room, popShow), its groups scroll, the head and «Показать» stay */
+@media(min-width:701px){.mk-fpop.open{display:flex;flex-direction:column;max-height:max(280px,var(--room,100dvh))}.mk-fpop .mkp-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.mk-fpop :is(.mkp-h,.mkp-f){flex:none}}
 :root[data-theme=light] .mkp{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
 :root:not([data-theme=light]) .mkp{--faint:#8B9098}
 :root:not([data-glass="0"]) .mkp{background:var(--gl-win);backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));-webkit-backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));
@@ -1897,8 +1899,10 @@ html.win-open{overflow:hidden}
 @media(max-width:359px){#tb tr.row>td[data-l="диапазон"]::before{content:none}}   /* «12 с назад» stays at 320, as on the board */
 /* ---------- canvas check fix pass (15.12, tests/canvas-diff.mjs, maps market.json / market-phone.json): the boards' sizes ----------
    Beside the rail the page is the board's <main>: no gutter of .wrap, the header a 61 px band across it, every block 28 px in
-   (--sp7). The page scrolls (owner 08.12), so a window scrollbar would push the right half 15 px left of the board: the page runs
-   under it (.wrap clips the overflow) — the card's and the header's right padding lie under the bar, every place is the board's */
+   (--sp7). The page scrolls (owner 08.12), but its scrollbar is not drawn on «Рынок» (owner 15.12, «да, спрячь»; it took 15 px of
+   the board's width): the wheel, a finger and the keys still scroll; no gutter is kept for it either */
+html:has(#market:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}
+html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
 @media(min-width:768px){
   :root[data-nav=rail]:not(.locked) .wrap:has(>#market:not(.hidden)){max-width:none;padding-top:0;overflow-x:clip}
   :root[data-nav=rail]:not(.locked) #market{width:calc(100vw - var(--rail));margin-left:calc(-1 * var(--sp4))}
@@ -1929,8 +1933,11 @@ html.win-open{overflow:hidden}
   .mk-tabs button{height:auto;padding:6px 0;line-height:normal}
   .mk-ttf,.mk-q{height:auto;padding:5px 11px;line-height:normal}
   .mk-ttf{gap:0;border:0;box-shadow:inset 0 0 0 1px var(--line2);line-height:1.35}.mk-ttf b{font-weight:inherit}.mk-ttf .mk-ttl{margin-right:.25em}.mk-ttf .i{margin-left:1px}   /* «Таблица: 4ч ▾»: the space a flex item drops */
-  /* «Фильтры» (not on the board, a question to the owner) keeps the chips on the board's one line: it sits in the bar's right padding */
-  .mk-more{margin-top:-2px;margin-bottom:-2px;margin-right:calc(-1 * var(--sp3))}   /* its 32 px does not make the bar taller than the tabs */
+  /* «Фильтры» (not on the board; the owner keeps it, 15.12): right after the last chip, 8 on, at every width and zoom — at the bar's
+     right edge it wandered with the table's width (far from the chips at 1920, into the bar's padding, under a window scrollbar
+     at 1024). Where the bar is short (768, 1100–1170) the chips scroll sideways and it stays after them, never wrapping */
+  .mk-more{flex:none;margin:-2px calc(-1 * var(--sp2)) -2px 0}   /* its 32 px does not make the bar taller than the tabs; 8 into the bar's padding: at 1440 and 1180 every chip fits whole */
+  .mk-qs{flex:0 1 auto}
   .mk-q{gap:3px}   /* «Сила ▾»: the board's glyph is narrower than the icon with a 4 px gap */
   .mk-qs{gap:var(--sp2);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:5px 0;margin:-5px 0}   /* one line, as the board: where «Фильтры» leaves too little room (768) the chips scroll sideways */
   .mk-qs::-webkit-scrollbar{display:none}
@@ -1938,6 +1945,7 @@ html.win-open{overflow:hidden}
   /* the table: the board's six columns (1.2 1.1 0.9 1.3 0.6 0.7) 16 in from the edges, a head 25 high, rows of 40 */
   #mtable table,#mtable thead,#mtable tbody{display:block;width:100%}
   #mtable tr{display:grid;grid-template-columns:1.2fr 1.1fr .9fr 1.3fr .6fr .7fr;align-items:center;padding:0 var(--sp4)}
+  #mtable #mhead th{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}   /* the narrow table's stuck «Монета» kept its glass: a patch in the head */
   #mtable :is(th,td){padding:0;border:0;min-width:0}
   #mtable th{position:static;background:none;line-height:normal}
   #mtable thead{position:sticky;top:0;z-index:3;background:var(--bg)}
@@ -2193,6 +2201,13 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 @keyframes cfpin{from{transform:translateY(calc(-1 * var(--cy,0px)))}to{transform:none}}
 @media(min-width:1100px){html.cfpin body:not(.wide) #market:not(.bx) #cpanel .cfoot{animation-name:cfpin!important;animation-duration:auto!important;
   animation-timing-function:linear!important;animation-fill-mode:both!important;animation-timeline:scroll(root)!important;animation-range:0 max(1px,var(--cy,0px))!important}}
+/* the same part of the card (--cy, under the window's edge) is added to its own scroll, above the actions: the wheel over the card
+   reaches its last line with the page still (owner 15.12); it goes as the page brings the card up, no blank at the end */
+@keyframes cfroom{from{height:var(--cy,0px)}to{height:0}}
+@media(min-width:1100px){html.cfpin body:not(.wide) #market:not(.bx) #cpanel{
+  &::after{content:"";order:1;flex:none;height:0;margin-top:calc(-1 * var(--sp3));animation-name:cfroom!important;animation-duration:auto!important;
+    animation-timing-function:linear!important;animation-fill-mode:both!important;animation-timeline:scroll(root)!important;animation-range:0 max(1px,var(--cy,0px))!important}
+  & .cfoot{order:2}}}
 /* the phone's sheet and the tablet's drawer: no bounce or stretch at their ends — it carried the stuck actions along */
 body.sheet #cpanel{overscroll-behavior:none}
 .c-act{height:var(--hc);padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s2);color:var(--text);font-size:var(--fs-13);font-weight:500;gap:var(--sp2);white-space:nowrap}

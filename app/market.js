@@ -1073,7 +1073,7 @@ function popShow(btn, pop, fill) {
     let v = $('#mkVeil'); if (!v) { v = document.createElement('div'); v.id = 'mkVeil'; v.className = 'mk-veil'; v.onclick = () => popClose(); document.body.append(v); }
     v.classList.remove('hidden');
     winOpen(pop, pop, () => popClose(), pop.querySelector('.mkp-h'));
-  }
+  } else pop.style.setProperty('--room', Math.round(innerHeight - btn.getBoundingClientRect().bottom - 18) + 'px');   // to the window's bottom: 6 under the button, 12 at the edge
 }
 // the quick chips over the table (canvas «Рынок», 07.12): «Все N» — no quick filter and no zone; «Сигналы N» / «Дешевле N» (a phone)
 // — the #fl «sig» filter and the «lo» zone; «★ Избранное» — #fl «fav»; «Сила ▾» / «Сторона ▾» open one small window with that
@@ -1145,14 +1145,15 @@ new ResizeObserver(() => fitStrip()).observe($('#mkStrip')); new MutationObserve
 // the browser's own scrolling, so the actions twitched (owner 08.12) — the fallback only
 const cfpin = CSS.supports('animation-timeline: scroll()');
 document.documentElement.classList.toggle('cfpin', cfpin);
-let cardY = 0;   // --cy: > 0 while the card starts below its stuck place (the fade above the actions shows then, the data-more below)
 fitCard = perFrame(() => {
   const c = $('#cpanel');
-  if (!matchMedia('(min-width:1100px)').matches || document.body.classList.contains('wide') || $('#market').classList.contains('bx') || hooks.page() !== 'market') { c.style.height = ''; cardY = 0; return; }
+  if (!matchMedia('(min-width:1100px)').matches || document.body.classList.contains('wide') || $('#market').classList.contains('bx') || hooks.page() !== 'market') { c.style.height = ''; return; }
   const stick = parseFloat(getComputedStyle(c).top) || 0;
-  if (cfpin) {   // the table's panel shares the card's row and does not stick: its place in the page is the card's unstuck place
-    cardY = Math.max(0, Math.round($('#market .tpanel').getBoundingClientRect().top + scrollY - stick));
-    c.style.setProperty('--cy', cardY + 'px'); c.style.height = ''; return;
+  if (cfpin) {   // the card's row starts with a block that does not stick — the verdict 1100–1439 (the card beside it), the table's panel
+    // from 1440: its place in the page is the card's unstuck place
+    const row = matchMedia('(min-width:1440px)').matches ? $('#market .tpanel') : $('#market .mk-verd');
+    const cy = Math.max(0, Math.round(row.getBoundingClientRect().top + scrollY - stick));
+    c.style.setProperty('--cy', cy + 'px'); c.style.height = ''; return;
   }
   const top = c.getBoundingClientRect().top;
   c.style.height = Math.round(Math.max(320, innerHeight - Math.max(top, stick))) + 'px';
@@ -1303,9 +1304,9 @@ document.body.addEventListener('click', e => { if (e.target === document.body &&
 $('#cOpen').onclick = () => { document.body.classList.add('sheet-full'); $('#sheetBack').focus({preventScroll:true}); };
 grab($('#cpanel'), $('#cpanel .chead'), () => $('#sheetBack').click(), () => document.body.classList.contains('sheet') && !document.body.classList.contains('sheet-full'));
 // the actions at the card's bottom: a soft fade above them while more of the card is under them (data-more, app.css), none at the end;
-// ≥ 1100 the card's bottom is also under them while the page is not yet scrolled to the card (cardY, fitCard)
+// ≥ 1100 the part of the card under the window's edge is added to its scroll (cfroom, app.css), so its end is the true end there too
 // and under the phone's stuck head while the card is scrolled (data-up)
-{ const c = $('#cpanel'), more = perFrame(() => { c.toggleAttribute('data-more', c.scrollHeight - c.scrollTop - c.clientHeight > 1 || scrollY < cardY - 1); c.toggleAttribute('data-up', c.scrollTop > 1); });
+{ const c = $('#cpanel'), more = perFrame(() => { c.toggleAttribute('data-more', c.scrollHeight - c.scrollTop - c.clientHeight > 1); c.toggleAttribute('data-up', c.scrollTop > 1); });
   c.addEventListener('scroll', more, {passive:true}); addEventListener('scroll', more, {passive:true}); const ro = new ResizeObserver(more); [c, ...c.children].forEach(k => ro.observe(k)); }
 // Esc closes the sheet or drawer (as its ✕ says) — after a window, a popup or the level mode have taken theirs
 document.addEventListener('keydown', e => {
