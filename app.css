@@ -1424,6 +1424,8 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) body{padding-left:var(--rail)}
   :root[data-nav=rail]:not(.locked) .top{position:fixed;top:0;left:0;bottom:0;width:var(--rail);border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
   :root[data-nav=rail]:not(.locked) .top::before{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  /* the rail is opaque: the page's text tones, not the stronger ones for glass (canvas: labels, bell, «Справка» in --t2 = --mute) */
+  :root[data-nav=rail]:not(.locked) header.top{--mute:inherit;--faint:inherit;--lo:inherit;--up:inherit;--acc:inherit}
   :root[data-nav=rail]:not(.locked) .topin{max-width:none;min-height:100%;height:auto;margin:0;padding:var(--sp4) 10px;display:grid;gap:var(--sp1);
     grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto auto;grid-template-areas:"brand" "bell" "nav" "bot" "me";justify-items:center}
   :root[data-nav=rail]:not(.locked) :is(.top .tools,.top .tgroup){display:contents}
@@ -1446,9 +1448,10 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .top #ver.fresh::after{margin:0}
   /* the round tools of the rail: the bell, the bots' status (a dot), the profile */
   :root[data-nav=rail]:not(.locked) .top :is(#ntf,#acct,#guardPill){width:40px;height:40px;min-width:40px;min-height:40px;padding:0;justify-content:center;border-radius:var(--r-pill)}
-  /* the canvas: the bots' dot 44×36, the avatar 28 (here in a 36 px button, a finger's minimum) */
-  :root[data-nav=rail]:not(.locked) .top #guardPill{width:44px;height:36px;min-width:44px;min-height:36px;border-radius:var(--r)}
-  :root[data-nav=rail]:not(.locked) .top #acct{width:36px;height:36px;min-width:36px;min-height:36px}
+  /* the canvas: the bots' dot 44×36 with square corners, the avatar 28 (on a touch screen its hit area reaches 36 without moving it) */
+  :root[data-nav=rail]:not(.locked) .top #guardPill{width:44px;height:36px;min-width:44px;min-height:36px;border-radius:0}
+  :root[data-nav=rail]:not(.locked) .top #acct{width:var(--hc-xs);height:var(--hc-xs);min-width:var(--hc-xs);min-height:var(--hc-xs)}
+  @media(pointer:coarse){:root[data-nav=rail]:not(.locked) .top #acct::after{content:"";position:absolute;inset:-4px}}
   :root[data-nav=rail]:not(.locked) .top #guardPill{background:transparent;border-color:transparent}
   :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   :root[data-nav=rail]:not(.locked) .top #guardPill .dot{width:8px;height:8px}
@@ -1476,7 +1479,7 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .brand svg{flex:none}
   :root[data-nav=rail]:not(.locked) .brand .bt{display:inline;font-size:var(--fs-15);font-weight:500}
   :root[data-nav=rail]:not(.locked) .top .tabs{align-self:stretch;padding:18px 0 0}
-  :root[data-nav=rail]:not(.locked) .top .tab{width:100%;height:40px;margin:0;padding:0 12px;gap:12px;justify-content:flex-start;font-size:var(--fs-14)}
+  :root[data-nav=rail]:not(.locked) .top .tab{width:100%;height:40px;margin:0;padding:0 12px;gap:12px;justify-content:flex-start;font-size:var(--fs-14);font-weight:400}
   :root[data-nav=rail]:not(.locked) .top .tab .tt:not(.lg),:root[data-nav=rail]:not(.locked) .top .tab[data-t=help] .ts,:root[data-nav=rail]:not(.locked) .top .tab[data-t=changes] .tt.lg{display:inline}
   :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]){font-size:var(--fs-13)}
   :root[data-nav=rail]:not(.locked) .top .tab svg.i{width:18px;height:18px}
@@ -1485,11 +1488,12 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .top #guardPill{width:auto;height:auto;min-height:44px;margin-top:10px;padding:11px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:center;justify-items:start;border-radius:var(--r);background:var(--s1);border-color:transparent;white-space:normal;text-align:left}
   :root[data-nav=rail]:not(.locked) .top #guardPill.bad{background:var(--bad-bg);border-color:var(--bad-line)}
   :root[data-nav=rail]:not(.locked) .top #guardPill .dot{width:6px;height:6px}
-  :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:static;width:auto;height:auto;margin:0;clip-path:none;white-space:normal;overflow-wrap:anywhere;font-size:var(--fs-12);line-height:1.25;font-weight:400;display:inline}
+  :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:static;width:auto;height:auto;margin:0;clip-path:none;white-space:normal;overflow-wrap:anywhere;font-size:var(--fs-12);line-height:normal;font-weight:400;display:inline}
   :root[data-nav=rail]:not(.locked) .top #guardPill.ok #guardTxt{color:var(--mute)}
   :root[data-nav=rail]:not(.locked) .top #guardPill #guardSub:not(:empty){display:block;grid-column:1/-1;font-size:var(--fs-12);line-height:1.45;font-weight:400;color:var(--faint);overflow-wrap:anywhere}
-  :root[data-nav=rail]:not(.locked) .top #acct{width:auto;height:44px;margin-top:var(--sp1);padding:0 10px;gap:10px;justify-content:flex-start;border-radius:var(--r)}
-  :root[data-nav=rail]:not(.locked) .top #acct .pt{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-13);font-weight:500;color:var(--mute)}
+  /* the canvas: 12 px above a 28 px row (avatar and name), 40 in all */
+  :root[data-nav=rail]:not(.locked) .top #acct{width:auto;height:var(--hc-l);min-height:var(--hc-l);padding:var(--sp3) 10px 0;gap:10px;justify-content:flex-start;border-radius:var(--r)}
+  :root[data-nav=rail]:not(.locked) .top #acct .pt{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-13);font-weight:400;color:var(--mute)}
 }
 
 /* a phone: the header keeps the logo, the bots' dot, the search and the bell (the profile went to «Ещё»); the bottom bar —
