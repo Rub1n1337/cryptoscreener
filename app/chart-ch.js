@@ -4,18 +4,18 @@
 // its touch marks and RSI, the bots' positions with their zones, the user's own levels, the candle tooltip. The page (app/market.js)
 // keeps what is not the chart's: the title and numbers, the level alerts (once a minute, as before), the second timeframe's
 // switch. Loaded by market.js's startCharts only on such a device; nothing runs at load.
-import {Pane, put, K, TFMS, TFL, calc} from './chart-pane.js';
+import {Pane, put, K, TFL, calc} from './chart-pane.js';
 
-// the chart's own timeframe (the owner's answer 24.11: the chart has its own, the table its own); null — the table's (S.tf)
-const TFS = Object.keys(TFMS);
 // the second timeframe by default: the next one up that tells something new
 const NEXT = {'1m':'15m', '5m':'1h', '15m':'4h', '30m':'4h', '1h':'1d', '4h':'1d', '1d':'1w', '1w':'1d'};
 
 export function start(api) {
   put({K:window.__sr.kit});
   const {S} = api, $ = s => document.querySelector(s);
-  let own = K.load('sr_chtf', null); if (own && !TFMS[own]) own = null;
-  const tfNow = () => own || S.tf;
+  // the chart's timeframe is the card's buttons' (S.tf). Its own one (sr_chtf, the list over the phone's chart) went with the buttons
+  // on the chart (canvas, owner 15.12): a kept value would leave the chart on a timeframe nothing on the card changes
+  try { localStorage.removeItem('sr_chtf'); } catch { /* storage closed */ }
+  const tfNow = () => S.tf;
   const tf2Now = () => { const p = api.tf2Pref(), tf = tfNow(); return p && p !== tf ? p : NEXT[tf]; };
   let P1 = null, P2 = null;
   const main = p => p === P1;
@@ -65,15 +65,10 @@ export function start(api) {
     cv.addEventListener('mousemove', e => { p.hoverI = K.hoverIndex(p.geo, cv, e); p.hoverY = e.clientY - cv.getBoundingClientRect().top; p.dirty = true; });
     cv.addEventListener('mouseleave', () => { p.hoverI = p.hoverY = null; p.dirty = true; });
     cv.addEventListener('contextmenu', e => { if (p.geo) api.drop(e, p.geo, cv); });
-    const sel = isMain ? `<select class="ct-tf" aria-label="Таймфрейм графика" title="Таймфрейм графика (у таблицы — свой, в шапке карточки)">${TFS.map(tf => `<option value="${tf}">${TFL[tf]}</option>`).join('')}</select>` : '';
-    p.zs = K.attachZoom(cv, {wheelGate:true,
+    p.zs = K.attachZoom(cv, {wheelGate:true, bare:true,
       state:() => p.d && p.geo && {n:p.d.c.length, minFrom:p.d.N - 1, defSpan:p.defSpan(), view:p.view, geo:p.geo},
       set:v => { p.view = v; p.dirty = true; }, pick:e => !!p.geo && api.pick(e, p.geo, cv),
-      ...(isMain ? {tools:sel + api.tools, onTool:api.onTool, key:api.key, expand:api.expand} : {})});
-    if (isMain) {
-      const s = cv.parentElement.querySelector('.ct-tf'); s.value = tfNow();
-      s.onchange = () => { own = s.value === S.tf ? null : s.value; K.save('sr_chtf', own); load(); };
-    }
+      ...(isMain ? {key:api.key, expand:api.expand} : {})});
     return p;
   }
   // what the chart shows now: the coin, the timeframe, the number of candles; a changed one (or a chart without candles —
@@ -87,7 +82,6 @@ export function start(api) {
   function load() {
     const sym = api.sym();
     P1 ||= make($('#cv'), true); want(P1, sym, tfNow());
-    const s = P1.cv.parentElement.querySelector('.ct-tf'); if (s && s.value !== tfNow()) s.value = tfNow();
     if (api.tf2()) {
       const tf = tf2Now(); document.querySelectorAll('#tf2seg .tab').forEach(b => b.classList.toggle('on', b.dataset.tf2 === tf));
       P2 ||= make($('#cv2'), false); want(P2, sym, tf);

@@ -635,8 +635,11 @@ function wire() {
 function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoSpot = false; p.prevSym = p.sym; p.sym = sym; savePanes(); p.restart(); renderList(); renderBook(); coinPx(); }
 // a coin sent from outside (the market's coin card, a #charts/SYM link) goes on the active chart, as if typed there.
 // Before the streams start (open() connects next), only the pane's coin changes: its old candles are dropped, so it restarts
-function want(sym) {
-  const p = act(); if (!p || p.sym === sym) return;
+// tf — the full screen of the card's «Разбор» on a phone: its chart's timeframe too
+function want(sym, tf) {
+  const p = act(); if (!p) return;
+  if (tf && tf !== p.tf) { p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; if (p.sym === sym) { p.d = null; savePanes(); syncBar(); p.label(); if (loopOn) p.restart(); } }
+  if (p.sym === sym) return;
   if (p.autoSpot && p.mkt === 'spot') { p.mkt = 'fut'; syncBar(); }   // the previous coin was on spot only for want of futures
   p.autoSpot = false;
   p.toSpot = true;
@@ -668,7 +671,7 @@ function loop() {
 // alone) or 'full' (the market at full width after «Развернуть»: 1 / 2 / 4 charts and the list). app/market.js moves their
 // elements there first
 let wired = false, sampler = null;
-export function open(kit, sym, where = 'full') {
+export function open(kit, sym, where = 'full', tf = null) {
   put({K:kit});
   if (!wired) {
     wired = true;
@@ -699,7 +702,7 @@ export function open(kit, sym, where = 'full') {
     if (c && !card) cardAt = active; else if (!c && card) put({active:cardAt});   // the card shows the active chart, and keeps it active
     card = c; closePop(); applyLayout(); shell();
   }
-  if (sym) want(sym);
+  if (sym) want(sym, tf);
   pendInd.splice(0).forEach(f => f());   // a lesson's indicators asked for before the first open
   if (loopOn) { bookOn(); return; }
   put({loopOn:true}); bookOn(); renderList();

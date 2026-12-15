@@ -318,7 +318,6 @@
           <button class="c-ico c-back" id="sheetBack" aria-label="Назад к списку монет" title="Закрыть (Esc)"><svg class="i c-chev"><use href="#i-back"/></svg><svg class="i c-x"><use href="#i-x"/></svg></button>
           <div class="ctitle" id="ctitle">—</div>
           <button class="c-ico c-fav" data-cfav aria-pressed="false" aria-label="Добавить в избранное" title="В избранное — будет наверху таблицы"><svg class="i"><use href="#i-star"/></svg></button>
-          <button class="c-ico c-share" data-cshare title="Поделиться монетой: ссылка открывает её график" aria-label="Поделиться монетой"><svg class="i"><use href="#i-share"/></svg></button>
           <button class="c-ico c-open" id="cOpen" aria-label="Открыть страницу монеты" title="Открыть страницу монеты"><svg class="i"><use href="#i-chup"/></svg></button>
           <!-- the 3.x coin field stays for the code that reads it; a coin is found with Ctrl K («/») -->
           <div class="search hidden"><input id="csym" autocapitalize="characters" autocorrect="off" spellcheck="false" list="symlist" tabindex="-1" aria-hidden="true"><datalist id="symlist"></datalist></div>
@@ -341,7 +340,7 @@
           </select></label>
           <label title="Длина окна: по скольким последним свечам считается канал">N <input type="range" id="N" min="20" max="300" step="1"><input type="number" id="Nv" inputmode="numeric" enterkeyhint="done" min="20" max="300" step="1" aria-label="N: длина окна, свечей"></label>
           <label title="Ширина канала в σ. 2 — классические полосы Боллинджера, 3 — только редкие выходы">k <input type="range" id="k" min="1" max="5" step="0.1"><input type="number" id="kv" enterkeyhint="done" min="1" max="5" step="0.1" aria-label="k: ширина канала в σ"></label>
-          <label title="Сколько свечей истории загрузить. Сколько из них видно — меняется колёсиком, кнопками − + или двумя пальцами">История <input type="range" id="cn" min="100" max="800" step="10"><input type="number" id="cnv" inputmode="numeric" enterkeyhint="done" min="100" max="800" step="10" aria-label="История: сколько свечей загрузить"></label>
+          <label title="Сколько свечей истории загрузить. Сколько из них видно — меняется колёсиком, клавишами − + или двумя пальцами">История <input type="range" id="cn" min="100" max="800" step="10"><input type="number" id="cnv" inputmode="numeric" enterkeyhint="done" min="100" max="800" step="10" aria-label="История: сколько свечей загрузить"></label>
           <button id="reset" title="Вернуть стандартные настройки">Сбросить</button>
           <div class="mute" style="font-size:12px;flex-basis:100%" id="mhint"></div>
         </div>
@@ -379,17 +378,13 @@
              nearest levels as a ladder (beta.js renderBook, once a second while the card shows «Стакан») -->
         <div class="cbook" id="cBook" aria-live="off"></div>
         <div class="cpair" id="cpair" style="margin-top:12px">
-          <div class="cvwrap"><canvas id="cv" tabindex="0" aria-label="График цены. Стрелки — листать, плюс и минус — масштаб, End — к последней свече, L — свой уровень, T — второй таймфрейм"></canvas></div>
+          <div class="cvwrap"><canvas id="cv" tabindex="0" aria-label="График цены. Стрелки — листать, плюс и минус — масштаб, End — к последней свече, L — свой уровень, T — второй таймфрейм"></canvas><div class="clg"><span><i class="u">—</i> верхняя</span><span>┈ обычная цена</span><span><i class="l">—</i> нижняя</span></div></div>
           <div id="tf2box" class="tf2 hidden"><div class="tf2head"><span>Второй таймфрейм</span><div class="seg mini" id="tf2seg"><button class="tab" data-tf2="15m">15м</button><button class="tab" data-tf2="1h">1ч</button><button class="tab" data-tf2="4h">4ч</button><button class="tab" data-tf2="1d">1д</button><button class="tab" data-tf2="1w">1н</button></div><span class="mute" id="tf2stat"></span></div>
             <div class="cvwrap"><canvas id="cv2" tabindex="0" aria-label="График монеты на втором таймфрейме"></canvas></div></div>
         </div>
         <div class="ulv" id="ulv"></div>
         <div class="legend">
-          <span><i style="border-color:var(--c-up)"></i>верхняя граница</span>
-          <span><i style="border-color:var(--c-mid);border-top-style:dashed"></i>обычная цена</span>
-          <span><i style="border-color:var(--c-lo)"></i>нижняя граница</span>
-          <span id="lgTrade"><i style="border-color:var(--c-trade);border-top-style:dashed"></i>сделка бота</span>
-          <span class="faint hint-mouse">нажмите на график и крутите колёсико (или − +) — масштаб · перетаскивание, Shift + колёсико или ← → — время · F — во всю ширину · двойной клик — сброс</span><span class="faint hint-touch">два пальца — масштаб · свайп — время · двойное касание — сброс</span>
+          <span class="faint hint-mouse">нажмите на график и крутите колёсико (или клавиши − +) — масштаб · перетаскивание, Shift + колёсико или ← → — время · F — во всю ширину · двойной клик — сброс</span><span class="faint hint-touch">два пальца — масштаб · свайп — время · двойное касание — сброс</span>
         </div>
         <div class="ctabs">
           <div class="seg mini" id="cmode" role="group" aria-label="Что показать"><button class="tab on" data-cm="ch" aria-pressed="true" title="Разбор: почему сигнал, стены в стакане и что сделает бот; на графике — канал, сигналы, свои уровни, второй таймфрейм">Разбор</button><button class="tab" data-cm="ob" aria-pressed="false" title="Стакан: заявки, сделки и ликвидации Binance вживую на графике этой монеты">Стакан</button></div>
@@ -727,9 +722,11 @@
       <p>Ночью сообщения могут приходить без звука. В боте всё делается кнопками: /menu — главное меню, /notify — что присылать (вкл/выкл одним нажатием), /bot и /mybot — баланс и позиции ботов, /help — как читать сигналы, /stop — отписаться.</p>
       <h3>График</h3>
       <ul>
-        <li><b>Масштаб и время:</b> нажмите на график и крутите колёсико (или держите Ctrl), либо кнопки − + в углу графика; на тачпаде — движение двумя пальцами вверх-вниз. Время — перетаскивание, свайп тачпада вбок, Shift + колёсико или стрелки ← →; на телефоне — два пальца и свайп. ⟲ — обычный вид, «к последней свече →» — вернуться к текущему моменту.</li>
-        <li><b>Свой уровень:</b> кнопка «— уровень» (или клавиша L), затем нажмите на нужную цену. Когда цена пересечёт уровень, придёт уведомление. Удалить — крестиком под графиком или правым кликом по линии.</li>
-        <li><b>Второй таймфрейм:</b> кнопка «2 ТФ» (или T) показывает ту же монету на старшем таймфрейме. В режиме ⤢ (F) графики стоят рядом.</li>
+        <li><b>Масштаб и время:</b> нажмите на график и крутите колёсико (или держите Ctrl), либо клавиши − и +; на тачпаде — движение двумя пальцами вверх-вниз. Время — перетаскивание, свайп тачпада вбок, Shift + колёсико или стрелки ← →; на телефоне — два пальца и свайп. Двойной клик, двойное касание или клавиша 0 — обычный вид, «к последней свече →» — вернуться к текущему моменту.</li>
+        <li><b>Свой уровень:</b> кнопка «Уровень» внизу карточки (или нажмите на график и клавишу L), затем нажмите на нужную цену; на телефоне — через поиск: «Провести свой уровень». Когда цена пересечёт уровень, придёт уведомление. Удалить — крестиком под графиком или правым кликом по линии.</li>
+        <li><b>Второй таймфрейм:</b> на компьютере нажмите на график и клавишу T — появится та же монета на старшем таймфрейме, ещё раз T — уберёт. В режиме «во всю ширину» (F) графики стоят рядом.</li>
+        <li><b>Во весь экран:</b> кнопка над графиком. На компьютере график «Разбора» занимает всю ширину, на телефоне открывается на весь экран с индикаторами и рисованием; «Свернуть» возвращает к карточке.</li>
+        <li><b>Настройки канала</b> (модель, N, k): на компьютере — кнопка над графиком, на телефоне — через поиск: «Настройки канала».</li>
         <li><b>Позиции ботов:</b> зелёная зона — от входа до тейка, красная — от входа до стопа.</li>
       </ul>
       <h3>Стакан и поток сделок</h3>

@@ -47,6 +47,7 @@
     {"id":"chart-face","what":"полотно графика","board":"div.sheet[role=dialog] > div:nth-child(3) >> :scope > div >> nth=3","site":"#cv","rel":"panel","props":["x","w","radius","bg","border"]},
     {"id":"chart-tools","what":"кнопки на графике","board":null,"site":"#cpair .ctools"},
     {"id":"legend","what":"легенда под графиком","board":null,"site":"#cpanel .legend"},
+    {"id":"legend-in","what":"подписи линий внутри графика","board":null,"site":"#cpair .clg"},
     {"id":"mode","what":"«Разбор | Стакан»","board":"div.sheet[role=dialog] > div:nth-child(3) >> :scope > div >> nth=4 >> :scope > div","site":"#cmode","rel":["panel",null],"props":["x","w","h","radius","bg"]},
     {"id":"mode-on","what":"«Разбор» (выбран)","board":"div.sheet[role=dialog] > div:nth-child(3) >> :scope > div >> nth=4 >> :scope > div >> span >> nth=0","site":"#cmode .tab.on","rel":"mode","props":["x","y","w","h","bg","fs","fw","color"]},
     {"id":"src","what":"«разбор по 4ч»","board":"div.sheet[role=dialog] > div:nth-child(3) >> :scope > div >> nth=4 >> :scope > span","site":"#cpanel .csrc","rel":["panel",null],"props":["r","fs","fw","color"]},
@@ -65,6 +66,8 @@
     {"id":"act-lv","what":"кнопка «Уровень»","board":null,"site":"#cpanel .c-lv"}
   ],
   "known": [
-    { "row": "foot", "prop": "border", "owner": "2026-12-08", "why": "замечание владельца 08.12: линия над кнопками резала карточку жёстким швом — вместо неё затухание 24 px" }
+    { "row": "foot", "prop": "border", "owner": "2026-12-08", "why": "замечание владельца 08.12: линия над кнопками резала карточку жёстким швом — вместо неё затухание 24 px" },
+    { "row": "chart", "prop": "h", "owner": "2026-12-15", "why": "высота графика остаётся (321 на 390): под свечами объём и RSI — вопрос 1 владельцу, «делай как по твоим советам»" },
+    { "row": "dmore", "owner": "2026-12-15", "why": "блок под стенами остаётся: что сделает бот, шкалы, «Из чего сложилась сила», позиции — вопрос 6 владельцу, «делай как по твоим советам»" }
   ]
 }

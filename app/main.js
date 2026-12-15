@@ -25,7 +25,7 @@ import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './jo
 import * as MK from './market.js';   // wave 7
 import {S, favs, barsFor, rows, cache, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setWide,
-  setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, loadBeta} from './market.js';
+  setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
 // settings both ways and compare
 if (new URLSearchParams(location.search).get('history') === 'off') HS.config({off:true});
@@ -463,7 +463,7 @@ const editActive = sel => { openMine(); openForm(activeProfile()); focusEl(sel);
 const CMD_PAGES = [
   {label:'Рынок', hint:'сканер и график', kw:['рынок', 'market', 'сканер', 'scanner'], run:() => go('market')},
   {label:'Стакан', hint:'живой график монеты: заявки, сделки, ликвидации', kw:['стакан', 'графики', 'бета', 'book', 'стен', 'ликвидац', 'футпринт'],
-    run:() => { go('market'); if (isSheet()) { if (cmode !== 'ob') setCmode('ob'); openSheet(); } else showOb(); }},
+    run:() => { go('market'); if (isSheet()) { setCmode('ob'); openSheet(); } else showOb(); }},
   {label:'Журнал общего бота', hint:'один бот для всех, 24/7', kw:['журнал', 'общий', 'shared', 'journal'], run:() => { setJMode('shared'); save('sr_jmode', jMode); go('journal'); }},
   {label:'Мой бот', hint:'профили и журнал', kw:['мой', 'бот', 'my', 'bot', 'личн'], run:openMine},
   {label:'Бэктест', hint:'проверка на истории', kw:['бэктест', 'backtest', 'история', 'тест'], run:() => go('backtest')},
@@ -494,8 +494,8 @@ const CMD_SETTINGS = [
   {label:'Светлая или тёмная тема', kw:['тема', 'theme', 'светл', 'тёмн', 'темн', 'dark', 'light'], run:() => setTheme(themeNow() === 'light' ? 'dark' : 'light', {clientX:0, clientY:0})},
   {label:'Профиль: тема, навигация, стекло и уведомления', kw:['вид', 'стекло', 'жидкое', 'прозрачн', 'glass', 'настройк', 'уведомл', 'навигац', 'рейка', 'меню', 'вкладки', 'слева', 'сверху'], run:() => openAuth()},
   {label:'Провести свой уровень на графике', kw:['уровень', 'level', 'линия', 'line', 'алерт', 'alert', 'оповещ'], run:() => { showCh(); setLevelMode(true); }},
-  {label:'Второй таймфрейм рядом', kw:['второй', 'таймфрейм', 'два', '2 тф', 'mtf', 'старш'], run:() => { showCh(); if (!tf2On) setTf2(true); focusEl('#cv2'); }},
-  {label:'Развернуть график на всю ширину', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график'], run:() => { go('market'); setWide(true); focusEl('#cv'); }},
+  {label:'Второй таймфрейм: показать или убрать', when:() => !isPhone(), kw:['второй', 'таймфрейм', 'два', '2 тф', 'mtf', 'старш'], run:() => { showCh(); setTf2(!tf2On); focusEl(tf2On ? '#cv2' : '#cv'); }},
+  {label:'Развернуть график на всю ширину', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график'], run:() => { go('market'); if (isPhone()) return expandOb(); setWide(true); focusEl('#cv'); }},
 ];
 let cmdItems = [], cmdIdx = 0, cmdBack = null;
 const recentGet = () => load('sr_recent', []);
@@ -521,7 +521,7 @@ function cmdBuild(raw) {
   const coins = [...starts, ...inside].slice(0, 8).map(cmdCoin);
   if (coins.length) groups.push(['Монеты', coins]);
   const pg = pages.filter(p => hit(p.label, p.kw)); if (pg.length) groups.push(['Разделы', pg]);
-  const st = CMD_SETTINGS.filter(s => hit(s.label, s.kw)).map(s => ({...s, id:'s:' + s.label, hint:'настройка'}));
+  const st = CMD_SETTINGS.filter(s => (!s.when || s.when()) && hit(s.label, s.kw)).map(s => ({...s, id:'s:' + s.label, hint:'настройка'}));
   if (st.length) groups.push(['Настройки', st]);
   const pr = BP.profiles.filter(p => hit(p.name, ['профиль', 'profile'])).map(p => ({id:'p:' + p.id, label:`Профиль «${p.name}»`,
     hint:p.id === activeProfile().id ? 'сейчас выбран' : 'торговать по нему', run:() => { openMine(); pickProfile(p.id); }}));

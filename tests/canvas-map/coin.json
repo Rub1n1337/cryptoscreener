@@ -41,7 +41,10 @@
     { "id": "tf-set", "what": "кнопка настроек графика", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button", "site": "#cset", "rel": "head", "props": ["r", "y", "w", "h", "bg"] },
     { "id": "chart", "what": "график", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4", "site": "#cv", "rel": "head", "props": ["x", "y", "w", "h", "radius", "bg", "border"] },
     { "id": "chart-tools", "what": "кнопки на графике (− + ⟲ уровень 2 ТФ ⤢)", "board": null, "site": "#cpair .ctools" },
-    { "id": "legend", "what": "легенда под графиком", "board": null, "site": "#cpanel .legend" },
+    { "id": "legend", "what": "подписи линий внутри графика", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child", "site": "#cpair .clg", "rel": "chart", "props": ["x", "y", "gap", "fs", "fw", "color", "text"] },
+    { "id": "legend-u", "what": "знак «—» верхней линии", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=1", "site": "#cpair .clg .u", "props": ["color"] },
+    { "id": "legend-l", "what": "знак «—» нижней линии", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4 >> :scope > div:last-child >> span >> nth=-1", "site": "#cpair .clg .l", "props": ["color"] },
+    { "id": "legend-under", "what": "строка под графиком", "board": null, "site": "#cpanel .legend" },
     { "id": "mode", "what": "«Разбор | Стакан»", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> :scope > div >> nth=0", "site": "#cmode", "props": ["w", "h", "radius", "bg"] },
     { "id": "mode-on", "what": "«Разбор» (выбран)", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=5 >> button >> nth=0", "site": "#cmode .tab.on", "props": ["w", "h", "bg", "fs", "fw", "color"] },
     { "id": "why", "what": "пункт разбора", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=6 >> :scope > div >> nth=0", "site": "#detail .why li >> nth=0", "props": ["h", "fs", "color"] },
@@ -58,5 +61,8 @@
     { "id": "act-bt", "what": "кнопка «Бэктест»", "board": "aside button.act >> nth=0", "site": "#cBt", "props": ["w", "h", "radius", "bg", "fs", "fw", "color"] },
     { "id": "act-tg", "what": "кнопка «Сигналы в Telegram»", "board": "aside button.act.a", "site": "#cTg", "props": ["w", "h", "radius", "bg", "fs", "fw", "color"] }
   ],
-  "known": []
+  "known": [
+    { "row": "chart", "prop": "h", "owner": "2026-12-15", "why": "высота графика остаётся (360 на 1440, 295 на 1180, 276 на 1024, 369 на 768): под свечами объём и RSI — вопрос 1 владельцу, «делай как по твоим советам»" },
+    { "row": "dmore", "owner": "2026-12-15", "why": "блок под стенами остаётся: что сделает бот, шкалы, «Из чего сложилась сила», позиции — вопрос 6 владельцу, «делай как по твоим советам»" }
+  ]
 }

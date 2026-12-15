@@ -45,7 +45,7 @@ const note = s => { console.log(s); if (summary) appendFileSync(summary, s + '\n
 // alpha by .03, radius and gap by 1 px. A row or a map may set its own: "tol": { "px": 4, "color": 10 }
 const TOL = { px: 2, fs: 0.5, fw: 0, lh: 1, color: 6, alpha: 0.03, radius: 1, gap: 1, pad: 1 };
 const PROPS = {
-  x: 'px', y: 'px', w: 'px', h: 'px', r: 'px', b: 'px', fs: 'fs', fw: 'fw', lh: 'lh', font: 'eq', color: 'color', bg: 'color', border: 'color', bw: 'px',
+  x: 'px', y: 'px', w: 'px', h: 'px', r: 'px', b: 'px', fs: 'fs', fw: 'fw', lh: 'lh', font: 'eq', color: 'color', bg: 'color', border: 'color', bw: 'px', ring: 'color',
   radius: 'radius', gap: 'gap', pad: 'pad', text: 'eq', opacity: 'alpha',
 };
 // runs in the page: every property of one element (the board's numbers are kept whole, so a map can ask for more later without a new snapshot)
@@ -71,6 +71,7 @@ function measure(el, vars = []) {
     x: n(r.x), y: n(r.y), w: n(r.width), h: n(r.height), r: n(r.right), b: n(r.bottom), shown: r.width > 0 && r.height > 0 && s.visibility !== 'hidden',
     fs: n(s.fontSize), fw: +s.fontWeight, lh: s.lineHeight === 'normal' ? 'normal' : n(s.lineHeight), font: fam,
     color: s.color, bg: s.backgroundColor, border: s.borderTopWidth === '0px' ? 'none' : s.borderTopColor, bw: n(s.borderTopWidth),
+    ring: (s.boxShadow.match(/^(?:rgba?|color)\([^)]*\)(?= 0px 0px 0px [\d.]+px inset)/) || ['none'])[0],   // a line drawn by an inset shadow (the pills without a fill)
     radius: n(s.borderTopLeftRadius), gap: s.display.includes('flex') || s.display.includes('grid') ? n(s.columnGap === 'normal' ? 0 : s.columnGap) + '/' + n(s.rowGap === 'normal' ? 0 : s.rowGap) : 'none',
     pad: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(n).join(' '), opacity: n(s.opacity),
     text: (el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80),
@@ -89,7 +90,7 @@ function differ(kind, a, b, tol) {
   if (kind === 'eq') return a === b ? null : 'другое';
   if (kind === 'color') {
     const A = rgba(a), B = rgba(b);
-    if (!A || !B) return a === b ? null : 'другое';
+    if (!A || !B) return a === b || (A || B)?.[3] === 0 ? null : 'другое';   // none and transparent look the same
     if (A[3] === 0 && B[3] === 0) return null;   // both transparent
     const d = Math.max(...[0, 1, 2].map(i => Math.abs(A[i] - B[i]))), da = Math.abs(A[3] - B[3]);
     return d <= tol.color && da <= tol.alpha ? null : `Δ${Math.round(d)}${da > tol.alpha ? ` α${da.toFixed(2)}` : ''}`;
@@ -320,6 +321,9 @@ for (const name of maps) {
           // a radius shows only on a painted box: neither side has a background or a border → nothing to see
           const painted = m => (rgba(m.bg)?.[3] ?? 0) > 0 || m.border !== 'none';
           if (p === 'radius' && !painted(b) && !painted(s)) { nOk++; continue; }
+          // a full round says it as 50 %, as 999 px or as half its height: compared by what is drawn
+          const round = m => m.radius >= Math.min(m.w, m.h) / 2 - 0.5;
+          if (p === 'radius' && round(b) && round(s)) { nOk++; continue; }
         }
         const d = differ(kind, bv, sv, tol);
         if (!d) { nOk++; continue; }

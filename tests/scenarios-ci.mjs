@@ -111,8 +111,8 @@ const BLOCKED = /binance|supabase\.co|r2\.dev|railway\.app/;
 // PW_CHANNEL=msedge: a local run on the installed Edge when Playwright's own Chromium isn't downloaded (CI uses that one)
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
 const LIVE = [];   // the running scenario's contexts, closed after it
-async function context(srv, seed = {}, signedIn = UID1) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, locale: 'ru-RU', serviceWorkers: 'block' });
+async function context(srv, seed = {}, signedIn = UID1, phone = false) {
+  const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: phone, hasTouch: phone, deviceScaleFactor: 1, locale: 'ru-RU', serviceWorkers: 'block' });
   await ctx.addInitScript(({ seed, auth }) => {
     if (!localStorage.getItem('ci-seeded')) {
       localStorage.clear(); localStorage.setItem('ci-seeded', '1'); localStorage.setItem('sr_intro', 'true');
@@ -336,6 +336,63 @@ scenario('sign-out-in', async () => {
   eq(srv.rpcs('state_put').slice(puts2).filter(c => c.uid === UID2 && ['sr_favs', 'sr_settings'].includes(c.body.p_key)).length, 0, 'nothing of the first person\'s sent to the second\'s profile');
   eq(srv.state[UID2].sr_favs.value, ['XRPUSDT'], 'the second profile unchanged');
   eq(srv.state[UID1].sr_favs.value, ['ETHUSDT'], 'the first profile unchanged');
+});
+
+// the coin card's chart has no buttons on it (v4 wave 6, owner 15.12): what they did stays on the keys, the card's own buttons and
+// the search; a state an earlier version kept (the chart's own timeframe, the second one on a phone) must not get stuck
+scenario('card-chart-keys', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_chtf: '1m' });
+  const A = await tab(ctx), has = (sel, c) => A.evaluate(([s, c]) => document.querySelector(s).classList.contains(c), [sel, c]);
+  const view = () => A.evaluate(() => JSON.stringify(window.__sr.chx?.panes()[0]?.view ?? null));
+  await until(A, () => !!window.__sr.chx?.panes()[0]?.geo, null, 'the card\'s chart drew');
+  eq(await A.evaluate(() => [window.__sr.chx.panes()[0].tf, localStorage.getItem('sr_chtf')]), ['4h', null], 'the chart\'s own timeframe of an earlier version is dropped');
+  eq(await A.evaluate(() => [...document.querySelectorAll('#cpair .ctools button')].filter(b => b.offsetWidth).length), 0, 'buttons on the chart');
+  const key = async k => { await A.focus('#cv'); await A.keyboard.press(k); await A.waitForTimeout(250); };
+  await key('f'); ok(await has('body', 'wide'), 'F — the whole row');
+  await click(A, '#cExp'); ok(!await has('body', 'wide'), 'the button over the chart brings the card back');
+  await key('t'); ok(!await has('#tf2box', 'hidden'), 'T shows the second timeframe');
+  await key('t'); ok(await has('#tf2box', 'hidden'), 'T again hides it');
+  await key('l'); ok(await has('#cv', 'picking'), 'L — own level'); await A.keyboard.press('Escape'); ok(!await has('#cv', 'picking'), 'Esc leaves it');
+  await click(A, '#cLv'); ok(await has('#cv', 'picking'), '«Уровень» under the card');
+  await A.mouse.click(...await A.evaluate(() => { const r = document.querySelector('#cv').getBoundingClientRect(); return [r.x + r.width / 3, r.y + 120]; }));
+  await until(A, () => document.querySelectorAll('#ulv [data-ulv]').length === 1, null, 'the level is placed');
+  await key('+'); ok(await view() !== 'null', '+ zooms'); await key('0'); eq(await view(), 'null', '0 — the usual view');
+  for (let i = 0; i < 4; i++) await key('ArrowLeft');
+  await until(A, () => !!document.querySelector('#cpair .ct-latest').offsetWidth, null, '«к последней свече» in the past');
+  await click(A, '#cpair .ct-latest'); await until(A, () => !document.querySelector('#cpair .ct-latest').offsetWidth, null, 'it goes at the last candle');
+  await key('+'); await A.dblclick('#cv'); await A.waitForTimeout(250); eq(await view(), 'null', 'a double click — the usual view');
+});
+scenario('card-phone-full', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_tf2: true, sr_bpanes: [{ sym: 'ETHUSDT', tf: '5m', range: 0 }], sr_v4mv: true }, UID1, true);
+  const A = await tab(ctx), st = () => A.evaluate(() => ({ sheet: document.body.classList.contains('sheet'), page: document.body.classList.contains('sheet-full'), full: document.querySelector('#market').classList.contains('bx'),
+    ob: document.querySelector('#cpanel').classList.contains('ob'), saved: JSON.parse(localStorage.getItem('sr_cmode')) }));
+  const pane = () => ls(A, 'sr_bpanes').then(p => [p[0].sym, p[0].tf]);
+  await A.tap('#tb tr.row[data-sym=BTCUSDT] .coin b'); await until(A, () => document.body.classList.contains('sheet') && !!window.__sr.chx?.panes()[0]?.geo, null, 'the half sheet with its chart');
+  eq(await A.evaluate(() => ['#tf2box', '#cset', '#cpair .ctools button'].map(s => !!document.querySelector(s).offsetWidth)), [false, false, false], 'no second timeframe, settings or chart buttons on a phone');
+  // from the half sheet, back with the system's «Назад»
+  await A.tap('#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx'), null, 'the full screen');
+  for (let i = 0; i < 40 && (await pane())[0] !== 'BTCUSDT'; i++) await A.waitForTimeout(150);
+  eq(await pane(), ['BTCUSDT', '4h'], 'the full screen shows the card\'s coin on its timeframe');
+  ok((await st()).saved !== 'ob', 'the card\'s view is not saved as «Стакан»');
+  await A.goBack(); await until(A, () => document.body.classList.contains('sheet'), null, '«Назад» brings the sheet');
+  let s = await st(); eq([s.page, s.full, s.ob], [false, false, false], 'the half sheet in «Разбор»');
+  // from the coin's page, back with «Свернуть»
+  await A.tap('#cOpen'); await A.tap('#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx'), null, 'the full screen again');
+  await A.waitForTimeout(500); await click(A, '#bCollapse'); await until(A, () => document.body.classList.contains('sheet'), null, '«Свернуть» brings the card');
+  s = await st(); eq([s.page, s.full, s.ob], [true, false, false], 'the coin\'s page in «Разбор»');
+  // «Стакан» keeps its own way: the full screen folds back to it
+  await A.tap('#cmode [data-cm=ob]'); await A.waitForTimeout(400); await A.tap('#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx'), null, 'the full screen from «Стакан»');
+  await A.waitForTimeout(400); await click(A, '#bCollapse'); await until(A, () => document.body.classList.contains('sheet'), null, 'back to the card');
+  s = await st(); eq([s.full, s.ob, s.saved], [false, true, 'ob'], '«Стакан» again');
+  await A.tap('#cmode [data-cm=ch]'); await A.waitForTimeout(300);
+  await A.goBack(); await until(A, () => !document.body.classList.contains('sheet'), null, '«Назад» closes the card');
+  // the search still reaches the channel's settings and a level, and the settings can be closed
+  const cmd = async q => { await A.evaluate(() => document.querySelector('#cmdbtn').click()); await A.fill('#cmdq', q); await A.waitForTimeout(300); await A.keyboard.press('Enter'); await A.waitForTimeout(700); };
+  await cmd('настройки канала'); ok(await A.evaluate(() => !document.querySelector('#sheet').classList.contains('hidden') && !!document.querySelector('#cset').offsetWidth), 'the settings open with their button');
+  await A.tap('#cset'); ok(await A.evaluate(() => document.querySelector('#sheet').classList.contains('hidden') && !document.querySelector('#cset').offsetWidth), 'it closes them and goes');
+  await A.goBack(); await until(A, () => !document.body.classList.contains('sheet'), null, 'the list');
+  await cmd('провести свой уровень'); ok(await A.evaluate(() => document.querySelector('#cv').classList.contains('picking') && document.body.classList.contains('sheet')), 'a level from the search');
+  await A.tap('#cv', { position: { x: 100, y: 90 } }); await until(A, () => document.querySelectorAll('#ulv [data-ulv]').length === 1, null, 'the level is placed by a tap');
 });
 
 // ---------- run ----------

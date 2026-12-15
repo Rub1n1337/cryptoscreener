@@ -1,8 +1,9 @@
 {
   "title": "«Рынок» на компьютере и планшете (1440, 1024)",
   "wave": "4",
-  "about": "Данные доски и фикстуры разные (монеты, числа, настроение): сравниваются места, размеры, шрифты и цвета, не содержимое. Тексты — только постоянные подписи.",
-  "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10" },
+  "about": "Данные доски и фикстуры разные (монеты, числа, настроение): сравниваются места, размеры, шрифты и цвета, не содержимое. Метки трёх первых строк приводятся к видам доски (слабый SHORT, LONG, касание): по данным фикстуры их цвет не сравнить. Тексты — только постоянные подписи.",
+  "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [{ "eval": "const ts = [...document.querySelectorAll('#tb tr.row:not(.sel) .tag')], put = (i, c, t) => { ts[i].className = 'tag ' + c; ts[i].textContent = t; }; put(0, 'upc weak', '▼ SHORT'); put(1, 'loc', '▲ LONG'); put(2, 'lo', 'касание ↓ 14:00'); put(3, 'lout', 'за границей ↓')", "wait": 100 }] },
   "variants": [
     { "board": "Market", "theme": "dark" },
     { "board": "MarketLight", "theme": "light" },
@@ -102,11 +103,14 @@
     { "id": "row-gauge", "what": "полоска-шкала в «Диапазоне»", "board": null, "site": "#tb tr.row >> nth=0 >> .gauge" },
     {
       "id": "row-tag",
-      "what": "метка сигнала (LONG / SHORT / касание)",
+      "what": "метка SHORT слабее порога бота (без заливки, серая линия)",
       "board": "main >> section >> nth=2 >> button.rowb >> nth=1 >> :scope > span >> nth=3 >> span >> nth=0",
-      "site": "#tb tr.row:not(.sel) >> nth=0 >> .tag",
-      "props": ["h", "radius", "fs", "fw"]
+      "site": "#tb tr.row:not(.sel) .tag >> nth=0",
+      "props": ["h", "radius", "fs", "fw", "bg", "color", "ring"]
     },
+    { "id": "row-tag-on", "what": "метка LONG (бледная заливка)", "board": "main >> section >> nth=2 >> button.rowb >> nth=0 >> :scope > span >> nth=3 >> span >> nth=0", "site": "#tb tr.row:not(.sel) .tag >> nth=1", "props": ["h", "radius", "fs", "fw", "bg", "color", "ring"] },
+    { "id": "row-tag-touch", "what": "метка «касание ↓»", "board": "main >> section >> nth=2 >> button.rowb >> nth=2 >> :scope > span >> nth=3 >> span >> nth=0", "site": "#tb tr.row:not(.sel) .tag >> nth=2", "props": ["h", "radius", "fs", "fw", "bg", "color", "ring"] },
+    { "id": "row-tag-out", "what": "метка «за границей ↓»", "board": "main >> section >> nth=2 >> button.rowb >> nth=3 >> :scope > span >> nth=3 >> span >> nth=0", "site": "#tb tr.row:not(.sel) .tag >> nth=3", "props": ["h", "radius", "fs", "fw", "bg", "color", "ring"] },
     { "id": "row-str", "what": "сила", "board": "main >> section >> nth=2 >> button.rowb >> nth=1 >> :scope > span >> nth=4", "site": "#tb tr.row:not(.sel) >> nth=0 >> td:visible >> nth=4", "props": ["fs", "font"] },
     { "id": "card", "what": "карточка монеты справа", "in": ["Market", "MarketLight"], "board": "main >> aside", "site": "#cpanel", "rel": [null, "strip"], "props": ["x", "y", "w", "bg"] }
   ],

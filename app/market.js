@@ -10,7 +10,7 @@ import {nextEvents, TFL} from './events.js';
 import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {renderChart, hoverIndex, priceAt, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {renderJournal, drawCardSoon} from './journal.js';
-import {SJ, BP, activeProfile, myOpen, runBot, shareUrl, mktReg} from './bot.js';
+import {SJ, BP, activeProfile, myOpen, runBot, mktReg} from './bot.js';
 const { TFMS, clamp, median, bands, rsi, parse } = M;
 
 // the page's own functions and values this code needs, given by start(); page and sound are assigned anew there, so they are
@@ -593,6 +593,8 @@ const botPositions = () => [...(SJ?.open || []).map(p => ({p, who:'общий'})
 // by default show as many candles as fit as real candles (≈5 px each), within the history the user loads
 // room for the toolbar over the top-left of the canvas; on phones the toolbar sits above the canvas instead
 const chartTop = () => matchMedia('(max-width:700px)').matches ? 8 : 44;
+// the card's own charts have no toolbar: room for the line's names over the candles (canvas), none on a phone
+const cardTop = () => isPhone() ? 8 : 28;
 const chartDefSpan = () => Math.min(S.candles, Math.max(80, Math.round($('#cv').clientWidth / 5)));
 // the scale fits the channel, unless the channel is far wider than the candles in view (then they'd be a thin strip):
 // in that case the candles fill the plot and the channel borders are labelled at the edge
@@ -616,12 +618,11 @@ function posLayers(t) {
   return {levels, zones};
 }
 function drawChart() {
-  if (CHNEW) { chx?.redraw(); $('#lgTrade')?.classList.toggle('hidden', !botPositions().some(x => x.p.sym === chartSym)); return; }
+  if (CHNEW) return chx?.redraw();
   if (!chart) return;
   const {levels, zones} = posLayers(chart.t);
   const r = viewRange(chart.c.length, chart.N - 1, chartView, chartDefSpan());
-  chartGeo = renderChart($('#cv'), chart, {from:r.from, to:r.to, levels, zones, ulevels:lvOf(chartSym), live:true, hoverI, hoverY, top:chartTop(), fitPrice:fitCandles(chart, r)});
-  $('#lgTrade')?.classList.toggle('hidden', !zones.length);   // the legend only names what is on the chart
+  chartGeo = renderChart($('#cv'), chart, {from:r.from, to:r.to, levels, zones, ulevels:lvOf(chartSym), live:true, hoverI, hoverY, top:cardTop(), fitPrice:fitCandles(chart, r)});
   drawChart2();   // the second timeframe follows every redraw (theme, positions, levels)
   zm?.sync();   // show or hide «к последней свече»
 }
@@ -877,7 +878,7 @@ const cv = $('#cv');
 let fitCard = () => {};   // the card's height ≥ 1100 (startWiring)
 const setWide = on => {
   document.body.classList.toggle('wide', on); save('sr_wide', on); fitCard();
-  const b = $('#cv').parentElement.querySelector('[data-z=expand]'); if (b) { b.textContent = on ? '⤡' : '⤢'; b.title = on ? 'Вернуть график рядом со списком (F)' : 'Развернуть график на всю ширину (F)'; }
+  cardSrc();
   requestAnimationFrame(drawChart);
 };
 // ---------- the user's own levels: per coin, kept in this browser; crossing one sends a notification ----------
@@ -892,7 +893,6 @@ function setLv(L) { if (L.length) ULV[chartSym] = L; else delete ULV[chartSym]; 
 function setLevelMode(on) {
   levelMode = on;
   document.querySelectorAll('#cv, #cv2').forEach(c => c.classList.toggle('picking', on));
-  document.querySelectorAll('[data-z=level]').forEach(b => b.classList.toggle('on', on));
   $('#cLv').classList.toggle('on', on); $('#cLv').setAttribute('aria-pressed', String(on));
   if (on) toast('Нажмите на график на нужной цене', 'появится ваш уровень; когда цена его пересечёт — придёт уведомление. Нажать рядом с уровнем — удалить его', 'info', null, 5000);
 }
@@ -923,9 +923,11 @@ function checkLevels(sym, prev, now) {
 // ---------- second timeframe next to the main chart ----------
 const TF_NEXT = {'5m':'1h', '15m':'4h', '1h':'1d', '4h':'1d', '1d':'1w', '1w':'1d'};
 let tf2On = load('sr_tf2', false), tf2Pref = load('sr_tf2tf', null), chart2 = null, chart2View = null, chart2Geo = null, hover2 = null, hover2Y = null, tf2Req = 0, zm2 = null;
+// on a phone there is none (owner 15.12: it went with its button; one left on by an earlier version would have no way off)
+const tf2Show = () => tf2On && !isPhone();
 const tf2Now = () => tf2Pref && tf2Pref !== S.tf ? tf2Pref : TF_NEXT[S.tf];   // never the same timeframe as the main chart
 async function loadTf2() {
-  if (!tf2On) return;
+  if (!tf2Show()) return;
   if (CHNEW) return chx?.load();   // the new «Канал» loads its second chart itself
   const tf = tf2Now(), want = chartSym, req = ++tf2Req;
   document.querySelectorAll('#tf2seg .tab').forEach(b => b.classList.toggle('on', b.dataset.tf2 === tf));
@@ -951,13 +953,12 @@ function drawChart2() {
   if (!tf2On || !chart2 || chart2.sym !== chartSym) return;
   const {levels, zones} = posLayers(chart2.t);
   const r = viewRange(chart2.c.length, chart2.N - 1, chart2View, chart2DefSpan());
-  chart2Geo = renderChart($('#cv2'), chart2, {from:r.from, to:r.to, levels, zones, ulevels:lvOf(chartSym), live:true, hoverI:hover2, hoverY:hover2Y, top:chartTop()});
+  chart2Geo = renderChart($('#cv2'), chart2, {from:r.from, to:r.to, levels, zones, ulevels:lvOf(chartSym), live:true, hoverI:hover2, hoverY:hover2Y, top:cardTop()});
   zm2?.sync();
 }
 function setTf2(on) {
   tf2On = on; save('sr_tf2', on);
   $('#tf2box').classList.toggle('hidden', !on); $('#cpair').classList.toggle('two', on);
-  document.querySelectorAll('[data-z=tf2]').forEach(b => b.classList.toggle('on', on));
   if (on) { chart2View = null; loadTf2(); } else if (CHNEW) chx?.load();   // off: the new «Канал» stops its second chart's stream
   requestAnimationFrame(() => { drawChart(); drawChart2(); });   // in wide mode the main chart gets narrower
 }
@@ -985,7 +986,7 @@ function betaSync() {
 }
 // the card's view: «Канал» or «Стакан» (remembered on this device); each keeps its own timeframe
 function setCmode(m) {
-  cmode = m; save('sr_cmode', m);
+  cmode = m; save('sr_cmode', m); fullCh = null;
   if (m === 'ch' && bexp) { bexp = false; $('#market').classList.remove('bx'); }   // «Развернуть» belongs to «Стакан»
   $('#cpanel').classList.toggle('ob', m === 'ob');
   document.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === m); b.setAttribute('aria-pressed', String(b.dataset.cm === m)); });
@@ -993,11 +994,16 @@ function setCmode(m) {
   if (m === 'ch') requestAnimationFrame(drawChart);   // the canvas had no size while hidden
   cardSrc(); betaSync();
 }
+// a phone's full screen from «Разбор» (canvas: the button over the chart): the live charts' workspace with the card's coin and
+// timeframe. {sym, tf} until the charts took them, then true; folding it brings «Разбор» back. Not the person's choice of the
+// card's view, so it isn't saved: after a reload the card is in «Разбор»
+let fullCh = null;
 // right of «Разбор | Стакан»: what is under it (canvas); the full-screen button says what it opens in each
 function cardSrc() {
   $('#csrc').innerHTML = cmode === 'ob' ? '<i class="on"></i>Binance, вживую' : `<i></i>разбор по ${TFL[S.tf] || S.tf}`;
-  const b = $('#cExp'); b.title = cmode === 'ob' ? 'Развернуть: 1, 2 или 4 графика со стаканом и список монет' : 'График во всю ширину (F)';
-  b.setAttribute('aria-label', cmode === 'ob' ? 'Развернуть графики' : 'График во всю ширину');
+  const b = $('#cExp'), wide = document.body.classList.contains('wide');
+  b.title = cmode === 'ob' ? 'Развернуть: 1, 2 или 4 графика со стаканом и список монет' : isPhone() ? 'График во весь экран' : wide ? 'Вернуть карточку рядом со списком (F)' : 'График во всю ширину (F)';
+  b.setAttribute('aria-label', cmode === 'ob' ? 'Развернуть графики' : isPhone() ? 'График во весь экран' : wide ? 'Вернуть карточку рядом со списком' : 'График во всю ширину');
 }
 // the walls block's link (and the search's «Стакан»): the card in «Стакан», scrolled to its chart
 function showOb() {
@@ -1020,7 +1026,9 @@ function setExp(on, own) {
     else {
       const a = !own && betaMod?.activeSym();   // a spot coin, or one the market scans, can be the card's coin; a futures-only one can't
       if (a && a.sym !== chartSym && (a.mkt === 'spot' || rows.some(r => r.sym === a.sym))) loadChart(a.sym);
-      if (isSheet() && !own) openSheet();
+      if (fullCh) setCmode('ch');   // opened from «Разбор»: back to it
+      if (isSheet() && !own) { openSheet(); if (fullPage) document.body.classList.add('sheet-full'); }
+      fullPage = false;
     }
   } finally { betaHold = false; }
   betaSync();
@@ -1030,9 +1038,12 @@ function setExp(on, own) {
 }
 // bexpTok marks this expansion's history entry: an entry left from before a reload carries another one. folding: «Свернуть»
 // went back and waits for popstate — a second press must not go back twice
-let bexpTok = 0, folding = false;
+// fullPage: it was opened from the coin's whole page, not the half sheet — that page comes back
+let bexpTok = 0, folding = false, fullPage = false;
 function expandOb() {
   if (bexp) return;
+  if (cmode === 'ch') { cmode = 'ob'; fullCh = {sym:chartSym, tf:S.tf}; $('#cpanel').classList.add('ob'); if (levelMode) setLevelMode(false); }
+  fullPage = document.body.classList.contains('sheet-full');
   bexpTok = Date.now();
   if (document.body.classList.contains('sheet')) history.replaceState({bexp:bexpTok}, ''); else history.pushState({bexp:bexpTok}, '');
   setExp(true);
@@ -1041,7 +1052,8 @@ async function betaOpen(w) {
   try {
     betaMod ||= await import('../beta.js'); betaPause = betaMod.pause;
     if (betaWhere() !== w || betaBgPaused) return;   // left while beta.js was loading: start no streams out of sight
-    betaMod.open(window.__sr.kit, w === 'card' ? chartSym : null, w);
+    const f = fullCh?.sym ? fullCh : null; if (f) fullCh = true;   // once: later calls must not undo a coin or timeframe picked there
+    betaMod.open(window.__sr.kit, w === 'card' ? chartSym : f?.sym, w, f?.tf);
   } catch (e) { toast('Графики не загрузились', String(e.message || e), 'bad'); if (cmode === 'ob') setCmode('ch'); }
 }
 // a forgotten background tab must not keep the live streams (10 book updates a second per chart) busy:
@@ -1250,16 +1262,14 @@ $('#csym').oninput = e => { // picking from the datalist loads immediately
   if (rows.some(r => base(r.sym) === v) && e.inputType !== 'insertText' && e.inputType !== 'deleteContentBackward') { loadChart(v + 'USDT'); e.target.value = ''; }
 };
 $('#refresh').onclick = () => { clearTimeout(scanTimer); scan(); };
-// the chart header: the favourite star (the table's star column hides on narrow screens) and «Поделиться монетой» — a #coin/
-// link, which on a phone opens the coin's chart at once
+// the chart header: the favourite star (the table's star column hides on narrow screens)
 $('#cpanel .chead').onclick = e => {
-  if (e.target.closest('[data-cshare]')) return shareUrl(location.origin + location.pathname + '#coin/' + base(chartSym), pair(chartSym) + ' · Sigma Radar', 'Ссылка на монету скопирована');
   if (!e.target.closest('[data-cfav]')) return;
   favs.has(chartSym) ? favs.delete(chartSym) : favs.add(chartSym); save('sr_favs', [...favs]); cardTitle(chartSym); renderTable();
 };
-// the full-screen button: «Разбор» — the chart over the whole row (F, as the chart's own ⤢); «Стакан» — «Развернуть», 1 / 2 / 4
+// the full-screen button: «Разбор» — the chart over the whole row (F), on a phone the full screen; «Стакан» — «Развернуть», 1 / 2 / 4
 // charts with their book and the coin list
-$('#cExp').onclick = () => cmode === 'ob' ? expandOb() : setWide(!document.body.classList.contains('wide'));
+$('#cExp').onclick = () => cmode === 'ob' || isPhone() ? expandOb() : setWide(!document.body.classList.contains('wide'));
 // the actions at the bottom (canvas): a backtest of this coin on the card's timeframe and channel; a level of one's own on the
 // chart (as L); Telegram — «Мой бот» → Telegram, where signals and trades are switched on
 $('#cBt').onclick = () => {
@@ -1374,31 +1384,27 @@ $('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]'
 }
 // ...the chart's pointer, zoom, wide mode, levels and second timeframe (before applyTheme)...
 export function startCharts() {
-// the main chart's own buttons and keys (both charts): own level, second timeframe; F — wide (attachZoom's expand)
-const tools = `<button data-z="level" class="ct-txt" title="Провести свой уровень (L): нажмите на график на нужной цене" aria-label="Свой уровень">— уровень</button>`
-    + `<button data-z="tf2" class="ct-txt" title="Второй таймфрейм рядом (T)" aria-label="Второй таймфрейм">2 ТФ</button>`;
-const onTool = z => { if (z === 'level') setLevelMode(!levelMode); if (z === 'tf2') setTf2(!tf2On); };
+// the main chart's own keys (both charts): L — own level, T — second timeframe, F — wide (attachZoom's expand)
 const key = k => { if (k === 'l' || k === 'д') { setLevelMode(!levelMode); return true; } if (k === 't' || k === 'е') { setTf2(!tf2On); return true; } return false; };
 const expand = () => setWide(!document.body.classList.contains('wide'));
 if (CHNEW) {
   // the new «Канал»: fresh canvases with the same ids (so styles, level mode and Ctrl+K find them) and none of the old handlers
   for (const id of ['cv', 'cv2']) { const o = $('#' + id); o.replaceWith(o.cloneNode()); }
   import('./chart-ch.js').then(m => {
-    chx = m.start({S, sym:() => chartSym, tf2:() => tf2On, tf2Pref:() => tf2Pref, shown:() => cardShown() && cmode === 'ch',
-      layers:posLayers, ulevels:() => lvOf(chartSym), top:chartTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, tools, onTool, key, expand});
-    if (document.body.classList.contains('wide')) setWide(true);   // the expand button's label
+    chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && cmode === 'ch',
+      layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand});
     drawChart();
   }, e => { toast('Не удалось загрузить новый график', String(e?.message || e), 'bad'); });
 } else {
 cv.onmousemove = e => { hoverI = hoverIndex(chartGeo, cv, e); hoverY = e.clientY - cv.getBoundingClientRect().top; drawChartSoon(); };
 cv.onmouseleave = () => { hoverI = null; hoverY = null; drawChartSoon(); };
-zm = attachZoom(cv, {wheelGate:true, state:() => chart && {n:chart.c.length, minFrom:chart.N - 1, defSpan:chartDefSpan(), view:chartView, geo:chartGeo},
-  set:v => { chartView = v; drawChartSoon(); }, expand, tools, onTool, key, pick:e => pickLevel(e, chartGeo, $('#cv'))});
+zm = attachZoom(cv, {wheelGate:true, bare:true, state:() => chart && {n:chart.c.length, minFrom:chart.N - 1, defSpan:chartDefSpan(), view:chartView, geo:chartGeo},
+  set:v => { chartView = v; drawChartSoon(); }, expand, key, pick:e => pickLevel(e, chartGeo, $('#cv'))});
 $('#cv').addEventListener('contextmenu', e => dropLevelAt(e, chartGeo, $('#cv')));
 $('#cv2').addEventListener('contextmenu', e => dropLevelAt(e, chart2Geo, $('#cv2')));
 cv2.onmousemove = e => { hover2 = hoverIndex(chart2Geo, cv2, e); hover2Y = e.clientY - cv2.getBoundingClientRect().top; drawChart2Soon(); };
 cv2.onmouseleave = () => { hover2 = null; hover2Y = null; drawChart2Soon(); };
-zm2 = attachZoom(cv2, {wheelGate:true, state:() => chart2 && {n:chart2.c.length, minFrom:chart2.N - 1, defSpan:chart2DefSpan(), view:chart2View, geo:chart2Geo},
+zm2 = attachZoom(cv2, {wheelGate:true, bare:true, state:() => chart2 && {n:chart2.c.length, minFrom:chart2.N - 1, defSpan:chart2DefSpan(), view:chart2View, geo:chart2Geo},
   set:v => { chart2View = v; drawChart2Soon(); }, pick:e => pickLevel(e, chart2Geo, cv2)});
 }
 if (load('sr_wide', false)) setWide(true);
@@ -1454,4 +1460,4 @@ export const loadBeta = async () => betaMod ||= await import('../beta.js');   //
 
 export {S, favs, barsFor, rows, cache, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setWide, setLevelMode,
-  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, renderCards};
+  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, renderCards};

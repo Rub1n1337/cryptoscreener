@@ -369,9 +369,9 @@ function attachZoom(cv, api) {
     reset: () => api.set(null),
   };
   const bar = document.createElement('div'); bar.className = 'ctools';
-  bar.innerHTML = `<button data-z="out" title="Отдалить (−)" aria-label="Отдалить">−</button><button data-z="in" title="Приблизить (+)" aria-label="Приблизить">+</button>`
-    + `<button data-z="reset" title="Обычный вид (0 или двойной клик)" aria-label="Обычный вид">⟲</button>`
-    + (api.tools || '') + (api.expand ? `<button data-z="expand" title="Развернуть график на всю ширину (F)" aria-label="Развернуть график">⤢</button>` : '')
+  // api.bare: the coin card's charts (canvas: no buttons on them) — the wheel, the fingers and the keys; only the way back to the latest candle
+  bar.innerHTML = (api.bare ? '' : `<button data-z="out" title="Отдалить (−)" aria-label="Отдалить">−</button><button data-z="in" title="Приблизить (+)" aria-label="Приблизить">+</button>`
+    + `<button data-z="reset" title="Обычный вид (0 или двойной клик)" aria-label="Обычный вид">⟲</button>` + (api.tools || ''))
     + `<button data-z="latest" class="ct-latest" title="К последней свече (End)" aria-label="К последней свече"><span class="ctl-t">к последней свече </span>→</button>`;   // a phone's charts keep the arrow only
   cv.parentElement.appendChild(bar);
   // "to the latest candle" shows up only when the view has been scrolled into the past
@@ -380,8 +380,7 @@ function attachZoom(cv, api) {
   bar.onclick = e => {
     const z = e.target.closest('[data-z]')?.dataset.z;
     if (z === 'in') ctl.zoom(1 / 1.4); if (z === 'out') ctl.zoom(1.4); if (z === 'latest') ctl.latest(); if (z === 'reset') ctl.reset();
-    if (z === 'expand') api.expand();
-    else if (z && !['in', 'out', 'latest', 'reset'].includes(z) && api.onTool) api.onTool(z, e.target.closest('[data-z]'));
+    if (z && !['in', 'out', 'latest', 'reset'].includes(z) && api.onTool) api.onTool(z, e.target.closest('[data-z]'));
   };
   cv.addEventListener('mousedown', () => cv.focus({preventScroll:true}));
   cv.addEventListener('keydown', e => {
@@ -389,7 +388,7 @@ function attachZoom(cv, api) {
     if (k === 'ArrowLeft') ctl.pan(0.15); else if (k === 'ArrowRight') ctl.pan(-0.15);
     else if (k === '+' || k === '=') ctl.zoom(1 / 1.4); else if (k === '-' || k === '_') ctl.zoom(1.4);
     else if (k === 'End') ctl.latest(); else if (k === '0') ctl.reset();
-    else if ((k === 'f' || k === 'F' || k === 'а' || k === 'А') && api.expand) bar.querySelector('[data-z=expand]').click();
+    else if ((k === 'f' || k === 'F' || k === 'а' || k === 'А') && api.expand) api.expand();
     else if (!api.key?.(k.toLowerCase())) return;
     e.preventDefault();
   });
