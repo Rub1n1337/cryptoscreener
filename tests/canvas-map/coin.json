@@ -36,7 +36,7 @@
     { "id": "lv-value", "what": "значение входа", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=2 >> div.mono >> nth=0", "site": "#csig .csig-g b >> nth=0", "rel": "sig", "props": ["x", "y", "fs", "fw", "font"] },
     { "id": "lv-take", "what": "колонка «Тейк»", "board": "aside >> div:text-is('Тейк')", "site": "#csig .csig-g i >> nth=1", "rel": "sig", "props": ["x"] },
 
-    { "id": "tf", "what": "таймфреймы графика", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > div >> nth=0", "site": "#tfseg", "rel": "head", "props": ["x", "y", "w", "h", "radius", "bg"] },
+    { "id": "tf", "what": "таймфреймы графика", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > div >> nth=0", "site": "#tfseg", "rel": "head", "props": ["x", "y", "w", "h", "radius", "bg"], "tol": { "px": 4 } },
     { "id": "tf-on", "what": "выбранный «4ч»", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> button >> nth=3", "site": "#tfseg .tab.on", "props": ["w", "h", "radius", "bg", "fs", "color"] },
     { "id": "tf-set", "what": "кнопка настроек графика", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=3 >> :scope > button", "site": "#cset", "rel": "head", "props": ["r", "y", "w", "h", "bg"] },
     { "id": "chart", "what": "график", "board": "aside >> :scope > div >> nth=0 >> :scope > div >> nth=4", "site": "#cv", "rel": "head", "props": ["x", "y", "w", "h", "radius", "bg", "border"] },

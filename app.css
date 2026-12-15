@@ -2195,7 +2195,7 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .cfoot{--cf-bg:var(--bg);position:sticky;bottom:0;z-index:3;margin-top:auto!important;display:flex;gap:var(--sp2);padding:var(--sp3) 0 var(--sp4);background:var(--cf-bg)}
 /* no line over the card running under the actions (a hard seam, owner 08.12): a 24 px fade into the bar's own colour while more of
    the card is under it (data-more, market.js), nothing at the end — every width: the phone's sheet, the tablet's drawer, the card */
-.cfoot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--sp6);background:linear-gradient(to bottom,transparent,var(--cf-bg));pointer-events:none;visibility:hidden}
+.cfoot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--sp6);background:var(--cf-bg);-webkit-mask-image:linear-gradient(to bottom,transparent,#000);mask-image:linear-gradient(to bottom,transparent,#000);pointer-events:none;visibility:hidden}   /* a mask, not a gradient from «transparent»: WebKit draws that through grey */
 #cpanel[data-more] .cfoot::before{visibility:visible}
 /* ≥ 1100 (html.cfpin, market.js fitCard): the card keeps the window's height; until the page is scrolled to it (--cy) its bottom is
    under the window's edge, and the actions are held at the window's bottom by the page's own scroll — the browser moves them with
@@ -2231,7 +2231,7 @@ body.sheet #cpanel{overscroll-behavior:none}
   #cpanel .chead{--ch-bg:var(--bg);position:sticky;top:0;z-index:4;height:56px;margin:0 calc(-1 * var(--sp4));padding:0 var(--sp2);gap:var(--sp2);background:var(--ch-bg)}
   /* the card scrolled under the stuck head: a 24 px fade out of the head's colour instead of a hard cut (data-up, market.js), as over
      the actions at the bottom; none at the top */
-  #cpanel .chead::after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--sp6);background:linear-gradient(to top,transparent,var(--ch-bg));pointer-events:none;visibility:hidden}
+  #cpanel .chead::after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--sp6);background:var(--ch-bg);-webkit-mask-image:linear-gradient(to top,transparent,#000);mask-image:linear-gradient(to top,transparent,#000);pointer-events:none;visibility:hidden}
   #cpanel[data-up] .chead::after{visibility:visible}
   #cpanel .c-back{display:inline-grid;order:-1;width:44px;height:44px;background:transparent;color:var(--mute)}#cpanel .c-back .i{width:20px;height:20px}
   #cpanel .chead .c-fav,#cpanel .chead .c-share{width:44px;height:44px;color:var(--mute)}#cpanel .chead .c-fav .i{width:18px;height:18px}
