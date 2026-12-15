@@ -1675,6 +1675,8 @@ html.win-open{overflow:hidden}
 /* «Рынок», the table and the phone's list (canvas): LONG / SHORT on a pale fill of its colour; under the bot's threshold — no fill, a grey line */
 #tb .tag.upc:not(.weak){background:var(--up-tint);color:var(--up-t)}#tb .tag.loc:not(.weak){background:var(--lo-tint);color:var(--lo-t)}
 #tb .tag:is(.upc,.loc).weak{box-shadow:inset 0 0 0 1px var(--line2)}
+/* «касание» and «за границей» are no signal yet (canvas, owner 15.12): grey, no fill, a grey line; the arrow says which side */
+#tb .tag:is(.up,.lo,.uo,.lout){background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line2)}
 /* the small windows: the look of the site's popovers (§15), beside the button; a sheet on a phone */
 .mk-pw{position:relative;display:inline-flex}
 .mkp{position:absolute;top:calc(100% + 6px);left:0;z-index:40;width:320px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:var(--sp3) var(--sp4) var(--sp4);
