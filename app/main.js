@@ -304,16 +304,6 @@ $('#guardPill').onclick = e => { e.stopPropagation(); evClose(); const open = $(
 const closeGuard = () => { $('#guard').classList.remove('open'); $('#guardPill').setAttribute('aria-expanded', 'false'); };
 document.addEventListener('click', e => { if (!e.target.closest('#guard')) closeGuard(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuard(); });
-// the strip over the page beside the narrow rail: the bots' trouble (anything but «all well» and loading) in the pill's words.
-// It follows the pill (bot.js renderGuard writes the pill only); CSS shows it at 768–1439 with the rail, where the pill is a dot
-const syncGuardBar = () => {
-  const g = $('#guardPill'), bad = !g.classList.contains('ok') && !g.classList.contains('load');
-  $('#guardBar').classList.toggle('on', bad); $('#guardBar').classList.toggle('bad', g.classList.contains('bad'));
-  $('#guardBarT').textContent = $('#guardTxt').textContent;
-};
-new MutationObserver(syncGuardBar).observe($('#guardPill'), {attributes:true, attributeFilter:['class'], subtree:true, childList:true, characterData:true});
-syncGuardBar();
-$('#guardBar').onclick = e => { e.stopPropagation(); $('#guardPill').click(); };
 // ---------- «Ещё» (a phone's bottom bar, v4 wave 3): the profile, the bots' status, help, what's new, the legal page ----------
 // a sheet on the window layer (app/core.js): «Назад», the handle, Esc and a tap beside close it. A row closes the sheet first; the
 // window it opens (the profile) reuses the sheet's history step
@@ -568,10 +558,6 @@ function cmdClose() { $('#cmdk').classList.add('hidden'); document.documentEleme
 $('#cmdx').onclick = cmdClose;
 function cmdRun(i) { const it = cmdItems[i]; if (!it) return; cmdClose(); if (/^[cg]:/.test(it.id)) recentAdd(it.id); it.run(); }
 $('#cmdbtn').onclick = cmdOpen;
-// the search field in every page's header, as the canvas draws it on «Рынок» (the rail has no search): a copy of the market's
-for (const h of document.querySelectorAll('section:not(#market)>.phead')) {
-  const f = $('#mkFind').cloneNode(true); f.removeAttribute('id'); f.classList.add('pfind'); f.onclick = cmdOpen; h.append(f);
-}
 if (/Mac|iPhone|iPad/.test(navigator.platform)) {
   $('#cmdbtn').title = $('#cmdbtn').title.replace('Ctrl K', '⌘K');
   document.querySelectorAll('.mk-find').forEach(f => { f.title = f.title.replace('Ctrl K', '⌘K'); f.querySelector('kbd').textContent = '⌘K'; });

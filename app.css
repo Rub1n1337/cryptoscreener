@@ -1418,7 +1418,7 @@ html.win-open{overflow:hidden}
 }
 
 /* the rail: 64 px of icons from 768 (canvas «…768», «…1024», «…1180», «…Mid»), 224 px with names from 1440; no search in it:
-   the canvas puts the search field in the page's header (.pfind, every section) */
+   the canvas has the search field only in «Рынок»'s header (other pages: none, the owner 15.12) */
 @media(min-width:768px){
   :root[data-nav=rail]:not(.locked){--top-h:0px;--rail:64px}
   :root[data-nav=rail]:not(.locked) body{padding-left:var(--rail)}
@@ -1459,15 +1459,6 @@ html.win-open{overflow:hidden}
   /* the popovers open beside the rail: the events next to the bell, the bots' status next to its dot */
   :root[data-nav=rail]:not(.locked) .evp{top:var(--sp4);left:calc(var(--rail) + 8px);right:auto}
   :root[data-nav=rail]:not(.locked) .guard{top:auto;bottom:var(--sp4);left:calc(var(--rail) + 8px);right:auto}
-}
-/* the bots' trouble in words beside the narrow rail (the dot keeps its words in the tooltip) */
-.guardbar{display:none}
-@media(min-width:768px) and (max-width:1439px){
-  :root[data-nav=rail]:not(.locked) .guardbar.on{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 var(--sp3);padding:8px 14px;border:0;border-radius:var(--r);
-    background:var(--warn-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent);color:var(--text);font-size:var(--fs-13);font-weight:400;text-align:left;justify-content:flex-start}
-  :root[data-nav=rail]:not(.locked) .guardbar.bad{background:var(--up-tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--up) 35%,transparent)}
-  .guardbar .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc)}.guardbar.bad .dot{background:var(--up)}
-  .guardbar .gbt{flex:1;min-width:0}.guardbar .gbm{flex:none;color:var(--mute)}
 }
 /* 1440 and wider: the rail with names (224 px) — the logo and the bell in one row; at the bottom «Справка», «Что нового», the bots'
    status as a card in two lines (canvas «Рынок»: «Общий бот ждёт» / «Открытых позиций нет.») and the profile */
@@ -1738,18 +1729,6 @@ html.win-open{overflow:hidden}
   color:var(--mute);font-size:var(--fs-13);font-weight:400;display:inline-flex;align-items:center;gap:10px;justify-content:flex-start}
 .mk-find .i{width:14px;height:14px;flex:none}.mk-find kbd{margin-left:auto;font-size:var(--fs-12);color:var(--faint);background:none;border:0;padding:0}
 #market .mk-head{align-items:center}
-/* the same field in the other pages' headers (main.js), beside the rail only — with tabs on top the bar has its own search;
-   the title and lead keep the room left of it; a finger gets 36 px */
-.pfind{display:none}
-@media(min-width:768px){
-  :root[data-nav=rail]:not(.locked) .phead>.pfind{display:inline-flex;flex:none}
-  /* on the title's line, as on the canvas's one-line header: centred on the 24 px title (line 36), not on title + lead —
-     centred on both it hung 12 px below the title, between the two lines */
-  :root[data-nav=rail]:not(.locked) .phead:has(>.pfind){flex-wrap:nowrap;align-items:flex-start}
-  :root[data-nav=rail]:not(.locked) .phead:has(>.pfind)>div{flex:1 1 auto;min-width:0}
-  .phead>.pfind{margin-top:calc((36px - var(--hc-s)) / 2)}
-  @media (pointer:coarse){.phead>.pfind{height:var(--hc);margin-top:0}}
-}
 .mk-bar{gap:var(--sp2);margin-bottom:var(--sp3)}
 .mk-tabs{gap:var(--sp3);margin-right:0}.mk-tabs button{font-size:var(--fs-13)}
 .mk-ttf{height:var(--hc-xs);background:transparent;padding:0 11px}
