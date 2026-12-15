@@ -559,7 +559,7 @@ $('#cmdx').onclick = cmdClose;
 function cmdRun(i) { const it = cmdItems[i]; if (!it) return; cmdClose(); if (/^[cg]:/.test(it.id)) recentAdd(it.id); it.run(); }
 $('#cmdbtn').onclick = cmdOpen;
 if (/Mac|iPhone|iPad/.test(navigator.platform)) {
-  $('#cmdbtn').title = $('#cmdbtn').title.replace('Ctrl K', '⌘K');
+  $('#cmdbtn').title = $('#cmdbtn').title.replace('Ctrl K', '⌘K'); $('#cmdbtn kbd').textContent = '⌘K';
   document.querySelectorAll('.mk-find').forEach(f => { f.title = f.title.replace('Ctrl K', '⌘K'); f.querySelector('kbd').textContent = '⌘K'; });
 }
 $('#cmdq').oninput = () => { cmdIdx = 0; cmdRender();

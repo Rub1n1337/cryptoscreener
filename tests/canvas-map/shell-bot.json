@@ -1,0 +1,16 @@
+{
+  "title": "Оболочка: беда ботов у рейки 64 — точка «!» (доски 15.12)",
+  "wave": "3",
+  "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10" },
+  "variants": [
+    { "board": "Market1024BotWarn", "theme": "dark", "do": [{ "eval": "document.querySelector('#guardPill').className = 'pill idle'", "wait": 300 }] },
+    { "board": "Market1024BotWarnLight", "theme": "light", "do": [{ "eval": "document.querySelector('#guardPill').className = 'pill idle'", "wait": 300 }] },
+    { "board": "Market1024BotBad", "theme": "dark", "do": [{ "eval": "document.querySelector('#guardPill').className = 'pill bad'", "wait": 300 }] },
+    { "board": "Market1024BotBadLight", "theme": "light", "do": [{ "eval": "document.querySelector('#guardPill').className = 'pill bad'", "wait": 300 }] }
+  ],
+  "rows": [
+    { "id": "bots", "what": "место точки ботов", "board": "nav >> nth=0 >> :scope > a >> nth=6", "site": "#guardPill", "props": ["x", "y", "w", "h", "radius"] },
+    { "id": "dot", "what": "точка «!»", "board": "nav >> nth=0 >> :scope > a >> nth=6 >> span", "site": "#guardPill .dot", "props": ["x", "y", "w", "h", "radius", "bg"] }
+  ],
+  "known": []
+}

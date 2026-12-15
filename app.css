@@ -1427,12 +1427,13 @@ html.win-open{overflow:hidden}
   /* the rail is opaque: the page's text tones, not the stronger ones for glass (canvas: labels, bell, «Справка» in --t2 = --mute) */
   :root[data-nav=rail]:not(.locked) header.top{--mute:inherit;--faint:inherit;--lo:inherit;--up:inherit;--acc:inherit}
   :root[data-nav=rail]:not(.locked) .topin{max-width:none;min-height:100%;height:auto;margin:0;padding:var(--sp4) 10px;display:grid;gap:var(--sp1);
-    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto auto;grid-template-areas:"brand" "bell" "nav" "bot" "me";justify-items:center}
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto auto;grid-template-areas:"brand" "bell" "find" "nav" "bot" "me";justify-items:center}
   :root[data-nav=rail]:not(.locked) :is(.top .tools,.top .tgroup){display:contents}
   :root[data-nav=rail]:not(.locked) .brand{grid-area:brand;margin-bottom:var(--sp2)}
   :root[data-nav=rail]:not(.locked) .brand :is(.bt,small){display:none}
   :root[data-nav=rail]:not(.locked) .top #ntf{grid-area:bell}
-  :root[data-nav=rail]:not(.locked) .top #cmdbtn{display:none}
+  /* the search: a round button under the bell (canvas 15.12, the owner: search on a tablet without a keyboard) */
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn{grid-area:find}
   :root[data-nav=rail]:not(.locked) .top #guardPill{grid-area:bot}
   :root[data-nav=rail]:not(.locked) .top #acct{grid-area:me}
   :root[data-nav=rail]:not(.locked) .top .tabs{grid-area:nav;align-self:stretch;width:100%;flex:none;flex-direction:column;align-items:stretch;gap:var(--sp1);overflow:visible;padding:6px 0 0}
@@ -1440,14 +1441,14 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .top .tab :is(.tt,.ts){display:none}
   :root[data-nav=rail]:not(.locked) .top .tab svg.i{width:19px;height:19px}
   :root[data-nav=rail]:not(.locked) .top .tab[data-t=help]{margin-top:auto}
-  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]) svg.i,:root[data-nav=rail]:not(.locked) .top #ntf svg.i{width:18px;height:18px}
+  :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]) svg.i,:root[data-nav=rail]:not(.locked) .top :is(#ntf,#cmdbtn) svg.i{width:18px;height:18px}
   @media (hover:hover){:root[data-nav=rail]:not(.locked) .top .tab:not(.on):hover{background:var(--s2);color:var(--text)}}
   /* a new version: a gold dot on «Что нового» */
   :root[data-nav=rail]:not(.locked) .top #ver:not(.fresh){display:none}
   :root[data-nav=rail]:not(.locked) .top #ver.fresh{position:absolute;top:9px;right:8px;font-size:0;padding:0;min-width:0;background:none}
   :root[data-nav=rail]:not(.locked) .top #ver.fresh::after{margin:0}
-  /* the round tools of the rail: the bell, the bots' status (a dot), the profile */
-  :root[data-nav=rail]:not(.locked) .top :is(#ntf,#acct,#guardPill){width:40px;height:40px;min-width:40px;min-height:40px;padding:0;justify-content:center;border-radius:var(--r-pill)}
+  /* the round tools of the rail: the bell, the search, the bots' status (a dot), the profile */
+  :root[data-nav=rail]:not(.locked) .top :is(#ntf,#cmdbtn,#acct,#guardPill){width:40px;height:40px;min-width:40px;min-height:40px;padding:0;justify-content:center;border-radius:var(--r-pill)}
   /* the canvas: the bots' dot 44×36 with square corners, the avatar 28 (on a touch screen its hit area reaches 36 without moving it) */
   :root[data-nav=rail]:not(.locked) .top #guardPill{width:44px;height:36px;min-width:44px;min-height:36px;border-radius:0}
   :root[data-nav=rail]:not(.locked) .top #acct{width:var(--hc-xs);height:var(--hc-xs);min-width:var(--hc-xs);min-height:var(--hc-xs)}
@@ -1460,16 +1461,29 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .evp{top:var(--sp4);left:calc(var(--rail) + 8px);right:auto}
   :root[data-nav=rail]:not(.locked) .guard{top:auto;bottom:var(--sp4);left:calc(var(--rail) + 8px);right:auto}
 }
+/* the bots' trouble at the 64 px rail, without hover (canvas «…BotWarn» / «…BotBad», owner 15.12): the dot becomes an 18 px «!» with
+   a ring — yellow: no link or the bot's error, red: the bot is silent or a trade has no take / stop; loading stays a plain dot */
+@media(min-width:768px) and (max-width:1439px){
+  :root[data-nav=rail]:not(.locked) .top #guardPill:is(.idle:not(.load),.bad) .dot{--bc:var(--acc);width:18px;height:18px;display:grid;place-items:center;
+    background:var(--bc);box-shadow:0 0 0 4px color-mix(in srgb,var(--bc) 22%,transparent);animation:none}
+  :root[data-nav=rail]:not(.locked) .top #guardPill.bad:not(.load) .dot{--bc:var(--up)}   /* as specific as the rule above */
+  :root[data-nav=rail]:not(.locked) .top #guardPill:is(.idle:not(.load),.bad) .dot::after{content:"!";font-size:var(--fs-12);font-weight:600;line-height:1;color:var(--on-acc)}
+  :root[data-nav=rail]:not(.locked) .top #guardPill.bad:not(.load) .dot::after{color:var(--bg)}
+}
 /* 1440 and wider: the rail with names (224 px) — the logo and the bell in one row; at the bottom «Справка», «Что нового», the bots'
    status as a card in two lines (canvas «Рынок»: «Общий бот ждёт» / «Открытых позиций нет.») and the profile */
 @media(min-width:1440px){
   :root[data-nav=rail]:not(.locked){--rail:224px}
   :root[data-nav=rail]:not(.locked) .topin{padding:var(--sp5) 14px;column-gap:var(--sp2);grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto auto;
-    grid-template-areas:"brand bell" "nav nav" "bot bot" "me me";justify-items:stretch;align-items:center}
+    grid-template-rows:auto auto 1fr auto auto;grid-template-areas:"brand bell" "find find" "nav nav" "bot bot" "me me";justify-items:stretch;align-items:center}
   :root[data-nav=rail]:not(.locked) .brand{margin:0;padding-left:10px;min-width:0}
   :root[data-nav=rail]:not(.locked) .brand svg{flex:none}
   :root[data-nav=rail]:not(.locked) .brand .bt{display:inline;font-size:var(--fs-15);font-weight:500}
-  :root[data-nav=rail]:not(.locked) .top .tabs{align-self:stretch;padding:18px 0 0}
+  :root[data-nav=rail]:not(.locked) .top .tabs{align-self:stretch;padding:0}
+  /* the search as the first row: «Поиск» and «Ctrl K» at the right (canvas 15.12); 18 px under the logo row */
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn{width:100%;height:40px;min-height:40px;margin-top:18px;padding:0 12px;gap:12px;justify-content:flex-start;border-radius:var(--r);font-size:var(--fs-14);font-weight:400}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn :is(.pt,kbd){display:inline}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn kbd{margin-left:auto;padding:0;border:0;background:none;font-family:var(--mono);font-size:var(--fs-12);color:var(--faint)}
   :root[data-nav=rail]:not(.locked) .top .tab{width:100%;height:40px;margin:0;padding:0 12px;gap:12px;justify-content:flex-start;font-size:var(--fs-14);font-weight:400}
   :root[data-nav=rail]:not(.locked) .top .tab .tt:not(.lg),:root[data-nav=rail]:not(.locked) .top .tab[data-t=help] .ts,:root[data-nav=rail]:not(.locked) .top .tab[data-t=changes] .tt.lg{display:inline}
   :root[data-nav=rail]:not(.locked) .top .tab:is([data-t=help],[data-t=changes]){font-size:var(--fs-13)}

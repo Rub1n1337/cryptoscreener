@@ -2,7 +2,7 @@
  "map": "backtest",
  "boards": {
   "Backtest": {
-   "src": "6df363667dc8b710",
+   "src": "88a3aeee0ed1844b",
    "size": [
     1440,
     1000
@@ -347,7 +347,7 @@
    }
   },
   "BacktestLight": {
-   "src": "818595740fdeea63",
+   "src": "5488e5c426e1ecef",
    "size": [
     1440,
     1000
@@ -692,7 +692,7 @@
    }
   },
   "Backtest1024": {
-   "src": "19121f5935aeb89e",
+   "src": "006d4aa942e7fc97",
    "size": [
     1024,
     768
@@ -1037,7 +1037,7 @@
    }
   },
   "Backtest1024Light": {
-   "src": "8608957b29c551e6",
+   "src": "e1fcc7e208b2cb61",
    "size": [
     1024,
     768

@@ -17,6 +17,21 @@
     { "id": "bell", "what": "колокольчик", "board": "nav >> nth=0 >> button.ib", "site": "#ntf", "props": ["x", "y", "w", "h", "radius", "color"] },
     { "id": "bell-icon", "what": "иконка колокольчика", "board": "nav >> nth=0 >> button.ib >> svg", "site": "#ntf svg", "props": ["x", "y", "w", "h"] },
     {
+      "id": "find",
+      "what": "поиск (15.12)",
+      "board": { "Market": "nav >> nth=0 >> :scope > button.nav", "MarketLight": "nav >> nth=0 >> :scope > button.nav", "default": "nav >> nth=0 >> button.ib >> nth=1" },
+      "site": "#cmdbtn",
+      "props": { "Market": ["x", "y", "w", "h", "radius", "color", "fs", "fw"], "MarketLight": ["x", "y", "w", "h", "radius", "color", "fs", "fw"], "default": ["x", "y", "w", "h", "radius", "color"] }
+    },
+    {
+      "id": "find-icon",
+      "what": "иконка поиска",
+      "board": { "Market": "nav >> nth=0 >> :scope > button.nav >> svg", "MarketLight": "nav >> nth=0 >> :scope > button.nav >> svg", "default": "nav >> nth=0 >> button.ib >> nth=1 >> svg" },
+      "site": "#cmdbtn svg",
+      "props": ["x", "y", "w", "h"]
+    },
+    { "id": "find-kbd", "what": "«Ctrl K» в строке поиска", "in": ["Market", "MarketLight"], "board": "nav >> nth=0 >> :scope > button.nav >> span", "site": "#cmdbtn kbd", "props": ["x", "y", "fs", "color", "font"] },
+    {
       "id": "tab1",
       "what": "«Рынок» (открыт)",
       "board": "nav >> nth=0 >> :scope > a >> nth=0",
