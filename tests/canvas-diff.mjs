@@ -170,7 +170,11 @@ async function measureRows(page, rows, v, side) {
     const n = await loc.count().catch(e => { out[r.id] = { none: 'селектор: ' + String(e.message).split('\n')[0] }; return -1; });
     if (n < 0) continue;
     if (!n) { out[r.id] = { none: 'не найден' }; continue; }
-    out[r.id] = { sel, ...(await loc.first().evaluate(measure, tokVars(r, side, v))) };
+    // a live block (the order book, the price) is redrawn several times a second: an element replaced between finding and measuring it
+    // reads as hidden. Only one hidden three times in a row is
+    let m;
+    for (let k = 0; k < 3; k++) { if (k) await page.waitForTimeout(40); m = await loc.first().evaluate(measure, tokVars(r, side, v)); if (m.shown) break; }
+    out[r.id] = { sel, ...m };
   }
   // "rel": "<row>" — x and y from that row's element (a block's inner layout, not where the block happens to sit), so one shifted
   // block counts once; "rel": ["<row for x>", "<row for y>"], null = from the page. ax / ay keep the page's
