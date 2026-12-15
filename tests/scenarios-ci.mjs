@@ -450,7 +450,7 @@ scenario('full-sets', async () => {
   await A.mouse.click(...at); await A.waitForTimeout(300); const lv = async () => ((await ls(A, 'sr_lv')) || {}).BTCUSDT?.length || 0;
   eq(await lv(), 1, 'the level is placed'); await A.keyboard.press('Control+z'); eq(await lv(), 0, 'undone'); await A.keyboard.press('Control+Shift+z'); eq(await lv(), 1, 'redone');
   // a reload keeps everything
-  await A.reload(); await until(A, () => !!document.querySelector('#cpx .cpx-v'), null, 'reloaded'); if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await full(A); await A.waitForTimeout(800);
+  await A.reload(); await ready(A); if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await full(A); await A.waitForTimeout(800);
   b = await ls(A, 'sr_binds'); eq([b[0].set, b[1].set, await name(A)], ['ch', 'vol', 'Канал'], 'after a reload');
   await A.keyboard.press('Escape'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'Esc — the card'); eq(await A.evaluate(() => document.querySelectorAll('#ulv [data-ulv]').length), 1, 'the level is on the card too');
 });

@@ -201,7 +201,8 @@ async function steps(page, list = []) {
 // cancelled it, with no report (15.12: «ChartFullSet» on a site without the sets). The board turns red by name, the others go on
 const BOARD_MS = 90_000;
 const within = (p, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what}: не ответила за ${BOARD_MS / 1000} с`)), BOARD_MS); })]).finally(() => clearTimeout(t)); };
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+// no hinting: on Linux Chromium otherwise rounds every letter's width to a whole pixel (a button came out 3 px off the board's numbers, taken on Windows)
+const browser = await chromium.launch({ args: ['--font-render-hinting=none'], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
 let boardSrv = null, siteSrv = null;
 if (BOARDS) boardSrv = await serve(BOARDS);
 const siteUrl = arg('url') || (siteSrv = await serve(ROOT)).url + 'index.html';
