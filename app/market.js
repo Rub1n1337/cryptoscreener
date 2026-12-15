@@ -650,12 +650,14 @@ function csigBlock(r) {
   const sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low', edge = low ? 'нижней' : 'верхней', pct = (r.pB * 100).toFixed(0) + '%';
   const weak = r.rev && r.score < S.minScore, faded = r.wasRev && !r.rev && r.kind === 'touch';
   const pill = r.label ? `<span class="tag ${faded ? (low ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}">${labelOf(r)}</span>` : '<span class="tag none">нет сигнала</span>';
-  const say = r.rev ? `сила ${r.score} · разворот ${low ? 'вверх' : 'вниз'} подтверждён${weak ? `, ниже порога бота (${S.minScore})` : ''}`
+  const say = r.rev ? `сила ${r.score} · разворот<span class="cs-d"> ${low ? 'вверх' : 'вниз'}</span> подтверждён${weak ? `, ниже порога бота (${S.minScore})` : ''}`
     : faded ? `сила ${r.score} · разворот ослаб`
     : r.kind === 'out' ? `цена за ${edge} границей · разворота пока нет`
     : sig ? 'разворота пока нет — ждём закрытия свечи'
     : `${pct} диапазона · ${r.pB > 0.8 ? 'у верхней границы' : r.pB < 0.2 ? 'у нижней границы' : 'середина'}`;
   const cell = (t, v, cls = '', tip = '') => `<span${tip ? ` title="${tip}"` : ''}><i>${t}</i><b class="mono ${cls}">${v}</b></span>`;
+  // long prices ($0.000005077): two rows where one line is too narrow for them (app.css .long)
+  const grid = (...px) => `<div class="csig-g${px.some(v => fp(v).length > 9) ? ' long' : ''}">`;
   let box = '', lvNote = '';
   if (sig) {
     // the levels the bots' rules give a bounce now (math.js levels: stop 1.5 ATR within 0.8–2.5 %, take at the centre, at most
@@ -663,13 +665,13 @@ function csigBlock(r) {
     const lv = M.levels(r, {...S, rr:0, strategy:'revert'});
     const off = v => { const x = (v / lv.e - 1) * 100; return (x > 0 ? '+' : '−') + Math.abs(x).toFixed(2) + '%'; };
     box = lv
-      ? `<div class="csig-g">${cell('Вход', fp(lv.e))}${cell('Тейк', fp(lv.tp), 'pos', `${off(lv.tp)} от входа`)}${cell('Стоп', fp(lv.sl), 'neg', `${off(lv.sl)} от входа`)}${cell('Риск : прибыль', '1 : ' + (lv.tpD / lv.slD).toFixed(1), 'c-rr')}</div>`
+      ? `${grid(lv.e, lv.tp, lv.sl)}${cell('Вход', fp(lv.e))}${cell('Тейк', fp(lv.tp), 'pos', `${off(lv.tp)} от входа`)}${cell('Стоп', fp(lv.sl), 'neg', `${off(lv.sl)} от входа`)}${cell('Риск : прибыль', '1 : ' + (lv.tpD / lv.slD).toFixed(1), 'c-rr')}</div>`
       : `<p class="csig-n">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</p>`;
     // what the levels are, under the verdict (the block stays as short as on the canvas)
     if (lv) lvNote = `<p class="faint pnote">${r.rev ? '' : 'Разворота ещё нет: боты так рано не входят. '}Вход, тейк и стоп выше — для входа вручную по рынку сейчас: стоп — 1.5 ATR, тейк — центр канала, не дальше 3 %. Боты ставят свои по профилю.</p>`;
   } else if (isFinite(r.lo) && isFinite(r.up)) {
     const hlOk = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5;
-    box = `<div class="csig-g">${cell('Нижняя', fp(r.lo), 'pos', 'Нижняя граница обычного диапазона цены (канала)')}${cell('Центр', fp(r.mid), '', 'Обычная цена — центр канала, цель отскока')}`
+    box = `${grid(r.lo, r.mid, r.up)}${cell('Нижняя', fp(r.lo), 'pos', 'Нижняя граница обычного диапазона цены (канала)')}${cell('Центр', fp(r.mid), '', 'Обычная цена — центр канала, цель отскока')}`
       + `${cell('Верхняя', fp(r.up), 'neg', 'Верхняя граница обычного диапазона цены (канала)')}${cell('T½', hlOk ? dur(r.hl * TFMS[S.tf]) : 'тренд', hlOk ? '' : 'faint', hlTip(r.hl))}</div>`;
   }
   return {html:`<div class="csig-b"><div class="csig-h">${pill}<span class="csig-s">${say}</span></div>${box}</div>`, lvNote};
