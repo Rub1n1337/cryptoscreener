@@ -14,7 +14,7 @@
     { "id": "head", "what": "шапка страницы", "board": "main >> header", "site": "#market .mk-head", "props": ["y", "h", "border"] },
     { "id": "title", "what": "заголовок «Рынок»", "board": "main >> header >> h1", "site": "#market .mk-head h2", "props": ["x", "y", "fs", "fw", "color", "text"] },
     { "id": "live", "what": "строка «Binance · N монет»", "board": "main >> header >> :scope > div >> nth=0", "site": "#mlive .live", "rel": ["title", "title"], "props": ["x", "y", "fs", "color"] },
-    { "id": "find", "what": "поле «Монета, урок, термин»", "board": "main >> header >> button", "site": "#mkFind", "rel": [null, "title"], "props": ["x", "y", "w", "h", "radius", "bg", "fs", "color"] },
+    { "id": "find", "what": "поле «Монета, урок, термин» (от 1440 с рейкой — поле в рейке, владелец 15.12)", "in": ["Market1024", "Market1024Light"], "board": "main >> header >> button", "site": "#mkFind", "rel": [null, "title"], "props": ["x", "y", "w", "h", "radius", "bg", "fs", "color"] },
     { "id": "radar", "what": "малый радар", "board": "main >> section >> nth=0 >> :scope > div >> nth=0", "site": "#c1r", "rel": ["title", "title"], "props": ["x", "y", "w", "h"] },
     { "id": "mood-t", "what": "«Настроение рынка · 4ч»", "board": "main >> section >> nth=0 >> :scope > div >> nth=1 >> :scope > div >> nth=0", "site": "#c1t", "rel": "radar", "props": ["x", "y", "fs", "fw", "color"] },
     { "id": "mood-word", "what": "слово настроения", "board": "main >> section >> nth=0 >> :scope > div >> nth=1 >> :scope > div >> nth=1", "site": "#c1", "rel": "radar", "props": ["x", "y", "fs", "fw", "color"] },

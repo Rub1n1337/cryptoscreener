@@ -19,18 +19,18 @@
     {
       "id": "find",
       "what": "поиск (15.12)",
-      "board": { "Market": "nav >> nth=0 >> :scope > button.nav", "MarketLight": "nav >> nth=0 >> :scope > button.nav", "default": "nav >> nth=0 >> button.ib >> nth=1" },
+      "board": { "Market": "nav >> nth=0 >> :scope > button.find", "MarketLight": "nav >> nth=0 >> :scope > button.find", "default": "nav >> nth=0 >> button.ib >> nth=1" },
       "site": "#cmdbtn",
-      "props": { "Market": ["x", "y", "w", "h", "radius", "color", "fs", "fw"], "MarketLight": ["x", "y", "w", "h", "radius", "color", "fs", "fw"], "default": ["x", "y", "w", "h", "radius", "color"] }
+      "props": { "Market": ["x", "y", "w", "h", "radius", "bg", "border", "bw", "color", "fs", "fw"], "MarketLight": ["x", "y", "w", "h", "radius", "bg", "border", "bw", "color", "fs", "fw"], "default": ["x", "y", "w", "h", "radius", "bg", "border", "bw", "color"] }
     },
     {
       "id": "find-icon",
       "what": "иконка поиска",
-      "board": { "Market": "nav >> nth=0 >> :scope > button.nav >> svg", "MarketLight": "nav >> nth=0 >> :scope > button.nav >> svg", "default": "nav >> nth=0 >> button.ib >> nth=1 >> svg" },
+      "board": { "Market": "nav >> nth=0 >> :scope > button.find >> svg", "MarketLight": "nav >> nth=0 >> :scope > button.find >> svg", "default": "nav >> nth=0 >> button.ib >> nth=1 >> svg" },
       "site": "#cmdbtn svg",
       "props": ["x", "y", "w", "h"]
     },
-    { "id": "find-kbd", "what": "«Ctrl K» в строке поиска", "in": ["Market", "MarketLight"], "board": "nav >> nth=0 >> :scope > button.nav >> span", "site": "#cmdbtn kbd", "props": ["x", "y", "fs", "color", "font"] },
+    { "id": "find-kbd", "what": "«Ctrl K» в строке поиска", "in": ["Market", "MarketLight"], "board": "nav >> nth=0 >> :scope > button.find >> span", "site": "#cmdbtn kbd", "props": ["x", "y", "fs", "color", "font"] },
     {
       "id": "tab1",
       "what": "«Рынок» (открыт)",

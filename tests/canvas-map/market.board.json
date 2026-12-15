@@ -2,7 +2,7 @@
  "map": "market",
  "boards": {
   "Market": {
-   "src": "f12e8862d567aabc",
+   "src": "9f28a5f4404bad62",
    "size": [
     1440,
     1000
@@ -31,7 +31,7 @@
      "gap": "16/16",
      "pad": "0 28 0 28",
      "opacity": 1,
-     "text": "Рынок Binance · 149 монет · обновлено 12 с назад Монета, урок, термин Ctrl K"
+     "text": "Рынок Binance · 149 монет · обновлено 12 с назад"
     },
     "title": {
      "sel": "main >> header >> h1",
@@ -86,37 +86,6 @@
      "ay": 22,
      "rel": [
       "title",
-      "title"
-     ]
-    },
-    "find": {
-     "sel": "main >> header >> button",
-     "vars": {},
-     "x": 1172,
-     "y": -6,
-     "w": 240,
-     "h": 34,
-     "r": 1412,
-     "b": 28,
-     "shown": true,
-     "fs": 13,
-     "fw": 400,
-     "lh": "normal",
-     "font": "onest",
-     "color": "rgb(163, 167, 174)",
-     "bg": "rgb(17, 18, 21)",
-     "border": "rgba(255, 255, 255, 0.11)",
-     "bw": 1,
-     "ring": "none",
-     "radius": 999,
-     "gap": "10/10",
-     "pad": "0 12 0 12",
-     "opacity": 1,
-     "text": "Монета, урок, термин Ctrl K",
-     "ax": 1172,
-     "ay": 13,
-     "rel": [
-      null,
       "title"
      ]
     },
@@ -1318,7 +1287,7 @@
    }
   },
   "MarketLight": {
-   "src": "67856e7c03d8d5c1",
+   "src": "f997c4fa7314715c",
    "size": [
     1440,
     1000
@@ -1347,7 +1316,7 @@
      "gap": "16/16",
      "pad": "0 28 0 28",
      "opacity": 1,
-     "text": "Рынок Binance · 149 монет · обновлено 12 с назад Монета, урок, термин Ctrl K"
+     "text": "Рынок Binance · 149 монет · обновлено 12 с назад"
     },
     "title": {
      "sel": "main >> header >> h1",
@@ -1402,37 +1371,6 @@
      "ay": 22,
      "rel": [
       "title",
-      "title"
-     ]
-    },
-    "find": {
-     "sel": "main >> header >> button",
-     "vars": {},
-     "x": 1172,
-     "y": -6,
-     "w": 240,
-     "h": 34,
-     "r": 1412,
-     "b": 28,
-     "shown": true,
-     "fs": 13,
-     "fw": 400,
-     "lh": "normal",
-     "font": "onest",
-     "color": "rgb(71, 76, 83)",
-     "bg": "rgb(255, 255, 255)",
-     "border": "rgba(10, 11, 13, 0.13)",
-     "bw": 1,
-     "ring": "none",
-     "radius": 999,
-     "gap": "10/10",
-     "pad": "0 12 0 12",
-     "opacity": 1,
-     "text": "Монета, урок, термин Ctrl K",
-     "ax": 1172,
-     "ay": 13,
-     "rel": [
-      null,
       "title"
      ]
     },
@@ -2634,7 +2572,7 @@
    }
   },
   "Market1024": {
-   "src": "088ec4b644d7b9f0",
+   "src": "9363512a93f17361",
    "size": [
     1024,
     768
@@ -3919,7 +3857,7 @@
    }
   },
   "Market1024Light": {
-   "src": "db4871f3a77728cb",
+   "src": "0029a792e96104a1",
    "size": [
     1024,
     768

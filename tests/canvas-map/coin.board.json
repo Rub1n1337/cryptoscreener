@@ -2,7 +2,7 @@
  "map": "coin",
  "boards": {
   "Market": {
-   "src": "f12e8862d567aabc",
+   "src": "9f28a5f4404bad62",
    "size": [
     1440,
     1000
@@ -958,7 +958,7 @@
    }
   },
   "MarketLight": {
-   "src": "67856e7c03d8d5c1",
+   "src": "f997c4fa7314715c",
    "size": [
     1440,
     1000
@@ -1914,7 +1914,7 @@
    }
   },
   "Coin1024": {
-   "src": "40427f08b7ff8a03",
+   "src": "2c9185aeacdbc247",
    "size": [
     1024,
     768
@@ -2923,7 +2923,7 @@
    }
   },
   "Coin1024Light": {
-   "src": "5b88bf60f90240ee",
+   "src": "d7eada203a65e268",
    "size": [
     1024,
     768
@@ -3932,7 +3932,7 @@
    }
   },
   "MarketMid": {
-   "src": "0457438f90ecc970",
+   "src": "46c1fa5a3ed34ecd",
    "size": [
     1180,
     820
@@ -4888,7 +4888,7 @@
    }
   },
   "MarketMidLight": {
-   "src": "e4d6801295e33f9f",
+   "src": "632f6692711eced1",
    "size": [
     1180,
     820
@@ -5844,7 +5844,7 @@
    }
   },
   "Coin768": {
-   "src": "6ec50fcbdaeb3e6e",
+   "src": "c644e5a511be97ca",
    "size": [
     768,
     1024
@@ -6853,7 +6853,7 @@
    }
   },
   "Coin768Light": {
-   "src": "91042bcc027b573d",
+   "src": "9b64c449ba60f052",
    "size": [
     768,
     1024

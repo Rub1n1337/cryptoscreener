@@ -2,7 +2,7 @@
  "map": "shell-bot",
  "boards": {
   "Market1024BotWarn": {
-   "src": "119ec630a38d566a",
+   "src": "14330f0d861ba0c2",
    "size": [
     1024,
     768
@@ -26,6 +26,7 @@
      "bg": "rgba(0, 0, 0, 0)",
      "border": "none",
      "bw": 0,
+     "ring": "none",
      "radius": 0,
      "gap": "0/0",
      "pad": "0 0 0 0",
@@ -50,6 +51,7 @@
      "bg": "rgb(242, 179, 61)",
      "border": "none",
      "bw": 0,
+     "ring": "none",
      "radius": 50,
      "gap": "0/0",
      "pad": "0 0 0 0",
@@ -59,7 +61,7 @@
    }
   },
   "Market1024BotWarnLight": {
-   "src": "e2e8c53c9c2e592a",
+   "src": "b8a53daae79c9b1b",
    "size": [
     1024,
     768
@@ -83,6 +85,7 @@
      "bg": "rgba(0, 0, 0, 0)",
      "border": "none",
      "bw": 0,
+     "ring": "none",
      "radius": 0,
      "gap": "0/0",
      "pad": "0 0 0 0",
@@ -107,6 +110,7 @@
      "bg": "rgb(138, 97, 0)",
      "border": "none",
      "bw": 0,
+     "ring": "none",
      "radius": 50,
      "gap": "0/0",
      "pad": "0 0 0 0",
@@ -116,7 +120,7 @@
    }
   },
   "Market1024BotBad": {
-   "src": "d401ebb5aa970f89",
+   "src": "df8a250bce07dcc1",
    "size": [
     1024,
     768
@@ -140,6 +144,7 @@
      "bg": "rgba(0, 0, 0, 0)",
      "border": "none",
      "bw": 0,
+     "ring": "none",
      "radius": 0,
      "gap": "0/0",
      "pad": "0 0 0 0",
@@ -164,6 +169,7 @@
      "bg": "rgb(240, 108, 126)",
      "border": "none",
      "bw": 0,
+     "ring": "none",
      "radius": 50,
      "gap": "0/0",
      "pad": "0 0 0 0",
@@ -173,7 +179,7 @@
    }
   },
   "Market1024BotBadLight": {
-   "src": "14eb08a07433b191",
+   "src": "d194bd04b7264c87",
    "size": [
     1024,
     768
@@ -197,6 +203,7 @@
      "bg": "rgba(0, 0, 0, 0)",
      "border": "none",
      "bw": 0,
+     "ring": "none",
      "radius": 0,
      "gap": "0/0",
      "pad": "0 0 0 0",
@@ -221,6 +228,7 @@
      "bg": "rgb(185, 47, 69)",
      "border": "none",
      "bw": 0,
+     "ring": "none",
      "radius": 50,
      "gap": "0/0",
      "pad": "0 0 0 0",

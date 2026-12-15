@@ -1450,7 +1450,8 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .brand{grid-area:brand;margin-bottom:var(--sp2)}
   :root[data-nav=rail]:not(.locked) .brand :is(.bt,small){display:none}
   :root[data-nav=rail]:not(.locked) .top #ntf{grid-area:bell}
-  /* the search: a round button under the bell (canvas 15.12, the owner: search on a tablet without a keyboard) */
+  /* the search: a round button under the bell (canvas 15.12, the owner: search on a tablet without a keyboard), outlined like a field
+     and apart from the sections — «выглядит как раздел» (the owner's choice A, 15.12) */
   :root[data-nav=rail]:not(.locked) .top #cmdbtn{grid-area:find}
   :root[data-nav=rail]:not(.locked) .top #guardPill{grid-area:bot}
   :root[data-nav=rail]:not(.locked) .top #acct{grid-area:me}
@@ -1472,6 +1473,9 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .top #acct{width:var(--hc-xs);height:var(--hc-xs);min-width:var(--hc-xs);min-height:var(--hc-xs)}
   @media(pointer:coarse){:root[data-nav=rail]:not(.locked) .top #acct::after{content:"";position:absolute;inset:-4px}}
   :root[data-nav=rail]:not(.locked) .top #guardPill{background:transparent;border-color:transparent}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn{margin-bottom:var(--sp3);border:1px solid var(--line2);background:var(--s1)}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn svg.i{width:16px;height:16px}
+  @media(hover:hover){:root[data-nav=rail]:not(.locked) .top #cmdbtn:hover{background:var(--s2)}}
   :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   :root[data-nav=rail]:not(.locked) .top #guardPill .dot{width:8px;height:8px}
   :root[data-nav=rail]:not(.locked) .top #acct[data-l]:not([data-l=""]) svg{display:none}
@@ -1498,8 +1502,12 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .brand svg{flex:none}
   :root[data-nav=rail]:not(.locked) .brand .bt{display:inline;font-size:var(--fs-15);font-weight:500}
   :root[data-nav=rail]:not(.locked) .top .tabs{align-self:stretch;padding:0}
-  /* the search as the first row: «Поиск» and «Ctrl K» at the right (canvas 15.12); 18 px under the logo row */
-  :root[data-nav=rail]:not(.locked) .top #cmdbtn{width:100%;height:40px;min-height:40px;margin-top:18px;padding:0 12px;gap:12px;justify-content:flex-start;border-radius:var(--r);font-size:var(--fs-14);font-weight:400}
+  /* the search as a field: «Найти монету» and «Ctrl K» at the right, apart from the sections (canvas 15.12, choice A); the field in the
+     header of «Рынок» would be a second one on the same screen */
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn{width:100%;height:36px;min-height:36px;margin-top:18px;padding:0 12px;gap:8px;justify-content:flex-start;font-size:var(--fs-13);font-weight:400;color:var(--faint)}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn svg.i{width:14px;height:14px}
+  @media(hover:hover){:root[data-nav=rail]:not(.locked) .top #cmdbtn:hover{color:var(--mute)}}
+  :root[data-nav=rail]:not(.locked) #market .mk-find{display:none}
   :root[data-nav=rail]:not(.locked) .top #cmdbtn :is(.pt,kbd){display:inline}
   :root[data-nav=rail]:not(.locked) .top #cmdbtn kbd{margin-left:auto;padding:0;border:0;background:none;font-family:var(--mono);font-size:var(--fs-12);color:var(--faint)}
   :root[data-nav=rail]:not(.locked) .top .tab{width:100%;height:40px;margin:0;padding:0 12px;gap:12px;justify-content:flex-start;font-size:var(--fs-14);font-weight:400}
