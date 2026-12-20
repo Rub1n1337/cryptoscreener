@@ -7,7 +7,7 @@ import * as M from '../supabase/functions/_shared/math.js';
 import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, load, save, PC, fp, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
   hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, grab} from './core.js';
 import {nextEvents, TFL} from './events.js';
-import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
+import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {renderChart, hoverIndex, priceAt, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {renderJournal, drawCardSoon} from './journal.js';
 import {SJ, BP, activeProfile, myOpen, runBot, mktReg} from './bot.js';
@@ -967,7 +967,7 @@ let tf2On = load('sr_tf2', false), tf2Pref = load('sr_tf2tf', null), chart2 = nu
 const tf2Show = () => tf2On && !isPhone();
 const tf2Now = () => tf2Pref && tf2Pref !== S.tf ? tf2Pref : TF_NEXT[S.tf];   // never the same timeframe as the main chart
 async function loadTf2() {
-  if (!tf2Show()) return;
+  if (!tf2Show() || LOCKED) return;   // signed out: no market requests before sign-in
   if (CHNEW) return chx?.load();   // the new «Канал» loads its second chart itself
   const tf = tf2Now(), want = chartSym, req = ++tf2Req;
   document.querySelectorAll('#tf2seg .tab').forEach(b => b.classList.toggle('on', b.dataset.tf2 === tf));
