@@ -608,7 +608,8 @@ function renderBotPanelNow() {
   document.querySelectorAll('#bwhere .tab').forEach(b => b.classList.toggle('on', b.dataset.w === BP.where));
   $('#bdelOpt').classList.toggle('hidden', !UB);
   const srv = BP.where === 'server', mine = activeProfile(), act = srv && SB_MINE?.profile && mine.name !== SB_MINE.profile ? (BP.profiles.find(p => p.name === SB_MINE.profile) || mine) : mine;
-  const on = srv && SB_MINE ? SB_MINE.on : J.on;
+  const loading = srv && !SB_MINE;   // the server journal hasn't arrived yet: don't pass the browser journal's state for the server's
+  const on = srv ? (SB_MINE ? SB_MINE.on : null) : J.on;
   if (srv && SB_MINE?.regime?.by) botRegime = {...M.marketOf(s => SB_MINE.regime.by[s] || null), by:SB_MINE.regime.by};
   const reg = botRegime ? M.regimeOf(botRegime, {erMax:BP.erMax, regimeSrc:'majors'}) : null;   // "the market now", 1h
   // what the profile trades by: the regime of its own timeframe with its own border (the server keeps it in regime.trade)
@@ -616,13 +617,14 @@ function renderBotPanelNow() {
   const regT = tr?.state || (m => m ? M.regimeOf(m, sAct) : null)(regNow(sAct.tf, renderBotPanel));
   // status card: one sentence about what is happening + one main button
   const checked = srv ? SB_MINE?.checked : J.checked;
-  const title = !on ? 'Бот на паузе' : srv ? 'Бот торгует 24/7' : 'Бот торгует в этой вкладке';
+  const title = loading ? 'Загружаю…' : !on ? 'Бот на паузе' : srv ? 'Бот торгует 24/7' : 'Бот торгует в этой вкладке';
   const chg = ` <button class="linkbtn" data-act="prof">сменить</button>`;
-  const sub = !on ? `Новых сделок не открывает. Профиль «${act.name}»${chg}.`
+  const sub = loading ? `Профиль «${act.name}»${chg}.`
+    : !on ? `Новых сделок не открывает. Профиль «${act.name}»${chg}.`
     : srv ? `На сервере, даже когда сайт закрыт · профиль «${act.name}»${chg}`
     : `Профиль «${act.name}»${chg}. Если закрыть вкладку, бот остановится. Журнал в браузере — только на этом устройстве.`;
-  const live = on ? `<div style="margin-top:6px">${liveTag(checked, 3 * 60e3, 'проверка рынка')}</div>` : '';
-  const why = on ? idleReason(act, regT, srv) : '';
+  const live = !loading && on ? `<div style="margin-top:6px">${liveTag(checked, 3 * 60e3, 'проверка рынка')}</div>` : '';
+  const why = !loading && on ? idleReason(act, regT, srv) : '';
   const ers = botRegime ? M.MAJORS.map(s => `${base(s)} ${botRegime.by?.[s] ? botRegime.by[s].er.toFixed(2) : '—'}`).join(', ') : '';
   // the profile decides by its own timeframe, border and source: when they differ from the line above, say what it sees
   const usesReg = sAct.strategy === 'switch' || (sAct.regimeOnly || 'any') !== 'any';
@@ -630,10 +632,11 @@ function renderBotPanelNow() {
   const own = usesReg && regT && (sAct.tf !== '1h' || notes.length)
     ? ` Профиль «${act.name}» решает по ${TF_BY[sAct.tf] || sAct.tf}${notes.length ? ` (${notes.join(', ')})` : ''}: там <b>${regPlain(regT)}</b>.` : '';
   const market = reg ? `<div class="bh-m" title="ER за 7 дней по часовым свечам: ${ers}. Боковик — когда у всех трёх меньше ${BP.erMax}">Рынок сейчас: <b>${regPlain(reg)}</b> — ${reg === 'flat' ? 'BTC, ETH и SOL ходят в коридоре' : 'крупные монеты в сильном движении'}.${BP.mode === 'auto' ? ` Поэтому бот взял профиль «${act.name}».` : ''}${own}</div>` : '';
-  const btns = !on ? `<button class="primary" data-act="on">Продолжить торговлю</button>`
+  const btns = loading ? ''
+    : !on ? `<button class="primary" data-act="on">Продолжить торговлю</button>`
     : srv ? `<button data-act="off">Поставить на паузу</button>`
     : `<button class="primary" data-act="server">Запустить на сервере 24/7</button><button data-act="off">Пауза</button>`;
-  $('#bhero').className = 'bhero ' + (!on ? 'warn' : srv ? 'ok' : 'warn');
+  $('#bhero').className = 'bhero' + (loading ? '' : !on ? ' warn' : srv ? ' ok' : ' warn');
   $('#bhero').innerHTML = `<div style="min-width:0;flex:1 1 360px"><div class="bh-t"><span class="sdot ${!on ? 'idle' : srv ? '' : 'idle'}"></span>${title}</div><div class="bh-s">${sub}</div>${live}${market}
     ${srv && SB_MINE?.error ? `<div class="bh-err">Ошибка на сервере: ${esc(SB_MINE.error)}</div>` : ''}${why}</div><div class="bh-a">${btns}</div>`;
   tickLive();
@@ -700,17 +703,18 @@ let sharedErr = '';   // the last failed request for the shared bot's data ('' a
 async function fetchShared() {
   const req = ++shReq; let shNew = true;
   try {
+    let runsErr = '';
     const [st, open, closed, runs] = await Promise.all([
       sb('bot_state?id=eq.1&select=balance,start_balance,settings,checked_at,last_error,scanned,regime'),
       sb('positions?select=*&order=time.desc'),
       sb('trades?select=*&order=tclose.desc&limit=1000'),
-      sb('bot_runs?select=ts,ok,ms,scanned,signals,opened,closed,error&order=ts.desc&limit=240').catch(() => []),
+      sb('bot_runs?select=ts,ok,ms,scanned,signals,opened,closed,error&order=ts.desc&limit=240').catch(e => { runsErr = String(e?.message || e); return []; }),
     ]);
     if (req < shSeen) return;   // a later poll has answered (see fetchServerBot)
     shSeen = req;
     const s = st[0], prev = SJ;
     SJ = {balance:s.balance, start:s.start_balance, settings:s.settings, error:s.last_error, scanned:s.scanned, regime:s.regime || null,
-          checked:s.checked_at ? Date.parse(s.checked_at) : 0, open, closed, runs, on:true};
+          checked:s.checked_at ? Date.parse(s.checked_at) : 0, open, closed, runs, runsError:runsErr, on:true};
     if (prev) { // tell the user about the shared bot's new trades since the last poll
       const seenO = new Set(prev.open.map(p => p.id)), seenC = new Set(prev.closed.map(t => t.id));
       for (const p of open.filter(p => !seenO.has(p.id))) notifyUser(`Общий бот: ${p.side} ${pair(p.sym)}`, `вход ${fp(p.entry)} · тейк ${fp(p.tp)} · стоп ${fp(p.sl)}`, 'info', () => openJournal('shared'));
@@ -765,6 +769,12 @@ function renderServer() {
   const el = $('#srv');
   el.classList.toggle('hidden', jMode !== 'shared' || !SJ);
   if (jMode !== 'shared' || !SJ) return;
+  const wasOpen = el.querySelector('details')?.open ? ' open' : '';
+  if (SJ.runsError) {   // the runs failed to load: no share to count, say there is no data
+    el.innerHTML = `<details class="dis"${wasOpen}><summary><span class="sdot idle"></span>Работа сервера <span class="mute">· нет данных о проверках</span></summary>
+      <div class="dbody"><div class="mute" style="font-size:12px">Не удалось загрузить прогоны сервера: ${esc(String(SJ.runsError).slice(0, 120))}. Следующий опрос попробует снова.</div></div></details>`;
+    return;
+  }
   const runs = SJ.runs || [], byMin = new Map(runs.map(r => [Math.floor(Date.parse(r.ts) / 6e4), r]));
   const nowMin = Math.floor(Date.now() / 6e4), cells = [];
   for (let m = nowMin - 119; m <= nowMin; m++) {
@@ -777,7 +787,6 @@ function renderServer() {
   const avgMs = okN ? win.filter(r => r.ok).reduce((a, r) => a + r.ms, 0) / okN : null;
   const lastErr = runs.find(r => !r.ok), noColl = win.filter(r => r.ok && r.error).length;
   const share = okN / expected * 100, st = share >= 95 ? '' : share >= 80 ? 'idle' : 'bad';
-  const wasOpen = el.querySelector('details')?.open ? ' open' : '';
   el.innerHTML = `<details class="dis"${wasOpen}><summary><span class="sdot ${st}"></span>${st ? 'Сервер работает с перебоями' : 'Сервер работает'} <span class="mute">· ${share.toFixed(0)}% проверок успешны за 4 часа</span></summary>
     <div class="dbody"><div class="mute" style="font-size:12px">Каждая клетка — одна минута за последние 2 часа: зелёная — проверка рынка прошла, жёлтая — прошла, но коллектор не ответил и бот посчитал всё сам (дольше, но так же), красная — ошибка, серая — проверки не было.</div>
     <div class="strip">${cells.join('')}</div>
