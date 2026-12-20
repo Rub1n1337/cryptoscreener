@@ -6,7 +6,7 @@
 import * as M from '../supabase/functions/_shared/math.js';
 import {$, DEF, SCAN_MS, load, save, PC, fp, cl, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, curH, METHOD_NAME,
   hlOpts, isPhone, coinQ, normQ, savedSort, keepFocus, liveTag, tickLive} from './core.js';
-import './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
+import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {renderChart, hoverIndex, priceAt, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {renderJournal, drawCardSoon} from './journal.js';
 import {SJ, BP, activeProfile, myOpen, runBot, shareUrl} from './bot.js';
@@ -643,7 +643,7 @@ const TF_NEXT = {'5m':'1h', '15m':'4h', '1h':'1d', '4h':'1d', '1d':'1w', '1w':'1
 let tf2On = load('sr_tf2', false), tf2Pref = load('sr_tf2tf', null), chart2 = null, chart2View = null, chart2Geo = null, hover2 = null, hover2Y = null, tf2Req = 0, zm2 = null;
 const tf2Now = () => tf2Pref && tf2Pref !== S.tf ? tf2Pref : TF_NEXT[S.tf];   // never the same timeframe as the main chart
 async function loadTf2() {
-  if (!tf2On) return;
+  if (!tf2On || LOCKED) return;   // signed out: no market requests before sign-in (startCharts opens tf2 too)
   const tf = tf2Now(), want = chartSym, req = ++tf2Req;
   document.querySelectorAll('#tf2seg .tab').forEach(b => b.classList.toggle('on', b.dataset.tf2 === tf));
   try {
