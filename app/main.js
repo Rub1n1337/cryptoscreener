@@ -23,7 +23,7 @@ import {J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cl
 import * as JOURNAL from './journal.js';   // wave 5
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
-import {S, favs, barsFor, rows, cache, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon,
+import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setWide,
   setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, loadBeta} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
@@ -45,7 +45,7 @@ MK.start({page:() => page, sound:() => sound, go:(...a) => go(...a), setHash:(..
 ACC.start({evClose:() => evClose(), closeGuard:() => closeGuard(), syncProfileNtf:() => syncProfileNtf(), botGone:() => botGone()})
   .then(() => profileBot());
 // ---------- my bot, the shared bot, Telegram: app/bot.js (wave 6); their listeners start here ----------
-BOT.start({S:() => S, cache:() => cache, chart:() => chart, barsFor:(...a) => barsFor(...a), go:(...a) => go(...a), openJournal:m => openJournal(m),
+BOT.start({S:() => S, cache:() => cache, cacheTag:() => cacheTag, chart:() => chart, barsFor:(...a) => barsFor(...a), go:(...a) => go(...a), openJournal:m => openJournal(m),
   notifyUser:(...a) => notifyUser(...a), renderAway:() => renderAway(), drawChart:() => drawChart(), renderDetail:() => renderDetail(), ago:ms => ago(ms),
   liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(), syncInputs:() => syncInputs(), loadChart:() => loadChart(),
   rescanNow() { clearTimeout(scanTimer); scan(); }});

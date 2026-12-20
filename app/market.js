@@ -37,7 +37,7 @@ const barsFor = (set = S) => Math.min(1000, Math.max(M.BARS, set.N + 150));
 const forAnalysis = (K, set = S) => { const n = barsFor(set); return K && K.length > n ? K.slice(-n) : K; };
 
 // ---------- scanner ----------
-let rows = [], cache = {}, scanning = false, scanQueued = false, lastScan = 0, footBase = '', prevScanDone = false;
+let rows = [], cache = {}, cacheTag = null, scanning = false, scanQueued = false, lastScan = 0, footBase = '', prevScanDone = false;   // cacheTag: {tf, N} the cached scan candles were loaded for
 let [sortKey, sortDir] = savedSort('sr_msort', '#mhead', ['ext', -1]);
 async function scan() {
   if (scanning) { scanQueued = true; return; }
@@ -66,7 +66,9 @@ async function scan() {
       const prevSig = new Set(rows.filter(r => conf(r) || r.wasRev).map(r => r.sym));   // a weakened signal coming back is not new
       const prevPx = new Map(rows.map(r => [r.sym, r.price]));   // for the user's level-crossing alerts
       const prevRows = rows;
-      rows = res; cache = fresh; lastScan = Date.now();
+      rows = res; lastScan = Date.now();
+      // the settings changed while the scan ran: its candles belong to the old tf/N and are not cached
+      if (S.tf === tf && S.N === set.N) { cache = fresh; cacheTag = {tf, N:set.N}; }
       const newSig = prevScanDone ? rows.filter(r => conf(r)?.score >= S.minScore && !prevSig.has(r.sym)) : [];
       flashSyms = new Set(newSig.map(r => r.sym)); setTimeout(() => { flashSyms = new Set(); }, 3000);   // new signals glow once in the table
       if (newSig.length) {
@@ -905,6 +907,6 @@ document.addEventListener('visibilitychange', () => {   // armed once: a repeate
 export const setChartSym = s => { if (s !== chartSym) { chartView = null; chart2View = null; } chartSym = s; };
 export const loadBeta = async () => betaMod ||= await import('../beta.js');   // the lessons' «Проверьте сами»
 
-export {S, favs, barsFor, rows, cache, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
+export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setWide, setLevelMode,
   tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp};

@@ -315,11 +315,11 @@ async function botStep() {
     let list;
     if (P.coins.mode === 'list') list = [...P.coins.list];
     else { if (!tickerCache || now - tickerCache.t > 5 * 6e4) tickerCache = {t:now, d:await api('/api/v3/ticker/24hr')}; list = M.pickSymbols(tickerCache.d, P.coins.top, [], now); }
-    // the market scan already has these candles when the profile uses the same timeframe and channel; the same history length
-    // as the server bots and the collector (M.BARS), so the strength matches theirs
-    const S = hooks.S(), same = set.tf === S.tf && set.N === S.N, own = {}, nb = barsFor(set);
-    await pool(list.filter(s => !(same && hooks.cache()[s])), 8, async s => { try { own[s] = await klines(s, set.tf, nb); } catch {} });
-    const kOf = s => { const K = (same && hooks.cache()[s]) || own[s]; return K && K.length > nb ? K.slice(-nb) : K; };
+    // the market scan already has these candles when it was loaded for exactly this profile's timeframe and N; the same
+    // history length as the server bots and the collector (M.BARS), so the strength matches theirs
+    const S = hooks.S(), cache = hooks.cache(), tag = hooks.cacheTag?.(), same = !!tag && tag.tf === set.tf && tag.N === set.N, own = {}, nb = barsFor(set);
+    await pool(list.filter(s => !(same && cache[s])), 8, async s => { try { own[s] = await klines(s, set.tf, nb); } catch {} });
+    const kOf = s => { const K = (same && cache[s]) || own[s]; return K && K.length > nb ? K.slice(-nb) : K; };
     const botRows = list.map(s => { const K = kOf(s); return K ? M.analyze(s, K, set) : null; }).filter(Boolean);
     // exits are checked on each position's own timeframe
     const exitK = {};
@@ -327,7 +327,7 @@ async function botStep() {
     // position's timeframe) a stop or a take hit in the gap went unseen and was never checked again. Binance gives 1000 at most
     await pool(J.open, 6, async p => {
       const tf = tfOf(p.tfms) || set.tf, need = Math.min(1000, Math.ceil((now - Math.max(p.time, +J.checked || 0)) / p.tfms) + 3);
-      const have = tf === set.tf && kOf(p.sym) ? kOf(p.sym) : tf === S.tf && hooks.cache()[p.sym] ? hooks.cache()[p.sym] : null;
+      const have = tf === set.tf && kOf(p.sym) ? kOf(p.sym) : tag && tag.tf === tf && tag.N === set.N && cache[p.sym] ? cache[p.sym] : null;
       exitK[p.sym] = have && have.length >= need ? have : await klines(p.sym, tf, Math.max(150, need)).catch(() => have);
     });
     // it trades by the regime of the profile's own timeframe, as the backtest of that profile does. Awaited before the journal
