@@ -78,6 +78,9 @@ const KEYS = {
   sr_bsym:'device', sr_btf:'device', sr_delisted:'device', sr_beta:'device',
 };
 const SYNC = new Set(Object.keys(KEYS).filter(k => KEYS[k] === 'profile'));
+// keys of the previous account in this browser: everything that follows the profile, plus its journals, bot secret and notes
+const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf'];
+const wipeLocal = () => { for (const k of [...SYNC, ...LOCAL_KEYS]) try { localStorage.removeItem(k); } catch { /* storage unavailable: nothing to clear */ } };
 // a value from the profile is taken only in a shape this code reads: a wrong one (an older or newer page, a broken write) would
 // stop the page from starting on every device of the profile (sr_bot without profiles did, in a test). Left out, it stays in
 // the profile until this device's own value replaces it
@@ -337,7 +340,12 @@ async function syncStartNow(atStart) {
   if (!AUTH) return;
   const uid = authUid(); if (!uid) return;
   let rows = atStart ? EARLY?.rows : null; EARLY = null;   // the answer the page started with, already in storage
-  if (!rows) try { rows = (await stateRows(true)).filter(r => SYNC.has(r.key)); } catch { return; }   // offline: syncCheck tries again
+  if (!rows) try { rows = (await stateRows(true)).filter(r => SYNC.has(r.key)); } catch {
+    // offline: syncCheck tries again; another profile's data must still not stay here
+    const cur = load('sr_sync', null);
+    if (cur?.uid && cur.uid !== uid) { wipeLocal(); SYNCV = {uid, v:{}, h:{}, t:{}}; save('sr_sync', SYNCV); location.reload(); }
+    return;
+  }
   SYNCV = load('sr_sync', null);   // as this device's tabs keep it now
   if (SYNCV?.uid === uid) {
     const {take, send, learn} = syncPlan(rows, syncMeta());
@@ -348,6 +356,17 @@ async function syncStartNow(atStart) {
       if (atStart) syncApply(take);   // reloads
       else toast('Настройки изменены на другом устройстве', 'Нажмите, чтобы применить их здесь', 'info', () => syncApply(take, true), 15000);
     }
+    return;
+  }
+  // the browser keeps another profile's data (so it was an account signed in here before): it belongs to that account and
+  // is not sent to this profile. Clear it, take what this profile has and reload so the modules read the empty keys
+  if (SYNCV?.uid && SYNCV.uid !== uid) {
+    wipeLocal();
+    SYNCV = {uid, v:Object.fromEntries(rows.map(r => [r.key, r.version])), h:Object.fromEntries(rows.map(r => [r.key, valFp(r.value)])), t:{}};
+    save('sr_sync', SYNCV);   // the new uid is stored before the reload: the next start takes the normal branch
+    syncReady = true;
+    if (rows.length) return syncApply(rows, true);
+    location.reload();
     return;
   }
   // the first sign-in with this profile on this device
