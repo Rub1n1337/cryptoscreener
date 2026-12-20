@@ -598,7 +598,8 @@ async function runUserBots(now: number, reqStart: number) {
   const sigGroups: Groups = new Map();
   for (const { b, P, S, list } of later) {
     const A = alertsOf(b.alerts);
-    if (A.sig.on && A.sig.top > list.length && P.coins?.mode !== "list") addTask(sigGroups, S, M.pickSymbols(ticker, A.sig.top, [], now));
+    // a profile's own coin list also gets the chosen top (list + top): its signals are for trading by hand too
+    if (A.sig.on && A.sig.top > 0 && (P.coins?.mode === "list" || A.sig.top > list.length)) addTask(sigGroups, S, M.pickSymbols(ticker, A.sig.top, list, now));
     if (A.mkt) addTask(sigGroups, A.mkt, M.pickSymbols(ticker, A.mkt.top, [], now));
   }
   await remote(sigGroups, true, now, RM, 15_000);
@@ -627,8 +628,8 @@ async function runUserBots(now: number, reqStart: number) {
     const sigMin = Math.max(40, S.minScore), inList = new Set(list);   // a floor of 40: a profile with no threshold would message every touch
     const tfms = (M.TFMS as any)[S.tf], win = M.TOUCH_BARS * tfms;
     let sigRows = rows;
-    if (A.top > list.length && P.coins?.mode !== "list") {
-      const wide = M.pickSymbols(ticker, A.top, [], now).filter((s: string) => !inList.has(s)), KW: Record<string, any> = {};
+    if (A.top > 0 && (P.coins?.mode === "list" || A.top > list.length)) {
+      const wide = M.pickSymbols(ticker, A.top, list, now).filter((s: string) => !inList.has(s)), KW: Record<string, any> = {};
       await pool(wide.filter((s: string) => !RM.has(rkey(s, S))), PAR, async (s) => { KW[s] = await getK(s, S.tf, true); });
       sigRows = [...rows, ...wide.map((s: string) => analyzeK(s, KW[s], S)).filter(Boolean)];
     }
@@ -687,7 +688,8 @@ async function runUserBots(now: number, reqStart: number) {
       if (r.score < sigMin || (A.long && r.tradeSide !== "LONG") || (A.when === "confirmed" && stage < 2)) continue;
       fresh.push({ r, key, stage, retry });
     }
-    const note = (r: any, stage: number) => !inList.has(r.sym) ? `✋ для ручной торговли: бот торгует топ-${list.length}, по этой монете не войдёт`
+    const botCoins = P.coins?.mode === "list" ? "по списку профиля" : `топ-${list.length}`;
+    const note = (r: any, stage: number) => !inList.has(r.sym) ? `✋ для ручной торговли: бот торгует ${botCoins}, по этой монете не войдёт`
       : stage === 3 ? "🤖 бот вошёл в сделку" : entered.has(r.sym) ? "🤖 бот уже в сделке по этой монете"
       : stage === 1 ? (r.brkMode ? (r.brk ? "🤖 пробой есть, бот решит по закрытию свечи" : "🤖 бот ждёт подтверждения пробоя")
         : r.rev0 ? "🤖 разворот есть, бот решит по закрытию свечи: войдёт, если цена удержится в канале" : "🤖 бот ждёт подтверждения разворота")
