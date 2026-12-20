@@ -445,14 +445,18 @@ async function runUserBots(now: number, reqStart: number) {
   // taken least recently checked first (they used to come in table order, so past 40 the same ones went first every minute and
   // the rest never ran), and KEEP places stay for bots without positions, or those would never get one
   // reset_n: how many times the journal was reset — ub_commit refuses the step's write if it changed meanwhile
-  const RUN = 40, KEEP = 10, FIELDS = "id, config, balance, start_balance, reset_n, tg_chat, alerts, sig_sent, active_profile, regime", seen = new Date(now - 30 * 864e5).toISOString();
+  const RUN = 40, KEEP = 10, FIELDS = "id, config, balance, start_balance, reset_n, tg_chat, alerts, sig_sent, active_profile, regime, last_seen", seen = new Date(now - 30 * 864e5).toISOString();
   const oldest = { ascending: true, nullsFirst: true };
   const { data: held } = await db.from("user_bots").select(`${FIELDS}, user_positions!inner(bot_id)`).eq("enabled", true).order("checked_at", oldest).limit(RUN);
-  const heldIds = new Set((held ?? []).map((b: any) => b.id));
+  // a bot whose owner has not opened the site for 30 days is not scheduled for entries; one still holding positions goes
+  // through exitsOnly below, as a paused bot does
+  const alive = (b: any) => !!b.last_seen && Date.parse(b.last_seen) > now - 30 * 864e5;
+  const heldNow = (held ?? []).filter(alive), heldOld = (held ?? []).filter((b: any) => !alive(b));
+  const heldIds = new Set(heldNow.map((b: any) => b.id));
   const { data: rest } = await db.from("user_bots").select(FIELDS).eq("enabled", true).gt("last_seen", seen).not("config->profiles->0", "is", null)
     .order("checked_at", oldest).limit(RUN);
   const others = (rest ?? []).filter((b: any) => !heldIds.has(b.id));
-  const bots = [...(held ?? []).slice(0, Math.max(RUN - KEEP, RUN - others.length)), ...others].slice(0, RUN);
+  const bots = [...heldNow.slice(0, Math.max(RUN - KEEP, RUN - others.length)), ...others].slice(0, RUN);
   QUIET.clear();   // recomputed per chat below, each run
   // exits only, no entries: a paused bot's positions (below) and an enabled bot left without profiles (since 2.110 ub_set refuses
   // an empty list; older ones may remain) — stops, takes, time stops and «Закрыть» (closeReq) still work. onlyReq: closeReq ones only.
@@ -484,7 +488,7 @@ async function runUserBots(now: number, reqStart: number) {
   const queued = new Set(bots.map((b: any) => b.id));
   const { data: paused } = await db.from("user_bots").select(`${FIELDS}, user_positions!inner(bot_id)`).eq("enabled", false)
     .order("checked_at", oldest).limit(RUN);
-  for (const b of (paused ?? []).filter((b: any) => !queued.has(b.id))) {
+  for (const b of [...heldOld, ...(paused ?? [])].filter((b: any) => !queued.has(b.id))) {
     if (Date.now() - reqStart > 60_000) break;   // the active bots below come first in the time left
     try { if (!(await exitsOnly(b, false)).length) await db.from("user_bots").update({ checked_at: new Date(now).toISOString() }).eq("id", b.id); }
     catch (e) { await db.from("user_bots").update({ last_error: String((e as Error)?.message ?? e) }).eq("id", b.id); }
