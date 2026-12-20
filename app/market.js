@@ -298,9 +298,15 @@ async function loadChart(sym) {
     if (req !== chartReq) return;
     if (wrap.dataset.wait) wrap.dataset.wait = 'Не удалось загрузить график';
     // a minute's refresh that failed keeps the chart and its numbers (a note says they are old); another coin that failed
-    // clears the previous coin's numbers. Either way «Повторить» is right there, and the next minute tries again
+    // clears the previous coin's chart and numbers. Either way «Повторить» is right there, and the next minute tries again
     const kept = chart?.sym === want;
-    if (!kept) { $('#ctitle').textContent = pair(want) + ' — график недоступен'; $('#cstats').textContent = ''; }
+    if (!kept) {
+      chartK = null; chart = null; chart2 = null; chartGeo = null; chart2Geo = null;
+      delete wrap.dataset.wait;
+      for (const s of ['#cv', '#cv2']) { const c = $(s); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+      $('#ctitle').textContent = pair(want) + ' — график недоступен'; $('#cstats').textContent = '';
+      renderDetail();
+    }
     $('#chartNote').textContent = /HTTP 400/.test(e.message) ? `Пары ${pair(want)} нет на Binance. Нужна монета к USDT, например BTC или SOL.`
       : kept ? 'Не удалось обновить график — показаны данные прошлого обновления.' : `Не удалось загрузить график (${e.message || 'нет связи'}). Попробую снова через минуту.`;
     $('#chartErr').classList.remove('hidden');
