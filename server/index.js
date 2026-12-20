@@ -28,6 +28,14 @@ const WSF_PUB = 'wss://fstream.binance.com/public/stream?streams=', WSF_MKT = 'w
 const STABLE = /^(USDC|FDUSD|TUSD|BUSD|DAI|USDP|EUR|AEUR|USD1|XUSD|PAXG|XAUT|RLUSD|USDE|USDS|PYUSD|EURI|WBTC|WBETH|BFUSD|BNSOL)USDT$/;   // stablecoins, gold and wrapped tokens: no point charting them
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+// errors from message handlers: one line, and at most one per minute per place so a broken stream cannot flood the log
+const errAt = new Map();
+const logErr = (place, e) => {
+  const now = Date.now();
+  if (now - (errAt.get(place) || 0) < 60e3) return;
+  errAt.set(place, now);
+  console.error(new Date().toISOString().slice(11, 19), place, e?.message || e);
+};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // a "nice" price bin ≈ 0.05% of the price, fixed per coin so the history lines up over time
 const niceStep = (p, share = 0.0005) => { const raw = p * share, m = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].find(x => x * m >= raw) * m; };
@@ -128,12 +136,14 @@ const gateAt = {spot:0, fut:0};
 const snapGate = mkt => { const now = Date.now(), at = Math.max(now, gateAt[mkt]); gateAt[mkt] = at + 3000; return sleep(at - now); };
 // spot: each event continues the last one (U = previous u + 1); futures: each event names the previous one (pu = previous u)
 function applyDepth(b, ev, fut) {
-  if (fut ? ev.u < b.id : ev.u <= b.id) return true;
-  if (!b.ok) { if (ev.U > (fut ? b.id : b.id + 1)) return false; b.ok = true; }
-  else if (fut ? ev.pu !== b.id : ev.U !== b.id + 1) return false;
-  for (const [p, q] of ev.b) +q ? b.bids.set(+p, +q) : b.bids.delete(+p);
-  for (const [p, q] of ev.a) +q ? b.asks.set(+p, +q) : b.asks.delete(+p);
-  b.id = ev.u; return true;
+  try {
+    if (fut ? ev.u < b.id : ev.u <= b.id) return true;
+    if (!b.ok) { if (ev.U > (fut ? b.id : b.id + 1)) return false; b.ok = true; }
+    else if (fut ? ev.pu !== b.id : ev.U !== b.id + 1) return false;
+    for (const [p, q] of ev.b) +q ? b.bids.set(+p, +q) : b.bids.delete(+p);
+    for (const [p, q] of ev.a) +q ? b.asks.set(+p, +q) : b.asks.delete(+p);
+    b.id = ev.u; return true;
+  } catch (e) { logErr('applyDepth', e); return false; }
 }
 async function resync(c) {
   if (c.syncing) return;
@@ -190,16 +200,20 @@ function closeFp(c) {
 // ---------- futures liquidations (one stream for the whole market) -> a liquidation heatmap ----------
 const LIQ_URL = 'wss://fstream.binance.com/market/ws/!forceOrder@arr';
 function onLiq(o) {
+  if (!o) return;
   const c = coins.get(cid(o.s, 'fut')); if (!c || !c.base) return;   // liquidations belong to the futures twin
-  const p = +o.ap || +o.p, usd = p * (+o.z || +o.q); if (!usd) return;
-  const t = Math.floor(+o.T / 6e4) * 6e4;
+  const p = +o.ap || +o.p, T = +o.T, usd = p * (+o.z || +o.q);
+  if (!(Number.isFinite(p) && p > 0) || !Number.isFinite(T) || T <= 0 || !(Number.isFinite(usd) && usd > 0)) return;
+  const t = Math.floor(T / 6e4) * 6e4;
   if (c.liqT !== t) { closeLiq(c); c.liqT = t; c.liqCur = new Map(); }
   const k = Math.floor(p / c.base), r = c.liqCur.get(k) || [0, 0];
   r[o.S === 'SELL' ? 1 : 0] += usd; c.liqCur.set(k, r);   // SELL: a long was liquidated
 }
 function closeLiq(c) {
   if (!c.liqCur?.size) return;
-  const ks = [...c.liqCur.keys()], k0 = Math.min(...ks), n = Math.max(...ks) - k0 + 1, buy = new Float32Array(n), sell = new Float32Array(n);
+  const ks = [...c.liqCur.keys()], k0 = Math.min(...ks), n = Math.max(...ks) - k0 + 1;
+  if (!(n > 0 && n <= 1e5)) { c.liqCur = null; return; }   // never expected: a broken price must not allocate a huge array
+  const buy = new Float32Array(n), sell = new Float32Array(n);
   for (const [k, [b, s]] of c.liqCur) { buy[k - k0] = b; sell[k - k0] = s; }
   const rec = {t:c.liqT, k0, buy, sell}; c.liq.push(rec); if (c.liq.length > KEEP_MIN) c.liq.shift();
   c.liqCur = null; disk.append(c, 'liq', rec);
@@ -207,7 +221,10 @@ function closeLiq(c) {
 function liqStream(attempt = 0) {
   const ws = new WebSocket(LIQ_URL); let opened = false;
   ws.on('open', () => { opened = true; log('liquidation stream open'); });
-  ws.on('message', buf => { let m; try { m = JSON.parse(buf); } catch { return; } if (m.o) onLiq(m.o); });
+  ws.on('message', buf => {
+    let m; try { m = JSON.parse(buf); } catch { return; }
+    try { if (m?.o) onLiq(m.o); } catch (e) { logErr('liq ws', e); }
+  });
   ws.on('error', e => log('liquidation stream error', e.message));
   ws.on('close', () => { const wait = Math.min(60e3, 2000 * 2 ** (opened ? 0 : attempt)); setTimeout(() => liqStream(opened ? 0 : attempt + 1), wait); });
   setTimeout(() => ws.close(), 23 * 3600e3);
@@ -225,7 +242,9 @@ function sampleHeat(c) {
 }
 function closeHeat(c) {
   const h = c.heatCur; if (!h?.m.size) return;
-  const ks = [...h.m.keys()], k0 = Math.min(...ks), v = new Float32Array(Math.max(...ks) - k0 + 1);
+  const ks = [...h.m.keys()], k0 = Math.min(...ks), n = Math.max(...ks) - k0 + 1;
+  if (!(n > 0 && n <= 1e5)) { c.heatCur = null; return; }   // never expected: a broken price must not allocate a huge array
+  const v = new Float32Array(n);
   for (const [k, x] of h.m) v[k - k0] = x;
   const rec = {t:h.t, k0, v}; c.heat.push(rec); if (c.heat.length > KEEP_MIN) c.heat.shift();
   disk.append(c, 'heat', rec);
@@ -250,8 +269,10 @@ function stream(group, mkt = 'spot', what = 'both', attempt = 0) {
   ws.on('message', buf => {
     const t0 = performance.now(); RES.msgs++; RES.bytes += buf.length;
     let m; try { m = JSON.parse(buf); } catch { return; }
-    const c = coins.get(cid(m.data?.s, mkt)); if (!c) return;
-    if (m.stream.endsWith('@aggTrade')) onTrade(c, m.data); else onDepth(c, m.data);
+    try {
+      const c = coins.get(cid(m?.data?.s, mkt)); if (!c) return;
+      if (m.stream.endsWith('@aggTrade')) onTrade(c, m.data); else onDepth(c, m.data);
+    } catch (e) { logErr('ws ' + mkt + ' ' + what, e); }
     RES.msgMs += performance.now() - t0;
   });
   ws.on('error', e => log('stream error', e.message));
@@ -456,6 +477,6 @@ http.createServer((req, res) => {
   for (let i = 0; i < syms.length; i += 10) stream(syms.slice(i, i + 10));
   for (let i = 0; i < futs.length; i += 10) { stream(futs.slice(i, i + 10), 'fut', 'depth'); stream(futs.slice(i, i + 10), 'fut', 'trade'); }
   liqStream();
-  setInterval(() => { const t0 = performance.now(); for (const c of coins.values()) sampleHeat(c); RES.heatMs += performance.now() - t0; }, 10e3);
+  setInterval(() => { const t0 = performance.now(); for (const c of coins.values()) { try { sampleHeat(c); } catch (e) { logErr('sampleHeat', e); } } RES.heatMs += performance.now() - t0; }, 10e3);
   setInterval(() => { const t = Math.floor(Date.now() / 6e4) * 6e4, t0 = performance.now(); for (const c of coins.values()) { if (c.fpT && c.fpT < t) { closeFp(c); c.fpT = 0; c.fpCur = null; } if (c.liqT && c.liqT < t) { closeLiq(c); c.liqT = 0; } if (c.book?.ok) prune(c); } RES.pruneMs += performance.now() - t0; }, 15e3);
 })();
