@@ -230,21 +230,28 @@ const missing = (r: any) => {
   if (c.volume === false) m.push("объём обычный");
   return m.length ? `: ${m.join(", ")}` : "";
 };
+// the side of the trade: for breakout strategies it is the direction of the breakout, not the band that was touched
+const brkMode = (r: any, S: any) => { const m = M.modeOf(r, S); return m === "breakout" || m === "breakout_long"; };
+const brkSide = (r: any) => r?.brk ? (r.brk.side === "long" ? "LONG" : "SHORT") : null;
+const sigSide = (r: any, S: any) => brkMode(r, S) ? (M.wants(r, S) || brkSide(r)) : (r.side === "low" ? "LONG" : "SHORT");
+const tradeSideOf = (r: any) => r.tradeSide || (r.side === "low" ? "LONG" : "SHORT");
 const sigLine = (tf: string, short = false) => (r: any) => {
-  const long = r.side === "low", toMid = (r.mid / r.price - 1) * 100, tfms = (M.TFMS as any)[tf];
+  const long = tradeSideOf(r) === "LONG", touchLow = r.side === "low", ok = r.conf ?? r.rev;
+  const toMid = (r.mid / r.price - 1) * 100, tfms = (M.TFMS as any)[tf];
   const left = r.touchTime + M.TOUCH_BARS * tfms - Date.now(), hlMs = r.hl * tfms;
   const head = `${long ? "🟢" : "🔴"} <b>${long ? "LONG" : "SHORT"} ${coin(r.sym)}</b> · сила <b>${r.score}</b>`;
-  const state = r.rev ? "✔ отскок подтверждён" : `⏳ ждём подтверждения${missing(r)}`;
+  const state = r.brkMode ? (ok ? "✔ пробой подтверждён" : "⏳ ждём подтверждения")
+    : ok ? "✔ отскок подтверждён" : `⏳ ждём подтверждения${missing(r)}`;
   const lv = r.lv, rrTxt = lv ? `1 : ${(lv.tpD / lv.slD).toFixed(1)}` : "";
-  if (short) return `${head} · ${r.rev ? "✔" : "⏳"}\n` +
+  if (short) return `${head} · ${ok ? "✔" : "⏳"}\n` +
     (lv ? `вход ${px(lv.e)} · тейк ${px(lv.tp)} ${pct(lv.tp, lv.e)} · стоп ${px(lv.sl)} ${pct(lv.sl, lv.e)}` : `цена ${px(r.price)} · до центра ${toMid >= 0 ? "+" : "−"}${Math.abs(toMid).toFixed(1)}%`) +
     (r.botNote ? `\n${r.botNote}` : "");
   const plan = lv
     ? `Вход ${px(lv.e)}\nТейк ${px(lv.tp)} · ${pct(lv.tp, lv.e)}\nСтоп ${px(lv.sl)} · ${pct(lv.sl, lv.e)}\n<i>риск : прибыль ${rrTxt}</i>`
     : `Цена ${px(r.price)} · до центра ${toMid >= 0 ? "+" : "−"}${Math.abs(toMid).toFixed(1)}%`;
-  const edge = long ? "нижнюю" : "верхнюю";
+  const edge = touchLow ? "нижнюю" : "верхнюю";
   // exc: how far past the band, in σ; a few hundredths is a touch, not a way out
-  const why = [+r.exc >= 0.05 ? `вышла за ${edge} границу на ${(+r.exc).toFixed(+r.exc < 1 ? 2 : 1)}σ` : `коснулась ${long ? "нижней" : "верхней"} границы`,
+  const why = [+r.exc >= 0.05 ? `вышла за ${edge} границу на ${(+r.exc).toFixed(+r.exc < 1 ? 2 : 1)}σ` : `коснулась ${touchLow ? "нижней" : "верхней"} границы`,
     r.volX ? `объём ×${(+r.volX).toFixed(1)}` : "", `RSI ${Math.round(r.rsi)}`].filter(Boolean).join(" · ");
   const hl = !isFinite(hlMs) || hlMs >= 30 * 864e5 ? "монета в тренде ⚠️" : `к центру обычно за ${dur(hlMs)}${r.hl <= 20 ? " ✅" : r.hl > 40 ? " ⚠️" : ""}`;
   return `${head}\n\n${plan}\n\n📊 ${why}\n${state}\n⌛ войти можно ещё ${left > 6e4 ? dur(left) : "минуту"} · ${hl}` + (r.botNote ? `\n${r.botNote}` : "");
@@ -252,17 +259,20 @@ const sigLine = (tf: string, short = false) => (r: any) => {
 // why the profile's own bot passes a signal at its threshold — so a signal it doesn't take is not a mystery
 function whyNot(r: any, S: any, nOpen: number) {
   const mode = M.modeOf(r, S), reg = M.regimeOf(r.mkt, S), only = S.regimeOnly || "any";
+  const brk = mode === "breakout" || mode === "breakout_long", side = brkSide(r);
   if (S.strategy === "switch" && reg == null) return "режим рынка сейчас неизвестен (не загрузились свечи BTC) — «переключатель» ждёт";
   if (mode === "none") return "рынок падает — «переключатель» в падении не торгует";
-  if (mode === "breakout_long") return "рынок растёт — «переключатель» берёт только пробои вверх";
+  if (mode === "breakout_long" && side !== "LONG") return "рынок растёт — «переключатель» берёт только пробои вверх";
   if (only === "flat" && reg !== "flat") return "профиль торгует только в боковике";
   if (only === "impulse" && (reg == null || reg === "flat")) return "профиль торгует только в импульсе";
-  if (S.coinErMax && mode !== "breakout" && r.er >= S.coinErMax) return "монета сама в тренде (фильтр профиля)";
-  if (!r.rev) return "разворот не подтверждён";
-  if (S.longOnly && r.side === "up") return "профиль торгует только LONG";
-  if (mode === "revert_trend" && !(r.side === "low" ? r.slope > 0 : r.slope < 0)) return "отскок против тренда канала";
+  if (S.coinErMax && !brk && r.er >= S.coinErMax) return "монета сама в тренде (фильтр профиля)";
+  if (brk) { if (!side) return "пробой не подтверждён"; }
+  else if (!r.rev) return "разворот не подтверждён";
+  const trade = brk ? (M.wants(r, S) || side) : (r.side === "low" ? "LONG" : "SHORT");
+  if (S.longOnly && trade === "SHORT") return "профиль торгует только LONG";
+  if (!brk && mode === "revert_trend" && !(r.side === "low" ? r.slope > 0 : r.slope < 0)) return "отскок против тренда канала";
   if (S.minWidth && !((r.up - r.lo) / r.mid * 100 >= S.minWidth)) return `канал уже ${S.minWidth}% (фильтр профиля)`;
-  if (S.maxHL && !(isFinite(r.hl) && r.hl <= S.maxHL)) return `T½ ${isFinite(r.hl) ? Math.round(r.hl) + " свечей" : "— тренд"}, а в профиле T½ ≤ ${S.maxHL}`;
+  if (!brk && S.maxHL && !(isFinite(r.hl) && r.hl <= S.maxHL)) return `T½ ${isFinite(r.hl) ? Math.round(r.hl) + " свечей" : "— тренд"}, а в профиле T½ ≤ ${S.maxHL}`;
   if (nOpen >= M.slotsOf(S)) return `заняты все места (${M.slotsOf(S)})`;
   return "до центра осталось мало места или по монете недавно была сделка";
 }
@@ -618,16 +628,26 @@ async function runUserBots(now: number, reqStart: number) {
       return best;
     };
     const fresh: any[] = [], upd: any[] = [];
-    // "confirmed" is the bot's own moment: the reversal held to the close of the next candle (M.tradeRow, as the backtest)
-    const conf = (r: any) => { const c = M.tradeRow({ ...r, mkt: r.mkt ?? mktT }); return c?.rev ? c : null; };
+    // "confirmed" is the bot's own moment: the reversal held to the close of the next candle (M.tradeRow, as the backtest).
+    // For breakout strategies the bot enters on a closed bar beyond the band (r.brk), not on a reversal
+    const conf = (r: any) => {
+      const c = M.tradeRow({ ...r, mkt: r.mkt ?? mktT });
+      if (!c) return null;
+      return brkMode(c, S) ? (c.brk ? c : null) : c.rev ? c : null;
+    };
     for (const r0 of sigRows) {
       if (!r0.touchTime || r0.score == null) continue;
-      const c = conf(r0), r = c ? { ...r0, rev: true, score: c.score } : { ...r0, rev: false, rev0: r0.rev };
+      const c = conf(r0), base = { ...r0, mkt: r0.mkt ?? mktT }, src = c ?? base, brk = brkMode(src, S);
+      const s0 = sigSide(src, S);
+      if (brk && !s0) continue;
+      const side = s0 || (r0.side === "low" ? "LONG" : "SHORT");
+      const r = c ? { ...base, rev: !brk, conf: true, score: c.score, brkMode: brk, tradeSide: side, ...(brk ? { brk: c.brk } : {}) }
+        : { ...base, rev: false, conf: false, rev0: r0.rev, brkMode: brk, tradeSide: side };
       const key = `s:${r.sym}:${r.touchTime}`;
       let ep = episode(r), retry = 0;
       // its first message did not get through (see below): the signal goes out again as new
       if (ep && !isTold(ep[1])) { retry = ep[1].retry; delete sent[ep[0]]; ep = null; }
-      const stage = inList.has(r.sym) && (entered.get(r.sym) ?? 0) >= r.touchTime ? 3 : r.rev ? 2 : 1;
+      const stage = inList.has(r.sym) && (entered.get(r.sym) ?? 0) >= r.touchTime ? 3 : r.conf ? 2 : 1;
       if (ep) {
         const prev = ep[1], newTouch = prev.tt != null && prev.tt !== r.touchTime;
         if (ep[0] !== key) delete sent[ep[0]];
@@ -637,19 +657,21 @@ async function runUserBots(now: number, reqStart: number) {
         else if (newTouch && prev.st === 2 && stage === 1) upd.push({ r, prev, stage, failed: true });   // the bounce didn't hold
         continue;
       }
-      if (r.score < sigMin || (A.long && r.side !== "low") || (A.when === "confirmed" && stage < 2)) continue;
+      if (r.score < sigMin || (A.long && r.tradeSide !== "LONG") || (A.when === "confirmed" && stage < 2)) continue;
       fresh.push({ r, key, stage, retry });
     }
     const note = (r: any, stage: number) => !inList.has(r.sym) ? `✋ для ручной торговли: бот торгует топ-${list.length}, по этой монете не войдёт`
       : stage === 3 ? "🤖 бот вошёл в сделку" : entered.has(r.sym) ? "🤖 бот уже в сделке по этой монете"
-      : stage === 1 ? (r.rev0 ? "🤖 разворот есть, бот решит по закрытию свечи: войдёт, если цена удержится в канале" : "🤖 бот ждёт подтверждения разворота")
+      : stage === 1 ? (r.brkMode ? (r.brk ? "🤖 пробой есть, бот решит по закрытию свечи" : "🤖 бот ждёт подтверждения пробоя")
+        : r.rev0 ? "🤖 разворот есть, бот решит по закрытию свечи: войдёт, если цена удержится в канале" : "🤖 бот ждёт подтверждения разворота")
       : `🤖 бот не войдёт: ${whyNot(conf(r) ?? r, S, entered.size)}`;
     // levels as the bot would set them now (the regime decides the strategy for "переключатель")
     const text = (r: any, stage: number, failed = false) => {
-      const x = { ...r, mkt: r.mkt ?? mktT }, lv = stage < 3 ? M.levels(x, S) : null;
+      const x = { ...r, mkt: r.mkt ?? mktT }, lv = stage < 3 ? M.levels(x, S, tradeSideOf(r)) : null;
+      const fail = r.brkMode ? "пробой не удержался" : "отскок не удержался";
       // the profile last, like a signature: a notification shows the first line, and that is the side and the coin
       return sigLine(S.tf)({ ...x, lv, botNote: note(r, stage) }) +
-        (failed ? "\n⚠️ <b>отскок не удержался</b>: цена снова за границей канала — ждём нового подтверждения" : "") +
+        (failed ? `\n⚠️ <b>${fail}</b>: цена снова за границей канала — ждём нового подтверждения` : "") +
         `\n<i>📡 «${esc(pname)}» · ${S.tf}</i>`;
     };
     fresh.sort((a, b) => b.r.score - a.r.score);
@@ -680,8 +702,9 @@ async function runUserBots(now: number, reqStart: number) {
       let told = true;
       if (x.prev.mid && !first) {
         const edited = await tgEdit(chat, x.prev.mid, text(x.r, x.stage, x.failed), [x.r.sym]);
-        const what = x.failed ? "отскок не удержался, ждём нового подтверждения" : x.prev.st === 1 ? `разворот подтверждён${x.stage === 3 ? ", бот вошёл" : ""}` : "";
-        const replied = what ? await tgSend(chat, `${x.failed ? "⚠️" : "✔"} <b>${x.r.side === "low" ? "LONG" : "SHORT"} ${coin(x.r.sym)}</b> — ${what}`, [], x.prev.mid) > 0 : false;
+        const what = x.failed ? `${x.r.brkMode ? "пробой" : "отскок"} не удержался, ждём нового подтверждения`
+          : x.prev.st === 1 ? `${x.r.brkMode ? "пробой" : "разворот"} подтверждён${x.stage === 3 ? ", бот вошёл" : ""}` : "";
+        const replied = what ? await tgSend(chat, `${x.failed ? "⚠️" : "✔"} <b>${tradeSideOf(x.r)} ${coin(x.r.sym)}</b> — ${what}`, [], x.prev.mid) > 0 : false;
         told = edited || replied || !what;   // no reply: confirmed → entered, which the trade message tells anyway
       }
       // a failed bounce moves back to waiting either way: kept at «confirmed», a later confirmation would not count as news
