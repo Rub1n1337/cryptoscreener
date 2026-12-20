@@ -1,0 +1,31 @@
+{
+  "title": "Стекло «Стекло» (data-glass 3): свет за страницей и панели «Рынка» (1440, 390)",
+  "wave": "3 (хвост, стекло)",
+  "about": "Доски MarketGlass / MarketLightGlass / MarketPhoneGlass — «Рынок» со ступенью «Стекло». Сравниваются фон страницы (цвет и число градиентов света), панели (поля, скругление, заливка, размытие, тени) и полосы. Данные разные — места строк и тексты не сравниваются. Слой стекла шапки и рейки на сайте — .top::before (строки с sitePseudo).",
+  "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [{ "eval": "localStorage.setItem('sr_glass', '3'); document.documentElement.dataset.glass = '3'", "wait": 300 }] },
+  "variants": [
+    { "board": "MarketGlass", "theme": "dark" },
+    { "board": "MarketLightGlass", "theme": "light" },
+    { "board": "MarketPhoneGlass", "theme": "dark" }
+  ],
+  "rows": [
+    { "id": "page", "what": "фон страницы: свет за ней", "board": ".glass", "site": "body", "props": ["bg", "grads"] },
+    { "id": "rail", "what": "рейка", "in": ["MarketGlass", "MarketLightGlass"], "board": "nav >> nth=0", "site": "header.top", "sitePseudo": "::before", "props": ["x", "w", "bg", "grads", "blur", "sat"] },
+    { "id": "head", "what": "шапка страницы «Рынок»", "in": ["MarketGlass", "MarketLightGlass"], "board": "main >> header", "site": "#market .mk-head", "props": ["y", "h", "bg", "grads", "blur", "sat"] },
+    { "id": "verd", "what": "панель «Вердикт рынка»", "in": ["MarketGlass", "MarketLightGlass"], "board": "section[aria-label='Вердикт рынка']", "site": "#cards", "props": ["x", "y", "w", "h", "radius", "bg", "grads", "blur", "sat", "shadows"] },
+    { "id": "strip", "what": "строка общего бота и событий", "in": ["MarketGlass", "MarketLightGlass"], "board": "section[aria-label='Общий бот и ближайшие события']", "site": "#mkStrip", "props": ["x", "y", "h"] },
+    { "id": "scr", "what": "панель «Скринер» (таблица)", "in": ["MarketGlass", "MarketLightGlass"], "board": "section[aria-label='Скринер']", "site": ".tpanel", "props": ["x", "y", "w", "radius", "bg", "grads", "blur", "sat", "shadows"] },
+    { "id": "card", "what": "карточка монеты справа (на доске она на 10 px шире окна и обрезана его краем: на сайте — до края окна, правые углы прямые; сравнивается левый край)", "in": ["MarketGlass", "MarketLightGlass"], "board": "aside[aria-label='Карточка монеты']", "site": "#cpanel", "props": ["x", "y", "radius", "bg", "grads", "blur", "sat", "shadows"] },
+    { "id": "radar", "what": "малый радар внутри вердикта", "in": ["MarketGlass", "MarketLightGlass"], "board": "main >> section >> nth=0 >> :scope > div >> nth=0", "site": "#c1r", "rel": "verd", "props": ["x", "y", "w", "h"] },
+    { "id": "tiles", "what": "плитки счётчиков внутри вердикта", "in": ["MarketGlass", "MarketLightGlass"], "board": "main >> section >> nth=0 >> :scope > div >> nth=2", "site": "#market .mk-cnt", "rel": "verd", "props": ["x", "y", "w", "h"] },
+    { "id": "thead", "what": "заголовок таблицы внутри панели", "in": ["MarketGlass", "MarketLightGlass"], "board": "main >> section >> nth=2 >> div.thd", "site": "#mhead", "rel": "scr", "props": ["x", "y", "w", "bg"] },
+    { "id": "row", "what": "строка таблицы внутри панели", "in": ["MarketGlass", "MarketLightGlass"], "board": "main >> section >> nth=2 >> button.rowb >> nth=1", "site": "#tb tr.row:not(.sel) >> nth=0", "rel": ["scr", null], "props": ["x", "w", "h", "bg"] },
+    { "id": "pair", "what": "название монеты в карточке", "in": ["MarketGlass", "MarketLightGlass"], "board": "aside div.ci + div > span:nth-child(1)", "site": "#ctitle .ct-t b", "rel": "card", "props": ["x", "y"] },
+    { "id": "ph-top", "what": "верхняя полоса телефона", "in": ["MarketPhoneGlass"], "board": "header.pb", "site": "header.top", "sitePseudo": "::before", "props": ["y", "h", "bg", "grads", "blur", "sat"] },
+    { "id": "ph-nav", "what": "нижняя панель", "in": ["MarketPhoneGlass"], "board": "nav.pb", "site": "nav.tabs", "props": ["y", "h", "grads", "blur", "sat"] },
+    { "id": "ph-list", "what": "панель списка монет", "in": ["MarketPhoneGlass"], "board": ".pl", "site": "#mtable", "props": ["x", "w", "radius", "bg", "grads", "blur", "sat"] },
+    { "id": "ph-chip", "what": "чип (не выбранный)", "in": ["MarketPhoneGlass"], "board": "span.chip:not(.on) >> nth=0", "site": ".mk-q[aria-pressed=false] >> nth=0", "props": ["bg"] },
+    { "id": "ph-chip-on", "what": "чип выбранный", "in": ["MarketPhoneGlass"], "board": "span.chip.on", "site": ".mk-q[aria-pressed=true]", "props": ["bg"] }
+  ]
+}

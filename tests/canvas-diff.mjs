@@ -48,13 +48,17 @@ const TOL = { px: 2, fs: 0.5, fw: 0, lh: 1, color: 6, alpha: 0.03, radius: 1, ga
 const PROPS = {
   x: 'px', y: 'px', w: 'px', h: 'px', r: 'px', b: 'px', fs: 'fs', fw: 'fw', lh: 'lh', font: 'eq', color: 'color', bg: 'color', border: 'color', bw: 'px', ring: 'color',
   radius: 'radius', gap: 'gap', pad: 'pad', text: 'eq', words: 'eq', opacity: 'alpha',   // words: the text without its numbers (they are data)
+  // the glass: backdrop blur (px) and saturation (%), how many gradients the background has, how many shadows the box has
+  blur: 'radius', sat: 'px', grads: 'eq', shadows: 'eq',
 };
 // runs in the page: every property of one element (the board's numbers are kept whole, so a map can ask for more later without a new snapshot)
 // A token property "--t2>--mute" reads the custom property --t2 on the board's element and --mute on the site's ("--acc" alone: the same
 // name on both), resolved as a colour when it is one (through a probe element), else as written
-function measure(el, vars = []) {
-  const r = el.getBoundingClientRect(), s = getComputedStyle(el), n = v => Math.round(parseFloat(v) * 10) / 10;
+// "sitePseudo": "::before" on a row reads the site's styles from that layer (the header's glass is .top::before), the box from the element
+function measure(el, { vars = [], pseudo = null } = {}) {
+  const r = el.getBoundingClientRect(), s = getComputedStyle(el, pseudo), n = v => Math.round(parseFloat(v) * 10) / 10;
   const fam = (s.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase();
+  const bf = (s.backdropFilter && s.backdropFilter !== 'none' ? s.backdropFilter : s.webkitBackdropFilter) || '';
   const tok = {};
   for (const v of vars) {
     const raw = s.getPropertyValue(v).trim();
@@ -75,6 +79,10 @@ function measure(el, vars = []) {
     ring: (s.boxShadow.match(/^(?:rgba?|color)\([^)]*\)(?= 0px 0px 0px [\d.]+px inset)/) || ['none'])[0],   // a line drawn by an inset shadow (the pills without a fill)
     radius: n(s.borderTopLeftRadius), gap: s.display.includes('flex') || s.display.includes('grid') ? n(s.columnGap === 'normal' ? 0 : s.columnGap) + '/' + n(s.rowGap === 'normal' ? 0 : s.rowGap) : 'none',
     pad: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(n).join(' '), opacity: n(s.opacity),
+    blur: n((bf.match(/blur\(([\d.]+)px\)/) || [0, 0])[1]),
+    sat: (m => m ? n(m[2] ? +m[1] : m[1] * 100) : 100)(bf.match(/saturate\(([\d.]+)(%?)\)/)),
+    grads: (s.backgroundImage.match(/gradient\(/g) || []).length,
+    shadows: s.boxShadow === 'none' ? 0 : s.boxShadow.split(/,(?![^()]*\))/).length,
     text: (el.innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80),
     words: (el.innerText ?? el.textContent ?? '').replace(/^\s*[✓✕✗×]/, '').replace(/[\d.,]+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 80),
   };
@@ -174,7 +182,7 @@ async function measureRows(page, rows, v, side) {
     // a live block (the order book, the price) is redrawn several times a second: an element replaced between finding and measuring it
     // reads as hidden. Only one hidden three times in a row is
     let m;
-    for (let k = 0; k < 3; k++) { if (k) await page.waitForTimeout(40); m = await loc.first().evaluate(measure, tokVars(r, side, v)); if (m.shown) break; }
+    for (let k = 0; k < 3; k++) { if (k) await page.waitForTimeout(40); m = await loc.first().evaluate(measure, { vars: tokVars(r, side, v), pseudo: side === 'site' ? r.sitePseudo || null : null }); if (m.shown) break; }
     out[r.id] = { sel, ...m };
   }
   // "rel": "<row>" — x and y from that row's element (a block's inner layout, not where the block happens to sit), so one shifted

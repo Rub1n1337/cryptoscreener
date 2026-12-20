@@ -127,6 +127,37 @@
 :root[data-glass="3"]{--gl-blur-panel:24px;--gl-blur-win:28px;--gl-blur-phone:20px;--gl-sat-panel:140%;--gl-sat-win:160%;--gl-sat-phone:150%;
   --gl-win:rgba(24,25,30,.72);--gl-rim:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.22)}
 :root[data-theme=light][data-glass="3"]{--gl-win:linear-gradient(rgba(250,250,248,.74),rgba(250,250,248,.42));--gl-rim:inset 0 0 0 1px rgba(255,255,255,.9),inset 0 1px 0 #fff}
+/* «Стекло» on the page (boards MarketGlass, MarketLightGlass, MarketPhoneGlass): the light behind the page (--gl-page, --gl-page-ph on
+   a phone), the bars (--gl-head: the rail and the page's head; --gl-bar-ph: the phone's two bars), the frosted panes (--gl-pane: fill
+   and a gradient edge, --gl-pane-sh: the lift; --gl-pane-ph: the phone's list) and the greys inside a pane turned into its own glass */
+:root[data-glass="3"]{
+  --gl-page:radial-gradient(900px 620px at 30% 12%,rgba(242,179,61,.42),transparent 62%),radial-gradient(900px 700px at 82% 72%,rgba(92,140,255,.38),transparent 62%),
+    radial-gradient(700px 520px at 48% 100%,rgba(45,190,170,.26),transparent 66%),radial-gradient(520px 420px at 0% 70%,rgba(240,108,126,.16),transparent 70%),
+    linear-gradient(115deg,transparent 30%,rgba(255,255,255,.05) 46%,transparent 60%);
+  --gl-page-ph:radial-gradient(260px 220px at 18% 6%,rgba(242,179,61,.34),transparent 70%),radial-gradient(300px 280px at 92% 62%,rgba(92,140,255,.28),transparent 70%),
+    radial-gradient(240px 200px at 30% 100%,rgba(45,190,170,.18),transparent 72%);
+  --gl-head:linear-gradient(180deg,rgba(255,255,255,.04),transparent),rgba(10,11,13,.42);--gl-head-line:rgba(255,255,255,.08);
+  --gl-head-s2:rgba(255,255,255,.06);--gl-head-s3:rgba(255,255,255,.1);   /* the same in the light theme: the board's rule is not themed */
+  --gl-bar-ph:linear-gradient(180deg,rgba(255,255,255,.05),transparent),rgba(10,11,13,.45);
+  --gl-pane:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 60%) padding-box,
+    linear-gradient(rgba(12,13,16,.40),rgba(12,13,16,.40)) padding-box,
+    linear-gradient(150deg,rgba(255,255,255,.48),rgba(255,255,255,.10) 24%,rgba(255,255,255,.04) 60%,rgba(242,179,61,.34)) border-box;
+  --gl-pane-sh:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.25),0 40px 80px -36px rgba(0,0,0,.9);
+  --gl-pane-ph:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 30%) padding-box,linear-gradient(rgba(12,13,16,.42),rgba(12,13,16,.42)) padding-box,
+    linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 30%,rgba(255,255,255,.03)) border-box;
+  --gl-in-s1:rgba(255,255,255,.035);--gl-in-s2:rgba(255,255,255,.06);--gl-in-s3:rgba(255,255,255,.10);--gl-in-ln:rgba(255,255,255,.07);--gl-in-ln2:rgba(255,255,255,.13);
+  --gl-stuck:rgba(10,11,13,.86);--gl-blur-pane:32px;--gl-sat-pane:170%;--gl-blur-pane-ph:16px;--gl-sat-pane-ph:160%;
+  --gl-chip:rgba(255,255,255,.07);--gl-chip-on:rgba(255,255,255,.16)}
+:root[data-theme=light][data-glass="3"]{
+  --gl-page:radial-gradient(900px 620px at 26% 6%,rgba(242,179,61,.36),transparent 64%),radial-gradient(900px 700px at 86% 78%,rgba(92,140,255,.28),transparent 64%),
+    radial-gradient(640px 460px at 50% 104%,rgba(45,190,170,.18),transparent 68%);
+  --gl-head:rgba(255,255,255,.55);--gl-bar-ph:rgba(255,255,255,.55);--gl-stuck:rgba(246,246,244,.9);
+  --gl-pane:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42)) padding-box,
+    linear-gradient(150deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06) 62%,rgba(185,128,10,.25)) border-box;
+  --gl-pane-sh:inset 0 1px 0 #fff,0 30px 60px -32px rgba(10,11,13,.28);
+  --gl-pane-ph:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42)) padding-box,
+    linear-gradient(160deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06)) border-box;
+  --gl-in-s1:rgba(10,11,13,.03);--gl-in-s2:rgba(10,11,13,.05);--gl-in-s3:rgba(10,11,13,.08);--gl-in-ln:rgba(10,11,13,.07);--gl-in-ln2:rgba(10,11,13,.13)}
 :root[data-glass="0"]{--gl-blur-win:0px;--gl-blur-head:0px;--gl-blur-phone:0px;--gl-sat-win:100%;--gl-sat-head:100%;--gl-sat-phone:100%;--gl-win:var(--s3);--gl-rim:none}
 /* the logo is flat with the glass off: sheen, rim and glow only in «Мягко» and «Стекло» */
 :root[data-glass="0"]{--logo-sheen:transparent;--logo-rim:transparent;--logo-glow:none}
@@ -2597,3 +2628,49 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 @media(min-width:701px) and (max-width:879px){#bWork #bCoinPx i{display:none}}
 @media(min-width:701px) and (max-width:767px){#bWork #bCoinPx span{display:none}#bWork .bbar>#bCollapse{font-size:0;gap:0}}
 @media(min-width:701px) and (max-width:1100px){#bWork:not([data-side=on]) .bmain .bbody{margin-right:0}}
+
+/* ---- «Стекло» (data-glass 3) by its boards MarketGlass, MarketLightGlass, MarketPhoneGlass (tokens --gl-page… at the top) ----
+   The light behind the page; the rail, the top tabs and the page's head are frosted bars; on «Рынке» the verdict, the table and the
+   card are frosted panes 10 apart with a radius of 14; on a phone the two bars and the list's pane. A pane's own greys turn into
+   its glass. Sticky parts inside a pane (the table's bar and head) blur what scrolls under them */
+:root[data-glass="3"] body{background:var(--gl-page),var(--bg);background-attachment:fixed}
+@media(min-width:701px){
+  :root[data-glass="3"] .top::before,:root[data-glass="3"][data-nav=rail]:not(.locked) .top::before{background:var(--gl-head);
+    backdrop-filter:blur(var(--gl-blur-panel)) saturate(var(--gl-sat-panel));-webkit-backdrop-filter:blur(var(--gl-blur-panel)) saturate(var(--gl-sat-panel))}
+  :root[data-glass="3"] .top{border-color:var(--gl-head-line);--s2:var(--gl-head-s2);--s3:var(--gl-head-s3)}
+  :root[data-glass="3"] body #market:not(.bx) :is(#cards,.tpanel){margin:10px;border:1px solid transparent;border-radius:14px;background:var(--gl-pane);box-shadow:var(--gl-pane-sh);
+    backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane));-webkit-backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane));
+    --s1:var(--gl-in-s1);--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line:var(--gl-in-ln);--line2:var(--gl-in-ln2)}
+  /* at rest they are the pane itself (as on the board); stuck under the top, a frosted band (the «Мягко» table head's) so the rows
+     scrolling under them don't show through. Without scroll-state queries (Safari, Firefox) the band is always there */
+  :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable th){background:transparent;container-type:scroll-state}
+  :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable th)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  @container scroll-state(stuck: top){
+    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable th)::before{background:var(--gl-stuck);
+      backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head));-webkit-backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head))}
+  }
+  @supports not (container-type:scroll-state){
+    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable th)::before{background:var(--gl-stuck);
+      backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head));-webkit-backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head))}
+  }
+}
+@media(min-width:768px){
+  :root[data-glass="3"][data-nav=rail]:not(.locked) #market .mk-head{background:var(--gl-head);border-color:var(--gl-head-line);
+    backdrop-filter:blur(var(--gl-blur-panel)) saturate(var(--gl-sat-panel));-webkit-backdrop-filter:blur(var(--gl-blur-panel)) saturate(var(--gl-sat-panel))}
+}
+@media(min-width:1100px){
+  :root[data-glass="3"] body #market:not(.bx) #cpanel{margin:10px 0 10px 10px;border:1px solid transparent;border-right:0;border-radius:14px 0 0 14px;background:var(--gl-pane);box-shadow:var(--gl-pane-sh);
+    top:calc(var(--top-h) + 10px);height:calc(100dvh - var(--top-h) - 20px);
+    backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane));-webkit-backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane));
+    --s1:var(--gl-in-s1);--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line:var(--gl-in-ln);--line2:var(--gl-in-ln2)}
+}
+@media(max-width:700px){
+  :root[data-glass="3"] body{background:var(--gl-page-ph),var(--bg);background-attachment:fixed}
+  :root[data-glass="3"] .top::before,:root[data-glass="3"] .top .tabs{background:var(--gl-bar-ph)}
+  :root[data-glass="3"] .top::before{backdrop-filter:blur(var(--gl-blur-phone)) saturate(var(--gl-sat-phone));-webkit-backdrop-filter:blur(var(--gl-blur-phone)) saturate(var(--gl-sat-phone))}
+  :root[data-glass="3"] #market #mtable{margin:0 8px;border:1px solid transparent;border-radius:16px 16px 0 0;background:var(--gl-pane-ph);
+    backdrop-filter:blur(var(--gl-blur-pane-ph)) saturate(var(--gl-sat-pane-ph));-webkit-backdrop-filter:blur(var(--gl-blur-pane-ph)) saturate(var(--gl-sat-pane-ph));--line:var(--gl-in-ln)}
+  :root:not([data-theme=light])[data-glass="3"] #market .mk-q:not([aria-pressed=true]):not(.on){background:var(--gl-chip)}
+  :root:not([data-theme=light])[data-glass="3"] #market :is(.mk-q[aria-pressed=true],.mk-q.on){background:var(--gl-chip-on)}
+}
+@media(prefers-reduced-transparency:reduce){:root[data-glass="3"] body{background:var(--bg)}}

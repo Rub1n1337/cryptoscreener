@@ -9,7 +9,8 @@
   "variants": [
     { "board": "MarketPhone", "theme": "dark" },
     { "board": "MarketPhoneLight", "theme": "light" },
-    { "board": "Market320", "theme": "dark" }
+    { "board": "Market320", "theme": "dark", "do": [{ "eval": "const m = document.querySelector('#botNow .bn-main'), b = document.getElementById('botNow'); m.innerHTML = '<b>Общий бот</b> ждёт: рынок падает'; b.querySelector('.bn-dot').className = 'bn-dot wait'", "wait": 100 }],
+      "why": "данные доски: бот ждёт («рынок падает»), в фикстуре он в сделке — на 320 эта строка в две линии и сдвигает чипы" }
   ],
   "rows": [
     { "id": "top", "what": "верхняя полоса", "board": "header.pb", "site": "header.top", "props": ["y", "h"] },
