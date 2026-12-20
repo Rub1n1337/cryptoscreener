@@ -438,7 +438,7 @@ function regimeOn(tf: string, now: number) {
   })());
   return REGS.get(tf)!;
 }
-async function runUserBots(now: number, reqStart: number) {
+async function runUserBots(now: number, reqStart: number, runId: string) {
   // fair queue: the least recently checked bots go first, so with more bots than fit in one run every bot still gets its turn;
   // bots whose owner hasn't opened the site for 30 days, or that have no profile, are not scheduled.
   // Bots holding positions go first every minute: an exit at the stop must not wait for the queue to come round. They too are
@@ -470,7 +470,7 @@ async function runUserBots(now: number, reqStart: number) {
     const res = M.botTick({ rows: [], klines, open, recentSyms: [], balance: b.balance, S: {}, now, allowEntries: false });
     if (!res.closed.length) return [];
     const { data: wrote, error } = await db.rpc("ub_commit", { p_bot: b.id, p_closed: res.closed, p_keep: res.stillOpen, p_balance: res.balance,
-      p_profile: b.active_profile ?? null, p_regime: b.regime ?? null, p_checked: new Date(now).toISOString(), p_gen: b.reset_n ?? null });
+      p_profile: b.active_profile ?? null, p_regime: b.regime ?? null, p_checked: new Date(now).toISOString(), p_gen: b.reset_n ?? null, p_run: runId });
     if (error) throw error;
     if (wrote === false) return [];
     if (b.tg_chat) {
@@ -579,9 +579,10 @@ async function runUserBots(now: number, reqStart: number) {
       // regime: "the market now" (1h) for the site's line, and `trade` — what the profile trades by on its timeframe.
       // p_gen: the reset number this step read; if the owner reset the journal since, nothing is written (false) and nothing
       // is announced — before 2.46 such a step put the positions and the balance from before the reset back
+      // p_run: the write goes through only while the run lock is still this run's (2026-12-ub-commit-run.sql)
       const { data: wrote, error: ec } = await db.rpc("ub_commit", { p_bot: b.id, p_closed: res.closed, p_keep: [...res.stillOpen, ...res.opened], p_balance: res.balance,
         p_profile: pname, p_regime: reg ? { state: regName, by: reg.by, trade: mkt ? { tf: S.tf, erMax: S.erMax, state: M.regimeOf(mkt, S), by: mkt.by } : null } : null,
-        p_checked: new Date(now).toISOString(), p_gen: b.reset_n ?? null });
+        p_checked: new Date(now).toISOString(), p_gen: b.reset_n ?? null, p_run: runId });
       if (ec) throw ec;
       if (wrote === false) { done++; continue; }
       if (b.tg_chat) {
@@ -790,7 +791,7 @@ Deno.serve(async (req) => {
   // personal bots never break the shared one, but a failure of the whole step (not of one bot, which goes to its last_error)
   // is said in this run's bot_runs.error, as the collector's and the books' are; it used to be swallowed without a trace
   let users = 0, usersErr = "";
-  const userStep = async () => { try { users = await runUserBots(Date.now(), t0); } catch (e) { usersErr = String((e as Error)?.message ?? e).slice(0, 300); } };
+  const userStep = async () => { try { users = await runUserBots(Date.now(), t0, runId); } catch (e) { usersErr = String((e as Error)?.message ?? e).slice(0, 300); } };
   try {
     // a failed shared step no longer costs the personal bots their minute (their stops and takes included): they run after it
     // anyway — except when the run lost its lock (LOST), when the next run is already doing them
