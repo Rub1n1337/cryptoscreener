@@ -146,12 +146,12 @@
   --gl-pane-ph:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 30%) padding-box,linear-gradient(rgba(12,13,16,.42),rgba(12,13,16,.42)) padding-box,
     linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 30%,rgba(255,255,255,.03)) border-box;
   --gl-in-s1:rgba(255,255,255,.035);--gl-in-s2:rgba(255,255,255,.06);--gl-in-s3:rgba(255,255,255,.10);--gl-in-ln:rgba(255,255,255,.07);--gl-in-ln2:rgba(255,255,255,.13);
-  --gl-stuck:rgba(10,11,13,.86);--gl-blur-pane:32px;--gl-sat-pane:170%;--gl-blur-pane-ph:16px;--gl-sat-pane-ph:160%;
+  --gl-stuck:rgba(10,11,13,.86);--gl-win-in:rgba(24,25,30,.96);--gl-blur-pane:32px;--gl-sat-pane:170%;--gl-blur-pane-ph:16px;--gl-sat-pane-ph:160%;
   --gl-chip:rgba(255,255,255,.07);--gl-chip-on:rgba(255,255,255,.16)}
 :root[data-theme=light][data-glass="3"]{
   --gl-page:radial-gradient(900px 620px at 26% 6%,rgba(242,179,61,.36),transparent 64%),radial-gradient(900px 700px at 86% 78%,rgba(92,140,255,.28),transparent 64%),
     radial-gradient(640px 460px at 50% 104%,rgba(45,190,170,.18),transparent 68%);
-  --gl-head:rgba(255,255,255,.55);--gl-bar-ph:rgba(255,255,255,.55);--gl-stuck:rgba(246,246,244,.9);
+  --gl-head:rgba(255,255,255,.55);--gl-bar-ph:rgba(255,255,255,.55);--gl-stuck:rgba(246,246,244,.9);--gl-win-in:rgba(250,250,248,.97);
   --gl-pane:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42)) padding-box,
     linear-gradient(150deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06) 62%,rgba(185,128,10,.25)) border-box;
   --gl-pane-sh:inset 0 1px 0 #fff,0 30px 60px -32px rgba(10,11,13,.28);
@@ -1830,7 +1830,7 @@ html.win-open{overflow:hidden}
     background:none;border:0;border-radius:0;box-shadow:none}
   body:not(.wide) #market:not(.bx) .tpanel>.mk-bar{position:sticky;top:var(--top-h);z-index:6;margin:0;padding:var(--sp3) 0;background:var(--bg)}
   body:not(.wide) #market:not(.bx) .tpanel .tablewrap{max-height:none;overflow:visible;overflow-x:clip;border:0;border-radius:0;background:none}
-  body:not(.wide) #market:not(.bx) #mtable th{top:calc(var(--top-h) + 56px)}
+  body:not(.wide) #market:not(.bx) #mtable th{top:calc(var(--top-h) + var(--mbar-h,56px))}
   body:not(.wide) #market:not(.bx) #tb tr{scroll-margin-top:calc(var(--top-h) + 100px)}   /* the arrows' row is not hidden under the stuck head */
   body:not(.wide) #market:not(.bx) #cpanel{position:sticky;top:var(--top-h);align-self:start;height:calc(100dvh - var(--top-h));max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
     background:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:var(--sp3) var(--sp4) var(--sp4) var(--sp6);margin-right:calc(-1 * var(--sp4))}   /* to the window's right edge, as on the canvas */
@@ -2018,7 +2018,7 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
   body:not(.wide) #market:not(.bx) .mk-verd,body:not(.wide) #market:not(.bx) .mk-strip{padding-right:var(--sp7)}
   body:not(.wide) #market:not(.bx) .tpanel{padding:0 0 var(--sp6)}
   body:not(.wide) #market:not(.bx) .tpanel>.mk-bar{padding:14px var(--sp5)}
-  body:not(.wide) #market:not(.bx) #mtable thead{top:calc(var(--top-h) + 57px)}   /* under the bar: 14 + 29 + 14 */
+  body:not(.wide) #market:not(.bx) #mtable thead{top:calc(var(--top-h) + var(--mbar-h,57px))}   /* right under the bar: its real height (--mbar-h, app/market.js) — a fixed 57 left a gap the rows showed through */
   body:not(.wide) #market:not(.bx) #cpanel{margin-right:0}
 }
 /* the phone (boards «Рынок на телефоне» 390 / 320, glass «Выкл»; «Мягко» keeps its glass bars): a top bar of 56 with 16 at the
@@ -2674,3 +2674,13 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   :root:not([data-theme=light])[data-glass="3"] #market :is(.mk-q[aria-pressed=true],.mk-q.on){background:var(--gl-chip-on)}
 }
 @media(prefers-reduced-transparency:reduce){:root[data-glass="3"] body{background:var(--bg)}}
+/* «Сила ▾» / «Сторона ▾» hang their window from the bar, not from the chips' row that scrolls sideways and cut it off (popShow) */
+@media(min-width:701px){#market .mk-qs .mk-pw.q-d{position:static}}
+/* «Стекло»: each frosted pane is a layer of its own, so a window opened in the verdict («Как считается») or the bot's line (events)
+   went under the table and the card that come later — these two lie over them */
+@media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) #cards{position:relative;z-index:8}:root[data-glass="3"] body #market:not(.bx) #mkStrip{position:relative;z-index:9}}
+/* a window inside a frosted pane can blur only the pane's own content (the pane is the browser's backdrop root): what lies under the
+   pane showed through it. Inside the panes the windows are nearly solid */
+@media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) :is(#cards,.tpanel,#cpanel) .mkp{background:var(--gl-win-in)}}
+/* «Показано N из M» and the active filters' chips: the same gutter as the bar of tabs above them (they sat at the panel's very edge) */
+@media(min-width:1100px){body:not(.wide) #market:not(.bx) #fchips{padding:0 var(--sp5);margin:0 0 var(--sp2)}}

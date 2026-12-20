@@ -193,7 +193,7 @@ function radSweep() {
   }
 }
 // the radar big (v4 wave 4, canvas «Рынок · радар крупно», «Радар на весь экран · телефон»): the same dots in a window; a dot picks
-// its coin into the box, «Открыть карточку» opens it; an empty half filters the table to the coins at that edge (#fz). The small
+// its coin into the box, «Открыть карточку» opens it (a tap on an empty half did filter the table — gone, owner 21.12). The small
 // radar: a hint over a dot (canvas «Рынок · подсказка на радаре»), a click on a dot opens the coin, a click beside the dots — this window
 let radSel = null, radFrom = null;   // radFrom: what had focus when the big radar opened, focused again when it closes
 const radWord = r => r.pB < 0.5 ? 'дешевле обычного' : 'дороже обычного';
@@ -1119,11 +1119,18 @@ function popShow(btn, pop, fill) {
   if (isPhone()) {
     // a sheet is fixed to the screen, but the list's panel is a size container (and the filter row may be glass): either makes
     // a fixed child sit inside them. The sheet goes to <body> while open
-    popOpen.home = pop.parentElement; document.body.append(pop);
+    popOpen.home = pop.parentElement; document.body.append(pop); pop.style.left = pop.style.top = '';
     let v = $('#mkVeil'); if (!v) { v = document.createElement('div'); v.id = 'mkVeil'; v.className = 'mk-veil'; v.onclick = () => popClose(); document.body.append(v); }
     v.classList.remove('hidden');
     winOpen(pop, pop, () => popClose(), pop.querySelector('.mkp-h'));
-  } else pop.style.setProperty('--room', Math.round(innerHeight - btn.getBoundingClientRect().bottom - 18) + 'px');   // to the window's bottom: 6 under the button, 12 at the edge
+  } else {
+    pop.style.setProperty('--room', Math.round(innerHeight - btn.getBoundingClientRect().bottom - 18) + 'px');   // to the window's bottom: 6 under the button, 12 at the edge
+    // «Сила ▾» / «Сторона ▾»: the chips' row scrolls sideways (overflow), which cut the window off at the row's edge — it hangs from
+    // the bar instead (app.css: .mk-qs .q-d is static), placed under its button
+    const bar = pop.closest('.mk-qs') && btn.closest('.mk-bar');
+    if (bar) { const b = btn.getBoundingClientRect(), r = bar.getBoundingClientRect();
+      pop.style.left = Math.round(Math.min(b.left - r.left, r.width - pop.offsetWidth)) + 'px'; pop.style.top = Math.round(b.bottom - r.top + 6) + 'px'; }
+  }
 }
 // the quick chips over the table (canvas «Рынок», 07.12): «Все N» — no quick filter and no zone; «Сигналы N» / «Дешевле N» (a phone)
 // — the #fl «sig» filter and the «lo» zone; «★ Избранное» — #fl «fav»; «Сила ▾» / «Сторона ▾» open one small window with that
@@ -1271,6 +1278,10 @@ const fadeQs = () => { const q = $('#mkQs'), more = q.scrollWidth - q.clientWidt
   q.toggleAttribute('data-l', more > 2 && q.scrollLeft > 2); q.toggleAttribute('data-r', more > 2 && q.scrollLeft < more - 2); };   // 2: fractional widths
 $('#mkQs').addEventListener('scroll', fadeQs, {passive:true}); addEventListener('resize', fadeQs, {passive:true});
 { const ro = new ResizeObserver(fadeQs); ro.observe($('#mkQs')); [...$('#mkQs').children].forEach(c => ro.observe(c)); }   // the counts change the chips' widths
+// the table's head sticks right under the bar of tabs and chips (app.css --mbar-h): a fixed offset left a strip the rows showed
+// through when the bar's height differed (zoom, a wrapped chip). Rounded down, so the head overlaps it rather than leaving a gap
+{ const bar = document.querySelector('#market .tpanel>.mk-bar');
+  if (bar) new ResizeObserver(() => $('#market').style.setProperty('--mbar-h', Math.floor(bar.getBoundingClientRect().height) + 'px')).observe(bar); }
 fadeQs();
 $('#N').oninput = e => { S.N = +e.target.value; $('#Nv').value = S.N; computeChartSoon(); };
 $('#k').oninput = e => { S.k = +e.target.value; $('#kv').value = S.k; computeChartSoon(); };
@@ -1392,9 +1403,7 @@ $('#radWin').onclick = e => {
   const big = e.target.closest('#radSvg'); if (!big) return;
   if (radPinch) return;   // the end of a two-finger zoom is not a tap
   if (radV.w < 100) { radV = {x:0, y:0, w:100}; return radView(); }   // zoomed in: a tap beside the dots goes back to the whole radar
-  // an empty half: the coins at that edge in the table
-  const b = big.getBoundingClientRect(), z = e.clientX < b.left + b.width / 2 ? 'lo' : 'hi';
-  $('#fz').value = z; filtersChanged(); radClose(); toast(z === 'lo' ? 'В таблице — монеты у нижней границы' : 'В таблице — монеты у верхней границы');
+  // a tap on an empty half no longer filters the table and closes the window: a dot missed by a finger did it (owner 21.12, «убрать»)
 };
 $('#radSvg').addEventListener('wheel', e => {
   e.preventDefault(); const b = $('#radSvg').getBoundingClientRect();
