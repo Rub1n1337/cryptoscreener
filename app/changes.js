@@ -1,6 +1,12 @@
 // «Что нового»: the newest entries, newest first; CHANGELOG[0].v is the site's version (#ver, the cache key of learn.js?v=, scripts/after-push.sh).
 // Style: CLAUDE.md (for users, official, concise). When the list grows past ~12, its oldest move to changelog.js (OLD, newest first).
 export const CHANGELOG = [
+  {v:'3.7', date:'21 декабря 2026', title:'Сигналы в Telegram', items:[
+    'Исправлено: «Мои сигналы» в Telegram приходят и для стратегий на пробой, с верным направлением и планом сделки.',
+    'Исправлено: длинные сообщения в Telegram больше не теряются.',
+    'Добавлено: выбор «топ-50…250» в «Моих сигналах» работает и для профиля со своим списком монет.',
+    'Исправлено: серверный бот не входит в сделку по устаревшим данным.',
+  ]},
   {v:'3.6', date:'15 декабря 2026', title:'Надёжнее бот в браузере', items:[
     'Исправлено: «Закрыть все» закрывает все открытые позиции бота в браузере, а не только одну.',
     'Исправлено: пауза бота в браузере больше не отменяется из-за другой открытой вкладки.',
