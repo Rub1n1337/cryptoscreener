@@ -290,12 +290,14 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of CACHE) if (now 
 // units of `u` dollars, about three significant digits for a typical bin. One answer per coin, timeframe and starting bar,
 // built and gzipped once per new minute of history: all charts of one timeframe opened within that minute share it
 const TFMS = {'1m':6e4, '5m':3e5, '15m':9e5, '30m':18e5, '1h':36e5, '4h':144e5, '1d':864e5};
-const HEAT_CACHE = new Map();
-setInterval(() => { const now = Date.now(); for (const [k, v] of HEAT_CACHE) if (now - v.t > 120e3) HEAT_CACHE.delete(k); }, 60e3);
+const HEAT_CACHE = new Map(), HEAT_MAX = 48 * 1024 * 1024;
+let HEAT_BYTES = 0;
+const heatDrop = key => { const e = HEAT_CACHE.get(key); if (!e) return; HEAT_CACHE.delete(key); HEAT_BYTES -= e.size; };
+setInterval(() => { const now = Date.now(); for (const [k, v] of HEAT_CACHE) if (now - v.t > 120e3) heatDrop(k); }, 60e3);
 function heatAnswer(c, q) {
   const fold = q.has('tf'), tf = TFMS[q.get('tf')] || 6e4, first = c.heat[0]?.t || 0, last = c.heat[c.heat.length - 1]?.t || 0;
   const since = Math.floor(Math.max(+q.get('since') || 0, first) / tf) * tf, key = `${c.id}|${fold ? tf : 'm'}|${since}`, ver = `${c.heat.length}|${last}`;
-  const hit = HEAT_CACHE.get(key); if (hit?.ver === ver) return hit;
+  const hit = fold && HEAT_CACHE.get(key); if (hit?.ver === ver) return hit;
   const groups = [];   // the minutes of each bar
   for (const h of c.heat) {
     if (h.t < since) continue;
@@ -319,7 +321,15 @@ function heatAnswer(c, q) {
   }
   const body = JSON.stringify({base:c.base, u, mins:groups.reduce((s, g) => s + g.list.length, 0), cols:cols.map(cl => [cl.t, cl.k0, Array.from(cl.v, x => Math.round(x / u))])});
   const e = {t:Date.now(), ver, body, gz:new Promise((ok, no) => zlib.gzip(body, (err, z) => err ? no(err) : ok(z)))};
-  e.gz.catch(() => {}); HEAT_CACHE.set(key, e); return e;
+  e.gz.catch(() => {});
+  if (fold) {
+    // the cache is capped by the total size of its bodies: the oldest answers go first, so a flood of ?since= keys cannot grow memory forever
+    heatDrop(key);
+    e.size = Buffer.byteLength(body);
+    HEAT_CACHE.set(key, e); HEAT_BYTES += e.size;
+    while (HEAT_BYTES > HEAT_MAX && HEAT_CACHE.size > 1) heatDrop(HEAT_CACHE.keys().next().value);
+  }
+  return e;
 }
 function sendAnswer(req, res, e) {   // a cached answer, gzipped already when the caller takes gzip
   const head = {'content-type':'application/json; charset=utf-8', 'access-control-allow-origin':'*', 'cache-control':'no-store'};
