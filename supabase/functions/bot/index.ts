@@ -129,6 +129,33 @@ const keyboard = (syms: string[]) => {
     [{ text: "🔔 Уведомления", callback_data: "+n" }, { text: "🤖 Мой бот", callback_data: "+m" }],
   ] };
 };
+// Telegram refuses HTML cut mid-tag or with an open tag: cut a long text only at a line break and close the tags that stay
+// open. If one line is longer than max, cut at the last safe place before the limit.
+function cutHtml(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const tags: { at: number; end: number; name: string; close: boolean; self: boolean }[] = [];
+  const re = /<\/?(b|strong|i|em|u|ins|s|strike|del|code|pre|a|span|blockquote)(?:\s[^>]*)?>/gi;
+  for (let m; (m = re.exec(text)); ) tags.push({ at: m.index, end: re.lastIndex, name: m[1].toLowerCase(), close: m[0][1] === "/", self: m[0].endsWith("/>") });
+  const at = (cut: number) => {
+    const stack: string[] = [];
+    for (const t of tags) {
+      if (t.at >= cut) break;
+      if (t.end > cut) return { inside: true, suffix: "" };
+      if (t.close) { const i = stack.lastIndexOf(t.name); if (i >= 0) stack.length = i; }
+      else if (!t.self) stack.push(t.name);
+    }
+    return { inside: false, suffix: stack.reverse().map((n) => `</${n}>`).join("") };
+  };
+  for (let nl = text.lastIndexOf("\n", max); nl > 0; nl = text.lastIndexOf("\n", nl - 1)) {
+    const p = at(nl);
+    if (!p.inside && nl + p.suffix.length <= max) return text.slice(0, nl) + p.suffix;
+  }
+  for (let cut = Math.min(max, text.length); cut > 0; cut--) {
+    const p = at(cut);
+    if (!p.inside && cut + p.suffix.length <= max) return text.slice(0, cut) + p.suffix;
+  }
+  return "";
+}
 // one message to one chat; returns its id (0 if it wasn't sent), so it can be updated later.
 // reply: answer that message (a short follow-up that rings, unlike an edit); such follow-ups go without buttons and footer
 // chats in their quiet hours right now: messages still come, without a sound (alerts.quiet, see quietNow)
@@ -136,7 +163,7 @@ const QUIET = new Set<string>();
 async function tgSend(chat: number | string, text: string, syms: string[] = [], reply = 0): Promise<number> {
   if (!(await tgConf())) return 0;
   try {
-    const base: any = { chat_id: chat, text: reply ? text : text.slice(0, 3900) + FOOT, parse_mode: "HTML", disable_web_page_preview: true,
+    const base: any = { chat_id: chat, text: reply ? text : cutHtml(text, 3900) + FOOT, parse_mode: "HTML", disable_web_page_preview: true,
       ...(QUIET.has(String(chat)) ? { disable_notification: true } : {}),
       ...(reply ? { reply_parameters: { message_id: reply, allow_sending_without_reply: true } } : {}) };
     let r = await tgCall("sendMessage", reply ? base : { ...base, reply_markup: keyboard(syms) });
@@ -152,7 +179,7 @@ async function tgSend(chat: number | string, text: string, syms: string[] = [], 
 // true when the message now shows this text ("not modified": it already did)
 async function tgEdit(chat: number | string, mid: number, text: string, syms: string[] = []) {
   try {
-    const r = await tgCall("editMessageText", { chat_id: chat, message_id: mid, text: text.slice(0, 3900) + FOOT, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: keyboard(syms) });
+    const r = await tgCall("editMessageText", { chat_id: chat, message_id: mid, text: cutHtml(text, 3900) + FOOT, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: keyboard(syms) });
     return !!r?.ok || /not modified/i.test(String(r?.description || ""));
   } catch { return false; }   // an old or deleted message just stays as it was
 }
