@@ -98,13 +98,19 @@ export async function scan(body) {
   if (want.size > MAX_SERIES) return {error:'too many series'};
   const todo = [...want].filter(([k, lazy]) => stale(SER.get(k), k.split('|')[1], lazy)).map(([k]) => k);
   await pool(todo, 20, k => refresh(k).catch(() => {}));
-  for (const [k, lazy] of want) { const s = SER.get(k); if (s) { s.used = Date.now(); if (!lazy) s.tradeAt = Date.now(); } }
+  // a series a task needs for trading that could not be refreshed: answer null so the bot computes that coin itself
+  const staleTrade = new Set();
+  for (const [k, lazy] of want) {
+    const s = SER.get(k);
+    if (!lazy && stale(s, k.split('|')[1], false)) staleTrade.add(k);
+    if (s) { s.used = Date.now(); if (!lazy) s.tradeAt = Date.now(); }
+  }
   const t1 = Date.now(), minute = Math.floor(now / 60e3);
   const rows = tasks.map(t => {
     const out = {}, S = {method:t.method, N:+t.N, k:+t.k, tf:t.tf}, ck = `${S.method}|${S.N}|${S.k}`;
     for (const sym of t.syms) {
-      const s = SER.get(sym + '|' + t.tf);
-      if (!s?.K.length) { out[sym] = null; continue; }
+      const k = sym + '|' + t.tf, s = SER.get(k);
+      if (staleTrade.has(k) || !s?.K.length) { out[sym] = null; continue; }
       // the same candles and settings within a minute give the same answer (volume is projected by `now`): reuse it
       if (s.anMin !== minute) { s.an = new Map(); s.anMin = minute; }
       if (!s.an.has(ck)) { s.an.set(ck, m.analyze(sym, s.K, S, now, true)); ST.analyses++; }
