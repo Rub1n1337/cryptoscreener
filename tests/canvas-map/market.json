@@ -8,7 +8,7 @@
     { "board": "Market", "theme": "dark" },
     { "board": "MarketLight", "theme": "light" },
     { "board": "Market1024", "theme": "dark" },
-    { "board": "Market1024Light", "theme": "light" }
+    { "board": "Market1024Light", "theme": "light" }, {"board": "Market1920", "theme": "dark"}
   ],
   "rows": [
     { "id": "head", "what": "шапка страницы", "board": "main >> header", "site": "#market .mk-head", "props": ["y", "h", "border"] },

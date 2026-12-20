@@ -1766,6 +1766,7 @@ html.win-open{overflow:hidden}
 @media(max-width:700px){
   #mtable thead{display:none}
   #mtable table,#mtable tbody{display:block;width:100%}
+  #tb tr:not(.row){display:block}   /* «why empty» / the load error: the list's full width (a table row in a block body shrank to its text) */
   #tb tr.row{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp3);row-gap:2px;padding:var(--sp2) var(--sp2) var(--sp2) 0}
   #tb tr.row>td{display:block;padding:0;border:0;white-space:nowrap}
   #tb tr.row::after{content:"";flex-basis:100%;order:3}

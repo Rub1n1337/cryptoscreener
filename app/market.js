@@ -393,8 +393,8 @@ function emptyRow() {
   const q = normQ($('#fs').value), hit = q ? rows.filter(r => base(r.sym).includes(q)).length : 0;
   const msg = !q && $('#fl').value === 'fav' && !favs.size ? 'В избранном пока пусто — откройте монету и нажмите звёздочку ☆ рядом с её названием, и она будет здесь и вверху списка'
     : q && !hit ?`Монеты «${esc($('#fs').value.trim())}» нет среди ${rows.length} проверяемых — добавьте больше монет в фильтрах или откройте её через поиск над графиком`
-    : hit ? `«${esc($('#fs').value.trim())}»: ${hit} в списке, но не проходит фильтры — <button data-fclear>Сбросить фильтры</button>`
-    : 'Нет монет под эти фильтры — <button data-fclear>Сбросить фильтры</button>';
+    : hit ? `«${esc($('#fs').value.trim())}»: ${hit} в списке, но не проходит фильтры.<button data-fclear>Сбросить фильтры</button>`
+    : 'Нет монет под эти фильтры.<button data-fclear>Сбросить фильтры</button>';   // the button stands on its own line (td.tbl-empty button): no dash left hanging
   return `<tr><td colspan="7" class="mute tbl-empty">${msg}</td></tr>`;
 }
 let scanErr = null, flashSyms = new Set();
