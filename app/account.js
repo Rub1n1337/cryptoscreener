@@ -80,6 +80,8 @@ const KEYS = {
 const SYNC = new Set(Object.keys(KEYS).filter(k => KEYS[k] === 'profile'));
 // keys of the previous account in this browser: everything that follows the profile, plus its journals, bot secret and notes
 const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf'];
+// the storage still holds another profile's data: its rows haven't been read yet (no connection), so nothing was cleared
+const foreignData = () => { const u = load('sr_sync', null)?.uid; return !!u && u !== authUid(); };
 const wipeLocal = () => { for (const k of [...SYNC, ...LOCAL_KEYS]) try { localStorage.removeItem(k); } catch { /* storage unavailable: nothing to clear */ } };
 // a value from the profile is taken only in a shape this code reads: a wrong one (an older or newer page, a broken write) would
 // stop the page from starting on every device of the profile (sr_bot without profiles did, in a test). Left out, it stays in
@@ -340,12 +342,7 @@ async function syncStartNow(atStart) {
   if (!AUTH) return;
   const uid = authUid(); if (!uid) return;
   let rows = atStart ? EARLY?.rows : null; EARLY = null;   // the answer the page started with, already in storage
-  if (!rows) try { rows = (await stateRows(true)).filter(r => SYNC.has(r.key)); } catch {
-    // offline: syncCheck tries again; another profile's data must still not stay here
-    const cur = load('sr_sync', null);
-    if (cur?.uid && cur.uid !== uid) { wipeLocal(); SYNCV = {uid, v:{}, h:{}, t:{}}; save('sr_sync', SYNCV); location.reload(); }
-    return;
-  }
+  if (!rows) try { rows = (await stateRows(true)).filter(r => SYNC.has(r.key)); } catch { return; }   // offline: syncCheck tries again
   SYNCV = load('sr_sync', null);   // as this device's tabs keep it now
   if (SYNCV?.uid === uid) {
     const {take, send, learn} = syncPlan(rows, syncMeta());
@@ -365,9 +362,8 @@ async function syncStartNow(atStart) {
     SYNCV = {uid, v:Object.fromEntries(rows.map(r => [r.key, r.version])), h:Object.fromEntries(rows.map(r => [r.key, valFp(r.value)])), t:{}};
     save('sr_sync', SYNCV);   // the new uid is stored before the reload: the next start takes the normal branch
     syncReady = true;
-    if (rows.length) return syncApply(rows, true);
-    location.reload();
-    return;
+    if (rows.length) syncApply(rows, true); else location.reload();
+    return new Promise(() => {});   // the page is going: what waits for the sync (profileBot) must not run on the old values in memory
   }
   // the first sign-in with this profile on this device
   const local = [...SYNC].filter(k => localStorage.getItem(k) != null);
@@ -443,4 +439,4 @@ renderAcct(); scheduleRefresh();
   return loadMe().then(() => syncStart()).catch(e => console.error('sync', e));
 }
 
-export {SB_URL, SB_KEY, FN_URL, AUTH, ME, LOCKED, KEYS, SYNC, syncReady, canon, fits, authedFetch, authFetch, openAuth};
+export {SB_URL, SB_KEY, FN_URL, AUTH, ME, LOCKED, KEYS, SYNC, foreignData, syncReady, canon, fits, authedFetch, authFetch, openAuth};
