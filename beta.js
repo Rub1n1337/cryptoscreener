@@ -223,7 +223,10 @@ function syncDrawActs() {
 // «Снимок графика»: the active chart as a PNG file, with the coin, the timeframe and the time in the name
 function snapshot() {
   const p = act(); if (!p?.d) { K.toast('Графика ещё нет', 'Дождитесь, пока загрузятся свечи.', 'info'); return; }
-  p.cv.toBlob(b => {
+  // the plot has no fill of its own: the picture gets the page's colour under it, or it would be see-through
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = p.cv.width; c.height = p.cv.height;
+  g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, c.width, c.height); g.drawImage(p.cv, 0, 0);
+  c.toBlob(b => {
     if (!b) { K.toast('Снимок не получился', 'Браузер не отдал картинку графика.', 'bad'); return; }
     const d = new Date(), z = x => String(x).padStart(2, '0'), a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = `${K.base(p.sym)}-${p.tf}-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}.png`;
@@ -570,9 +573,9 @@ function renderList() {
   const q = K.normQ(listQ), rows = q ? K.rows.filter(r => K.base(r.sym).includes(q)) : K.rows;
   if (!rows.length) { setList(`<div class="mute" style="padding:12px;font-size:13px">Монеты «${listQ.trim().replace(/[<>&"]/g, '')}» нет в списке «Рынка».</div>`); return; }
   const cur = act()?.sym, shown = new Map(panes.map((p, i) => [p.sym, i + 1]));
-  // change over the last 24 h of the market scan's candles (whatever its timeframe is)
+  // change over 24 h: the table's own number (Binance's); without it — by the market scan's candles, whatever their timeframe is
   const bars = k => k.length > 1 ? Math.max(1, Math.round(864e5 / (k[1][0] - k[0][0]))) : 1;
-  const ch = r => { const k = K.cache[r.sym]; if (!k) return 0; const b = Math.min(bars(k), k.length - 1); return b > 0 ? +k[k.length - 1][4] / +k[k.length - 1 - b][4] - 1 : 0; };
+  const ch = r => { if (isFinite(r.ch)) return r.ch / 100; const k = K.cache[r.sym]; if (!k) return 0; const b = Math.min(bars(k), k.length - 1); return b > 0 ? +k[k.length - 1][4] / +k[k.length - 1 - b][4] - 1 : 0; };
   const item = r => { const c = ch(r), k = K.cache[r.sym];
     return `<button class="bli${r.sym === cur ? ' on' : ''}" data-sym="${r.sym}"><span class="bn"><b>${K.base(r.sym)}</b><span>${r.rev ? (r.side === 'low' ? '▲ сигнал LONG' : '▼ сигнал SHORT') : isFinite(r.z) ? `${r.z > 0 ? '+' : r.z < 0 ? '−' : ''}${Math.abs(r.z).toFixed(1)}σ от центра` : ''}${layout > 1 && shown.has(r.sym) ? ` · график ${shown.get(r.sym)}` : ''}</span></span>${spark(k?.slice(-bars(k) - 1).map(x => +x[4]))}
       <span class="bp">${K.fp(r.price)}<span class="${c > 0 ? 'pos' : c < 0 ? 'neg' : ''}">${c > 0 ? '+' : c < 0 ? '−' : ''}${Math.abs(c * 100).toFixed(2)}%</span></span></button>`; };

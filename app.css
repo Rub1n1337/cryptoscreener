@@ -1910,7 +1910,7 @@ html.win-open{overflow:hidden}
   body:not(.wide) #market:not(.bx) .tpanel .tablewrap{max-height:none;overflow:visible;overflow-x:clip;border:0;border-radius:0;background:none}
   body:not(.wide) #market:not(.bx) #mtable th{top:calc(var(--top-h) + var(--mbar-h,56px))}
   body:not(.wide) #market:not(.bx) #tb tr{scroll-margin-top:calc(var(--top-h) + 100px)}   /* the arrows' row is not hidden under the stuck head */
-  body:not(.wide) #market:not(.bx) #cpanel{position:sticky;top:var(--top-h);align-self:start;height:calc(100dvh - var(--top-h));max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  body:not(.wide) #market:not(.bx) #cpanel{position:sticky;top:var(--top-h);align-self:start;height:calc(100dvh - var(--top-h));max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;   /* no bar, as on the canvas: the text fading over the buttons says there is more */
     background:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:var(--sp3) var(--sp4) var(--sp4) var(--sp6);margin-right:calc(-1 * var(--sp4))}   /* to the window's right edge, as on the canvas */
   body:not(.wide) #market:not(.bx) .mk-verd,body:not(.wide) #market:not(.bx) .mk-strip{padding-right:var(--sp6)}
 }
@@ -2487,6 +2487,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 .cwalls{display:flex;align-items:center;gap:var(--sp3);padding:9px var(--sp3);border-radius:var(--r-s);background:var(--s1);font-size:var(--fs-12);line-height:normal;min-width:0}
 .cw-t{color:var(--faint)}.cw-m{color:var(--faint)}.cw-sp{flex:1}.cw-w{white-space:nowrap}
 .cw-w.ask{color:var(--up-t)}.cw-w.bid{color:var(--lo-t)}.cw-p{color:var(--faint)}.cw-w b{color:var(--text);font-weight:400}
+@media(min-width:701px) and (max-width:1439px){.cwalls.long .cw-p{display:none}}   /* 0.002840: both walls stay in the row without «+0.5%» */
 #cpanel.ob :is(#detail,#dmore,#cwalls){display:none}
 .cfoot{--cf-bg:var(--bg);position:sticky;bottom:0;z-index:3;margin-top:auto!important;display:flex;gap:var(--sp2);padding:var(--sp3) 0 var(--sp4);background:var(--cf-bg)}
 /* no line over the card running under the actions (a hard seam, owner 08.12): a 24 px fade into the bar's own colour while more of
@@ -2548,6 +2549,9 @@ body.sheet #cpanel{overscroll-behavior:none}
 }
 /* $0.000005077: such prices ran into each other in one line of the 400 px card and of a 320 phone — two rows there */
 @media(max-width:360px),(min-width:701px) and (max-width:1439px){#cpanel .csig-g.long{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* the prices one step smaller where they fit the row but touch each other ($0.000003852 on a phone, $0.002826 beside «Риск : прибыль») */
+@media(min-width:361px) and (max-width:420px){#cpanel .csig-g.long b{font-size:var(--fs-13)}}
+@media(min-width:701px) and (max-width:1439px){#cpanel .csig-g.l9 b{font-size:var(--fs-13)}}
 /* the chart in the card: lower than in 3.x so the card's answer fits the first screen (the canvas draws 150–300 px; the real chart
    keeps room for its tools); the line of mouse hints only in the chart's wide mode */
 @media(min-width:701px){body:not(.wide) #cpanel #cv{height:clamp(260px,36vh,420px)}}
@@ -2658,7 +2662,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   #bWork .bpanes{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
   #bWork .bpane{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);min-height:0}
   #bWork .bpane>.cvwrap{grid-area:1/1/4/2;min-height:0;display:flex;flex-direction:column}
-  #bWork .bpanes .bcv{flex:1;min-height:0;height:auto}
+  #bWork .bpanes .bcv{flex:1;min-height:0;height:auto;background:none;border:0;border-radius:0}   /* the plot is the page itself (ChartFull) */
   #bWork .bside{min-height:0;overflow:auto;margin:0;padding:var(--sp3);border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
   #bWork .blist{max-height:none}
   #bWork[data-side=off] .bgrid{grid-template-columns:minmax(0,1fr)}#bWork[data-side=off] .bside{display:none}

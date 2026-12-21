@@ -120,7 +120,7 @@ async function scan() {
       const kept = scanCtx === ctx ? prevRows.filter(r => failed.has(r.sym) && now - (r.staleAt || now) < 5 * 6e4).map(r => ({...r, staleAt:r.staleAt || now})) : [];
       if (kept.length) rows = res.concat(kept);
       scanCtx = ctx;
-      renderCards(); tickRender = true; renderTable(); tickRender = false; renderDetail();
+      renderCards(); tickRender = true; renderTable(); tickRender = false; syncCh(); renderDetail();
       if (!$('#journal').classList.contains('hidden')) renderJournal();   // a hidden journal is redrawn when it is opened (go)
       $('#symlist').innerHTML = rows.map(r => `<option value="${base(r.sym)}">`).join('');
       footBase = `${list.length - fails} из ${list.length} пар${fails ? ` (${fails} не загрузились${kept.length ? `, ${kept.length} показаны с прошлыми данными` : ''})` : ''} · биржа Binance · ТФ ${tf} · обновлено ${new Date().toLocaleTimeString('ru')}`;
@@ -338,7 +338,7 @@ const sigTip = r => r.wasRev && !r.rev
 // colour only for «springs back» (≤ 20); a trend is grey, not red — red means SHORT / a loss
 const hlCls = hl => !isFinite(hl) || hl > 40 ? 'faint' : hl <= 20 ? 'pos' : '';
 const hlTip = hl => !isFinite(hl) || hl * TFMS[S.tf] >= 30 * 864e5 ? 'Монета в тренде: к центру канала сейчас не возвращается. Отскок рискован'
-  : `${hl.toFixed(0)} свечей ${S.tf}. ${hl <= 20 ? 'Быстро возвращается к центру — фильтр T½ ≤ 20 проходит' : hl <= 40 ? 'Возвращается медленно — проходит только фильтр T½ ≤ 40' : 'Почти не возвращается к центру — отскок рискован'}. Норма зависит от таймфрейма: 20 свечей — это ${dur(20 * TFMS[S.tf])} на ${S.tf}`;
+  : `${hl.toFixed(0)} свечей ${tfS(S.tf)}. ${hl <= 20 ? 'Быстро возвращается к центру — фильтр T½ ≤ 20 проходит' : hl <= 40 ? 'Возвращается медленно — проходит только фильтр T½ ≤ 40' : 'Почти не возвращается к центру — отскок рискован'}. Норма зависит от таймфрейма: 20 свечей — это ${dur(20 * TFMS[S.tf])} на ${tfS(S.tf)}`;
 // ---------- table filters ----------
 // quick filter (the segment above the table), position, strength, T½ and side; with the search they all combine
 const TF_FILTERS = ['#fl', '#fz', '#fmin', '#fhl', '#fside'];
@@ -598,6 +598,9 @@ function cardWait(sym, px) {
 }
 // «Разбор» under the chart keeps its place and size while the next candles load: its lines as a shimmer, the rest unseen (app.css .dwait)
 function detailWait(on) { for (const s of ['#detail', '#dmore']) { $(s).classList.toggle('dwait', on); $(s).setAttribute('aria-busy', String(on)); } }
+// the card's change over 24 hours: the table's number; a card drawn before the first scan ended gets it when the scan does
+const ch24 = () => rows.find(r => r.sym === chartSym)?.ch, chTxt = ch => `${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%`;
+function syncCh() { const el = $('#cpx .cpx-ch'), ch = ch24(); if (el && chartOf === chartId() && isFinite(ch)) el.textContent = chTxt(ch); }
 function computeChart() {
   if (!chartK || chartOf !== chartId()) return;   // the candles of the coin or timeframe left: the new ones are on their way
   const d = parse(chartK);
@@ -613,12 +616,13 @@ function computeChart() {
   // levels on a coin the scanner doesn't cover are checked here, on each chart refresh
   if (lastPx.sym === chartSym && !rows.some(r => r.sym === chartSym)) checkLevels(chartSym, lastPx.p, d.c[i]);
   lastPx = {sym:chartSym, p:d.c[i]};
-  const ch = (d.c[i] / d.c[Math.max(0, i - Math.round(864e5 / TFMS[S.tf]))] - 1) * 100;
+  // the table's own number (Binance's 24 hours); a coin outside the scan — from its candles, when one is no longer than a day
+  const r24 = ch24(), ch = isFinite(r24) ? r24 : TFMS[S.tf] > 864e5 ? NaN : (d.c[i] / d.c[Math.max(0, i - Math.round(864e5 / TFMS[S.tf]))] - 1) * 100;
   cardTitle(chartSym);
   // the price large, as on the canvas: a faint «$», thousands apart, the cents smaller; the change with its base («за 24ч»)
   const px = fp(d.c[i]).replace(/^\$/, ''), dot = px.indexOf('.'), whole = dot < 0 ? px : px.slice(0, dot), big = d.c[i] >= 1 && dot > 0;
   $('#cpx').innerHTML = `<span class="cpx-v ${tickCls('c:' + chartSym, d.c[i])}"><span class="cur">$</span>${(big ? whole : px).replace(/^\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, ' '))}${big ? `<small>${px.slice(dot)}</small>` : ''}</span>`
-    + (isFinite(ch) ? `<span class="cpx-c"><span class="cpx-ch mono">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</span><span class="cpx-b">за 24ч</span></span>` : '');
+    + (isFinite(ch) ? `<span class="cpx-c"><span class="cpx-ch mono">${chTxt(ch)}</span><span class="cpx-b">за 24ч</span></span>` : '');
   if (tf2On && chart2?.sym === chartSym) fillTf2(chart2, chart2.tf, chartSym);   // the second timeframe with the same N, k, model
   drawChart(); renderDetail();
 }
@@ -681,6 +685,11 @@ function compsHtml(x, side, noChecks = false) {
 // trade it by hand, or, without a signal, the channel's edges and centre with T½. lvNote: what the levels are, under the verdict.
 // r: M.analyze of the chart's candles (renderDetail), or of the scan's (the table row, for the placeholder's size in cardWait)
 const faded = r => r.wasRev && !r.rev && r.kind === 'touch';   // «ослаб»
+// the card's signal for a chart's ▲ / ▼ (app/chart-pane.js sigMark), or null: another coin or timeframe than the analysis is of
+export const cardSig = (sym, tf) => detR && sym === chartSym && tf === S.tf && (detR.kind === 'sig' || faded(detR)) ? {low:detR.side === 'low', time:detR.touchTime, weak:faded(detR) || detR.score < S.minScore} : null;
+// a price in the card's text: thousands by a space, as in the table («$64 358»)
+const fpS = v => fp(v).replace(/^\$\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, ' '));
+const tfS = tf => TFL[tf] || tf;
 function csigBlock(r) {
   const sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low', edge = low ? 'нижней' : 'верхней', pct = (r.pB * 100).toFixed(0) + '%';
   const weak = r.rev && r.score < S.minScore;
@@ -692,7 +701,7 @@ function csigBlock(r) {
     : `${pct} диапазона · ${r.pB > 0.8 ? 'у верхней границы' : r.pB < 0.2 ? 'у нижней границы' : 'середина'}`;
   const cell = (t, v, cls = '', tip = '') => `<span${tip ? ` title="${tip}"` : ''}><i>${t}</i><b class="mono ${cls}">${v}</b></span>`;
   // long prices ($0.000005077): two rows where one line is too narrow for them (app.css .long)
-  const grid = (...px) => `<div class="csig-g${px.some(v => fp(v).length > 9) ? ' long' : ''}">`;
+  const grid = (...px) => { const n = Math.max(...px.map(v => fp(v).length)); return `<div class="csig-g${n > 9 ? ' long' : n > 8 ? ' l9' : ''}">`; };
   let box = '', lvNote = '';
   if (sig) {
     // the levels the bots' rules give a bounce now (math.js levels: stop 1.5 ATR within 0.8–2.5 %, take at the centre, at most
@@ -700,14 +709,14 @@ function csigBlock(r) {
     const lv = M.levels(r, {...S, rr:0, strategy:'revert'});
     const off = v => { const x = (v / lv.e - 1) * 100; return (x > 0 ? '+' : '−') + Math.abs(x).toFixed(2) + '%'; };
     box = lv
-      ? `${grid(lv.e, lv.tp, lv.sl)}${cell('Вход', fp(lv.e))}${cell('Тейк', fp(lv.tp), 'pos', `${off(lv.tp)} от входа`)}${cell('Стоп', fp(lv.sl), 'neg', `${off(lv.sl)} от входа`)}${cell('Риск : прибыль', '1 : ' + (lv.tpD / lv.slD).toFixed(1), 'c-rr')}</div>`
+      ? `${grid(lv.e, lv.tp, lv.sl)}${cell('Вход', fpS(lv.e))}${cell('Тейк', fpS(lv.tp), 'pos', `${off(lv.tp)} от входа`)}${cell('Стоп', fpS(lv.sl), 'neg', `${off(lv.sl)} от входа`)}${cell('Риск : прибыль', '1 : ' + (lv.tpD / lv.slD).toFixed(1), 'c-rr')}</div>`
       : `<p class="csig-n">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</p>`;
     // what the levels are, under the verdict (the block stays as short as on the canvas)
     if (lv) lvNote = `<p class="faint pnote">${r.rev ? '' : 'Разворота ещё нет: боты так рано не входят. '}Вход, тейк и стоп выше — для входа вручную по рынку сейчас: стоп — 1.5 ATR, тейк — центр канала, не дальше 3 %. Боты ставят свои по профилю.</p>`;
   } else if (isFinite(r.lo) && isFinite(r.up)) {
     const hlOk = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5;
-    box = `${grid(r.lo, r.mid, r.up)}${cell('Нижняя', fp(r.lo), 'pos', 'Нижняя граница обычного диапазона цены (канала)')}${cell('Центр', fp(r.mid), '', 'Обычная цена — центр канала, цель отскока')}`
-      + `${cell('Верхняя', fp(r.up), 'neg', 'Верхняя граница обычного диапазона цены (канала)')}${cell('T½', hlOk ? dur(r.hl * TFMS[S.tf]) : 'тренд', hlOk ? '' : 'faint', hlTip(r.hl))}</div>`;
+    box = `${grid(r.lo, r.mid, r.up)}${cell('Нижняя', fpS(r.lo), 'pos', 'Нижняя граница обычного диапазона цены (канала)')}${cell('Центр', fpS(r.mid), '', 'Обычная цена — центр канала, цель отскока')}`
+      + `${cell('Верхняя', fpS(r.up), 'neg', 'Верхняя граница обычного диапазона цены (канала)')}${cell('T½', hlOk ? dur(r.hl * TFMS[S.tf]) : 'тренд', hlOk ? '' : 'faint', hlTip(r.hl))}</div>`;
   }
   return {html:`<div class="csig-b"><div class="csig-h">${pill}<span class="csig-s">${say}</span></div>${box}</div>`, lvNote};
 }
@@ -722,8 +731,8 @@ function renderDetail() {
   detR = r;
   const name = base(chartSym), pct = (r.pB * 100).toFixed(0) + '%';
   const hlTxt = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5
-    ? `${name} обычно проходит половину пути обратно к своей цене за <b class="${hlCls(r.hl)}">${dur(r.hl * TFMS[S.tf])}</b> (${r.hl.toFixed(0)} свечей ${S.tf})`
-      + (r.hl <= 20 ? ' — быстро, отскок успевает дойти до цели.' : r.hl <= 40 ? ` — медленно: норма на ${S.tf} — до 20 свечей, это ${dur(20 * TFMS[S.tf])}.` : ` — очень медленно, на ${S.tf} это почти тренд: норма — до ${dur(20 * TFMS[S.tf])}.`)
+    ? `${name} обычно проходит половину пути обратно к своей цене за <b class="${hlCls(r.hl)}">${dur(r.hl * TFMS[S.tf])}</b> (${r.hl.toFixed(0)} свечей ${tfS(S.tf)})`
+      + (r.hl <= 20 ? ' — быстро, отскок успевает дойти до цели.' : r.hl <= 40 ? ` — медленно: норма на ${tfS(S.tf)} — до 20 свечей, это ${dur(20 * TFMS[S.tf])}.` : ` — очень медленно, на ${tfS(S.tf)} это почти тренд: норма — до ${dur(20 * TFMS[S.tf])}.`)
     : `${name} сейчас в <b class="neg">тренде</b> и не стремится вернуться к своей цене — ловить разворот рискованно.`;
   // how long the signal stays: counted from the candle that touched the band, not from the confirmation
   const life = r.touchTime && (r.rev || r.wasRev) ? ` <span class="mute">Касание было ${hmDay(r.touchTime)}, сигнал ${sigLife(r)}. Это срок для входа: дальше бот по нему не войдёт, а открытую позицию держат до тейка или стопа.</span>` : '';
@@ -739,7 +748,7 @@ function renderDetail() {
           // bots decide on a closed candle, as the backtest does (math.js tradeRow)
           : M.tradeRow(r)?.rev ? 'общий бот войдёт в сделку на ближайшей проверке рынка.'
           : `общий бот решит по закрытию этой свечи (через ${dur(chartK[chartK.length - 1][0] + TFMS[S.tf] - Date.now())}): войдёт, если цена удержится в канале.`)
-        : `${r.score >= 60 ? 'сильный сигнал' : 'слабый сигнал'}. Боты торгуют по своим настройкам${bs ? ` (общий — ${bs.tf}, k = ${bs.k})` : ''}, поэтому могут его не взять.`) + life;
+        : `${r.score >= 60 ? 'сильный сигнал' : 'слабый сигнал'}. Боты торгуют по своим настройкам${bs ? ` (общий — ${tfS(bs.tf)}, k = ${bs.k})` : ''}, поэтому могут его не взять.`) + life;
   } else if (r.wasRev && r.kind === 'touch') {
     verdict = `<b>${r.side === 'low' ? '▲ Разворот вверх' : '▼ Разворот вниз'} ослаб.</b> Он был подтверждён, но последняя свеча закрылась против него, поэтому сила сейчас ${r.score} — без подтверждения. Следующая свеча в сторону сделки вернёт сигнал; бот по ослабшему сигналу не входит.` + life;
   } else if (r.touch) {
@@ -837,7 +846,8 @@ function renderWalls() {
   const pct = v => { const d = (v / cw.m - 1) * 100; return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + '%'; };
   const R = '±' + (cw.range * 100).toFixed(cw.range < 0.01 ? 2 : 1) + '%';
   const near = nearWall;
-  const one = (w, s) => w ? `<span class="cw-w mono ${s}">${fp(w.price).replace(/^\$/, '')} <span class="cw-p">${pct(w.price)}</span> <b>${usdS(w.usd)}</b></span>`
+  el.classList.toggle('long', ['ask', 'bid'].some(s => near(s) && fp(near(s).price).length > 8));
+  const one = (w, s) => w ? `<span class="cw-w mono ${s}">${fpS(w.price).replace(/^\$/, '')} <span class="cw-p">${pct(w.price)}</span> <b>${usdS(w.usd)}</b></span>`
     : `<span class="cw-w cw-m">${s === 'ask' ? 'выше' : 'ниже'} — нет</span>`;
   el.title = `Снимок стакана спота Binance в пределах ${R} от цены, раз в 30 секунд. Стена — уровень, где заявок в ${cw.x} ${cw.x % 10 >= 2 && cw.x % 10 <= 4 && (cw.x % 100 < 12 || cw.x % 100 > 14) ? 'раза' : 'раз'} больше обычного и не меньше ${usdS(cw.min)}; здесь — ближайшая к цене с каждой стороны. На сигнал и бота стены не влияют. Все стены и сам стакан — во вкладке «Стакан»`;
   el.innerHTML = h + (cw.walls.length ? one(near('ask'), 'ask') + '<i class="cw-sp"></i>' + one(near('bid'), 'bid') : `<span class="cw-m">в пределах ${R} крупных нет</span>`);
@@ -928,7 +938,7 @@ const lvOf = sym => ULV[sym] || [];
 function renderLv() {
   const L = lvOf(chartSym);
   $('#ulv').innerHTML = L.length ? `<span class="faint">Ваши уровни ${base(chartSym)}:</span>`
-    + L.map((v, i) => `<button class="chipb" data-ulv="${i}" title="Удалить уровень" aria-label="Удалить уровень ${fp(v)}">${fp(v)} ✕</button>`).join('') : '';
+    + L.map((v, i) => `<button class="chipb" data-ulv="${i}" title="Удалить уровень" aria-label="Удалить уровень ${fpS(v)}">${fpS(v)} ✕</button>`).join('') : '';
 }
 // sym: the live charts set the levels of their own coin (window.__sr.kit.setLevels — app/chart-pane.js)
 function setLv(L, sym = chartSym) { if (L.length) ULV[sym] = L; else delete ULV[sym]; save('sr_lv', ULV); if (sym === chartSym) { renderLv(); drawChart(); } }
@@ -1452,7 +1462,7 @@ if (CHNEW) {
   if (!LOCKED) import('./chart-ch.js').then(m => {
     chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && !bexp, ob:() => cmode === 'ob', src:cardSrc, fail:chartFail,
       walls:nearWalls, plain:isPhone, price:() => !isPhone() || document.body.classList.contains('sheet-full'),
-      sig:() => detR && (detR.kind === 'sig' || faded(detR)) ? {low:detR.side === 'low', time:detR.touchTime, weak:faded(detR) || detR.score < S.minScore} : null,   // the label's ▲ / ▼
+      sig:() => cardSig(chartSym, S.tf),   // the label's ▲ / ▼
       layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand});
     drawChart();
   }, e => { toast('Не удалось загрузить новый график', String(e?.message || e), 'bad'); });
@@ -1497,7 +1507,7 @@ whyCopy = () => { if (!bexp || side.dataset.tab !== 'why') return;
 // signal — the channel's edges and centre), why, the nearest wall on each side, the market's other signals
 function whyHtml() {
   const r = detR; if (!r) return '<div class="bk-m">Разбор загружается…</div>';
-  const n = v => fp(v).replace('$', ''), sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low', tf = TFL[S.tf] || S.tf;
+  const n = v => fpS(v).replace('$', ''), sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low', tf = TFL[S.tf] || S.tf;
   const lv = sig ? M.levels(r, {...S, rr:0, strategy:'revert'}) : null, cell = (t, v, c = '') => `<div><i>${t}</i><b class="mono ${c}">${isFinite(v) ? n(v) : '—'}</b></div>`;
   let h = `<div class="bw-h"><span class="bw-tag ${r.rev ? low ? 'lo' : 'up' : ''}">${r.rev ? low ? '▲ LONG' : '▼ SHORT' : sig ? `касание ${low ? '↓' : '↑'}` : 'нет сигнала'}</span><span class="bw-src">${sig ? `сила ${r.score}` : `${(r.pB * 100).toFixed(0)}% диапазона`} · разбор по ${tf}</span></div>`;
   if (lv) h += `<div class="bw-lv">${cell('Вход', lv.e)}${cell('Тейк', lv.tp, 'pos')}${cell('Стоп', lv.sl, 'neg')}</div>`;

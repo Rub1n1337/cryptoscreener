@@ -20,7 +20,8 @@ function renderChart(cv, d, o = {}) {
   // no dates, the candles end 52 px before the edge (12 without BD.price, a level's tag if there is one) and only the price's tag (BD.price) and the user's own levels stand over it
   // BD.card (the coin card's chart, its boards Market / CoinPhone; colours from app/chart-ch.js): the channel's lines at half strength and no
   // price tags at its borders, candles 0.62 of their place, the price's line a pale dotted one (a phone: none), on a phone no tags at the
-  // levels; BD.sig {i, price, low, txt, bg, weak} — the signal's ▲ / ▼ two candles after the extreme it came from (weak: an outline)
+  // levels; BD.sig {i, price, low, txt, bg, weak, t} — the signal's ▲ / ▼ two candles after the extreme it came from (weak: an outline; t: its words)
+  // CD.op (the full screen, board ChartFull): the channel's strength there, the centre 3–5, and RSI's middle as a band between its two lines
   const BD = o.board, CD = BD?.card, AF = BD ? `${BD.size || 11}px ${BD.font}` : '11px system-ui', ax = BD ? x => fp(x).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2') : fp;
   const tTxt = BD ? (x, day) => { const q = new Date(x); return !day ? q.toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'}) : q.getDate() + ' ' + 'янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ')[q.getMonth()]; } : dt;
   const {t, h, l, c, v, B, R} = d, op = d.o, n = c.length, f = clamp(o.from ?? 0, 0, n - 1);
@@ -33,7 +34,7 @@ function renderChart(cv, d, o = {}) {
   // v4 Г4, o.stack: [{h, kind:'vol' | 'rsi' | 'bars' | 'line', label, values, fmt}] — panes of a given height one under another, each
   // with a line on top, the time axis at the very bottom (ChartFull, ChartBook); o.vol / o.lower / o.sub are not read then
   const ST = o.stack, showV = !ST && o.vol !== false, showR = !ST && o.lower !== false;
-  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, 130) + RC, axH = BD?.plain ? 6 : 24;
+  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, BD ? 180 : 130) + RC, axH = BD?.plain ? 6 : 24;
   let pH = ST ? H - axH - ST.reduce((a, p) => a + p.h, 0) : Math.round(H * (showV && showR ? 0.7 : showV ? 0.84 : showR ? 0.76 : 1) - (showV || showR ? 0 : 24));
   // the lower pane (RSI, or the Beta's delta) keeps at least 56 px: on a phone, at 52 % of a 667 px screen, it was 24 px and
   // its 30 / 70 lines ran into the value. The price pane gives the difference
@@ -118,7 +119,7 @@ function renderChart(cv, d, o = {}) {
   }
   // layers under the price (Beta: liquidity heatmap, volume profile)
   o.under?.(g, {X, Y, s, e, eView, bw, padL, padR, W, H, pH, T0, mn, mx, t, tAt});
-  if (CD) { g.globalAlpha = 0.5; line(B.up, PC.up, 1.2); line(B.lo, PC.lo, 1.2); if (!BD.plain || BD.price) { g.globalAlpha = 0.7; line(B.mid, CD.faint, 1, [2, 4]); } g.globalAlpha = 1; }   // the half sheet's board has no middle line
+  if (CD) { g.globalAlpha = CD.op ?? 0.5; line(B.up, PC.up, 1.2); line(B.lo, PC.lo, 1.2); if (!BD.plain || BD.price) { g.globalAlpha = CD.op ? 1 : 0.7; line(B.mid, CD.faint, 1, CD.op ? [3, 5] : [2, 4]); } g.globalAlpha = 1; }   // the half sheet's board has no middle line
   else { line(B.up, PC.up); line(B.lo, PC.lo); line(B.mid, PC.mid, 1, [4, 4]); }
   // price
   if (candles && o.ctype === 'bars') {   // v4 Г4 «Тип графика»: bars — high to low, open to the left, close to the right
@@ -183,10 +184,10 @@ function renderChart(cv, d, o = {}) {
   const SG = BD?.sig;
   if (SG && SG.i >= s && SG.i <= e) {   // gone with its candle when the view is moved into the past
     g.font = '600 10px ' + BD.sans;
-    const tw = Math.ceil(g.measureText(SG.low ? '▲' : '▼').width) + 12, x = clamp(X(SG.i + 2), padL + tw / 2 + 2, W - padR - tw / 2 - 2), y = clamp(SG.low ? Y(SG.price) + (BD.plain ? 6 : 8) : Y(SG.price) - (BD.plain ? 20 : 22), 2, pH - 16);
+    const st = SG.t || (SG.low ? '▲' : '▼'), off = SG.t ? 10 : BD.plain ? 6 : 8, tw = Math.ceil(g.measureText(st).width) + 12, x = clamp(X(SG.i + 2), padL + tw / 2 + 2, W - padR - tw / 2 - 2), y = clamp(SG.low ? Y(SG.price) + off : Y(SG.price) - off - 14, 2, pH - 16);
     g.beginPath(); g.roundRect(x - tw / 2 + (SG.weak ? 0.5 : 0), y + (SG.weak ? 0.5 : 0), tw - (SG.weak ? 1 : 0), 14 - (SG.weak ? 1 : 0), 7);
     if (SG.weak) { g.strokeStyle = SG.txt; g.lineWidth = 1; g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1; } else { g.fillStyle = SG.bg; g.fill(); }
-    g.fillStyle = SG.txt; g.textAlign = 'center'; g.fillText(SG.low ? '▲' : '▼', x, y + 7.5); g.textAlign = 'start';
+    g.fillStyle = SG.txt; g.textAlign = 'center'; g.fillText(st, x, y + 7.5); g.textAlign = 'start';
   }
   // a border off the plot (the scale fits the candles) is pinned to the edge with an arrow, so it never disappears
   if (!BD?.plain && !CD && isFinite(B.up[e])) tags.push(!o.fitPrice || B.up[e] <= mx ? {y:Y(B.up[e]), text:ax(B.up[e]), col:PC.up} : {y:T0, text:'↑ ' + ax(B.up[e]), col:PC.up});
@@ -283,7 +284,11 @@ function renderChart(cv, d, o = {}) {
       if (bars) { a = Math.min(a, 0); b = Math.max(b, 0); }
       if (p.kind === 'rsi') { a = 0; b = 100; }
       const SY = x => yT + (b - x) / ((b - a) || 1) * ph2;
-      if (p.kind === 'rsi') {
+      if (p.kind === 'rsi' && CD?.op) {
+        g.globalAlpha = 0.025; g.fillStyle = CD.text; g.fillRect(padL, SY(70), W - padL - padR, SY(30) - SY(70)); g.globalAlpha = 0.35; g.lineWidth = 1; g.setLineDash([2, 4]);
+        for (const [x, col] of [[30, PC.lo], [70, PC.up]]) { g.strokeStyle = col; g.beginPath(); g.moveTo(padL, SY(x)); g.lineTo(W - padR, SY(x)); g.stroke(); }
+        g.setLineDash([]); g.globalAlpha = 1;
+      } else if (p.kind === 'rsi') {
         g.strokeStyle = PC.grid; g.lineWidth = 1; g.setLineDash([3, 3]);
         for (const x of [30, 70]) { g.beginPath(); g.moveTo(padL, SY(x)); g.lineTo(W - padR, SY(x)); g.stroke(); }
         g.setLineDash([]);

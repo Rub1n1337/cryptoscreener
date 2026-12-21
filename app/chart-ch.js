@@ -4,9 +4,8 @@
 // its touch marks and RSI, the bots' positions with their zones, the user's own levels, the candle tooltip. The page (app/market.js)
 // keeps what is not the chart's: the title and numbers, the level alerts (once a minute, as before), the second timeframe's
 // switch. Loaded by market.js's startCharts; nothing runs at load.
-import {Pane, put, K, C, TFL, calc, niceStep, fmtUsd, boardFonts} from './chart-pane.js';
+import {Pane, put, K, C, TFL, calc, niceStep, fmtUsd, boardFonts, boardColors, sigMark} from './chart-pane.js';
 import {SLOW_MS, SLOW_TXT} from './core.js';
-import {TOUCH_BARS} from '../supabase/functions/_shared/math.js';
 
 // the second timeframe by default: the next one up that tells something new
 const NEXT = {'1m':'15m', '5m':'1h', '15m':'4h', '30m':'4h', '1h':'1d', '4h':'1d', '1d':'1w', '1w':'1d'};
@@ -43,23 +42,6 @@ export function start(api) {
   const settled = p => { clearTimeout(p.slowT); p.el.classList.remove('first'); };
   const parKey = p => [S.method, S.N, S.k, p.d?.c.length].join();
 
-  // the card's own colours of the chart (the boards' --t1 / --t2 / --t3 and the label's tint), read once a theme
-  let col = null, colT = null;
-  const colors = () => {
-    const th = document.documentElement.dataset.theme || ''; if (colT === th) return col;
-    const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); colT = th;
-    return col = {text:v('--text'), mute:v('--mute'), faint:v('--faint'), lo:[v('--lo-t'), v('--lo-tint')], up:[v('--up-t'), v('--up-tint')]};
-  };
-  // the signal's ▲ / ▼ (boards Market, CoinPhone; the half sheet has none): at the extreme of the excursion it came from — the
-  // furthest candle from TOUCH_BARS before the last touch on
-  function sigMark(p) {
-    const x = main(p) && api.price() && api.sig(), d = p.d; if (!x) return null;
-    const j = K.barAt(d.t, x.time), a = x.low ? d.l : d.h; let i = Math.max(0, j - TOUCH_BARS + 1);
-    for (let q = i + 1; q < a.length; q++) if (x.low ? a[q] < a[i] : a[q] > a[i]) i = q;
-    const [txt, bg] = colors()[x.low ? 'lo' : 'up'];
-    return {i, price:a[i], low:x.low, weak:x.weak, txt, bg};
-  }
-
   function draw(p) {
     const d = p.d, cv = p.cv; if (!d) return;
     const clear = () => { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); p.geo = null; };
@@ -72,7 +54,7 @@ export function start(api) {
     const walls = main(p) && api.ob() ? api.walls() : [];
     p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),
       priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
-      board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price(), card:colors(), sig:sigMark(p)},
+      board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price(), card:boardColors(), sig:main(p) && api.price() ? sigMark(p.d, api.sig()) : null},
       stack:[{h:low, kind:'vol', label:'Объём'}, {h:rsi, kind:'rsi', label:'RSI 14'}],
       over:(g, G) => { for (const w of walls) if (w.price >= G.mn && w.price <= G.mx) {
         g.save(); g.setLineDash([]); g.globalAlpha = 0.8; g.strokeStyle = w.side === 'ask' ? K.PC.up : K.PC.lo; g.lineWidth = 1.5;

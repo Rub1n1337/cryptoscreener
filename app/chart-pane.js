@@ -96,10 +96,31 @@ const boardFonts = () => {
   const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); bfT = th;
   return bf = {font:v('--mono'), sans:v('--sans'), line:v('--line')};
 };
+// the boards' colours of the chart (--t1 / --t2 / --t3 and the signal label's tint), read once a theme
+let bcT = null, bc = null;
+const boardColors = () => {
+  const th = document.documentElement.dataset.theme || ''; if (bcT === th) return bc;
+  const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); bcT = th;
+  return bc = {text:v('--text'), mute:v('--mute'), faint:v('--faint'), lo:[v('--lo-t'), v('--lo-tint')], up:[v('--up-t'), v('--up-tint')]};
+};
+// the signal's ▲ / ▼ (boards Market, CoinPhone, ChartFull; the half sheet has none): at the extreme of the excursion it came from — the
+// furthest candle from TOUCH_BARS before the last touch on. x: the market's cardSig(); words: «▲ LONG» in the full screen
+function sigMark(d, x, words = false) {
+  if (!x) return null;
+  const j = K.barAt(d.t, x.time), a = x.low ? d.l : d.h; let i = Math.max(0, j - M.TOUCH_BARS + 1);
+  for (let q = i + 1; q < a.length; q++) if (x.low ? a[q] < a[i] : a[q] > a[i]) i = q;
+  const [txt, bg] = boardColors()[x.low ? 'lo' : 'up'];
+  return {i, price:a[i], low:x.low, weak:x.weak, txt, bg, t:words ? x.low ? '▲ LONG' : '▼ SHORT' : ''};
+}
 // v4 Г4 (§3.4): the user's own levels are the market's (sr_lv, app/market.js: K.levels / K.setLevels) — the same on «Разбор» and on every
 // live chart; a change made here is a step of the undo too ({lv} — the coin's levels before it)
 const lvOf = sym => K.levels?.(sym) || [];
 const LV_MAX = 10;
+// the channel much wider than the candles (over three times): the scale follows the candles, as in the card (market.js fitCandles)
+function bandFar(d, r, lo, hi) {
+  let a = lo, b = hi; for (let i = r.s; i <= r.e; i++) if (isFinite(d.B.up[i])) { a = Math.min(a, d.B.lo[i]); b = Math.max(b, d.B.up[i]); }
+  return b - a > 3 * (hi - lo);
+}
 function setLevels(sym, L) {
   undoS.push({sym, lv:lvOf(sym).slice()}); if (undoS.length > 100) undoS.shift(); redoS = [];
   K.setLevels(sym, L.sort((a, b) => b - a)); redrawAll();
@@ -159,7 +180,7 @@ class Pane {
     cv.addEventListener('touchmove', e => { if (this.yDrag?.scale && e.touches.length === 1) { e.preventDefault(); this.yMove(this.yDrag, e.touches[0].clientY - this.yDrag.y0); return; }
       if (ruler?.live && ruler.pane === this) { e.preventDefault(); const pt = this.pointAt(e.touches[0], LINES.includes(ruler.kind)); if (pt) { ruler.b = pt; this.dirty = true; } } }, {passive:false});
     this.zs = K.attachZoom(cv, {
-      state:() => !this.dead && this.d && this.geo && {n:this.d.c.length, minFrom:this.d.N - 1, defSpan:this.defSpan(), view:this.view, geo:this.geo},
+      state:() => !this.dead && this.d && this.geo && {n:this.d.c.length, minFrom:this.d.N - 1, defSpan:this.defSpan(), flush:this.flush(), view:this.view, geo:this.geo},
       set:v => { this.setView(v, true); if (v === null) this.setY(null); }, pick:e => this.pick(e),
       // v4 Г4 (ChartFull's footer «% log авто»): the price scale in percent or by the logarithm, for every live chart; pressed again — plain
       tools:'<button data-z="pct" class="ct-sc" aria-pressed="false" title="Шкала в процентах от первой свечи на экране" aria-label="Шкала в процентах">%</button><button data-z="log" class="ct-sc" aria-pressed="false" title="Логарифмическая шкала" aria-label="Логарифмическая шкала">log</button>'
@@ -228,9 +249,12 @@ class Pane {
   }
   label() { if (this.ch) return; const full = ui.full?.(), many = full && layout > 1; this.mktLabel();   // two or four charts: the timeframe as a chip, the market apart (ChartGrid4)
     this.el.querySelector('.bph b').textContent = full ? K.pair(this.sym) : K.base(this.sym); this.el.querySelector('.bph .tfl').textContent = many ? TFL[this.tf] : full ? `· ${TFL[this.tf]} · ${this.mkt === 'fut' ? 'фьючерсы' : 'спот'} Binance` : (this.mkt === 'fut' ? 'фьюч · ' : '') + TFL[this.tf] + (this.range ? ' · ' + RANGES.find(r => r[0] === this.range)[2] : ''); }
+  flush() { return !!ui.full?.() && !PHONE.matches; }   // the boards: the last candle stands at the plot's edge
   defSpan() {
     if (this.ch) return this.ch.defSpan(this);
     const avail = this.d.c.length - this.d.N;
+    // «авто» in the full screen: as many candles as on the boards (ChartFull 110 on 1440, ChartBook 90, ChartGrid4 — a candle about 11 px)
+    if (!this.range && ui.full?.() && !PHONE.matches) return Math.min(avail, Math.max(20, Math.round(layout > 1 ? (this.cv.clientWidth - 64) / 11 : (this.on('dom') ? 90 : 110) * innerWidth / 1440)));
     return this.range ? clamp(Math.round(this.range * 864e5 / TFMS[this.tf]), 20, avail) : Math.min(avail, Math.max(60, Math.round(this.cv.clientWidth / 6)));
   }
   // zoom / pan; when charts move together, the others get the same time window (whatever their timeframe)
@@ -529,7 +553,7 @@ class Pane {
   draw() {
     if (this.ch) return this.ch.draw(this);   // the «Канал»: its layers, as the old chart draws them
     const d = this.d; if (!d || (!live && this.liveOn())) return;   // the live part is still loading: draw once, with it
-    const n = d.c.length, r = K.viewRange(n, d.N - 1, this.view, this.defSpan()), PC = K.PC;
+    const n = d.c.length, r = K.viewRange(n, d.N - 1, this.view, this.defSpan(), this.flush()), PC = K.PC;
     if (this.view && r.from - (d.N - 1) < r.span * 0.25) this.loadOlder();   // moved close to the first candle shown: page back
     let lo = Infinity, hi = -Infinity;
     for (let i = r.s; i <= r.e; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }   // r.from / r.to may be fractional: r.s…r.e are whole bars
@@ -563,8 +587,8 @@ class Pane {
     if (aside) this.aw = 0;
     this.rc = aside ? 0 : this.tw + this.aw + (this.on('dom') ? (cw < 400 ? 40 : cw < 520 ? 52 : 68) : this.on('imb') ? 34 : 0);
     this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:full && layout > 1 || PHONE.matches ? 10 : full ? 66 : 44, sub, vol:this.on('vol'), lower:!!sub || this.on('rsi'), stack, noTip:true,
-      ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), grid:false, rsiIn:layout < 2} : null,
-      priceCol:full ? PC.price : d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:this.countdown(), fitPrice:true, thin:true,
+      ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), grid:false, rsiIn:layout < 2, card:{...boardColors(), op:0.6}, sig:layout < 2 && this.on('bb') && this.mkt === 'spot' ? sigMark(d, K.sig?.(this.sym, this.tf), true) : null} : null,
+      priceCol:full ? PC.price : d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:this.countdown(), fitPrice:!full || !this.on('bb') || bandFar(d, r, lo, hi), thin:true,
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
       under:(g, G) => { const bg = [...this.sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && this.on(x));
@@ -896,5 +920,5 @@ export const loadLive = () => liveP ||= import('./chart-live.js').then(m => { m.
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, WS, WSF_PUB, WSF_MKT,
   sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
-  boardFonts, drawings, undoS, redoS, drw, mutate, undo, redo, lvOf, setLevels, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
+  boardFonts, boardColors, sigMark, drawings, undoS, redoS, drw, mutate, undo, redo, lvOf, setLevels, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
   setActive, openPop, head};

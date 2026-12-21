@@ -441,6 +441,25 @@ for (const phone of [false, true]) scenario(phone ? 'card-draw-phone' : 'card-dr
   await A.mouse.move(r[0] + 60, r[1] + 90); await A.mouse.down(); await A.mouse.move(r[0] + r[2] - 80, r[1] + 90, { steps: 8 }); await A.mouse.up(); await A.waitForTimeout(300);
   ok(await A.evaluate(m => { const p = window.__sr.chx.panes()[0]; return p.d.c.length - 1 - p.geo.e > m; }, moved), 'and by a drag');
 });
+// the full screen's chart by its board (ChartFull): the candles' number, the last one at the edge, the signal in words, no prices at the
+// channel's borders; the change over 24 hours is one number in the table, the card and the full screen
+scenario('full-draw', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {});
+  await ctx.addInitScript(() => {
+    const P = CanvasRenderingContext2D.prototype, clear = P.clearRect, text = P.fillText; window.__tx = [];
+    P.clearRect = function (...a) { if (this.canvas.classList.contains('bcv')) window.__tx = []; return clear.apply(this, a); };
+    P.fillText = function (t, ...a) { if (this.canvas.classList.contains('bcv')) window.__tx.push(String(t)); return text.call(this, t, ...a); };
+  });
+  const A = await tab(ctx); await until(A, () => !!document.querySelector('#csig .tag') && !!document.querySelector('#cpx .cpx-ch'), null, 'the card');
+  const card = await A.evaluate(() => [document.querySelector('#cpx .cpx-ch').textContent, document.querySelector('#csig .tag').textContent.trim()]);
+  await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#bPanes .bcv') && window.__tx.length > 5, null, 'the full screen'); await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(1200);
+  const s = await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), g = p.geo, n = p.d.c.length - 1, B = p.d.B, bare = v => m.K.fp(v).replace('$', '');
+    return { bars: g.e - g.s + 1, edge: g.e === n && Math.abs(g.f + g.pw / g.bw - 1 - n) < 0.01, want: Math.round(110 * innerWidth / 1440), border: window.__tx.some(t => [B.up[n], B.lo[n]].some(v => t.replace(/[\s↑↓]/g, '') === bare(v))), sig: window.__tx.filter(t => /LONG|SHORT/.test(t)), ch: document.querySelector('#bCoinPx span')?.textContent.split('%')[0] + '%' }; });
+  eq([s.bars, s.edge, s.border], [s.want, true, false], 'candles as on the board, to the edge; no prices at the borders');
+  eq(s.sig, /LONG|SHORT/.test(card[1]) ? [card[1].match(/[▲▼] (LONG|SHORT)/)[0]] : [], 'the signal in words'); eq(s.ch, card[0], 'the same change over 24 hours');
+  await A.focus('#bPanes .bcv'); await A.keyboard.press('ArrowLeft'); await A.waitForTimeout(200);
+  ok(await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); return p.geo.e < p.d.c.length - 1; }), 'the history scrolls');
+});
 // v4 Г4: sets of indicators, each chart's own, and the user's own levels in the full screen
 scenario('full-sets', async () => {
   const OLD = ['dom', 'vol', 'delta'], srv = fakeServer(), ctx = await context(srv, { sr_bind: OLD, sr_blay: '2', sr_v4mv: true, sr_bvol: true, sr_bactph: true });
