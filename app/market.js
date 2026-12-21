@@ -680,12 +680,13 @@ function compsHtml(x, side, noChecks = false) {
 // the signal block under the price (canvas): the table's label as a pill and one line of what it means; below — the levels to
 // trade it by hand, or, without a signal, the channel's edges and centre with T½. lvNote: what the levels are, under the verdict.
 // r: M.analyze of the chart's candles (renderDetail), or of the scan's (the table row, for the placeholder's size in cardWait)
+const faded = r => r.wasRev && !r.rev && r.kind === 'touch';   // «ослаб»
 function csigBlock(r) {
   const sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low', edge = low ? 'нижней' : 'верхней', pct = (r.pB * 100).toFixed(0) + '%';
-  const weak = r.rev && r.score < S.minScore, faded = r.wasRev && !r.rev && r.kind === 'touch';
-  const pill = r.label ? `<span class="tag ${faded ? (low ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}">${labelOf(r)}</span>` : '<span class="tag none">нет сигнала</span>';
+  const weak = r.rev && r.score < S.minScore;
+  const pill = r.label ? `<span class="tag ${faded(r) ? (low ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}">${labelOf(r)}</span>` : '<span class="tag none">нет сигнала</span>';
   const say = r.rev ? `сила ${r.score} · разворот<span class="cs-d"> ${low ? 'вверх' : 'вниз'}</span> подтверждён${weak ? `, ниже порога бота (${S.minScore})` : ''}`
-    : faded ? `сила ${r.score} · разворот ослаб`
+    : faded(r) ? `сила ${r.score} · разворот ослаб`
     : r.kind === 'out' ? `цена за ${edge} границей · разворота пока нет`
     : sig ? 'разворота пока нет — ждём закрытия свечи'
     : `${pct} диапазона · ${r.pB > 0.8 ? 'у верхней границы' : r.pB < 0.2 ? 'у нижней границы' : 'середина'}`;
@@ -1451,6 +1452,7 @@ if (CHNEW) {
   if (!LOCKED) import('./chart-ch.js').then(m => {
     chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && !bexp, ob:() => cmode === 'ob', src:cardSrc, fail:chartFail,
       walls:nearWalls, plain:isPhone, price:() => !isPhone() || document.body.classList.contains('sheet-full'),
+      sig:() => detR && (detR.kind === 'sig' || faded(detR)) ? {low:detR.side === 'low', time:detR.touchTime, weak:faded(detR) || detR.score < S.minScore} : null,   // the label's ▲ / ▼
       layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand});
     drawChart();
   }, e => { toast('Не удалось загрузить новый график', String(e?.message || e), 'bad'); });

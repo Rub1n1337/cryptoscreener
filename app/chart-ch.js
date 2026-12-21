@@ -6,6 +6,7 @@
 // switch. Loaded by market.js's startCharts; nothing runs at load.
 import {Pane, put, K, C, TFL, calc, niceStep, fmtUsd, boardFonts} from './chart-pane.js';
 import {SLOW_MS, SLOW_TXT} from './core.js';
+import {TOUCH_BARS} from '../supabase/functions/_shared/math.js';
 
 // the second timeframe by default: the next one up that tells something new
 const NEXT = {'1m':'15m', '5m':'1h', '15m':'4h', '30m':'4h', '1h':'1d', '4h':'1d', '1d':'1w', '1w':'1d'};
@@ -27,8 +28,8 @@ export function start(api) {
     book:p => main(p) && api.ob() && api.shown(),   // the order book's stream: only while «Стакан» is open
     cap:p => Math.min(1000, main(p) ? S.candles + S.N + 5 : S.N + 400),
     par:(p, len) => ({N:effN(len, p.tf), k:S.k, method:S.method}),
-    // a phone: 36 candles at every width, as on its boards (80 were under 3 px each at 320, and the chart became a line)
-    defSpan:p => main(p) ? api.plain() ? 36 : Math.min(S.candles, Math.max(80, Math.round(p.cv.clientWidth / 5)))
+    // the boards' (owner 16.12, «Да, по макету»): 44 candles, a phone 36 at every width; the rest of the history is a drag or the wheel away
+    defSpan:p => main(p) ? api.plain() ? 36 : 44
       : Math.min(p.d.c.length - p.d.N, Math.max(60, Math.round(p.cv.clientWidth / 5))),
     draw,
     loaded(p) { settled(p); delete p.el.dataset.wait; p.parK = parKey(p); p.dirty = true; if (!main(p)) stat2(p); },
@@ -42,19 +43,36 @@ export function start(api) {
   const settled = p => { clearTimeout(p.slowT); p.el.classList.remove('first'); };
   const parKey = p => [S.method, S.N, S.k, p.d?.c.length].join();
 
+  // the card's own colours of the chart (the boards' --t1 / --t2 / --t3 and the label's tint), read once a theme
+  let col = null, colT = null;
+  const colors = () => {
+    const th = document.documentElement.dataset.theme || ''; if (colT === th) return col;
+    const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); colT = th;
+    return col = {text:v('--text'), mute:v('--mute'), faint:v('--faint'), lo:[v('--lo-t'), v('--lo-tint')], up:[v('--up-t'), v('--up-tint')]};
+  };
+  // the signal's ▲ / ▼ (boards Market, CoinPhone; the half sheet has none): at the extreme of the excursion it came from — the
+  // furthest candle from TOUCH_BARS before the last touch on
+  function sigMark(p) {
+    const x = main(p) && api.price() && api.sig(), d = p.d; if (!x) return null;
+    const j = K.barAt(d.t, x.time), a = x.low ? d.l : d.h; let i = Math.max(0, j - TOUCH_BARS + 1);
+    for (let q = i + 1; q < a.length; q++) if (x.low ? a[q] < a[i] : a[q] > a[i]) i = q;
+    const [txt, bg] = colors()[x.low ? 'lo' : 'up'];
+    return {i, price:a[i], low:x.low, weak:x.weak, txt, bg};
+  }
+
   function draw(p) {
     const d = p.d, cv = p.cv; if (!d) return;
     const clear = () => { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); p.geo = null; };
     if (main(p) && d.c.length < 20) { clear(); p.drawn = false; p.el.dataset.wait = 'Мало истории для графика'; return; }
     if (!main(p) && d.c.length < d.N + 10) { clear(); return; }
-    const r = K.viewRange(d.c.length, d.N - 1, p.view, p.defSpan()), {levels, zones} = api.layers(d.t), phone = api.plain();
+    const r = K.viewRange(d.c.length, d.N - 1, p.view, p.defSpan(), main(p)), {levels, zones} = api.layers(d.t), phone = api.plain();
     // the boards: a column of prices behind a hairline, mono 10 px without «$», dates «9 ноя» at the very bottom; a phone has neither
     // (its page — the price's tag over the plot, its half sheet — not even that). Volume and RSI stay (owner 15.12)
     const h = cv.clientHeight, low = Math.round(h * 0.1) + 16, rsi = Math.max(56, Math.round(h * 0.17));
     const walls = main(p) && api.ob() ? api.walls() : [];
     p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),
       priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
-      board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price()},
+      board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price(), card:colors(), sig:sigMark(p)},
       stack:[{h:low, kind:'vol', label:'Объём'}, {h:rsi, kind:'rsi', label:'RSI 14'}],
       over:(g, G) => { for (const w of walls) if (w.price >= G.mn && w.price <= G.mx) {
         g.save(); g.setLineDash([]); g.globalAlpha = 0.8; g.strokeStyle = w.side === 'ask' ? K.PC.up : K.PC.lo; g.lineWidth = 1.5;
@@ -115,7 +133,7 @@ export function start(api) {
     cv.addEventListener('mouseleave', () => { p.hoverI = p.hoverY = null; p.dirty = true; });
     cv.addEventListener('contextmenu', e => { if (p.geo) api.drop(e, p.geo, cv); });
     p.zs = K.attachZoom(cv, {wheelGate:true, bare:true,
-      state:() => p.d && p.geo && {n:p.d.c.length, minFrom:p.d.N - 1, defSpan:p.defSpan(), view:p.view, geo:p.geo},
+      state:() => p.d && p.geo && {n:p.d.c.length, minFrom:p.d.N - 1, defSpan:p.defSpan(), flush:main(p), view:p.view, geo:p.geo},
       set:v => { p.view = v; p.dirty = true; }, pick:e => !!p.geo && api.pick(e, p.geo, cv),
       ...(isMain ? {key:api.key, expand:api.expand} : {})});
     return p;

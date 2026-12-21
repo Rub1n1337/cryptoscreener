@@ -18,19 +18,22 @@ function renderChart(cv, d, o = {}) {
   // column of prices behind a hairline in the mono font without «$», dates as «1 ноя» and hours as «13:00», no grid unless grid
   // BD.size: the axes' font size (11), BD.gut: the price column's least width (64); BD.plain (a phone's coin card): no price column and
   // no dates, the candles end 52 px before the edge (12 without BD.price, a level's tag if there is one) and only the price's tag (BD.price) and the user's own levels stand over it
-  const BD = o.board, AF = BD ? `${BD.size || 11}px ${BD.font}` : '11px system-ui', ax = BD ? x => fp(x).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2') : fp;
+  // BD.card (the coin card's chart, its boards Market / CoinPhone; colours from app/chart-ch.js): the channel's lines at half strength and no
+  // price tags at its borders, candles 0.62 of their place, the price's line a pale dotted one (a phone: none), on a phone no tags at the
+  // levels; BD.sig {i, price, low, txt, bg, weak} — the signal's ▲ / ▼ two candles after the extreme it came from (weak: an outline)
+  const BD = o.board, CD = BD?.card, AF = BD ? `${BD.size || 11}px ${BD.font}` : '11px system-ui', ax = BD ? x => fp(x).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2') : fp;
   const tTxt = BD ? (x, day) => { const q = new Date(x); return !day ? q.toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'}) : q.getDate() + ' ' + 'янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ')[q.getMonth()]; } : dt;
   const {t, h, l, c, v, B, R} = d, op = d.o, n = c.length, f = clamp(o.from ?? 0, 0, n - 1);
   const eView = Math.max(f + 1, o.to ?? n - 1), s = Math.floor(f + 1e-6), e = Math.min(Math.ceil(eView - 1e-6), n - 1), s0 = Math.max(0, s - 1), e0 = Math.min(n - 1, e + 1);
   // the right gutter is as wide as the longest price tag, so tags are never cut and no space is wasted
   g.font = AF;
-  const tagW = Math.max(...[...(o.levels || []).filter(L => !L.noTag).map(L => `${L.tag || ''} ${ax(L.v)}`), ...(o.tags || []).map(T => T.text), ...(o.ulevels || []).map(v => BD ? ax(v) : `ур. ${fp(v)}`), ax(B.up[e]), ax(B.lo[e]), ax(c[n - 1]) + (o.priceSub ? ' · ' + o.priceSub : '')].map(x => g.measureText(x).width));
+  const tagW = Math.max(...[...(o.levels || []).filter(L => !L.noTag).map(L => `${L.tag || ''} ${ax(L.v)}`), ...(o.tags || []).map(T => T.text), ...(o.ulevels || []).map(v => BD ? ax(v) : `ур. ${fp(v)}`), ...(CD ? [] : [ax(B.up[e]), ax(B.lo[e])]), ax(c[n - 1]) + (o.priceSub ? ' · ' + o.priceSub : '')].map(x => g.measureText(x).width));
   // o.rightCol: a column between the plot and the price tags (Beta: the order book at the price scale)
   // panes: price, volume, lower (RSI or o.sub); o.vol === false / o.lower === false give their height back to the price
   // v4 Г4, o.stack: [{h, kind:'vol' | 'rsi' | 'bars' | 'line', label, values, fmt}] — panes of a given height one under another, each
   // with a line on top, the time axis at the very bottom (ChartFull, ChartBook); o.vol / o.lower / o.sub are not read then
   const ST = o.stack, showV = !ST && o.vol !== false, showR = !ST && o.lower !== false;
-  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.plain ? o.levels?.length || o.ulevels?.length ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, 130) + RC, axH = BD?.plain ? 6 : 24;
+  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, 130) + RC, axH = BD?.plain ? 6 : 24;
   let pH = ST ? H - axH - ST.reduce((a, p) => a + p.h, 0) : Math.round(H * (showV && showR ? 0.7 : showV ? 0.84 : showR ? 0.76 : 1) - (showV || showR ? 0 : 24));
   // the lower pane (RSI, or the Beta's delta) keeps at least 56 px: on a phone, at 52 % of a 667 px screen, it was 24 px and
   // its 30 / 70 lines ran into the value. The price pane gives the difference
@@ -100,7 +103,8 @@ function renderChart(cv, d, o = {}) {
     g.beginPath();
     for (let i = f0; i <= e0; i++) g[i === f0 ? 'moveTo' : 'lineTo'](X(i), Y(B.up[i]));
     for (let i = e0; i >= f0; i--) g.lineTo(X(i), Y(B.lo[i]));
-    g.fillStyle = PC.band; g.fill();
+    if (CD) g.globalAlpha = 0.035;
+    g.fillStyle = CD ? CD.text : PC.band; g.fill(); g.globalAlpha = 1;
   }
   const line = (arr, col, w = 1.3, dash = []) => { g.beginPath(); g.setLineDash(dash); let st = false;
     for (let i = s0; i <= e0; i++) { if (!isFinite(arr[i])) continue; g[st ? 'lineTo' : 'moveTo'](X(i), Y(arr[i])); st = true; }
@@ -114,7 +118,8 @@ function renderChart(cv, d, o = {}) {
   }
   // layers under the price (Beta: liquidity heatmap, volume profile)
   o.under?.(g, {X, Y, s, e, eView, bw, padL, padR, W, H, pH, T0, mn, mx, t, tAt});
-  line(B.up, PC.up); line(B.lo, PC.lo); line(B.mid, PC.mid, 1, [4, 4]);
+  if (CD) { g.globalAlpha = 0.5; line(B.up, PC.up, 1.2); line(B.lo, PC.lo, 1.2); if (!BD.plain || BD.price) { g.globalAlpha = 0.7; line(B.mid, CD.faint, 1, [2, 4]); } g.globalAlpha = 1; }   // the half sheet's board has no middle line
+  else { line(B.up, PC.up); line(B.lo, PC.lo); line(B.mid, PC.mid, 1, [4, 4]); }
   // price
   if (candles && o.ctype === 'bars') {   // v4 Г4 «Тип графика»: bars — high to low, open to the left, close to the right
     const tk = Math.max(1, Math.min(6, bw * 0.35));
@@ -125,13 +130,13 @@ function renderChart(cv, d, o = {}) {
     }
     g.lineWidth = 1;
   } else if (candles && o.ctype !== 'line') {
-    const cw = Math.max(1, bw * 0.7);
+    const cw = CD ? Math.min(Math.max(3, bw * 0.62), Math.max(1, bw - 1)) : Math.max(1, bw * 0.7);
     for (let i = s; i <= e; i++) {
       const col = c[i] >= op[i] ? PC.lo : PC.up;
       g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
       g.beginPath(); g.moveTo(X(i), Y(h[i])); g.lineTo(X(i), Y(l[i])); g.stroke();
       const y1 = Y(Math.max(op[i], c[i])), y2 = Y(Math.min(op[i], c[i]));
-      g.fillRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1));
+      if (CD) { g.beginPath(); g.roundRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1), Math.min(1, (y2 - y1) / 2)); g.fill(); } else g.fillRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1));
     }
   } else {
     line(c, PC.price, 1.2);
@@ -147,7 +152,7 @@ function renderChart(cv, d, o = {}) {
     const x0 = L.i0 != null ? X(clamp(L.i0, s, e)) - bw / 2 : padL, x1 = L.i1 != null ? X(clamp(L.i1, s, e)) + bw / 2 : W - padR;
     g.setLineDash([4, 3]); g.strokeStyle = L.col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0, Y(L.v)); g.lineTo(W - padR, Y(L.v)); g.stroke(); g.setLineDash([]);
     if (x1 < W - padR) { g.strokeStyle = L.col + '55'; g.beginPath(); g.moveTo(x1, Y(L.v)); g.lineTo(W - padR, Y(L.v)); g.stroke(); } // faded after the exit
-    if (!L.noTag) tags.push({y:Y(L.v), text:`${L.tag || ''} ${BD?.gut ? ax(L.v) : fp(L.v)}`.trim(), col:L.col, box:true});   // noTag: a line without a price tag
+    if (!L.noTag && !(CD && BD.plain)) tags.push({y:Y(L.v), text:`${L.tag || ''} ${BD?.gut ? ax(L.v) : fp(L.v)}`.trim(), col:L.col, box:true});   // noTag: a line without a price tag
   }
   // entry / exit marks; their labels step away from each other when a short trade puts them on top of one another
   const placed = [];
@@ -167,16 +172,25 @@ function renderChart(cv, d, o = {}) {
   for (const v of o.ulevels || []) {
     if (!(v >= mn && v <= mx)) continue;
     g.strokeStyle = PC.acc; g.lineWidth = 1.4; g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke();
-    tags.push({y:Y(v), text:BD ? ax(v) : `ур. ${fp(v)}`, col:PC.acc, box:true, fill:!!o.solidTags});
+    if (!(CD && BD.plain)) tags.push({y:Y(v), text:BD ? ax(v) : `ур. ${fp(v)}`, col:PC.acc, box:true, fill:!!o.solidTags});
   }
   if (o.fitPrice) g.restore();
   const cur = o.live ? c[n - 1] : c[e];
   const curCol = o.priceCol || PC.acc;   // o.priceCol: e.g. green / red by the last candle
-  if (o.live && cur >= mn && cur <= mx) { g.setLineDash([3, 3]); g.strokeStyle = curCol + '88'; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, Y(cur)); g.lineTo(W - padR, Y(cur)); g.stroke(); g.setLineDash([]); }
+  if (o.live && cur >= mn && cur <= mx && CD) { if (!BD.plain) { g.globalAlpha = 0.35; g.setLineDash([1, 3]); g.strokeStyle = CD.mute; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, Y(cur)); g.lineTo(W - padR, Y(cur)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; } }
+  else if (o.live && cur >= mn && cur <= mx) { g.setLineDash([3, 3]); g.strokeStyle = curCol + '88'; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, Y(cur)); g.lineTo(W - padR, Y(cur)); g.stroke(); g.setLineDash([]); }
   g.restore();   // the plot clip: price tags go to the right margin
+  const SG = BD?.sig;
+  if (SG && SG.i >= s && SG.i <= e) {   // gone with its candle when the view is moved into the past
+    g.font = '600 10px ' + BD.sans;
+    const tw = Math.ceil(g.measureText(SG.low ? '▲' : '▼').width) + 12, x = clamp(X(SG.i + 2), padL + tw / 2 + 2, W - padR - tw / 2 - 2), y = clamp(SG.low ? Y(SG.price) + (BD.plain ? 6 : 8) : Y(SG.price) - (BD.plain ? 20 : 22), 2, pH - 16);
+    g.beginPath(); g.roundRect(x - tw / 2 + (SG.weak ? 0.5 : 0), y + (SG.weak ? 0.5 : 0), tw - (SG.weak ? 1 : 0), 14 - (SG.weak ? 1 : 0), 7);
+    if (SG.weak) { g.strokeStyle = SG.txt; g.lineWidth = 1; g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1; } else { g.fillStyle = SG.bg; g.fill(); }
+    g.fillStyle = SG.txt; g.textAlign = 'center'; g.fillText(SG.low ? '▲' : '▼', x, y + 7.5); g.textAlign = 'start';
+  }
   // a border off the plot (the scale fits the candles) is pinned to the edge with an arrow, so it never disappears
-  if (!BD?.plain && isFinite(B.up[e])) tags.push(!o.fitPrice || B.up[e] <= mx ? {y:Y(B.up[e]), text:ax(B.up[e]), col:PC.up} : {y:T0, text:'↑ ' + ax(B.up[e]), col:PC.up});
-  if (!BD?.plain && isFinite(B.lo[e])) tags.push(!o.fitPrice || B.lo[e] >= mn ? {y:Y(B.lo[e]), text:ax(B.lo[e]), col:PC.lo} : {y:pH - 6, text:'↓ ' + ax(B.lo[e]), col:PC.lo});
+  if (!BD?.plain && !CD && isFinite(B.up[e])) tags.push(!o.fitPrice || B.up[e] <= mx ? {y:Y(B.up[e]), text:ax(B.up[e]), col:PC.up} : {y:T0, text:'↑ ' + ax(B.up[e]), col:PC.up});
+  if (!BD?.plain && !CD && isFinite(B.lo[e])) tags.push(!o.fitPrice || B.lo[e] >= mn ? {y:Y(B.lo[e]), text:ax(B.lo[e]), col:PC.lo} : {y:pH - 6, text:'↓ ' + ax(B.lo[e]), col:PC.lo});
   // extra price tags from the caller (Beta: VWAP, POC); with pin, a level off the visible range stays at the edge with an arrow
   for (const T of o.tags || []) { if (T.v >= mn && T.v <= mx) tags.push({y:Y(T.v), text:T.text, col:T.col, box:true}); else if (T.pin && isFinite(T.v)) tags.push({y:T.v > mx ? T0 : pH - 6, text:(T.v > mx ? '↑ ' : '↓ ') + T.text, col:T.col, box:true}); }
   const pTag = {y:Y(clamp(cur, mn, mx)), text:ax(cur) + (o.live && o.priceSub ? ' · ' + o.priceSub : ''), col:curCol, box:true, fill:!!o.solidTags};   // priceSub: e.g. time left in the candle
@@ -327,12 +341,12 @@ const priceAt = (geo, cv, ev) => { if (!geo) return null; const y = ev.clientY -
 // both may be fractional: the view moves with the finger / wheel by a part of a candle, not in candle steps.
 // from / to are fractional too; s…e are the whole bars at least partly in view (for loops over the data)
 const MIN_SPAN = 8;
-function viewRange(n, minFrom, view, defSpan) {
+function viewRange(n, minFrom, view, defSpan, flush = false) {   // flush: by default the last candle stands at the plot's edge (the coin card's boards)
   const room = Math.max(20, n - minFrom);
   // (MIN_SPAN: the closest zoom — 8 candles, enough room for footprint numbers inside a candle)
   const span = clamp(view?.span ?? Math.round(defSpan), Math.min(MIN_SPAN, room), room);
   // negative endOff = empty bars to the right of the last candle (up to 8% of the view); default leaves a small margin
-  const endOff = clamp(view?.endOff ?? -Math.round(Math.max(2, span * 0.03)), -Math.max(3, span * 0.08), room - span);   // a small margin; at most 8% empty space on the right
+  const endOff = clamp(view?.endOff ?? (flush ? 0 : -Math.round(Math.max(2, span * 0.03))), -Math.max(3, span * 0.08), room - span);   // a small margin; at most 8% empty space on the right
   const to = n - 1 - endOff, from = to - span + 1;
   return {from, to, span, endOff, s:Math.max(0, Math.floor(from + 1e-6)), e:Math.min(n - 1, Math.ceil(to - 1e-6))};
 }
@@ -365,7 +379,7 @@ function attachZoom(cv, api) {
     if (!h) { h = document.createElement('div'); h.className = 'whint'; h.textContent = 'Чтобы менять масштаб колёсиком — нажмите на график или держите Ctrl'; box.append(h); }
     h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 1800);
   };
-  const range = st => viewRange(st.n, st.minFrom, st.view, st.defSpan);
+  const range = st => viewRange(st.n, st.minFrom, st.view, st.defSpan, st.flush);
   // positions in bars: bar i spans i − ½ … i + ½, the view's left edge is from − ½. Several events can arrive before the
   // next redraw, so the bar width comes from the current view and the plot width (geo.bw may be a step behind)
   const posAt = (st, r, x) => r.from - 0.5 + (x - cv.getBoundingClientRect().left - st.geo.padL) / st.geo.pw * r.span;

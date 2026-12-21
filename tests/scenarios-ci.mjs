@@ -409,6 +409,38 @@ scenario('card-chart-keys', async () => {
   await click(A, '#cpair .ct-latest'); await until(A, () => !document.querySelector('#cpair .ct-latest').offsetWidth, null, 'it goes at the last candle');
   await key('+'); await A.dblclick('#cv'); await A.waitForTimeout(250); eq(await view(), 'null', 'a double click — the usual view');
 });
+// the card's chart as its boards draw it (owner 16.12, «Да, по макету»): what the canvas is told, not pixels — the number of candles, the
+// pale lines of the channel, no prices at its borders, the signal's ▲ / ▼; on a phone no captions at the user's levels
+for (const phone of [false, true]) scenario(phone ? 'card-draw-phone' : 'card-draw', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_lv: { BTCUSDT: [PRICE('BTCUSDT') * 1.001] } }, UID1, phone);
+  await ctx.addInitScript(() => {   // the last frame of #cv: its lines and texts
+    const P = CanvasRenderingContext2D.prototype, clear = P.clearRect, stroke = P.stroke, text = P.fillText; window.__draw = {};
+    P.clearRect = function (...a) { if (this.canvas.id === 'cv') window.__draw = { st: [], tx: [] }; return clear.apply(this, a); };
+    P.stroke = function (...a) { if (this.canvas.id === 'cv') window.__draw.st?.push([this.strokeStyle, +this.globalAlpha.toFixed(2), +this.lineWidth.toFixed(1)].join(' ')); return stroke.apply(this, a); };
+    P.fillText = function (t, ...a) { if (this.canvas.id === 'cv') window.__draw.tx?.push(String(t)); return text.call(this, t, ...a); };
+  });
+  const A = await tab(ctx);
+  if (phone) await A.tap('#tb tr.row[data-sym=BTCUSDT] .coin b');
+  await until(A, () => !!window.__sr.chx?.panes()[0]?.geo && !!document.querySelector('#csig .tag'), null, 'the card\'s chart drew');
+  const got = () => A.evaluate(async () => {
+    const p = window.__sr.chx.panes()[0], g = p.geo, C = (await import('/app/core.js')).PC, B = p.d.B, n = p.d.c.length - 1, K = window.__sr.kit, bare = v => K.fp(v).replace('$', ''), D = window.__draw;
+    const hex = c => { const x = document.createElement('canvas').getContext('2d'); x.strokeStyle = c; return x.strokeStyle; }, squash = t => t.replace(/\s/g, '');
+    return { bars: g.e - g.s + 1, up: D.st.includes(hex(C.up) + ' 0.5 1.2'), lo: D.st.includes(hex(C.lo) + ' 0.5 1.2'), solid: D.st.some(s => [C.up, C.lo].some(c => s === hex(c) + ' 1 1.3')),
+      border: D.tx.some(t => [B.up[n], B.lo[n]].some(v => squash(t).replace(/^[↑↓]/, '') === bare(v))), mark: D.tx.filter(t => t === '▲' || t === '▼'), own: D.tx.some(t => squash(t) === bare(K.levels('BTCUSDT')[0])),
+      ownLine: D.st.includes(hex(C.acc) + ' 1 1.4'), label: document.querySelector('#csig .tag').textContent.trim()[0], n: p.d.c.length }; });
+  if (phone) { let s = await got(); eq([s.bars, s.mark, s.own, s.ownLine], [36, [], false, true], 'the half sheet: 36 candles, no ▲ / ▼ (its board has none), own level without a caption');
+    await A.tap('#cOpen'); await until(A, () => document.body.classList.contains('sheet-full'), null, 'the coin\'s page'); }
+  await A.waitForTimeout(500);
+  const s = await got(); eq([s.bars, s.up, s.lo, s.solid, s.border], [phone ? 36 : 44, true, true, false, false], 'candles; the channel at half strength; no prices at its borders');
+  eq(s.mark, '▲▼'.includes(s.label) ? [s.label] : [], 'the signal\'s mark is the label\'s'); eq([s.own, s.ownLine], [!phone, true], 'own level: a line, its price on a computer only');
+  if (phone) return;
+  // the rest of the history is still there: to the first candle by keys, and back
+  await A.focus('#cv'); for (let i = 0; i < 6; i++) { await A.keyboard.press('ArrowLeft'); await A.waitForTimeout(80); }
+  const moved = await A.evaluate(() => { const p = window.__sr.chx.panes()[0]; return p.d.c.length - 1 - p.geo.e; }); ok(moved > 0, 'the history scrolls: ' + moved);
+  const r = await A.evaluate(() => { const b = document.querySelector('#cv').getBoundingClientRect(); return [b.x, b.y, b.width]; });
+  await A.mouse.move(r[0] + 60, r[1] + 90); await A.mouse.down(); await A.mouse.move(r[0] + r[2] - 80, r[1] + 90, { steps: 8 }); await A.mouse.up(); await A.waitForTimeout(300);
+  ok(await A.evaluate(m => { const p = window.__sr.chx.panes()[0]; return p.d.c.length - 1 - p.geo.e > m; }, moved), 'and by a drag');
+});
 // v4 Г4: sets of indicators, each chart's own, and the user's own levels in the full screen
 scenario('full-sets', async () => {
   const OLD = ['dom', 'vol', 'delta'], srv = fakeServer(), ctx = await context(srv, { sr_bind: OLD, sr_blay: '2', sr_v4mv: true, sr_bvol: true, sr_bactph: true });
