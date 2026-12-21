@@ -2199,11 +2199,16 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .tcal-dayp:has(.tcal-dh){background:var(--s2);border-radius:var(--r);padding:var(--sp4) var(--sp4) var(--sp2)}.tcal-dayp:has(.tcal-dh)>*{background:transparent}
 .tcal-dh{display:flex;align-items:flex-start;gap:var(--sp2);padding-bottom:var(--sp2)}.tcal-dh>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .tcal-dh b{font-size:var(--fs-15);font-weight:500}.tcal-dh span,.tcal-ss{font-size:var(--fs-13);color:var(--mute)}
-/* a day's trades (beside / under the month, or a phone's sheet): two lines, like a coin's trades on a phone */
-:is(.tcal-dayp,#tcalSheetB) .csub-r{grid-template-areas:"side reason pnl" "date date r";grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;min-height:52px}
-:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(1){grid-area:date;font-size:12px}:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(2){grid-area:side}
-:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(4){grid-area:reason}:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(6){grid-area:pnl}
-:is(.tcal-dayp,#tcalSheetB) .csub-r>span:nth-child(7){grid-area:r;font-size:12px}:is(.tcal-dayp,#tcalSheetB) .csub-r>span:is(:nth-child(3),:nth-child(5)){display:none}
+/* a day's trades beside / under the month: a row of five like the list's (canvas TradesCal); a phone's sheet — two lines (TradesCalPhone) */
+.tday-h,.tday-r{display:grid;grid-template-columns:1.25fr .85fr 1.05fr 1fr .8fr;align-items:center}
+.tday-h{padding-bottom:6px;font-size:var(--fs-12);color:var(--faint)}.tday-h>span:nth-child(n+4){text-align:right}
+.tday-r{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1.25fr .85fr 1.05fr 1fr .8fr;align-items:center;min-height:39px;border-top:1px solid var(--line);font-size:var(--fs-13);cursor:pointer}
+@media(hover:hover){.tday-r:hover{background:var(--hov)}}.tday-r:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.tday-r>*{min-width:0}.tday-r .coin i{width:20px;height:20px;font-size:11px}.tday-r .coin b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.td-w,.td-r{color:var(--mute)}.td-w i{display:none;font-style:normal}.td-p,.td-r{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+#tcalSheetB .tday-r{grid-template-columns:auto auto minmax(0,1fr) auto;gap:0 6px;min-height:56px;font-size:var(--fs-14)}
+#tcalSheetB .tday-r .coin{display:contents}#tcalSheetB .tday-r .coin i{grid-row:1/3;grid-column:1;width:24px;height:24px;margin-right:4px}#tcalSheetB .tday-r .coin b{grid-area:1/2}
+#tcalSheetB .td-s{grid-area:1/3;justify-self:start}#tcalSheetB .td-w{grid-area:2/2/3/4;font-size:var(--fs-12);color:var(--faint)}#tcalSheetB .td-w i{display:inline}#tcalSheetB .td-p{grid-area:1/4}#tcalSheetB .td-r{grid-area:2/4;font-size:var(--fs-12);color:var(--faint)}
 .tcal-pick{padding:var(--sp4);font-size:var(--fs-13);color:var(--mute);line-height:1.5}
 .tcal-f{font-size:var(--fs-12);color:var(--faint);padding-top:var(--sp2)}.tcal-dayp .tcal-f{border-top:1px solid var(--line)}
 .tcal-ss{padding-bottom:var(--sp2)}
@@ -2236,7 +2241,8 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .jq-ln{fill:none;stroke:var(--text);stroke-width:1.8;stroke-linejoin:round}.jq-dd{fill:var(--up);fill-opacity:.05}
 .jq-st{stroke:var(--faint);stroke-opacity:.5;stroke-dasharray:3 5}
 .jq-t{position:absolute;left:14px;top:10px;font-size:11px;color:var(--faint);pointer-events:none}
-.jq .hdim{top:0;bottom:0;right:0;opacity:.78}.jq .hcross{background:var(--text);opacity:.16}
+.jq-gh{stroke-opacity:.22;visibility:hidden}.jq.peek .jq-gh{visibility:visible}.jq>.jq-top{position:absolute;inset:0}
+.jq .hcross{background:var(--text);opacity:.16}
 .jq .hdot{background:var(--acc);box-shadow:0 0 0 3px var(--s1),0 0 16px 4px color-mix(in srgb,var(--acc) 45%,transparent)}
 .jq .htip{top:auto;bottom:8px;padding:2px 8px;border:0;border-radius:6px;background:var(--s3);box-shadow:none;font:11px/1.5 var(--mono);color:var(--mute);text-align:center}
 .jq .htip .faint{color:var(--mute)}
@@ -2251,7 +2257,7 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 #journal tr.jerr{display:block}#journal #jclosed tr.jerr td{display:flex;flex-direction:column;align-items:center;gap:var(--sp3);padding:56px 24px;border:0;text-align:center;white-space:normal;font-size:var(--fs-14);line-height:1.5;color:var(--mute)}
 .jerr b{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--text)}.jerr b i{width:8px;height:8px;border-radius:50%;background:var(--up)}
 .jerr button{height:36px;padding:0 var(--sp4);border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none;color:var(--text);font-size:var(--fs-13);font-weight:500}@media(max-width:700px){.jerr button{height:48px}}
-#jopenN{font-size:inherit!important;color:var(--faint)!important}
+#jopenN{margin-left:-.3em;font-size:inherit!important;color:var(--faint)!important}
 .srv-l{margin-bottom:8px}.srv-l:has(.live.wait){display:none}
 /* a phone keeps its cards (its own boards — wave 12) */
 @media(max-width:700px){#jsub,.jm2,.jq-t span{display:none!important}.jq-t{top:4px;left:8px}#bwhy{margin:8px 0 12px;font-size:13px}#srv .srv-l{display:none}#jopenP,#jmine{margin-bottom:12px}
@@ -2283,8 +2289,8 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   #jcards .htop{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 24px;align-items:stretch;margin:0 0 22px}
   #jcards .hbal{display:flex;flex-direction:column;gap:10px}
   #jcards .hbal .t{font-size:var(--fs-12);line-height:16px;font-weight:500;color:var(--faint);text-transform:none;letter-spacing:normal}
-  #jcards .hbal .hv{margin:0;font-size:48px;line-height:1;font-weight:400;letter-spacing:-.02em}
-  #jcards .hv .cur{font-weight:400;color:var(--faint);opacity:1;margin:0}#jcards .hv .cents{font-size:28px}
+  #jcards .hbal .hv{margin:0;font-size:48px;line-height:1;font-weight:400;letter-spacing:-.02em;font-variant-numeric:normal}
+  #jcards .hv .cur{font-weight:400;color:var(--faint);opacity:1;margin:0}#jcards .hv .cents{font-size:28px;letter-spacing:inherit}
   #jcards .hchg{flex-wrap:nowrap;gap:18px;line-height:normal}
   #jcards .hside,#jcards .hero>.insight,#jcards .haxis,#jcards .statrow :is(.s,.dchip),#jdesc .jd-t{display:none}
   #jcards .hne{margin:0;padding:var(--sp4) 18px;display:block;border:0;border-radius:var(--r);background:var(--warn-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 22%,transparent)}
@@ -2300,7 +2306,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   .htop .bhero{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-start;gap:10px;padding:var(--sp4) 18px;border:0;border-radius:var(--r);background:var(--s1);box-shadow:none}
   .htop .bhero>div:first-child{flex:none!important;width:100%}
   .htop .bh-t{gap:8px;font-size:var(--fs-14);font-weight:500}.htop .bh-t .sdot{width:6px;height:6px;margin:0;box-shadow:none}
-  .htop .bh-s{margin-top:10px;font-size:var(--fs-13);color:var(--mute)}
+  .htop .bh-t{line-height:18px}.htop .bh-s{margin:9px 0 -1.5px;font-size:var(--fs-13);line-height:1.5;color:var(--mute)}   /* the board's one line of 17 px; two lines keep 1.5 */
   .htop .bh-a{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
   .htop .bh-a button{height:32px;padding:0 12px;border:0;font-size:var(--fs-13);font-weight:400}.htop .bh-a button:not(.primary){background:var(--s3);box-shadow:none}
   .htop .bh-a button.bh-q{background:transparent;color:var(--mute)}
@@ -2318,6 +2324,13 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   #jfilters .search{flex:1 1 0;min-width:0;max-width:none;height:32px}
   #jfilters .search input{width:100%;height:32px;min-height:0;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-12)}
   #jshown{margin:6px 0 0}
+  #jmine>#btg{margin-top:0}
+  /* an empty list keeps its head over a line, the words and the button in the middle (canvas «Сделки: загрузка и пустые экраны») */
+  #jlistW:has(td.tbl-empty,.jerr) #jhead{padding-bottom:8px;border-bottom:1px solid var(--line)}
+  #journal :is(#jclosed,#jcoins) td.tbl-empty{height:auto;padding:28px 24px;border:0;text-align:center;font-size:var(--fs-14)}#jclosedP td.tbl-empty button{margin-top:12px}
+  :is(#jhead,#jchead) th:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--r-sm)}
+  /* the row under the pointer: its fill goes 8 px beyond the words, they don't stand on its edge */
+  @media(hover:hover){#jclosed tr.row:hover{box-shadow:-8px 0 var(--s2),8px 0 var(--s2)}}
   /* closed trades: five columns of the board (coin, side, exit, PnL, R); the rest of a trade is in its card */
   #jlistW :is(table,thead,tbody){display:block;width:100%}
   #jlistW :is(#jhead,tr.row){display:grid;grid-template-columns:.9fr .7fr .8fr 1fr .8fr;align-items:center}
@@ -2365,6 +2378,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   #jopen tr.row td:nth-child(5){color:var(--mute)}#jopen td:nth-child(10){color:var(--mute)}
   #jopen .coin i{display:none}#jopen td.jx button{margin-left:12px}
   #jopen tr.row td.jm2{display:flex;flex-wrap:wrap;gap:0 10px;grid-column:1/-1;grid-row:2;white-space:normal;font-size:var(--fs-12);color:var(--faint)}
+  #jopen td .bh-why{display:inline;margin:0;padding:0;border:0;background:none;color:inherit}#jopen td #bwhy{margin-top:10px;gap:10px}#jopen td #bwhy .bh-why{display:block}
   #jopen tr:not(.row),#jopen tr:not(.row) td{display:block}#jopen tr:not(.row) td{padding:22px;border:0;white-space:normal;font-size:var(--fs-13);line-height:1.5;color:var(--mute)}
   /* under the open positions: what the bot waits for, its rules, the takeaway */
   #jdesc{font-size:var(--fs-13);display:flex;flex-direction:column;gap:12px}#jdesc:empty{display:none}
@@ -2384,6 +2398,9 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   #journal>:is(#jopenP,#jdesc){margin-right:14px}#journal>#jclosedP{margin-left:14px}
   #journal:has(#jview [data-v=cal].on){grid-template-areas:"h h" "p p" "c c" "o d" "t t" "m m";grid-template-rows:none}
   #journal:has(#jview [data-v=cal].on)>#jclosedP{margin-left:var(--jx)}#journal:has(#jview [data-v=cal].on)>#jdesc{margin-left:14px;margin-right:var(--jx);padding-top:26px}
+}
+@media(min-width:1180px){   /* «По монетам»: the board's columns; the arrow of the opening row is the site's own */
+  #jcoins{table-layout:fixed}#jcoins th:nth-child(1){width:18.5%}#jcoins th:nth-child(2){width:12%}#jcoins th:is(:nth-child(3),:nth-child(4)){width:16.5%}#jcoins th:nth-child(5){width:19%}#jcoins th:nth-child(6){width:13.5%}
 }
 @media(min-width:1440px){#jcards .htop:has(.hne,.bhero,.jw-n){grid-template-columns:minmax(0,1fr) 420px}#jcards .statrow{column-gap:40px}#jsub{display:block}}
 @media(min-width:1920px){#jcards .htop:has(.hne,.bhero,.jw-n){grid-template-columns:minmax(0,1fr) 520px}#jcards .statrow{column-gap:56px}}

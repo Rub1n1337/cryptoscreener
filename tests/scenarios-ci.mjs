@@ -731,6 +731,27 @@ scenario('journal-server-live', async () => {
 });
 
 // the shared journal that doesn't arrive (canvas «TradesStates»): placeholders, then «Журнал не загрузился», «Повторить» brings it
+// the check of the journal (21.12): the calendar's day named no coin; the server's minutes stayed open over the page; «Повторить» lost the focus
+scenario('journal-check', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'shared' }), t0 = Date.now() - 36e5;
+  let down = true;
+  await ctx.route(/rest\/v1\/bot_state/, (r, q) => down ? json(r, { message: 'сбой' }, 500) : srv.route(r, q));
+  await ctx.route(/rest\/v1\/trades/, r => json(r, [{ id: 't1', sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, topen: t0, tclose: t0 }]));
+  const A = await tab(ctx, '#journal'), srvOpen = () => A.evaluate(() => !!document.querySelector('#srv details').open);
+  await until(A, () => !!document.querySelector('[data-jretry]'), null, 'the failure is said');
+  down = false; await A.evaluate(() => { const b = document.querySelector('[data-jretry]'); b.focus(); b.click(); });
+  await until(A, () => !!document.querySelector('#jclosed tr.row'), null, 'the trades are here');
+  ok(await A.evaluate(() => !!document.activeElement.closest('#journal')), '«Повторить»: the focus stays in the journal');
+  await A.locator('#srv summary').click(); eq(await srvOpen(), true, 'the server\'s minutes open');
+  await A.keyboard.press('Escape'); eq([await srvOpen(), await A.evaluate(() => document.activeElement.tagName)], [false, 'SUMMARY'], 'Esc closes them, the focus on the button');
+  await A.locator('#srv summary').click(); await A.locator('#jcards .hv').click(); eq(await srvOpen(), false, 'a press beside closes them');
+  await click(A, '#jview [data-v=cal]'); await until(A, () => !!document.querySelector('#jclosedP .tcal-d[data-day]'), null, 'the calendar');
+  await A.locator('#jclosedP .tcal-d[data-day]').last().click();
+  eq(await A.evaluate(() => [...document.querySelectorAll('#jclosedP .tday-r b')].map(b => b.textContent)), ['BTC'], 'the day names its coins');
+  await A.locator('#jclosedP .tday-r').first().click();
+  await until(A, () => !!document.querySelector('#modal:not(.hidden)'), null, 'the trade\'s card opens');
+  ctx.errors.length = 0;   // the failed request itself
+});
 scenario('journal-load', async () => {
   const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'shared' });
   let mode = 'hang'; const held = [];

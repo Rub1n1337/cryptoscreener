@@ -68,9 +68,10 @@ function equityChart(D, tEnd, key = 'j') {
     const ln = 'M' + pts.map(p => `${f(X(p.t))},${f(Y(p.b))}`).join(' L'), a = X(pts[ddPk].t), c = X(pts[ddTr].t), p = (dd * 100).toFixed(1);
     return `<div class="hchart jq" data-eq="j"${firstShow('eq-j')} tabindex="0" role="group" aria-label="График баланса по закрытым сделкам: старт $${money(D.start)}, сейчас $${money(b)}${dd >= 0.0005 ? `, макс. просадка ${p}%` : ''}. Стрелки влево и вправо — по сделкам">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${dd >= 0.0005 ? `<rect class="jq-dd" x="${f(a)}" y="0" width="${f(Math.max(3, c - a))}" height="${H}"/>` : ''}
-      <line class="jq-st" x1="0" x2="${W}" y1="${f(Y(D.start))}" y2="${f(Y(D.start))}" vector-effect="non-scaling-stroke"/><path class="jq-ln" d="${ln}" vector-effect="non-scaling-stroke"/></svg>
+      <line class="jq-st" x1="0" x2="${W}" y1="${f(Y(D.start))}" y2="${f(Y(D.start))}" vector-effect="non-scaling-stroke"/><path class="jq-ln jq-gh" d="${ln}" vector-effect="non-scaling-stroke"/></svg>
+      <svg class="jq-top" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="jq-ln" d="${ln}" vector-effect="non-scaling-stroke"/></svg>
       <span class="jq-t">старт ${bal0(D.start)}${dd >= 0.0005 ? ` · макс. просадка −${p}%<span> подсвечена</span>` : ''}</span>
-      <span class="hdim" hidden></span><span class="hcross" hidden></span><span class="hdot" hidden></span><div class="htip" hidden></div><span class="sr" aria-live="polite"></span></div>
+      <span class="hcross" hidden></span><span class="hdot" hidden></span><div class="htip" hidden></div><span class="sr" aria-live="polite"></span></div>
     <div class="haxis"><span>${dt(t0)}</span><span>${dt((t0 + t1) / 2)}</span><span>сейчас</span></div>`;
   }
   // the band of the deepest drawdown, and its size on it: from the left edge of the band when it is in the left half, else
@@ -109,6 +110,8 @@ function eqShow(el, i, say = false) {
   ln.style.left = dot.style.left = x + 'px'; dot.style.top = y + 'px'; dot.style.background = dot.style.color = j ? '' : E.col;
   // a tactile chart (DESIGN-RULES п. 69): what lies after the point dims, and the large balance above shows the point's value
   if (dim) { dim.hidden = false; dim.style.left = x + 'px'; }
+  const top = el.querySelector('.jq-top');   // the journal: only the line pales after the point, the drawdown and the start stay (canvas «Журнал»)
+  if (top) { el.classList.add('peek'); top.style.clipPath = `inset(0 ${Math.max(0, W - x)}px 0 0)`; }
   const chg = p.b / E.start - 1, tr = p.x;
   const hv = el.closest('.hero')?.querySelector('.hv');
   if (hv) { if (hv.dataset.orig == null) hv.dataset.orig = hv.innerHTML; hv.innerHTML = j ? balH(p.b) : curH('$' + money(p.b)); hv.classList.add('peek'); }
@@ -130,6 +133,7 @@ function eqShow(el, i, say = false) {
 }
 function eqHide(el) {
   for (const s of ['.hcross', '.hdot', '.htip', '.hdim']) { const n = el?.querySelector(s); if (n) n.hidden = true; }
+  const top = el?.querySelector('.jq-top'); if (top) { top.style.clipPath = ''; el.classList.remove('peek'); }
   const hv = el?.closest('.hero')?.querySelector('.hv');
   if (hv?.dataset.orig != null) { hv.innerHTML = hv.dataset.orig; delete hv.dataset.orig; hv.classList.remove('peek'); }
   if (!el || EQH.key === el.dataset.eq) Object.assign(EQH, {key:null, t:null, sticky:false});
@@ -207,6 +211,9 @@ function renderJournalNow() {
   $('#journal').dataset.m = jMode;
   // the bot's state card stands beside the balance (canvas «Мой бот»); #jcards is drawn anew, so the node goes home first
   $('#jmine').prepend($('#bhero'), $('#bwhy'));
+  // the keyboard goes as the eye does: the server's status is in the header and my bot's panel under the lists, on a phone — above them
+  const ph = isPhone(), srv = $('#srv'), mine = $('#jmine');
+  if (ph ? mine.nextElementSibling !== $('#jopenP') : mine.nextElementSibling) { if (ph) $('#jopenP').before(srv, mine); else { $('#journal .jhd').after(srv); $('#journal').append(mine); } }
   if (!D) { waitJournal(shared, hooks.loadErr()); return; }
   const st = M.journalStats(baseOf(D), D.closed);
   // v4 (wave 7): the answer first — the balance, and beside it, at the same level and weight, that the shared bot's rules have no
@@ -214,8 +221,10 @@ function renderJournalNow() {
   const noEdge = shared && sharedNoEdge() ? `<div class="banner warn noedge hne"><svg class="i"><use href="#i-warn"/></svg><div class="hne-b"><b>У правил этого бота не найдено преимущества</b>
         <p>На честной проверке (топ-50 на каждый момент, со снятыми с биржи) — в минусе каждый из трёх лет: <span class="term num" title="R — риск одной сделки: сумма, которую она теряет, если сработал стоп. −0.42R на сделку — в среднем каждая сделка теряла почти половину этой суммы">−0.42R, −0.40R, −0.30R</span> на сделку. Бот показывает, как работает бот, а не по чему торговать.</p>
         <button class="hne-go" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории">Проверить в бэктесте →</button></div></div>` : '';
+  // nothing open: why the bot waits is said in the same block as «Позиций нет» (canvas «Журнал»); with positions — under them
+  const idleIn = !D.open.length && !isPhone(), idle = shared ? sharedIdle() : '';
   $('#jdesc').innerHTML = shared
-    ? `<div class="jd-t">Один бот для всех — торгует на сервере круглосуточно, даже когда сайт закрыт. ${liveTag(SJ.checked, 5 * 60e3, 'проверка рынка')}</div>${sharedIdle()}
+    ? `<div class="jd-t">Один бот для всех — торгует на сервере круглосуточно, даже когда сайт закрыт. ${liveTag(SJ.checked, 5 * 60e3, 'проверка рынка')}</div>${idleIn ? '' : idle}
       <div class="sprof"><div style="min-width:0;flex:1"><span class="faint">Профиль общего бота</span><div class="pplain">${profPlain(sharedProf())}</div><div class="ptech">${profSummary(sharedProf())}</div></div>
         <div class="sprof-a">${tgBot ? `<button id="jSharedTg" title="Входы и выходы общего бота — сообщениями в Telegram">Получать в Telegram</button>` : ''}${noEdge ? '' : `<button data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории">Проверить в бэктесте</button>`}</div></div>`
     : `<div class="jd-t">Ваш личный бот на виртуальные ${bal0(D.start || 10000)}: торгует по вашим профилям, журнал видите только вы.</div>`;
@@ -259,7 +268,7 @@ function renderJournalNow() {
   countUp($('#jcards .hv'), lastBal[jMode], D.balance, balH); lastBal[jMode] = D.balance;
   if (!shared && !isPhone()) $('#jcards .htop').append($('#bhero'));
   // the takeaway stands under the chart on a phone, wider — in the left column (the canvas has no place for it at the top)
-  if (!shared && !isPhone()) $('#jdesc').prepend($('#bwhy'));
+  if (!shared && !isPhone() && !idleIn) $('#jdesc').prepend($('#bwhy'));
   $('#jdesc').insertAdjacentHTML('beforeend', journalInsight(D, st));
   $('#jopenN').textContent = `· ${D.open.length} из ${slots}`;
   const now = Date.now();
@@ -270,7 +279,8 @@ function renderJournalNow() {
       <td class="${cl(u)}">${usd(u)}</td><td class="${cl(u)}">${rr(risk ? u / risk : null)}</td><td>${scoreOf(p)}</td>
       <td class="jx">${jMode === 'mine' ? `<button data-close="${p.id}"${p.closeReq ? ' disabled' : ''} title="Закрыть позицию по рынку">${p.closeReq ? 'закрывается…' : 'Закрыть'}</button>` : ''}</td>
       <td class="jm2" title="Открыта ${dt(p.time)}"><span>вход ${fp(p.entry)}</span> <span>тейк ${fp(p.tp)}</span> <span>стоп ${fp(p.sl)}</span> <span>$${Math.round(p.qty * p.entry).toLocaleString('ru')}</span> <span>сила ${scoreOf(p)}</span> <span>${dur(now - p.time)}</span></td></tr>`;
-  }).join('') || '<tr><td colspan="13" class="mute">Позиций нет — бот ждёт подтверждённого сигнала.</td></tr>';
+  }).join('') || `<tr><td colspan="13" class="mute">Позиций нет — бот ждёт подтверждённого сигнала. ${idleIn ? idle : ''}</td></tr>`;
+  if (!shared && idleIn) $('#jopen td').append($('#bwhy'));
   $('#jcloseAll').classList.toggle('hidden', jMode !== 'mine' || D.open.filter(p => !p.closeReq).length < 2);
   renderClosed();
 }

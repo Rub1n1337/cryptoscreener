@@ -741,7 +741,12 @@ const loadErr = () => jMode === 'shared' ? sharedErr : ubErr;
 function retryJournal() {
   if (jMode === 'shared') { sharedErr = ''; renderGuard(); fetchShared(); } else { ubErr = ''; renderBotPanel(); fetchServerBot(); }
   renderJournal();
+  if (!document.activeElement || document.activeElement === document.body) $('.jm.on')?.focus({preventScroll:true});   // the button is gone: the keyboard stays in the journal
 }
+// the server's minutes lie over the page from 701 px: a press beside them or Esc closes them, as any small window
+const srvShut = back => { const d = $('#srv details'); if (!d?.open || isPhone()) return; d.open = false; if (back) d.querySelector('summary').focus({preventScroll:true}); };
+document.addEventListener('pointerdown', e => { if (!e.target.closest?.('#srv')) srvShut(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') srvShut(!!document.activeElement?.closest('#srv')); });
 function renderGuard() {
   const el = $('#guard'), MD = BP.where === 'server' ? SB_MINE : J, mine = MD ? M.journalStats(baseOf(MD), MD.closed) : null;
   const mineTxt = MD ? `Мой бот (${BP.where === 'server' ? 'на сервере' : 'в этой вкладке'}): ${MD.on ? 'торгует' : 'на паузе'}, позиций ${MD.open.length}, за 24 ч ${usd(mine.pnl24)}`

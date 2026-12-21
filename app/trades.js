@@ -43,6 +43,10 @@ const dKey = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMon
 const tradeBtn = x => `<button type="button" role="listitem" class="csub-r" data-id="${x.id}" title="Открыть карточку сделки">
   <span class="mute">${dt(x.tclose)}</span><span class="${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span><span class="cx-p">${fp(x.entry)} → ${fp(x.exit)}</span>
   <span>${reasonTag(x.reason)}</span><span class="mute cx-h">${dur(x.hold)}</span><span class="${cl(x.pnl)}"><b>${usd(x.pnl)}</b></span><span class="${cl(x.r)}">${rr(x.r)}</span></button>`;
+// a day's trade (the calendar): the coin first — the day is known from the panel's title (canvas TradesCal, TradesCalPhone)
+const dayBtn = x => `<button type="button" role="listitem" class="tday-r" data-id="${x.id}" title="Закрыта ${dt(x.tclose)}. Открыть карточку сделки">
+  ${coin(x.sym)}<span class="td-s ${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span><span class="td-w">${x.reason || '—'}<i> · ${dur(x.hold)}</i></span>
+  <span class="td-p${x.pnl > 0 ? ' pos' : ''}">${usd(x.pnl)}</span><span class="td-r">${rr(x.r)}</span></button>`;
 
 // a phone's day: a sheet from the bottom on the window layer (one for both sections; «Назад», the handle and a tap beside close it)
 let sheetOpen = null;   // the panel's open(id) while the sheet is up
@@ -62,7 +66,7 @@ function sheetWire() {
   $('#tcalSheetX').onclick = () => sheetHide();
   $('#tcalSheet').addEventListener('click', e => {
     if (e.target.id === 'tcalSheet') return sheetHide();
-    const b = e.target.closest('.csub-r'); if (!b) return;
+    const b = e.target.closest('.tday-r'); if (!b) return;
     const open = sheetOpen, id = b.dataset.id;
     sheetHide(); open?.(id);   // the card opens at once and reuses the sheet's history step (winOpen): «Назад» closes the card
   });
@@ -102,7 +106,7 @@ function tradesPanel(cfg) {
   // ---------- the calendar: a month, Monday first; a day — its result after fees and the number of trades; a week's total ----------
   const dayTitle = k => { const [y, m, d] = k.split('-').map(Number); return `${d} ${MONG[m]}, ${WDAY[new Date(y, m, d).getDay()]}`; };
   const daySum = t => `${sdel(t.length)} · <span class="${cl(t.reduce((a, x) => a + x.pnl, 0))}">${usd(t.reduce((a, x) => a + x.pnl, 0))}</span>`;
-  const dayList = t => `<div class="csub-l" role="list">${[...t].sort((a, b) => b.tclose - a.tclose).map(tradeBtn).join('')}</div>`;
+  const dayList = t => `<div class="csub-l" role="list">${[...t].sort((a, b) => b.tclose - a.tclose).map(dayBtn).join('')}</div>`;
   function calHtml(list, all) {
     const byDay = new Map();
     for (const x of list) { const k = dKey(x.tclose); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(x); }
@@ -149,7 +153,7 @@ function tradesPanel(cfg) {
         <div class="tcal-sum"><span class="num ${cl(mP)}">${mt.length ? usd(mP) : '$0.00'}</span><span>${sdel(mt.length)}</span>${mt.length ? `<span>${Math.round(mW / mt.length * 100)}% прибыльных</span>` : ''}</div></div>
       <div class="tcal-body"><div class="tcal-gw"><div class="tcal-grid">${wd}${cells.join('')}</div>${empty}</div>
         <div class="tcal-dayp">${sel ? `<div class="tcal-dh"><div><b>${dayTitle(st.day)}</b><span>${daySum(sel)}</span></div>
-            <button type="button" class="icon" data-calx aria-label="Закрыть день"><svg class="i"><use href="#i-x"/></svg></button></div>${dayList(sel)}<div class="tcal-f">Клик по сделке — карточка с графиком</div>`
+            <button type="button" class="icon" data-calx aria-label="Закрыть день"><svg class="i"><use href="#i-x"/></svg></button></div><div class="tday-h" aria-hidden="true"><span>Монета</span><span>Сторона</span><span>Выход</span><span>PnL</span><span>R</span></div>${dayList(sel)}<div class="tcal-f">Клик по сделке — карточка с графиком</div>`
           : `<div class="tcal-pick">${mt.length ? 'Выберите день — здесь появятся его сделки. Каждая открывается карточкой с графиком.' : 'Выберите месяц со сделками.'}</div>`}</div></div>
       <div class="tcal-f">Итог дня — после комиссий; дни — по вашему времени. ${isPhone() ? 'Нажмите на день' : 'Клик по дню'} — его сделки.</div>`;
   }
@@ -216,7 +220,7 @@ function tradesPanel(cfg) {
     else if (e.target.closest('[data-tclear]')) { clearTimeout(qT); E.q.value = ''; st.res = ''; if (!isPhone()) E.q.focus({preventScroll:true}); }
     else if (e.target.closest('[data-tdays]')) { sort = 'tclose'; dir = -1; if (cfg.sortKey) save(cfg.sortKey, [sort, dir]); if (!isPhone()) E.q.focus({preventScroll:true}); }
     else if (e.target.closest('[data-tmore]')) st.all = true;
-    else if (e.target.closest('.csub-r')) { cfg.open(e.target.closest('.csub-r').dataset.id); return; }
+    else if (e.target.closest('.csub-r,.tday-r')) { cfg.open(e.target.closest('.csub-r,.tday-r').dataset.id); return; }
     else if (e.target.closest('tr.crow')) { const s = e.target.closest('tr.crow').dataset.coin; st.coin = st.coin === s ? null : s; focus = `tr.crow[data-coin="${CSS.escape(s)}"]`; }
     else if (e.target.closest('tr.row[data-id]')) { cfg.open(e.target.closest('tr.row').dataset.id); return; }
     else if (e.target.closest('[data-cal]')) { const d = +e.target.closest('[data-cal]').dataset.cal; st.month += d; st.day = null; focus = `[data-cal="${d}"]:not(:disabled)`; }
