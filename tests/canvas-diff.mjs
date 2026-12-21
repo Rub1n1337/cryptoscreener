@@ -233,7 +233,7 @@ async function boardPage(v, size) {
 }
 async function sitePage(map, v, size) {
   const phone = size.width < 768;
-  const w = { name: String(size.width), viewport: size, isMobile: phone, hasTouch: phone, nav: v.nav };
+  const w = { name: String(size.width), viewport: size, isMobile: phone, hasTouch: phone, nav: v.nav, bot: map.site?.bot };
   const { ctx, page, errors } = await open(browser, w, true, v.theme);
   const hash = v.hash || map.site?.hash || '#market';
   await page.goto(siteUrl + hash);

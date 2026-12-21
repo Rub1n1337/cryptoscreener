@@ -1,0 +1,117 @@
+{
+  "title": "«Мой бот»: Telegram (окно справа)",
+  "wave": "8",
+  "about": "Фильтр «Рынка» не настроен, поэтому выключен и показывает нынешние настройки «Рынка» — на доске те же 4ч · 150 · 60.",
+  "site": {
+    "hash": "#journal",
+    "ready": "!!document.querySelector('#btg [data-tg=set]')",
+    "bot": {
+      "profiles": [
+        {
+          "id": "p1",
+          "name": "Осторожный",
+          "coins": {
+            "mode": "top",
+            "top": 50
+          },
+          "set": {
+            "method": "log",
+            "N": 210,
+            "k": 3,
+            "tf": "4h",
+            "minScore": 60,
+            "strategy": "revert",
+            "rr": 2,
+            "risk": 0.01,
+            "lev": 2,
+            "minWidth": 3,
+            "maxHL": 40,
+            "longOnly": false,
+            "coinErMax": 0.3,
+            "regimeOnly": "flat",
+            "timeStop": 48,
+            "maxOpen": 3
+          }
+        }
+      ],
+      "alerts": {
+        "sig": {
+          "on": true,
+          "top": 0,
+          "when": "confirmed",
+          "sides": "both"
+        },
+        "quiet": {
+          "on": true,
+          "from": 23,
+          "to": 8
+        },
+        "mkt": null
+      }
+    },
+    "do": [
+      {
+        "click": "#btg [data-tg=set]"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "TelegramAlerts",
+      "theme": "dark"
+    },
+    {
+      "board": "TelegramAlertsLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"win","what":"окно справа","board":"aside","site":"#tgDlg .drwbox","props":["x","y","w","h","bg"]},
+    {"id":"dim","what":"затемнение страницы","board":"[style*=\"inset: 0\"] >> nth=0","site":"#tgDlg","props":["bg"]},
+    {"id":"sup","what":"«Мой бот»","board":"aside >> div:text-is('Мой бот')","site":"#tgDlg .drwt > span","props":["x","y","fs","fw","color","text"]},
+    {"id":"title","what":"«Telegram»","board":"aside >> div:text-is('Telegram')","site":"#tgDlgT","props":["x","y","fs","fw","color","text"]},
+    {"id":"close","what":"крестик","board":"aside >> button","site":"#tgClose","props":["x","y","w","h"]},
+    {"id":"strip","what":"полоса «Подключён»","board":"aside >> :scope > div >> nth=1","site":"#tgBody .tgst","props":["x","y","w","h","radius","bg"]},
+    {"id":"strip-d","what":"точка","board":"aside >> :scope > div >> nth=1 >> span >> nth=0","site":"#tgBody .tgst i","props":["x","y","w","h","bg"]},
+    {"id":"strip-t","what":"слова полосы","board":"aside >> :scope > div >> nth=1 >> span >> nth=1","site":"#tgBody .tgst span","props":["x","y","fs","fw","color"]},
+    {"id":"sec0","what":"раздел 1","board":"aside >> .sec >> nth=0","site":"#tgDlg .drws >> nth=0","props":["x","y","w","border","pad","gap"]},
+    {"id":"sec1","what":"раздел 2","board":"aside >> .sec >> nth=1","site":"#tgDlg .drws >> nth=1","props":["x","y","w","border","pad","gap"]},
+    {"id":"sec2","what":"раздел 3","board":"aside >> .sec >> nth=2","site":"#tgDlg .drws >> nth=2","props":["x","y","w","border","pad","gap"]},
+    {"id":"trades","what":"строка: trades","board":"aside >> .sec >> nth=0 >> .r >> nth=0","site":"#tgDlg .drws >> nth=0 >> .tgr >> nth=0","props":["x","y","w","h"]},
+    {"id":"trades-s","what":"пояснение: trades","board":"aside >> .sec >> nth=0 >> .r >> nth=0 >> .t span","site":"#tgDlg .drws >> nth=0 >> .tgr >> nth=0 >> div > span","props":["x","y","fs","fw","color","text"]},
+    {"id":"always","what":"«всегда»","board":"aside >> .sec >> nth=0 >> .r >> nth=0 >> :scope > span","site":"#tgDlg .drws >> nth=0 >> .tgr >> nth=0 >> small","props":["x","y","fs","fw","color","text"]},
+    {"id":"sig","what":"строка: sig","board":"aside >> .sec >> nth=0 >> .r >> nth=1","site":"#tgDlg .drws >> nth=0 >> .tgr >> nth=1","props":["x","y","w","h"]},
+    {"id":"sig-s","what":"пояснение: sig","board":"aside >> .sec >> nth=0 >> .r >> nth=1 >> .t span","site":"#tgDlg .drws >> nth=0 >> .tgr >> nth=1 >> div > span","props":["x","y","fs","fw","color","text"]},
+    {"id":"sig-t","what":"переключатель включён","board":"aside >> .sec >> nth=0 >> .tog","site":"#tgDlg [data-al=on]","props":["x","y","w","h","bg"]},
+    {"id":"top-l","what":"подпись: top","board":"aside >> .sec >> nth=0 >> .l >> nth=0","site":"#tgDlg .drws >> nth=0 >> .pff >> nth=0","props":["x","y","fs","fw","color"]},
+    {"id":"top","what":"выбор: top","board":"aside >> .sec >> nth=0 >> .seg >> nth=0","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=0","props":["x","y","w","h","radius","bg","gap","pad"]},
+    {"id":"top0","what":"top: 1-я кнопка","board":"aside >> .sec >> nth=0 >> .seg >> nth=0 >> span >> nth=0","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=0 >> button >> nth=0","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"top1","what":"top: 2-я кнопка","board":"aside >> .sec >> nth=0 >> .seg >> nth=0 >> span >> nth=1","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=0 >> button >> nth=1","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"top2","what":"top: 3-я кнопка","board":"aside >> .sec >> nth=0 >> .seg >> nth=0 >> span >> nth=2","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=0 >> button >> nth=2","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"top3","what":"top: 4-я кнопка","board":"aside >> .sec >> nth=0 >> .seg >> nth=0 >> span >> nth=3","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=0 >> button >> nth=3","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"top4","what":"top: 5-я кнопка","board":"aside >> .sec >> nth=0 >> .seg >> nth=0 >> span >> nth=4","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=0 >> button >> nth=4","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"when-l","what":"подпись: when","board":"aside >> .sec >> nth=0 >> .l >> nth=1","site":"#tgDlg .drws >> nth=0 >> .pff >> nth=1","props":["x","y","fs","fw","color"]},
+    {"id":"when","what":"выбор: when","board":"aside >> .sec >> nth=0 >> .seg >> nth=1","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=1","props":["x","y","w","h","radius","bg","gap","pad"]},
+    {"id":"when0","what":"when: 1-я кнопка","board":"aside >> .sec >> nth=0 >> .seg >> nth=1 >> span >> nth=0","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=1 >> button >> nth=0","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"when1","what":"when: 2-я кнопка","board":"aside >> .sec >> nth=0 >> .seg >> nth=1 >> span >> nth=1","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=1 >> button >> nth=1","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"sides-l","what":"подпись: sides","board":"aside >> .sec >> nth=0 >> .l >> nth=2","site":"#tgDlg .drws >> nth=0 >> .pff >> nth=2","props":["x","y","fs","fw","color"]},
+    {"id":"sides","what":"выбор: sides","board":"aside >> .sec >> nth=0 >> .seg >> nth=2","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=2","props":["x","y","w","h","radius","bg","gap","pad"]},
+    {"id":"sides0","what":"sides: 1-я кнопка","board":"aside >> .sec >> nth=0 >> .seg >> nth=2 >> span >> nth=0","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=2 >> button >> nth=0","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"sides1","what":"sides: 2-я кнопка","board":"aside >> .sec >> nth=0 >> .seg >> nth=2 >> span >> nth=1","site":"#tgDlg .drws >> nth=0 >> .dseg >> nth=2 >> button >> nth=1","props":["x","y","w","h","bg","fs","fw","color","text"]},
+    {"id":"quiet","what":"строка: quiet","board":"aside >> .sec >> nth=1 >> .r >> nth=0","site":"#tgDlg .drws >> nth=1 >> .tgr >> nth=0","props":["x","y","w","h"]},
+    {"id":"quiet-s","what":"пояснение: quiet","board":"aside >> .sec >> nth=1 >> .r >> nth=0 >> .t span","site":"#tgDlg .drws >> nth=1 >> .tgr >> nth=0 >> div > span","props":["x","y","fs","fw","color","text"]},
+    {"id":"from","what":"с 23:00","board":"aside >> .sec >> nth=1 >> .inp >> nth=0","site":"#tgDlg [data-al=qfrom]","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"to","what":"до 08:00","board":"aside >> .sec >> nth=1 >> .inp >> nth=1","site":"#tgDlg [data-al=qto]","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"zone","what":"«по времени этого устройства»","board":"aside >> .sec >> nth=1 >> :scope > div >> nth=1 >> span","site":"#tgDlg .tgq span","props":["x","y","fs","fw","color","text"]},
+    {"id":"mkt","what":"строка: mkt","board":"aside >> .sec >> nth=2 >> .r >> nth=0","site":"#tgDlg .drws >> nth=2 >> .tgr >> nth=0","props":["x","y","w","h"]},
+    {"id":"mkt-s","what":"пояснение: mkt","board":"aside >> .sec >> nth=2 >> .r >> nth=0 >> .t span","site":"#tgDlg .drws >> nth=2 >> .tgr >> nth=0 >> div > span","props":["x","y","fs","fw","color","text"]},
+    {"id":"mkt-t","what":"переключатель выключен","board":"aside >> .sec >> nth=2 >> .tog","site":"#tgDlg [data-al=mkt]","props":["x","y","w","h","bg"]},
+    {"id":"mkt-g","what":"поля фильтра","board":"aside >> .sec >> nth=2 >> :scope > div >> nth=1","site":"#tgDlg .tgm","props":["x","y","w","h","opacity","gap"]},
+    {"id":"mkt0","what":"поле 1","board":"aside >> .sec >> nth=2 >> .inp >> nth=0","site":"#tgDlg .inp >> nth=0","props":["x","y","w","h","radius","bg","ring","fs","color","font","text"]},
+    {"id":"mkt1","what":"поле 2","board":"aside >> .sec >> nth=2 >> .inp >> nth=1","site":"#tgDlg .inp >> nth=1","props":["x","y","w","h","radius","bg","ring","fs","color","font","text"]},
+    {"id":"mkt2","what":"поле 3","board":"aside >> .sec >> nth=2 >> .inp >> nth=2","site":"#tgDlg .inp >> nth=2","props":["x","y","w","h","radius","bg","ring","fs","color","font","text"]},
+    {"id":"mkt-l","what":"подпись поля","board":"aside >> .sec >> nth=2 >> .l >> nth=0","site":"#tgDlg .tgm .pff >> nth=0","props":["x","y","fs","color"]},
+    {"id":"note","what":"строка внизу","board":"aside >> :scope > div >> nth=-1","site":"#tgDlg .drwn","props":["x","y","w","h","border","fs","fw","color","text"]}
+  ],
+  "known": []
+}

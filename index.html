@@ -185,6 +185,47 @@
   <h3 id="dlgT"></h3><p id="dlgD"></p><input id="dlgIn" class="hidden" autocomplete="off" spellcheck="false">
   <div class="dlga"><button id="dlgNo">Отмена</button><button id="dlgOk" class="primary">Готово</button></div>
 </div></div>
+<!-- «Мой бот»: a profile's rules and the Telegram settings, drawers from the right (canvas «BotForm», «TelegramAlerts»; v4 wave 8); on a phone — sheets -->
+<div id="bform" class="cmdk drw hidden"><div class="drwbox" role="dialog" aria-modal="true" aria-labelledby="bformTitle">
+  <div class="drwh"><div class="drwt"><span>Мой бот · профиль</span><h3 id="bformTitle">Профиль</h3></div>
+    <button id="pfTest" class="drwlink" title="Перенести настройки из этой формы в бэктест и проверить их на истории">Проверить в бэктесте</button><button id="pfClose" class="drwx" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="drwb">
+    <section class="drws"><h4>Что торгует</h4>
+      <div class="g2"><label class="pff">Название<input id="pfName" autocomplete="off"></label>
+        <label class="pff">Монеты<select id="pfCoins"><option value="20">Топ-20</option><option value="50">Топ-50</option><option value="100">Топ-100</option><option value="150">Топ-150</option><option value="200">Топ-200</option><option value="list">Свой список…</option></select></label>
+        <label class="pff gall" id="pfListL">Свои монеты<input id="pfList" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="BTC, ETH, SOL"></label></div>
+      <div class="pff" role="group" aria-label="Таймфрейм">Таймфрейм<div class="dseg" data-for="pfTf"></div><select id="pfTf" class="hidden" aria-hidden="true"><option value="5m">5м</option><option value="15m">15м</option><option value="1h">1ч</option><option value="4h">4ч</option><option value="1d">1д</option></select></div>
+    </section>
+    <section class="drws"><h4>Канал <span>· как на «Рынке», если не менять</span></h4>
+      <div class="g3"><label class="pff">Модель<select id="pfMethod"><option value="log">Лог-канал</option><option value="classic">Классика</option><option value="robust">Робастная</option><option value="ewma">EWMA</option></select></label>
+        <label class="pff">N<input type="number" id="pfN" inputmode="numeric" enterkeyhint="done" min="20" max="300"></label>
+        <label class="pff" title="Ширина канала в σ">k<input type="number" id="pfK" enterkeyhint="done" min="1" max="5" step="0.1"></label></div>
+    </section>
+    <section class="drws"><h4>Когда входить</h4>
+      <div class="g2"><label class="pff">Идея входа<select id="pfStrat"><option value="revert">Отскок от границы</option><option value="revert_trend">Отскок по тренду</option><option value="breakout">Пробой границы</option><option value="switch">Переключатель по режиму</option></select></label>
+        <label class="pff">Мин. сила<input type="number" id="pfMin" inputmode="numeric" enterkeyhint="done" min="0" max="100"></label>
+        <label class="pff" title="Флэт — когда BTC, ETH и SOL все в боковике (порог ER — в «Дополнительно» под списком профилей)">Входить<select id="pfReg"><option value="any">в любом рынке</option><option value="flat">только во флэте</option><option value="impulse">только в импульсе</option></select></label>
+        <label class="pff">Тренд монеты<select id="pfCoinER"><option value="0">не фильтровать</option><option value="0.3">пропускать ER ≥ 0.3</option><option value="0.2">пропускать ER ≥ 0.2</option></select></label>
+        <label class="pff">Мин. ширина канала<select id="pfW"><option value="0">любая</option><option value="3">≥ 3%</option><option value="5">≥ 5%</option><option value="8">≥ 8%</option></select></label>
+        <label class="pff">Фильтр T½<select id="pfHL"><option value="0">выкл</option><option value="40">T½ ≤ 40</option><option value="20">T½ ≤ 20</option></select></label></div>
+      <label class="drwtg"><span>Только LONG</span><input type="checkbox" role="switch" class="tog" id="pfLong"></label>
+    </section>
+    <section class="drws"><h4>Деньги и выход</h4>
+      <div class="pff" role="group" aria-label="Прибыль к риску">Прибыль к риску<div class="dseg" data-for="pfRR"></div><select id="pfRR" class="hidden" aria-hidden="true"><option value="0">до центра канала</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option></select></div>
+      <div class="g4"><label class="pff">Риск на сделку<select id="pfRisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></label>
+        <label class="pff">Плечо до<select id="pfLev"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></label>
+        <label class="pff" title="Сколько сделок бот держит одновременно. Больше мест — больше сделок, но каждая меньше по размеру при том же плече, а суммарный риск выше">Позиций сразу<select id="pfSlots"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
+        <label class="pff" title="Закрыть сделку по рынку, если за это число свечей не сработали ни тейк, ни стоп. Выкл — ждать тейк или стоп">Тайм-стоп<select id="pfTS"><option value="0">выкл</option><option value="24">24 свечи</option><option value="48">48 свечей</option><option value="96">96 свечей</option></select></label></div>
+      <label class="drwtg" title="Включено: после прибыли стоп больше, после убытков меньше. Выключено: риск всегда от стартового баланса — при 1% и $10 000 каждый стоп $100"><span>Сложный процент <small>· риск от текущего баланса, а не от стартового</small></span><input type="checkbox" role="switch" class="tog" id="pfComp"></label>
+    </section>
+  </div>
+  <div class="drwf" id="pfBar"><span class="pfch" id="pfBarT"></span><button id="pfCancel">Отмена</button><button id="pfSave" class="primary">Сохранить профиль<kbd>Ctrl S</kbd></button></div>
+</div></div>
+<div id="tgDlg" class="cmdk drw tg hidden"><div class="drwbox" role="dialog" aria-modal="true" aria-labelledby="tgDlgT">
+  <div class="drwh"><div class="drwt"><span>Мой бот</span><h3 id="tgDlgT">Telegram</h3></div><button id="tgClose" class="drwx" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="drwb" id="tgBody"></div>
+  <p class="drwn">Те же настройки — в меню бота в Telegram. Команда /stop удаляет подписку и выключает сообщения с сайта.</p>
+</div></div>
 <div id="authDlg" class="cmdk dlgwrap hidden"><div class="dlgbox authbox" role="dialog" aria-modal="true" aria-labelledby="authT">
   <div class="authh"><h3 id="authT">Вход через Telegram</h3><button class="icon" id="authClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div id="authBody" class="authb"></div>
@@ -512,34 +553,6 @@
         <div class="bopt hidden" id="bdelOpt"><div><b>Удалить с сервера</b><p>Удалит серверного бота профиля на всех устройствах: его сделки, позиции и Telegram. Профили останутся, бот продолжит работать в этой вкладке.</p></div>
           <button id="ubdel">Удалить с сервера</button></div>
       </div></details>
-      <div id="bform" class="hidden">
-        <div class="ptitle" id="bformTitle" style="margin-bottom:10px">Профиль</div>
-        <div class="row">
-          <label class="fl">Название <input id="pfName" style="width:200px"></label>
-          <label class="fl">Монеты <select id="pfCoins"><option value="20">Топ-20</option><option value="50">Топ-50</option><option value="100">Топ-100</option><option value="150">Топ-150</option><option value="200">Топ-200</option><option value="list">Свой список…</option></select></label>
-          <label class="fl" id="pfListL">Свои монеты <input id="pfList" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="BTC, ETH, SOL" style="width:220px"></label>
-          <label class="fl">ТФ <select id="pfTf"><option value="5m">5м</option><option value="15m">15м</option><option value="1h">1ч</option><option value="4h">4ч</option><option value="1d">1д</option></select></label>
-          <label class="fl">Модель <select id="pfMethod"><option value="log">Лог-канал</option><option value="classic">Классика</option><option value="robust">Робастная</option><option value="ewma">EWMA</option></select></label>
-          <label class="fl">N <input type="number" id="pfN" inputmode="numeric" enterkeyhint="done" min="20" max="300" style="width:76px"></label>
-          <label class="fl" title="Ширина канала в σ">k <input type="number" id="pfK" enterkeyhint="done" min="1" max="5" step="0.1" style="width:70px"></label>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <label class="fl">Идея входа <select id="pfStrat"><option value="revert">Отскок от границы</option><option value="revert_trend">Отскок по тренду</option><option value="breakout">Пробой границы</option><option value="switch">Переключатель по режиму</option></select></label>
-          <label class="fl">Мин. сила <input type="number" id="pfMin" inputmode="numeric" enterkeyhint="done" min="0" max="100" style="width:76px"></label>
-          <label class="fl">RR <select id="pfRR"><option value="0">к центру канала</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option></select></label>
-          <label class="fl">Риск на сделку <select id="pfRisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></label>
-          <label class="fl">Плечо до <select id="pfLev"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></label>
-          <label class="fl" title="Сколько сделок бот держит одновременно. Больше мест — больше сделок, но каждая меньше по размеру при том же плече, а суммарный риск выше">Позиций одновременно <select id="pfSlots"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
-          <label class="fl">Мин. ширина канала <select id="pfW"><option value="0">любая</option><option value="3">≥ 3%</option><option value="5">≥ 5%</option><option value="8">≥ 8%</option></select></label>
-          <label class="fl">Фильтр T½ <select id="pfHL"><option value="0">выкл</option><option value="40">T½ ≤ 40</option><option value="20">T½ ≤ 20</option></select></label>
-          <label class="fl">Тренд монеты <select id="pfCoinER"><option value="0">не фильтровать</option><option value="0.3">пропускать ER ≥ 0.3</option><option value="0.2">пропускать ER ≥ 0.2</option></select></label>
-          <label class="fl" title="Флэт — когда BTC, ETH и SOL все в боковике (порог ER выше, в настройках бота)">Входить <select id="pfReg"><option value="any">в любом рынке</option><option value="flat">только во флэте</option><option value="impulse">только в импульсе</option></select></label>
-          <label class="fl" title="Закрыть сделку по рынку, если за это число свечей не сработали ни тейк, ни стоп">Тайм-стоп <select id="pfTS"><option value="0">выкл — ждать тейк или стоп</option><option value="24">24 свечи</option><option value="48">48 свечей</option><option value="96">96 свечей</option></select></label>
-          <label class="fl inl"><input type="checkbox" id="pfLong"> только LONG</label>
-          <label class="fl inl" title="Включено: риск считается от текущего баланса — после прибыли стоп больше, после убытков меньше. Выключено: риск всегда от стартового баланса — при 1% и $10 000 каждый стоп $100"><input type="checkbox" id="pfComp"> сложный процент</label>
-        </div>
-        <div class="row pfbar" id="pfBar" style="margin-top:12px"><span class="pfbt" id="pfBarT"></span><button id="pfSave" class="primary">Сохранить профиль</button><button id="pfCancel">Отмена</button></div>
-      </div>
     </div>
     <div class="panel" id="jopenP"><div class="ptitle jot">Открытые позиции <span id="jopenN"></span><button id="jcloseAll" class="hidden" title="Закрыть все позиции вашего бота по рынку">Закрыть все</button></div>
       <div class="tablewrap"><table><thead><tr>
@@ -728,10 +741,10 @@
       <p>В журнале общего бота нажмите «Получать в Telegram», в боте — «Start»: будут приходить сделки общего бота. Чтобы получать своё, переведите «Мой бот» на сервер и нажмите «Включить Telegram»: сообщения присылает только бот вашего профиля и только в Telegram, через который вы вошли. Тогда придут:</p>
       <ul>
         <li><b>сделки вашего бота</b> — входы и выходы;</li>
-        <li><b>«Мои сигналы»</b> — касания и развороты по правилам вашего бота: на его монетах или шире, топ-50…250 для ручной торговли. Одно сообщение на касание: оно обновляется, когда разворот подтвердился и когда бот вошёл. Можно получать только подтверждённые или сразу при касании, только LONG;</li>
-        <li><b>«Рынок»</b> — отдельный фильтр со своими настройками канала, только подтверждённые развороты. Настройте «Рынок» как нужно и сохраните его в «Мой бот» → Telegram.</li>
+        <li><b>«Сигналы бота»</b> — касания и развороты по правилам вашего бота: на его монетах или шире, топ-50…250 для ручной торговли. Одно сообщение на касание: оно обновляется, когда разворот подтвердился и когда бот вошёл. Можно получать только подтверждённые или сразу при касании, только LONG;</li>
+        <li><b>Отдельный фильтр «Рынка»</b> — свои настройки канала, только подтверждённые развороты. Настройте «Рынок» как нужно и включите фильтр в «Мой бот» → Telegram → «Настроить».</li>
       </ul>
-      <p>Ночью сообщения могут приходить без звука. В боте всё делается кнопками: /menu — главное меню, /notify — что присылать (вкл/выкл одним нажатием), /bot и /mybot — баланс и позиции ботов, /help — как читать сигналы, /stop — отписаться.</p>
+      <p>В «Тихие часы» сообщения приходят без звука. В боте всё делается кнопками: /menu — главное меню, /notify — что присылать (вкл/выкл одним нажатием), /bot и /mybot — баланс и позиции ботов, /help — как читать сигналы, /stop — отписаться.</p>
       <h3>График</h3>
       <ul>
         <li><b>Масштаб и время:</b> нажмите на график и крутите колёсико (или держите Ctrl), либо клавиши − и +; на тачпаде — движение двумя пальцами вверх-вниз. Время — перетаскивание, свайп тачпада вбок, Shift + колёсико или стрелки ← →; на телефоне — два пальца и свайп. Двойной клик, двойное касание или клавиша 0 — обычный вид, «к последней свече →» — вернуться к текущему моменту.</li>

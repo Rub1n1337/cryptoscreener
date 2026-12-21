@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, firstShow, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt} from './core.js';
+import {$, firstShow, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, openTrade} from './journal.js';
@@ -82,6 +82,7 @@ function fixBP(b) {
 let BP = fixBP(load('sr_bot', null) || {profiles:[...PRESETS], mode:'single', active:'p-sw4h', flat:'p-flat1h', impulse:'p-imp', erMax:0.15});
 let UB = load('sr_ubot', null);   // {id} of the profile's server bot (see profileBot); {id, secret} — a bot no profile has yet
 let SB_MINE = null;               // the server bot's journal, when it runs on the server
+let tgAt = 0;   // Telegram turned on or off here: an answer asked for earlier doesn't turn it back
 let alertsQ = Promise.resolve(), alertsAt = 0;   // its notification settings' saves, one after another (saveAlerts)
 const saveBP = () => save('sr_bot', BP);
 const profById = id => BP.profiles.find(p => p.id === id) || BP.profiles[0];
@@ -229,7 +230,7 @@ async function fetchServerBot() {
       for (const t of (r.closed || []).filter(t => !seenC.has(t.id))) notifyUser(`Мой бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', toJ);
     }
     SB_MINE = {balance:b.balance, start:b.start_balance, open:r.open || [], closed:r.closed || [], on:b.enabled,
-      checked:b.checked_at ? Date.parse(b.checked_at) : 0, profile:b.active_profile, regime:b.regime, error:b.last_error, tg:!!b.tg_chat,
+      checked:b.checked_at ? Date.parse(b.checked_at) : 0, profile:b.active_profile, regime:b.regime, error:b.last_error, tg:prev && sent < tgAt ? prev.tg : !!b.tg_chat,
       alerts:prev && sent < alertsAt ? prev.alerts : b.alerts || null};   // a notification setting saved while this was on its way is newer
     // once per page, after the sync has caught up with the profile: the server's profiles differ from the profile's (a push
     // that failed) → send them. Before 2.84 every device sent its own at every start, even before it knew of newer ones
@@ -562,8 +563,9 @@ const saveAlerts = (part, msg) => alertsQ = alertsQ.then(async () => {
   try {
     const a = await rpc('ub_alerts', ubArgs({p_alerts:part}));
     if (a && typeof a === 'object' && SB_MINE) { SB_MINE.alerts = a; alertsAt = Date.now(); }
-    keepFocus(renderTg); toast('Сохранено', msg(alertsView(SB_MINE?.alerts)), 'ok');
-  } catch (e) { toast('Не удалось сохранить', String(e.message || e), 'bad'); keepFocus(renderTg); }
+    keepFocus(() => renderTg(true)); toast('Сохранено', msg(alertsView(SB_MINE?.alerts)), 'ok');
+  // the switch goes back to what the server keeps, and the message offers to send the same again (canvas «Состояния элементов»)
+  } catch (e) { toast('Не удалось сохранить', String(e.message || e), 'bad', () => saveAlerts(part, msg), 8000, 'Повторить'); keepFocus(() => renderTg(true)); }
 }).catch(() => {});   // a throw outside the try must not leave the queue rejected: every later save would be skipped silently
 // one plain sentence about what will come, for the current choice
 function alertsHint(v) {
@@ -573,35 +575,86 @@ function alertsHint(v) {
   return `Сигнал придёт ${when}, ${coins}${v.sig.long ? ', только LONG' : ''}. Одна монета — одно сообщение: дальше оно обновляется.`;
 }
 const hourLabel = h => String(h).padStart(2, '0') + ':00';
-function renderTg() {
+const TF_SHORT = {'5m':'5м', '15m':'15м', '1h':'1ч', '4h':'4ч', '1d':'1д', '1w':'1н'};
+// the "Рынок" page's current channel settings as Telegram would keep them
+const mktNow = () => { const S = hooks.S(); return {on:true, tf:S.tf, top:S.top, minScore:Math.max(40, S.minScore || 60), method:S.method, N:S.N, k:S.k}; };
+const tgLinked = () => !!(BP.where === 'server' && UB && SB_MINE?.tg);
+// the row in «Мой бот» (what comes and where, one button) and, while it is open, the drawer with the settings
+let tgHtml = '';   // the drawer's last html: the same one is not drawn again, so a poll doesn't close an open list of hours
+function renderTg(force = false) {
   const el = $('#btg'); if (!el) return;
-  const srv = BP.where === 'server' && UB, linked = srv && SB_MINE?.tg;
+  const srv = BP.where === 'server' && UB, linked = tgLinked();
   const who = `Telegram, через который вы вошли${ME?.tg_username ? ` (@${esc(ME.tg_username)})` : ''}`;
+  const v = linked ? alertsView(SB_MINE?.alerts) : null;
   const text = !srv ? 'Бот присылает сделки и сигналы, только когда работает на сервере 24/7.'
-    : linked ? `Включено: сделки бота приходят в ${who} всегда, сигналы — по настройкам ниже (их же можно менять в Telegram, «🔔 Уведомления»).`
+    : !SB_MINE ? (ubErr ? 'Сервер не ответил — настройки покажем, когда связь вернётся.' : 'Загружаю настройки…')   // «Выключено» here was a guess
+    : v ? `Включено: сделки бота приходят в ${who}. ${!v.sig.on ? 'Сигналы выключены' : v.sig.top ? `Сигналы — по топ-${v.sig.top}` : 'Сигналы — по монетам бота'}${v.quiet.on ? `, с ${hourLabel(v.quiet.from)} до ${hourLabel(v.quiet.to)} без звука` : ''}.`
     : `Выключено. Включите — сделки и сигналы бота профиля будут приходить в ${who}.`;
-  let set = '';
-  if (linked) {
-    const S = hooks.S();
-    const v = alertsView(SB_MINE?.alerts), opt = (vals, cur) => vals.map(([k, t]) => `<option value="${k}"${String(cur) === String(k) ? ' selected' : ''}>${t}</option>`).join(''), m = v.mkt;
-    const hours = Array.from({length:24}, (_, h) => [h, hourLabel(h)]), now = `${S.tf} · ${S.top} монет · сила от ${Math.max(40, S.minScore || 60)}`;
-    set = `<div class="btg-set">
-      <label class="fl inl"><input type="checkbox" data-al="on"${v.sig.on ? ' checked' : ''}> Мои сигналы</label>
-      <select data-al="top" aria-label="По каким монетам"${v.sig.on ? '' : ' disabled'}>${opt(AL_TOPS.map(n => [n, n ? `топ-${n} (для ручной торговли)` : 'монеты бота']), v.sig.top)}</select>
-      <select data-al="when" aria-label="Когда присылать"${v.sig.on ? '' : ' disabled'}>${opt([['confirmed', 'только подтверждённые'], ['touch', 'сразу при касании']], v.sig.when)}</select>
-      <select data-al="sides" aria-label="Стороны"${v.sig.on ? '' : ' disabled'}>${opt([['both', 'LONG и SHORT'], ['long', 'только LONG']], v.sig.long ? 'long' : 'both')}</select>
-    </div><p class="btg-hint">${alertsHint(v)}</p><div class="btg-set">
-      ${m ? `<label class="fl inl"><input type="checkbox" data-al="mkt"${m.on ? ' checked' : ''}> Рынок: ${esc(m.tf)} · топ-${m.top} · сила от ${m.minScore}</label>` : '<span>Рынок: не настроен</span>'}
-      <button data-tg="mkt" title="Отдельный фильтр со своими настройками канала, только подтверждённые развороты. Сохраняется то, что сейчас выбрано на странице «Рынок»; дальше сайт эти настройки не трогает">${m ? 'Заменить' : 'Сохранить'}: ${esc(now)}</button>
-    </div><div class="btg-set">
-      <label class="fl inl"><input type="checkbox" data-al="quiet"${v.quiet.on ? ' checked' : ''}> 🌙 Ночью без звука</label>
-      <select data-al="qfrom" aria-label="С"${v.quiet.on ? '' : ' disabled'}>${opt(hours, v.quiet.from)}</select>–<select data-al="qto" aria-label="До"${v.quiet.on ? '' : ' disabled'}>${opt(hours, v.quiet.to)}</select>
-      <span>сообщения приходят, но беззвучно</span>
-    </div>`;
-  }
-  el.innerHTML = `<span class="btg-i"><svg class="i"><use href="#i-bell"/></svg></span><div style="min-width:0;flex:1"><b>Telegram</b><p>${text}</p>${set}</div>${
-    !srv ? '<button data-tg="server">Перевести на сервер</button>' : linked ? '<button data-tg="off">Выключить</button>' : '<button data-tg="on" class="primary">Включить Telegram</button>'}`;
+  el.innerHTML = `<span class="btg-i"><svg class="i"><use href="#i-bell"/></svg></span><div style="min-width:0;flex:1"><b>Telegram</b><p>${text}</p></div>${
+    !srv ? '<button data-tg="server">Перевести на сервер</button>' : !SB_MINE ? '' : linked ? '<button data-tg="set" aria-haspopup="dialog">Настроить</button>' : '<button data-tg="on" class="primary">Включить Telegram</button>'}`;
+  if ($('#tgDlg').classList.contains('hidden')) return;
+  if (!srv) { tgClose(); return; }   // the bot moved to the browser or was deleted, here or in another tab: nothing to set
+  if (!SB_MINE) return;
+  const html = tgBody(v);
+  if (force || html !== tgHtml) $('#tgBody').innerHTML = tgHtml = html;
 }
+function tgBody(v) {   // v null: Telegram is off — only the way to turn it on
+  const strip = `<div class="tgst${v ? ' on' : ''}"><i></i><span>${v ? `Подключён${ME?.tg_username ? ` · @${esc(ME.tg_username)}` : ''}` : 'Выключен — сообщения не приходят'}</span><button data-tg="${v ? 'off' : 'on'}">${v ? 'Выключить' : 'Включить'}</button></div>`;
+  if (!v) return strip;
+  const row = (t, s, right) => `<div class="tgr"><div><b>${t}</b><span>${s}</span></div>${right}</div>`;
+  const tog = (k, on, label) => `<input type="checkbox" role="switch" class="tog" data-al="${k}" aria-label="${label}"${on ? ' checked' : ''}>`;
+  const seg = (k, label, vals, cur) => `<div class="pff" role="group" aria-label="${label}">${label}<div class="dseg">${vals.map(([x, t]) =>
+    `<button data-al="${k}" data-v="${x}" aria-pressed="${String(x) === String(cur)}" class="${String(x) === String(cur) ? 'on' : ''}"${v.sig.on ? '' : ' disabled'}>${t}</button>`).join('')}</div></div>`;
+  const hours = (k, cur, label) => `<select data-al="${k}" aria-label="${label}"${v.quiet.on ? '' : ' disabled'}>${Array.from({length:24}, (_, h) => `<option value="${h}"${h === cur ? ' selected' : ''}>${hourLabel(h)}</option>`).join('')}</select>`;
+  const m = v.mkt, now = mktNow(), shown = m || now;
+  const differs = m && ['tf', 'top', 'minScore', 'method', 'N', 'k'].some(k => m[k] !== now[k]);
+  return `${strip}<section class="drws">
+      ${row('Сделки бота', 'Входы и выходы — приходят всегда, пока Telegram подключён', '<small>всегда</small>')}
+      ${row('Сигналы бота', 'Как бот видит рынок — для торговли руками', tog('on', v.sig.on, 'Сигналы бота'))}
+      ${seg('top', 'По каким монетам', AL_TOPS.map((n, i) => [n, !n ? 'Монеты бота' : i === 1 ? 'Топ-' + n : String(n)]), v.sig.top)}
+      ${seg('when', 'Когда присылать', [['confirmed', 'Когда бот входит'], ['touch', 'Сразу при касании']], v.sig.when)}
+      ${seg('sides', 'Стороны', [['both', 'LONG и SHORT'], ['long', 'Только LONG']], v.sig.long ? 'long' : 'both')}
+    </section><section class="drws">
+      ${row('Тихие часы', 'Сообщения приходят без звука', tog('quiet', v.quiet.on, 'Тихие часы'))}
+      <div class="tgq${v.quiet.on ? '' : ' off'}">с ${hours('qfrom', v.quiet.from, 'С')} до ${hours('qto', v.quiet.to, 'До')}<span>· по времени этого устройства</span></div>
+    </section><section class="drws">
+      ${row('Отдельный фильтр «Рынка»', 'Свой канал и порог — не как у бота', tog('mkt', !!m?.on, 'Отдельный фильтр «Рынка»'))}
+      <div class="tgm${m?.on ? '' : ' off'}">${[['ТФ', TF_SHORT[shown.tf] || shown.tf], ['Монет', shown.top], ['Мин. сила', shown.minScore]].map(([l, x]) => `<div class="pff">${l}<div class="inp">${esc(x)}</div></div>`).join('')}</div>
+      ${differs ? `<button class="tgrep" data-tg="mkt" title="Взять то, что сейчас выбрано на странице «Рынок», вместе с каналом; дальше сайт эти настройки не меняет">Взять с «Рынка»: ${esc(TF_SHORT[now.tf] || now.tf)} · ${now.top} монет · сила от ${now.minScore}</button>` : ''}
+    </section>`;
+}
+// ---------- the drawers of «Мой бот» (the profile form, Telegram) ----------
+// One way in and out for both: the page under it stays still, the keyboard stays inside, the focus returns to the button that
+// opened it. close() is what the cross, Esc, a press beside, «Назад» and the handle do; the form asks there first
+const drwBack = new Map();
+function drwOpen(el, close) {
+  if (el.classList.contains('hidden')) drwBack.set(el, document.activeElement);
+  el.classList.remove('hidden');
+  winOpen(el, el.firstElementChild, close, el.querySelector('.drwh'));
+  el.querySelector('.drwb').scrollTop = 0;
+}
+function drwClose(el, focus = true) {
+  if (el.classList.contains('hidden')) return;
+  el.classList.add('hidden'); winClosed(el);
+  const b = drwBack.get(el); drwBack.delete(el);
+  if (!focus) return;
+  // the panel was drawn again meanwhile, or the browser gives a pressed button no focus (Safari): the same button by its mark
+  const same = b?.isConnected && b !== document.body ? b : el.id === 'tgDlg' ? $('#btg button') : editId ? document.querySelector(`#blist [data-pe="${CSS.escape(editId)}"]`) : $('#bnew');
+  /** @type {HTMLElement | null} */ (same)?.focus({preventScroll:true});
+}
+function drwKeys(el, close) {
+  let down = null;   // a press that began inside (selecting a field's text) and ended beside is not a press beside
+  el.addEventListener('pointerdown', e => { down = e.target; });
+  el.addEventListener('click', e => { if (e.target === el && down === el) close(); });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key !== 'Tab') return;
+    const f = [...el.querySelectorAll('button, input, select')].filter(x => x.offsetParent && !x.disabled), i = f.indexOf(document.activeElement);
+    if (f.length && (i < 0 || i === (e.shiftKey ? 0 : f.length - 1))) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+  });
+}
+const tgClose = () => drwClose($('#tgDlg'));
+function tgOpen() { drwOpen($('#tgDlg'), tgClose); renderTg(true); $('#tgClose').focus({preventScroll:true}); }
 function renderBotPanel() { return keepFocus(renderBotPanelNow); }
 function renderBotPanelNow() {
   renderTg();
@@ -662,24 +715,38 @@ function renderBotPanelNow() {
         <div class="pplain">${profPlain(p)}</div><div class="ptech">${profSummary(p)}</div>${roles}</div>
       <div class="pa"><button data-pb="${p.id}" title="Перенести настройки профиля в бэктест и проверить их на истории">В бэктест</button><button data-pe="${p.id}">Изменить</button><button data-ps="${p.id}" title="Скопировать ссылку на этот профиль, чтобы отправить другу">Поделиться</button><button data-pd="${p.id}"${BP.profiles.length < 2 ? ' disabled' : ''} aria-label="Удалить профиль ${p.name}">Удалить</button></div></div>`; }).join('');
 }
+// a value the form has no option for (the backtest's «≥ 12%», a profile from a link) gets one of its own: the field came out
+// empty and «Сохранить» quietly put «любая» or 0 in its place (21.12)
+const PF_OWN = {pfCoins:v => 'Топ-' + v, pfRR:v => '1 : ' + v, pfRisk:v => v + '%', pfLev:v => v + '×', pfW:v => `≥ ${v}%`, pfHL:v => 'T½ ≤ ' + v, pfCoinER:v => 'пропускать ER ≥ ' + v,
+  pfTS:v => `${v} ${plural(+v, ['свеча', 'свечи', 'свечей'])}`};
+function pfSet(id, val) {
+  const s = $('#' + id), v = String(val);
+  s.querySelectorAll('option[data-own]').forEach(o => o.remove());
+  if (![...s.options].some(o => o.value === v)) { const o = new Option((PF_OWN[id] || String)(v), v); o.dataset.own = ''; s.append(o); }
+  s.value = v;
+  const g = s.previousElementSibling;   // «Таймфрейм» and «Прибыль к риску» show the options as buttons
+  if (g?.matches?.('.dseg')) g.innerHTML = [...s.options].map(o => `<button type="button" data-v="${esc(o.value)}">${esc(o.textContent)}</button>`).join('');
+}
 function openForm(p) {
   editId = p?.id || null; const s = {...PROFILE_DEF, ...(p?.set || {})};
-  $('#bformTitle').textContent = p ? `Профиль «${p.name}»` : 'Новый профиль';
+  $('#bformTitle').textContent = p ? p.name : 'Новый профиль';
   $('#pfName').value = p?.name || 'Мой профиль';
-  $('#pfCoins').value = p?.coins.mode === 'list' ? 'list' : String(p?.coins.top || 150);
+  pfSet('pfCoins', p?.coins.mode === 'list' ? 'list' : p?.coins.top || 150);
   $('#pfList').value = p?.coins.mode === 'list' ? p.coins.list.map(base).join(', ') : '';
   $('#pfListL').classList.toggle('hidden', $('#pfCoins').value !== 'list');
+  $('#pfN').value = s.N; $('#pfK').value = s.k; $('#pfMin').value = s.minScore; $('#pfLong').checked = !!s.longOnly; $('#pfComp').checked = !s.fixedRisk;
+  for (const [id, v] of Object.entries({pfTf:s.tf, pfMethod:s.method, pfStrat:s.strategy, pfRR:s.rr, pfRisk:Math.round(s.risk * 1000) / 10, pfLev:s.lev, pfW:s.minWidth, pfHL:s.maxHL, pfCoinER:s.coinErMax,
+    pfReg:s.regimeOnly || 'any', pfTS:s.timeStop ?? 48, pfSlots:M.slotsOf(s)})) pfSet(id, v);
   hlOpts('#pfHL', s.tf);
-  $('#pfTf').value = s.tf; $('#pfMethod').value = s.method; $('#pfN').value = s.N; $('#pfK').value = s.k; $('#pfStrat').value = s.strategy; $('#pfMin').value = s.minScore;
-  $('#pfRR').value = String(s.rr); $('#pfRisk').value = String(Math.round(s.risk * 1000) / 10); $('#pfLev').value = String(s.lev);
-  $('#pfW').value = String(s.minWidth); $('#pfHL').value = String(s.maxHL); $('#pfCoinER').value = String(s.coinErMax); $('#pfLong').checked = !!s.longOnly; $('#pfComp').checked = !s.fixedRisk; $('#pfReg').value = s.regimeOnly || 'any'; $('#pfTS').value = String(s.timeStop ?? 48); $('#pfSlots').value = String(M.slotsOf(s));
-  $('#bform').classList.remove('hidden'); $('#bform').scrollIntoView({block:'nearest', behavior:'smooth'});
-  formBase = formState(); syncSavebar();
-  if (!isPhone()) setTimeout(() => { $('#pfName').focus({preventScroll:true}); $('#pfName').select(); }, 0);   // on a phone the keyboard would cover the form
+  formBase = formState(); baseTxt = formText(); syncSavebar();
+  drwOpen($('#bform'), formClose);
+  if (!isPhone()) setTimeout(() => { $('#pfName').focus({preventScroll:true}); $('#pfName').select(); }, 0);
+  else $('#pfClose').focus({preventScroll:true});   // on a phone the keyboard would cover the form
 }
-function saveForm() {
+// the form's values as a profile, or null when the own list is empty (said in a message)
+function formProfile() {
   const listMode = $('#pfCoins').value === 'list', list = parseCoins($('#pfList').value);
-  if (listMode && !list.length) { toast('Впишите монеты', 'например: BTC, ETH, SOL', 'warn'); return; }
+  if (listMode && !list.length) { toast('Впишите монеты', 'например: BTC, ETH, SOL', 'warn'); $('#pfList').focus(); return null; }
   const p = {id:editId || 'p' + Date.now(), name:cleanName($('#pfName').value),
     coins:listMode ? {mode:'list', list} : {mode:'top', top:+$('#pfCoins').value},
     set:{method:$('#pfMethod').value, N:clamp(+$('#pfN').value || 210, 20, 300), k:clamp(+$('#pfK').value || 3, 1, 5), tf:$('#pfTf').value,
@@ -691,10 +758,16 @@ function saveForm() {
   // they stay as they were
   if (i >= 0 && BP.profiles[i].set?.erMax != null) p.set.erMax = BP.profiles[i].set.erMax;
   if (i >= 0 && BP.profiles[i].set?.regimeSrc === 'btc') p.set.regimeSrc = 'btc';
+  return p;
+}
+function saveForm() {
+  if ($('#bform').classList.contains('hidden')) return;   // the second of two quick presses: a new profile was added twice
+  const p = formProfile(); if (!p) return;
+  const i = BP.profiles.findIndex(x => x.id === p.id);
   if (i >= 0) BP.profiles[i] = p; else BP.profiles.push(p);
-  formBase = null; syncSavebar();
-  saveBP(); $('#bform').classList.add('hidden'); renderBotPanel(); renderJournal(); syncServerBot();
-  document.querySelector(`#blist [data-pick="${p.id}"]`)?.focus({preventScroll:true});   // the focus was on the form that just closed
+  formHide(false);
+  saveBP(); renderBotPanel(); renderJournal(); syncServerBot();
+  document.querySelector(`#blist [data-pe="${CSS.escape(p.id)}"]`)?.focus({preventScroll:true});   // the focus was on the form that just closed
   toast(`Профиль «${p.name}» сохранён`, i >= 0 ? 'изменения применятся со следующей проверки рынка' : 'нажмите на него в списке профилей, чтобы бот торговал по нему', 'ok');
 }
 
@@ -749,10 +822,14 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest?.('#srv'))
 document.addEventListener('keydown', e => { if (e.key === 'Escape') srvShut(!!document.activeElement?.closest('#srv')); });
 function renderGuard() {
   const el = $('#guard'), MD = BP.where === 'server' ? SB_MINE : J, mine = MD ? M.journalStats(baseOf(MD), MD.closed) : null;
-  const mineTxt = MD ? `Мой бот (${BP.where === 'server' ? 'на сервере' : 'в этой вкладке'}): ${MD.on ? 'торгует' : 'на паузе'}, позиций ${MD.open.length}, за 24 ч ${usd(mine.pnl24)}`
-      + (MD.fetchError ? ` · не удалось обновить, показано состояние ${MD.checked ? ago(Date.now() - MD.checked) + ' назад' : 'с прошлой загрузки'}` : '')
-      + (BP.where !== 'server' && botErr ? ` · последняя проверка рынка не удалась: ${esc(botErr)}` : '')
-    : 'Мой бот: загружаю…';
+  const kv = (l, v, bad = false) => `<span class="gkv">${l}<b${bad ? ' class="neg"' : ''}>${v}</b></span>`, gnote = t => `<span class="gnote">${t}</span>`;
+  const mineP = MD && ((BP.where === 'server' && SB_MINE?.profile) || activeProfile().name);
+  const mineTxt = '<b class="gt">Мой бот</b>' + (MD ? kv('Где работает', (BP.where === 'server' ? 'На сервере 24/7' : 'В этой вкладке') + (MD.on ? '' : ' · пауза')) + kv('Профиль', `«${esc(mineP)}»`)
+      + kv('Открыто позиций', `<i>${MD.open.length}</i>`) + kv('Итог за 24 ч', `<i>${usd(mine.pnl24)}</i>`)
+      + (MD.fetchError ? gnote(`Не удалось обновить, показано состояние ${MD.checked ? ago(Date.now() - MD.checked) + ' назад' : 'с прошлой загрузки'}`) : '')
+      + (BP.where !== 'server' && botErr ? gnote(`Последняя проверка рынка не удалась: ${esc(botErr)}`) : '')
+    : gnote('Загружаю…'));
+  const head = t => `<b class="guard-heading"><i class="gdot"></i>${t}</b>`;
   const open = el.classList.contains('open') ? ' open' : '';
   // with all well only a dot is shown, so the words go to the tooltip and to screen readers
   // `sub`: the second line, shown only in the rail with names (1440+), as on the canvas
@@ -760,7 +837,7 @@ function renderGuard() {
     b.className = 'pill ' + state; $('#guardTxt').textContent = txt; $('#guardSub').textContent = sub; b.title = t; b.setAttribute('aria-label', t); };
   if (!SJ) {
     el.className = 'guard idle' + open;
-    el.innerHTML = `<b class="guard-heading">Работа ботов</b><p class="guard-message">${sharedErr ? `Нет связи с сервером, пробуем снова. ${esc(sharedErr.slice(0, 90))}` : 'Получаем данные общего бота…'}</p><div class="guard-bot"><span>${mineTxt}</span></div>`;
+    el.innerHTML = `${head('Работа ботов')}<p class="guard-message">${sharedErr ? `Нет связи с сервером, пробуем снова. ${esc(sharedErr.slice(0, 90))}` : 'Получаем данные общего бота…'}</p><div class="guard-bot">${mineTxt}</div>`;
     pill(sharedErr ? 'idle' : 'idle load', sharedErr ? 'Нет связи с сервером' : 'Загрузка…'); return;   // loading stays a dot: the header doesn't jump
   }
   const age = Date.now() - SJ.checked, s = M.journalStats(SJ.start, SJ.closed);
@@ -773,8 +850,8 @@ function renderGuard() {
   const msg = !ok ? 'У позиции нет тейка или стопа. Проверьте защиту сделки.'
     : netErr ? `Не удалось обновить данные с сервера (${esc(netErr.slice(0, 90))}): показано состояние ${ago(age)} назад, пробую снова.`
     : stale ? `Общий бот не отвечает уже ${dur(age)}.` : SJ.error ? `Общий бот работает с ошибкой: ${esc(SJ.error)}` : 'Общий бот работает 24/7, у всех позиций есть тейк и стоп.';
-  el.innerHTML = `<b class="guard-heading">${state === 'ok' ? 'Боты работают' : 'Нужно внимание'}</b><p class="guard-message">${msg}</p>
-    <div class="guard-bot"><b>Общий бот</b><span>Проверка рынка ${SJ.checked ? ago(age) + ' назад' : '—'}</span><span>Открыто позиций: ${SJ.open.length} · Итог за 24 ч: ${usd(s.pnl24)}</span></div><div class="guard-bot"><span>${mineTxt}</span></div>`;
+  el.innerHTML = `${head(state === 'ok' ? 'Боты работают' : 'Нужно внимание')}<p class="guard-message">${msg}</p>
+    <div class="guard-bot"><b class="gt">Общий бот</b>${kv('Проверка рынка', SJ.checked ? ago(age) + ' назад' : '—', stale && !netErr)}${kv('Открыто позиций', `<i>${SJ.open.length}</i>`)}${kv('Итог за 24 ч', `<i>${usd(s.pnl24)}</i>`)}</div><div class="guard-bot">${mineTxt}</div>`;
   const n = SJ.open.length;
   if (state === 'ok') pill(state, n ? 'Общий бот в сделке' : 'Общий бот ждёт', n ? `Открыто позиций: ${n}.` : 'Открытых позиций нет.');
   else if (state === 'bad') pill(state, ok ? 'Бот не отвечает' : 'Нет тейка или стопа', ok ? `Нет ответа ${dur(age)}.` : 'Проверьте защиту сделки.');
@@ -853,11 +930,49 @@ async function closeMine(id) {
 }
 
 // ---------- profile form: unsaved changes ----------
-// The save row turns into a sticky bar once something changed; Ctrl+S saves; leaving or cancelling asks first.
+// The bottom row says what changed and the changed fields get a gold frame; Ctrl+S saves; leaving or cancelling asks first.
 const formState = () => [...$('#bform').querySelectorAll('input, select')].map(x => x.type === 'checkbox' ? x.checked : x.value).join('|');
-let formBase = null;
+let formBase = null, baseTxt = {};
+// what the changed fields are called in the bottom row
+const PF_NAMES = {pfName:'название', pfCoins:'монеты', pfList:'свои монеты', pfTf:'таймфрейм', pfMethod:'модель', pfN:'N', pfK:'k', pfStrat:'идея входа', pfMin:'мин. сила', pfReg:'входить',
+  pfCoinER:'тренд монеты', pfW:'мин. ширина', pfHL:'фильтр T½', pfLong:'только LONG', pfRR:'прибыль к риску', pfRisk:'риск', pfLev:'плечо', pfSlots:'позиций', pfTS:'тайм-стоп', pfComp:'сложный процент'};
+const pfVal = x => x.type === 'checkbox' ? String(x.checked) : x.value;
+const pfText = x => x.type === 'checkbox' ? (x.checked ? 'вкл' : 'выкл') : x.tagName === 'SELECT' ? (x.selectedOptions[0]?.textContent || '—').replace(/ \(.*\)$|…$/, '')
+  : x.id === 'pfK' && x.value !== '' && Number.isInteger(+x.value) ? (+x.value).toFixed(1) : x.value.trim() || '—';
+const formText = () => Object.fromEntries(Object.keys(PF_NAMES).map(id => [id, [pfVal($('#' + id)), pfText($('#' + id))]]));
 const formDirty = () => formBase != null && !$('#bform').classList.contains('hidden') && formState() !== formBase;
-function syncSavebar() { const d = formDirty(); $('#pfBar').classList.toggle('dirty', d); $('#pfBarT').textContent = d ? 'Есть несохранённые изменения' : ''; }
+function syncSavebar() {
+  // the timeframe and the profit-to-risk are picked by buttons; the value itself lives in the hidden select under them
+  document.querySelectorAll('#bform .dseg').forEach(g => { const v = $('#' + g.dataset.for).value;
+    g.querySelectorAll('button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); });
+  const d = formDirty(), ch = [];
+  for (const id in PF_NAMES) {
+    const x = $('#' + id), was = baseTxt[id], c = d && !!was && was[0] !== pfVal(x) && !(id === 'pfList' && $('#pfCoins').value !== 'list');
+    (x.classList.contains('hidden') ? x.previousElementSibling : x).classList.toggle('ch', c);
+    if (c) ch.push([PF_NAMES[id], `${was[1]} → ${pfText(x)}`]);
+  }
+  $('#pfBar').classList.toggle('dirty', d);
+  $('#pfBarT').innerHTML = !d ? '' : !ch.length ? 'Есть несохранённые изменения' : `Изменено: ${ch[0][0]} <span>${esc(ch[0][1])}</span>${ch.length > 1 ? ` и ещё ${ch.length - 1}` : ''}`;
+  $('#pfBarT').title = ch.map(c => c.join(' ')).join('; ');
+}
+const formHide = (focus = true) => { formBase = null; syncSavebar(); drwClose($('#bform'), focus); };
+// leaving the form without saving. A phone's «Назад» (or the handle) has already used up the window's history step: the form
+// takes a new one before the question, so that «Отмена» there leaves it a working «Назад»
+async function formLeave(q = {}) {
+  if (!formDirty()) return true;
+  if (isPhone()) { winClosed($('#bform')); winOpen($('#bform'), $('#bform .drwbox'), formClose, $('#bform .drwh')); }
+  if (!await ask({title:'Не сохранять изменения?', text:'Правки в этом профиле пропадут.', ok:'Не сохранять', danger:true, ...q})) return false;
+  if (isPhone()) await sleep(80);   // the question's own history step is taken back first
+  return true;
+}
+let formAsk = false;   // one question at a time: a second Esc or press beside while it opens
+// the site goes to another section under an open drawer (Ctrl+K, a message, the address): it belongs to «Мой бот» and closes.
+// Unsaved edits are asked about first, and «Отмена» leaves them open; signed out — nothing to keep (force)
+function drwLeave(force) {
+  drwClose($('#tgDlg'), false);
+  if (force || !formDirty()) formHide(false); else formClose();
+}
+async function formClose() { if (formAsk) return; formAsk = true; try { if (await formLeave()) formHide(); } finally { formAsk = false; } }
 // main button of the status card: pause / resume / move to the server
 // only the flag is written, not the journal: a step or a close in another tab neither undoes it nor is undone by it
 const setOn = v => { readOn(); if (BP.where === 'server' && UB && ubOn == null) ubWas = J.on; J.on = v; save('sr_jon', v); if (SB_MINE) SB_MINE.on = v; renderGuard(); renderBotPanel(); syncServerBot(v); };
@@ -901,31 +1016,44 @@ $('#pimp').onclick = e => {
 };
 $('#botNow').onclick = () => { jMode = 'shared'; save('sr_jmode', jMode); go('journal'); };
 // v4 wave 4: the line is no longer one big button (the events sit beside it); the keyboard reaches «Журнал →», a real button
-$('#btg').onchange = e => {
+// each field sends only itself (saveAlerts)
+$('#tgDlg').onchange = e => {
   const f = e.target.closest('[data-al]'); if (!f || !SB_MINE) return;
-  const k = f.dataset.al;   // each field sends only itself (saveAlerts)
+  const k = f.dataset.al;
+  if (k === 'mkt' && !alertsView(SB_MINE.alerts).mkt) return saveMkt();   // the first time there is nothing to turn on yet: «Рынок» as it is now is saved
   if (k === 'mkt') return saveAlerts({mkt:{on:f.checked}}, n => n.mkt?.on ? 'Сигналы «Рынка» включены' : 'Сигналы «Рынка» выключены');
   if (k === 'quiet' || k === 'qfrom' || k === 'qto') {
     return saveAlerts({quiet:k === 'quiet' ? {on:f.checked} : {[k === 'qfrom' ? 'from' : 'to']:+f.value}},
       n => n.quiet.on ? `С ${hourLabel(n.quiet.from)} до ${hourLabel(n.quiet.to)} сообщения придут без звука.` : 'Ночью — со звуком.');
   }
-  saveAlerts({sig:k === 'on' ? {on:f.checked} : k === 'top' ? {top:+f.value || 0} : {[k]:f.value}}, alertsHint);
+  if (k === 'on') saveAlerts({sig:{on:f.checked}}, alertsHint);
 };
-$('#btg').onclick = async e => {
+// the "Рынок" page's current channel settings, saved for Telegram until replaced
+function saveMkt() {
+  const m = mktNow();
+  if (!['5m', '15m', '1h', '4h', '1d'].includes(m.tf)) { renderTg(true); return toast('Недельный таймфрейм в Telegram не поддерживается', 'выберите на «Рынке» от 5м до 1д', 'warn'); }
+  return saveAlerts({mkt:m}, () => `Рынок: ${TF_SHORT[m.tf]} · топ-${m.top} · сила от ${m.minScore}. Страница «Рынок» дальше их не меняет.`);
+}
+$('#tgClose').onclick = tgClose; drwKeys($('#tgDlg'), tgClose);
+$('#btg').onclick = $('#tgBody').onclick = async e => {
+  const s = e.target.closest('button[data-al]');
+  if (s) {   // a segment: shown at once, the server's answer draws what is kept
+    if (!SB_MINE || s.classList.contains('on')) return;
+    s.parentNode.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === s); x.setAttribute('aria-pressed', String(x === s)); });
+    const k = s.dataset.al, v = s.dataset.v;
+    return saveAlerts({sig:{[k]:k === 'top' ? +v || 0 : v}}, alertsHint);
+  }
   const b = e.target.closest('[data-tg]'); if (!b) return;
   if (b.dataset.tg === 'server') { setWhere('server'); return; }
-  if (b.dataset.tg === 'mkt') {   // the "Рынок" page's current channel settings, saved for Telegram until replaced
-    const S = hooks.S();
-    if (!['5m', '15m', '1h', '4h', '1d'].includes(S.tf)) return toast('Недельный таймфрейм в Telegram не поддерживается', 'выберите на «Рынке» от 5м до 1д', 'warn');
-    const m = {on:true, tf:S.tf, top:S.top, minScore:Math.max(40, S.minScore || 60), method:S.method, N:S.N, k:S.k};
-    return saveAlerts({mkt:m}, () => `Рынок: ${m.tf} · топ-${m.top} · сила от ${m.minScore}. Дальше эти настройки меняются только этой кнопкой.`);
-  }
+  if (b.dataset.tg === 'set') { tgOpen(); return; }
+  if (b.dataset.tg === 'mkt') return saveMkt();
   // on / off: only the profile's bot writes, and only to the Telegram the person signed in with (its private chat with our bot)
   if (b.dataset.tg === 'on' || b.dataset.tg === 'off') {
     const on = b.dataset.tg === 'on';
     b.disabled = true;
     try {
-      await rpc('ub_tg', {p_on:on}); if (SB_MINE) SB_MINE.tg = on; renderTg();
+      await rpc('ub_tg', {p_on:on}); tgAt = Date.now(); if (SB_MINE) SB_MINE.tg = on; renderTg();
+      if (!$('#tgDlg').classList.contains('hidden')) $('#tgBody [data-tg]')?.focus({preventScroll:true});   // the pressed button became the other one
       toast(on ? 'Telegram включён' : 'Telegram выключен', on ? `Сделки и сигналы бота придут в Telegram${ME?.tg_username ? ' @' + ME.tg_username : ''}` : 'Бот продолжает торговать, сообщения не приходят', 'ok');
     } catch (err) { toast(on ? 'Не удалось включить Telegram' : 'Не удалось выключить Telegram', String(err.message || err), 'bad'); }
     finally { b.disabled = false; }
@@ -935,9 +1063,13 @@ $('#btg').onclick = async e => {
 }
 function startForm() {
 ['input', 'change'].forEach(t => $('#bform').addEventListener(t, syncSavebar));
+$('#bform').addEventListener('click', e => {
+  const b = e.target.closest('.dseg button'); if (!b) return;
+  const s = $('#' + b.parentNode.dataset.for); s.value = b.dataset.v; s.dispatchEvent(new Event('change', {bubbles:true}));
+});
 window.addEventListener('beforeunload', e => { if (formDirty()) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS' && !$('#bform').classList.contains('hidden')) { e.preventDefault(); saveForm(); }
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS' && !$('#bform').classList.contains('hidden')) { e.preventDefault(); if ($('#dlg').classList.contains('hidden')) saveForm(); }   // not under the open question
 });
 $('#pfTf').addEventListener('change', () => hlOpts('#pfHL', $('#pfTf').value));
 }
@@ -975,13 +1107,15 @@ $('#bprof').addEventListener('toggle', () => { if (bprofInit && Date.now() - bpr
 { const d = $('.bmore'); d.open = load('sr_bmore', false) === true; d.addEventListener('toggle', () => save('sr_bmore', d.open)); }
 $('#bnew').onclick = () => openForm(null);
 $('#bimport').onclick = importByLink;
-$('#pfCancel').onclick = async () => {
-  if (formDirty() && !(await ask({title:'Не сохранять изменения?', text:'Правки в этом профиле пропадут.', ok:'Не сохранять', danger:true}))) return;
-  formBase = null; syncSavebar(); $('#bform').classList.add('hidden');
+$('#pfCancel').onclick = $('#pfClose').onclick = formClose;
+drwKeys($('#bform'), formClose);
+// what is in the form goes to the backtest; the profile itself changes only by «Сохранить»
+$('#pfTest').onclick = async () => {
+  const p = formProfile(); if (!p) return;
+  if (!await formLeave({text:'В бэктест перейдут значения из формы, а сам профиль останется прежним.', ok:'Проверить', danger:false})) return;
+  formHide(false); profToBacktest(p, p.name);
 };
 $('#pfSave').onclick = saveForm;
-// Escape in the form is 'Cancel' (with the same question when something was changed)
-$('#bform').addEventListener('keydown', e => { if (e.key === 'Escape' && $('#dlg').classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); $('#pfCancel').click(); } });
 $('#pfCoins').onchange = () => $('#pfListL').classList.toggle('hidden', $('#pfCoins').value !== 'list');
 $('#blist').onclick = async e => {
   const ed = e.target.closest('[data-pe]'), del = e.target.closest('[data-pd]'), role = e.target.closest('[data-role]'), sh = e.target.closest('[data-ps]');
@@ -989,10 +1123,7 @@ $('#blist').onclick = async e => {
   const tb = e.target.closest('[data-pb]'); if (tb) { const p = profById(tb.dataset.pb); profToBacktest(p, p.name); return; }
   if (role) { BP[role.dataset.role] = role.dataset.id; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot(); return; }
   if (!ed && !del) { const c = e.target.closest('.prof.pick'); if (c) pickProfile(c.dataset.pick); return; }
-  if (ed) {
-    if (formDirty() && editId !== ed.dataset.pe && !(await ask({title:'Не сохранять изменения?', text:'Правки в открытом профиле пропадут.', ok:'Не сохранять', danger:true}))) return;
-    openForm(profById(ed.dataset.pe));
-  }
+  if (ed) openForm(profById(ed.dataset.pe));   // the form lies over the list: nothing else is being edited
   if (del && BP.profiles.length > 1) {
     const p = profById(del.dataset.pd), next = BP.profiles.find(x => x.id !== p.id);
     const inUse = ['active', 'flat', 'impulse'].some(k => BP[k] === p.id);
@@ -1001,7 +1132,6 @@ $('#blist').onclick = async e => {
     const rest = BP.profiles.filter(x => x.id !== p.id); if (!rest.length) return;   // another tab deleted the others while the question was open
     BP.profiles = rest;
     for (const k of ['active', 'flat', 'impulse']) if (BP[k] === p.id) BP[k] = (rest.find(x => x.id === next.id) || rest[0]).id;
-    if (editId === p.id) { formBase = null; syncSavebar(); $('#bform').classList.add('hidden'); }   // or saving would bring it back
     saveBP(); renderBotPanel(); renderJournal(); syncServerBot();
   }
 };
@@ -1043,5 +1173,5 @@ $('#ubdel').onclick = async () => {
 }
 
 export {J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
-  sharedProf, sharedIdle, myOpen, openPnl, pickProfile, parseShared, showImport, importByLink, shareUrl, openForm, formDirty, runBot, syncServerBot, fetchServerBot,
+  sharedProf, sharedIdle, myOpen, openPnl, pickProfile, parseShared, showImport, importByLink, shareUrl, openForm, formDirty, drwLeave, runBot, syncServerBot, fetchServerBot,
   profileBot, botGone, fetchShared, loadErr, retryJournal, renderBotPanel, renderGuard, renderServer, tgName, mktReg, start, startForm, startPanel};

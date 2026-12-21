@@ -55,7 +55,7 @@ function fakeServer() {
         if (r && r.version !== body.p_version) return json(route, null);
         srv.put(uid, body.p_key, body.p_value); return json(route, rows[body.p_key].version);
       }
-      if (fn === 'ub_mine') return json(route, b ? { id: b.bot.id, tg: false } : null);
+      if (fn === 'ub_mine') return json(route, b ? { id: b.bot.id, tg: !!b.bot.tg_chat } : null);
       if (fn === 'ub_create') {
         if (b) return json(route, { id: b.bot.id, secret: null, existing: true });
         srv.bots[uid] = { bot: { id: 'b-' + uid.slice(-4), name: 'Мой бот', config: body.p_config, enabled: true, balance: 10000, start_balance: 10000, active_profile: null,
@@ -68,6 +68,13 @@ function fakeServer() {
       if (fn === 'ub_reset') { Object.assign(b.bot, { balance: body.p_start, start_balance: body.p_start }); b.open = []; b.closed = []; return json(route, null); }
       if (fn === 'ub_close') { let n = 0; for (const x of b.open) if (body.p_pos == null || x.id === body.p_pos) { x.closeReq = true; n++; } return json(route, n); }
       if (fn === 'ub_delete') { delete srv.bots[uid]; return json(route, null); }
+      // supabase/2026-11-alerts-parts.sql: each part is merged into what is stored, the result comes back
+      if (fn === 'ub_alerts') {
+        if (srv.failAlerts) { srv.failAlerts--; return json(route, { message: 'сбой' }, 500); }
+        const a = b.bot.alerts || {}; for (const [k, v] of Object.entries(body.p_alerts)) a[k] = v && typeof v === 'object' && a[k] && typeof a[k] === 'object' ? { ...a[k], ...v } : v;
+        b.bot.alerts = a; return json(route, a);
+      }
+      if (fn === 'ub_tg') { b.bot.tg_chat = body.p_on ? 1 : null; return json(route, null); }
       return json(route, null);   // tg_bot_name, log_client_error …
     }
     const t = p.slice('/rest/v1/'.length);
@@ -855,6 +862,129 @@ scenario('backtest-heldout', async () => {
   eq(await held(-.2, .4), [false, 'подбор −0.20R — без плюса'], 'the fitting part is in the minus');
   eq(await held(.3, .3), [true, 'подбор +0.30R'], 'both parts in the plus');
   eq(await held(.4, .1), [false, 'подбор +0.40R — подгонка'], 'the held-out part is far worse');
+});
+
+// v4 wave 8: every field of the profile form — loaded, changed, saved, the same after F5 and on the server; what the form does not
+// show (its own flat / impulse border) and a value it has no option for stay as they were
+const PROF = (set = {}, x = {}) => ({ id: 'p1', name: 'Первый', coins: { mode: 'top', top: 50 }, ...x, set: { method: 'log', N: 210, k: 3, tf: '1h', minScore: 60, strategy: 'revert', rr: 2, risk: 0.01, lev: 3, minWidth: 0, maxHL: 0, longOnly: false, coinErMax: 0,
+  regimeOnly: 'any', timeStop: 48, maxOpen: 3, erMax: 0.2, regimeSrc: 'btc', ...set } });
+const botSeed = (where = 'browser', ...p) => ({ sr_jmode: 'mine', sr_bprof: true, sr_journal: { balance: 10000, start: 10000, open: [], closed: [], on: false }, sr_jon: false,
+  sr_bot: { v: 1, where, mode: 'single', active: 'p1', flat: 'p1', impulse: 'p1', erMax: 0.15, profiles: p.length ? p : [PROF()] }, ...(where === 'server' ? { sr_ubot: { id: 'b-c1c1' } } : {}) });
+const serverBot = (srv, x = {}) => { srv.bots[UID1] = { bot: { id: 'b-c1c1', name: 'Мой бот', config: {}, enabled: true, balance: 10000, start_balance: 10000, active_profile: null, regime: null, checked_at: new Date().toISOString(), last_error: null, alerts: null, tg_chat: 1, user_id: UID1, ...x }, open: [], closed: [] }; };
+const drawer = (p, id, open = true) => until(p, ([id, open]) => document.querySelector(id).classList.contains('hidden') !== open, [id, open], id + (open ? ' opened' : ' closed'));
+const setF = (p, id, v) => p.evaluate(([id, v]) => {
+  const x = document.querySelector('#' + id), g = x.previousElementSibling;
+  if (g?.matches?.('.dseg')) { g.querySelector(`[data-v="${v}"]`).click(); return; }
+  if (x.type === 'checkbox') { x.click(); return; }
+  x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true }));
+}, [id, v]);
+const formNow = p => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#bform :is(input, select)')].map(x => [x.id, x.type === 'checkbox' ? x.checked : x.value])));
+scenario('bot-form-fields', async () => {
+  const srv = fakeServer(); serverBot(srv);
+  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal');
+  const EDIT = [['pfName', 'Новое имя', p => p.name, 'Новое имя'], ['pfCoins', '100', p => p.coins.top, 100], ['pfTf', '4h', p => p.set.tf, '4h'], ['pfMethod', 'ewma', p => p.set.method, 'ewma'], ['pfN', '120', p => p.set.N, 120], ['pfK', '2.5', p => p.set.k, 2.5],
+    ['pfStrat', 'breakout', p => p.set.strategy, 'breakout'], ['pfMin', '70', p => p.set.minScore, 70], ['pfReg', 'flat', p => p.set.regimeOnly, 'flat'], ['pfCoinER', '0.3', p => p.set.coinErMax, 0.3], ['pfW', '5', p => p.set.minWidth, 5], ['pfHL', '40', p => p.set.maxHL, 40],
+    ['pfLong', true, p => p.set.longOnly, true], ['pfRR', '0', p => p.set.rr, 0], ['pfRisk', '0.5', p => p.set.risk, 0.005], ['pfLev', '5', p => p.set.lev, 5], ['pfSlots', '7', p => p.set.maxOpen, 7], ['pfTS', '96', p => p.set.timeStop, 96], ['pfComp', false, p => !p.set.fixedRisk, false]];
+  // one by one: only this field changes in the profile, and only it is named and framed
+  for (const [id, v, get, want] of EDIT) {
+    await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform');
+    const before = (await ls(A, 'sr_bot')).profiles[0], f0 = await formNow(A);
+    await setF(A, id, v);
+    const f1 = await formNow(A); eq(Object.keys(f1).filter(k => f1[k] !== f0[k]), [id], 'changed in the form by ' + id);
+    eq(await A.evaluate(() => [document.querySelectorAll('#bform .ch').length, /^Изменено: /.test(document.querySelector('#pfBarT').textContent), document.querySelector('#pfBar').classList.contains('dirty')]), [1, true, true], id + ': one frame, the row says what changed');
+    await click(A, '#pfSave'); await drawer(A, '#bform', false);
+    const p = (await ls(A, 'sr_bot')).profiles[0]; eq(get(p), want, id + ' saved');
+    const KEY = { pfTf: 'tf', pfMethod: 'method', pfN: 'N', pfK: 'k', pfStrat: 'strategy', pfMin: 'minScore', pfReg: 'regimeOnly', pfCoinER: 'coinErMax', pfW: 'minWidth', pfHL: 'maxHL', pfLong: 'longOnly', pfRR: 'rr', pfRisk: 'risk', pfLev: 'lev', pfSlots: 'maxOpen', pfTS: 'timeStop', pfComp: 'fixedRisk' };
+    const rest = x => [id === 'pfName' || x.name, id === 'pfCoins' || x.coins, Object.entries(x.set).filter(([k]) => k !== KEY[id]).sort()];
+    eq(rest(p), rest(before), id + ': the rest of the profile as it was');
+    eq([p.set.erMax, p.set.regimeSrc], [0.2, 'btc'], id + ': what the form does not show');
+  }
+  await A.waitForTimeout(900); eq(srv.rpcs('ub_set').at(-1).body.p_config.profiles[0].set.k, 2.5, 'the server got the saved profile');
+  const want = await ls(A, 'sr_bot'); await A.reload(); await ready(A);
+  eq((await ls(A, 'sr_bot')).profiles, want.profiles, 'after F5');
+  await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); const f = await formNow(A);
+  eq(EDIT.map(([id]) => f[id]), EDIT.map(([, v]) => v), 'the form after F5 shows what was saved');
+  eq(await A.evaluate(() => [...document.querySelectorAll('#bform .dseg .on')].map(b => b.dataset.v)), ['4h', '0'], 'the buttons follow');
+  // the own list: an empty one is not saved
+  await setF(A, 'pfCoins', 'list'); await setF(A, 'pfList', ''); await click(A, '#pfSave'); await quiet(A); await drawer(A, '#bform');
+  await setF(A, 'pfList', 'btc, eth'); await click(A, '#pfSave'); await drawer(A, '#bform', false); eq((await ls(A, 'sr_bot')).profiles[0].coins, { mode: 'list', list: ['BTCUSDT', 'ETHUSDT'] }, 'the own list');
+});
+scenario('bot-form-leave', async () => {
+  const own = PROF({ minWidth: 12, risk: 0.015, rr: 2.5, timeStop: 30 }, { id: 'p2', name: 'Из бэктеста', coins: { mode: 'top', top: 75 } });
+  const ctx = await context(fakeServer(), botSeed('browser', PROF(), own)), A = await tab(ctx, '#journal'), prof = i => ls(A, 'sr_bot').then(b => b.profiles[i]), dlg = () => A.evaluate(() => !document.querySelector('#dlg').classList.contains('hidden'));
+  // values the form has no option for are shown and kept
+  await click(A, '#blist [data-pe=p2]'); await drawer(A, '#bform');
+  eq(await A.evaluate(() => ['pfCoins', 'pfW', 'pfRisk', 'pfRR', 'pfTS'].map(i => document.querySelector('#' + i).selectedOptions[0].textContent)), ['Топ-75', '≥ 12%', '1.5%', '1 : 2.5', '30 свечей'], 'values without an option');
+  await setF(A, 'pfLev', '2'); await A.keyboard.press('Control+KeyS'); await drawer(A, '#bform', false);
+  const flat = p => [p.name, p.coins, Object.entries(p.set).sort()];
+  eq(flat(await prof(1)), flat({ ...own, set: { ...own.set, lev: 2 } }), 'only the leverage changed (Ctrl+S)');
+  // no changes: Esc, the cross, a press beside close at once; the focus goes back to «Изменить»
+  const open = async () => { await A.evaluate(() => { const b = document.querySelector('#blist [data-pe=p1]'); b.focus(); b.click(); }); await drawer(A, '#bform'); await A.waitForTimeout(60); };
+  await open(); eq(await A.evaluate(() => [document.querySelector('#pfW').value, document.querySelector('#pfW').options.length, document.activeElement.id]), ['0', 4, 'pfName'], 'the other profile: no foreign option, the focus in the first field');
+  await A.keyboard.press('Escape'); await drawer(A, '#bform', false); eq([await dlg(), await A.evaluate(() => document.activeElement.dataset.pe)], [false, 'p1'], 'Esc without changes');
+  await open(); await A.mouse.click(100, 400); await drawer(A, '#bform', false);
+  // the keyboard stays inside
+  await open(); await A.evaluate(() => document.querySelector('#pfSave').focus()); await A.keyboard.press('Tab'); eq(await A.evaluate(() => document.activeElement.id), 'pfTest', 'Tab from the last button'); await A.keyboard.press('Shift+Tab'); eq(await A.evaluate(() => document.activeElement.id), 'pfSave', 'Shift+Tab from the first');
+  // changed: every way out asks; «Отмена» keeps the edits, «Не сохранять» drops them; Ctrl+S under the question does nothing
+  await setF(A, 'pfK', '2.5'); eq(await A.evaluate(() => document.querySelector('#pfBarT').textContent), 'Изменено: k 3.0 → 2.5', 'what changed');
+  for (const out of [() => A.keyboard.press('Escape'), () => click(A, '#pfClose'), () => click(A, '#pfCancel'), () => A.mouse.click(100, 400), () => click(A, '#pfTest')]) {
+    await out(); await dlgOpen(A); await A.keyboard.press('Control+KeyS'); await click(A, '#dlgNo'); await quiet(A);
+    eq([await dlg(), await A.evaluate(() => [document.querySelector('#bform').classList.contains('hidden'), document.querySelector('#pfK').value]), (await prof(0)).set.k], [false, [false, '2.5'], 3], 'the question refused: the edits stay, nothing saved');
+  }
+  // a press that began in a field and ended beside the drawer is not a press beside
+  await A.evaluate(() => { document.querySelector('#pfK').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.querySelector('#bform').dispatchEvent(new MouseEvent('click', { bubbles: true })); }); await quiet(A); eq(await dlg(), false, 'text selected past the edge');
+  await click(A, '#pfTest'); await confirm(A); await until(A, () => !document.querySelector('#backtest').classList.contains('hidden'), null, 'the backtest');
+  eq([await A.evaluate(() => [document.querySelector('#btK').value, document.querySelector('#btTf').value]), (await prof(0)).set.k], [['2.5', '1h'], 3], 'the form\'s values in the backtest, the profile as it was');
+  await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); await open(); eq(await A.evaluate(() => document.querySelector('#pfK').value), '3', 'opened again: the saved value');
+  await setF(A, 'pfK', '4'); await A.keyboard.press('Escape'); await confirm(A); await drawer(A, '#bform', false); eq((await prof(0)).set.k, 3, '«Не сохранять»');
+  // the site goes elsewhere under the open form (Ctrl+K, a link): a clean one closes, a changed one asks and «Отмена» keeps it
+  await open(); await A.evaluate(() => { location.hash = '#learn'; }); await drawer(A, '#bform', false); eq([await dlg(), await A.evaluate(() => document.documentElement.classList.contains('win-open'))], [false, false], 'another section, no changes');
+  await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); await open(); await setF(A, 'pfK', '4'); await A.evaluate(() => { location.hash = '#learn'; }); await dlgOpen(A); await click(A, '#dlgNo'); await quiet(A);
+  eq(await A.evaluate(() => [document.querySelector('#bform').classList.contains('hidden'), document.querySelector('#pfK').value]), [false, '4'], 'the edits are kept over the other section');
+  await click(A, '#pfClose'); await confirm(A); await drawer(A, '#bform', false); await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A);
+  // a new profile, a double press on «Сохранить» makes one
+  await click(A, '#bnew'); await drawer(A, '#bform'); await A.evaluate(() => { const b = document.querySelector('#pfSave'); b.click(); b.click(); }); await quiet(A);
+  eq((await ls(A, 'sr_bot')).profiles.length, 3, 'one new profile');
+});
+// a phone: the system's «Назад» with unsaved edits asks, and works again after «Отмена»
+scenario('bot-form-phone', async () => {
+  const ctx = await context(fakeServer(), botSeed(), UID1, true), A = await tab(ctx, '#journal'), shut = () => A.evaluate(() => document.querySelector('#bform').classList.contains('hidden'));
+  await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); await A.goBack(); await drawer(A, '#bform', false); ok(await A.evaluate(() => location.hash === '#journal'), 'still the journal');
+  await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); await setF(A, 'pfK', '2.5');
+  for (let i = 0; i < 2; i++) { await A.goBack(); await dlgOpen(A); await click(A, '#dlgNo'); await A.waitForTimeout(300); eq(await shut(), false, 'the form stays, round ' + i); }
+  await A.goBack(); await confirm(A); await drawer(A, '#bform', false); await A.waitForTimeout(300);
+  eq([await A.evaluate(() => [location.hash, document.documentElement.classList.contains('win-open')]), (await ls(A, 'sr_bot')).profiles[0].set.k], [['#journal', false], 3], 'left without saving');
+});
+// Telegram: each control sends only its part, a failed save goes back and offers to repeat, off and on again, a poll leaves the window alone
+scenario('bot-telegram', async () => {
+  const srv = fakeServer(); serverBot(srv);
+  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal'), bot = () => srv.bots[UID1].bot;
+  const T = q => '#tgBody ' + q, sent = async (n, what) => { for (let i = 0; i < 40 && srv.rpcs('ub_alerts').length < n; i++) await A.waitForTimeout(100); eq(srv.rpcs('ub_alerts').length, n, what + ': requests'); await quiet(A); return srv.rpcs('ub_alerts').at(-1).body.p_alerts; };
+  const part = a => { const x = JSON.parse(JSON.stringify(a)); delete x.quiet?.tz; delete x.quiet?.zone; if (x.quiet && !Object.keys(x.quiet).length) delete x.quiet; return x; };
+  await click(A, '#btg [data-tg=set]'); await drawer(A, '#tgDlg'); let n = 0;
+  const press = async (q, want) => { await click(A, T(q)); eq(part(await sent(++n, q)), want, q); };
+  await press('[data-al=top][data-v="100"]', { sig: { top: 100 } }); await press('[data-al=when][data-v=touch]', { sig: { when: 'touch' } }); await press('[data-al=sides][data-v=long]', { sig: { sides: 'long' } });
+  await press('[data-al=quiet]', { quiet: { on: true } });
+  await A.evaluate(() => { const s = document.querySelector('#tgBody [data-al=qfrom]'); s.value = '21'; s.dispatchEvent(new Event('change', { bubbles: true })); }); eq(part(await sent(++n, 'from')), { quiet: { from: 21 } }, 'quiet from');
+  await A.evaluate(() => { const s = document.querySelector('#tgBody [data-al=qto]'); s.value = '7'; s.dispatchEvent(new Event('change', { bubbles: true })); }); eq(part(await sent(++n, 'to')), { quiet: { to: 7 } }, 'quiet to');
+  await click(A, T('[data-al=mkt]')); const m = (await sent(++n, 'mkt')).mkt; eq([m.on, m.tf, m.top, m.minScore, !!m.method, !!m.N, !!m.k], [true, '4h', 150, 60, true, true, true], 'the market filter, turned on for the first time, takes «Рынок» as it is');
+  await press('[data-al=mkt]', { mkt: { on: false } }); await press('[data-al=on]', { sig: { on: false } });
+  eq(await A.evaluate(() => document.querySelectorAll('#tgBody .dseg button:disabled').length), 9, 'signals off: their choices are off'); await press('[data-al=on]', { sig: { on: true } });
+  // F5: the same
+  await A.reload(); await ready(A); await until(A, () => !!document.querySelector('#btg [data-tg=set]'), null, 'linked after F5'); await click(A, '#btg [data-tg=set]'); await drawer(A, '#tgDlg');
+  const shown = () => A.evaluate(() => [[...document.querySelectorAll('#tgBody .dseg .on')].map(b => b.dataset.v), ['on', 'quiet', 'mkt'].map(k => document.querySelector(`#tgBody [data-al=${k}]`).checked), ['qfrom', 'qto'].map(k => document.querySelector(`#tgBody [data-al=${k}]`).value)]);
+  const S1 = [['100', 'touch', 'long'], [true, true, false], ['21', '7']]; eq(await shown(), S1, 'after F5');
+  // a failed save: back to what the server keeps, «Повторить» sends the same
+  srv.failAlerts = 1; await click(A, T('[data-al=top][data-v="50"]')); await until(A, () => !!document.querySelector('#toasts .t-act'), null, 'the message with «Повторить»'); await quiet(A); eq(await shown(), S1, 'the failed choice went back');
+  await click(A, '#toasts .t-act'); await until(A, () => document.querySelector('#tgBody [data-al=top].on').dataset.v === '50', null, 'repeated'); eq(bot().alerts.sig.top, 50, 'on the server');
+  // a poll with the same data does not redraw the window (an open list of hours would close)
+  await A.evaluate(() => { window.__q = document.querySelector('#tgBody [data-al=qfrom]'); }); await A.evaluate(async () => { await (await import('/app/bot.js')).fetchServerBot(); }); ok(await A.evaluate(() => window.__q.isConnected), 'the window is not drawn again by a poll');
+  // off and on
+  await click(A, T('[data-tg=off]')); await until(A, () => !!document.querySelector('#tgBody [data-tg=on]'), null, 'off'); eq([bot().tg_chat, await A.evaluate(() => [document.querySelectorAll('#tgBody .drws').length, document.activeElement.dataset.tg])], [null, [0, 'on']], 'off: nothing to set, the focus on «Включить»');
+  await click(A, T('[data-tg=on]')); await until(A, () => !!document.querySelector('#tgBody [data-al=on]'), null, 'on again'); eq((await shown())[0], ['50', 'touch', 'long'], 'the settings are the same');
+  await A.keyboard.press('Escape'); await drawer(A, '#tgDlg', false); eq(await A.evaluate(() => document.activeElement.dataset.tg), 'set', 'the focus back on «Настроить»');
+  // the bot moved to the browser in another tab: the window closes
+  await click(A, '#btg [data-tg=set]'); await drawer(A, '#tgDlg'); const B = await tab(ctx, '#journal'); await click(B, '#bwhere [data-w=browser]'); await drawer(A, '#tgDlg', false);
 });
 
 // ---------- run ----------

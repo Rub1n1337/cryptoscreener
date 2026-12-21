@@ -34,7 +34,7 @@
   /* motion (DESIGN-RULES §13): one curve — quick start, soft stop; three durations: small things, menus / sheets / pages,
      large blocks. Highlights (a new signal, a price change) hold longer and fade along the same curve */
   --ease:cubic-bezier(.2,.8,.2,1);--dur-1:160ms;--dur-2:240ms;--dur-3:500ms;
-  --shadow:0 16px 40px -12px rgba(0,0,0,.6);--shd:rgba(0,0,0,.85);--sheet:#17181C;--dim:rgba(5,6,8,.6);   /* --sheet, --dim: a phone's coin sheet and the dim under it (canvas .sheet) */
+  --shadow:0 16px 40px -12px rgba(0,0,0,.6);--shd:rgba(0,0,0,.85);--sheet:#17181C;--dim:rgba(5,6,8,.6);--dimd:rgba(5,6,8,.55);--dirty:rgba(242,179,61,.05);   /* --sheet, --dim: a phone's coin sheet and the dim under it (canvas .sheet) */
   --on-acc:#1A1404;--on-up:#1A0508;   /* text on a gold fill, on a red one (dark here, white in the light theme) */
   --acc-h:#F6C35F;--sig-up:#c9303d;--sig-lo:#15803d;--bad:#dc2626;--focus:#6E9BFF;   /* primary hover, solid signal tags (white text ≥ 4.5:1), server cells, keyboard focus */
   --blue-fill:#3f6fe0;   /* blue under white text (selected tabs, chips, counters): ≥ 4.5:1, --blue itself is 3.2:1 */
@@ -87,7 +87,7 @@
   --bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--line:rgba(10,11,13,.07);--line2:rgba(10,11,13,.13);
   --text:#111214;--mute:#474C53;--faint:#61666E;   /* ≥ 4.5:1 on white, the page and --s3 */
   --acc:#8A6100;--accbg:rgba(138,97,0,.12);--up:#B92F45;--lo:#0A7142;--blue-fill:#2F5FD0;--blue:#2F5FD0;--violet:#7c3aed;--mid:#9AA0A8;
-  --shadow:0 16px 40px -16px rgba(10,11,13,.18);--shd:rgba(10,11,13,.3);--sheet:#FFFFFF;--dim:rgba(20,22,26,.3);
+  --shadow:0 16px 40px -16px rgba(10,11,13,.18);--shd:rgba(10,11,13,.3);--sheet:#FFFFFF;--dim:rgba(20,22,26,.3);--dimd:var(--dim);
   --focus:#2F5FD0;   /* light blue on a light page is under 3:1 */
   --hov:rgba(10,11,13,.04);--prs:rgba(10,11,13,.08);
   --on-acc:#FFFFFF;--on-up:#FFFFFF;--acc-h:#976A00;
@@ -1002,12 +1002,11 @@ tr.row.stale{opacity:.55}
   .prof .ptech{display:none}
   .steps{gap:8px}.step{padding:12px 14px}.step .n{display:inline-grid;width:22px;height:22px;font-size:12px;margin:0 8px 0 0;vertical-align:1px}.step b{display:inline;font-size:14px}.step p{margin-top:4px}
   /* forms (backtest, profile): an even two-column grid, every control full width */
-  #backtest .fields,#bform .row{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
-  #backtest .fields>*,#bform .row>*{min-width:0}
-  #backtest .fields :is(select,input:not([type=checkbox])),#bform .row :is(select,input:not([type=checkbox])){width:100%!important}
-  #btStratL,#btCustomL,#bform .row>label:first-child,#pfListL{grid-column:1/-1}
+  #backtest .fields{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+  #backtest .fields>*{min-width:0}
+  #backtest .fields :is(select,input:not([type=checkbox])){width:100%!important}
+  #btStratL,#btCustomL{grid-column:1/-1}
   #btOut,.tpanel,#pimp{scroll-margin-top:70px}
-  #bform .pfbar{display:flex!important}
   /* trade card: sticky header with the close button in the corner */
   .mbox{padding:0 14px 20px}
   .mhead{position:sticky;top:0;z-index:3;margin:0 -14px 12px;padding:12px 60px 10px 14px;background:var(--topbg);backdrop-filter:blur(var(--glass-blur-s));-webkit-backdrop-filter:blur(var(--glass-blur-s));border-bottom:1px solid var(--line);gap:2px 10px}
@@ -1034,11 +1033,6 @@ tr.row.stale{opacity:.55}
 button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;font-weight:600}button.danger:hover{filter:brightness(1.08);background:var(--sig-up);border-color:var(--sig-up)}
 @media(max-width:560px){.dlga button{flex:1}}
 /* profile form: sticky "unsaved changes" bar */
-.pfbar{align-items:center!important}.pfbar.dirty{position:sticky;bottom:12px;z-index:5}
-.pfbar.dirty{background:var(--s2);border:1px solid var(--warn-line);border-radius:var(--r);padding:10px 12px;box-shadow:var(--shadow)}
-.pfbt{flex:1 1 200px;font-weight:600;font-size:14px}.pfbar:not(.dirty) .pfbt{display:none}
-@media(max-width:700px){.pfbar.dirty{bottom:80px}.pfbar button{flex:1}}
-@media(max-width:560px){.pfbar.dirty .pfbt{flex-basis:100%}.pfbar button{flex:1}}
 /* events popover under the bell */
 #ntf{position:relative}
 .nbadge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--sig-up);color:#fff;font-size:11px;font-weight:600;line-height:16px;box-shadow:0 0 0 2px var(--bg)}
@@ -1127,11 +1121,8 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 .bmore{margin:16px 0 0}
 .bopt{display:flex;gap:12px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}.bopt:first-child{border-top:0;padding-top:0}
 .btg{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1)}.btg p{margin:2px 0 0;font-size:12px;color:var(--mute)}.btg-i{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r-s);background:var(--accbg);color:var(--acc);flex:0 0 auto}.btg button{flex:0 0 auto}
-.btg-hint{margin:6px 0 0;font-size:12px;color:var(--text)}.btg-set{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;font-size:12px;color:var(--mute)}.btg-set select{height:32px;font-size:12px;max-width:100%}.btg-set button{height:32px;font-size:12px}
-@media (pointer:coarse){.btg-set select,.btg-set button{height:36px}}   /* notification fields: finger-sized on a phone */
 @media(max-width:560px){.btg{flex-wrap:wrap}.btg button{width:100%}}
 .bopt>div{flex:1 1 320px;min-width:0}.bopt b{font-size:14px}.bopt p{margin:3px 0 0;font-size:13px;color:var(--mute);max-width:640px}
-#bform{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .tablewrap:not(.more) .hx{display:none}
 .hero{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:22px 24px 16px;margin-bottom:12px}
 .hero .t{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
@@ -1309,12 +1300,12 @@ th{border-bottom-color:var(--glass-top)}
 .prof.pick:not(.on):hover{background-image:var(--control-shine)}
 .prof.on{box-shadow:inset 2px 0 0 var(--acc),inset 0 1px 0 var(--glass-shine)}
 /* menus, dialogs, toasts: frosted where the browser can blur, solid otherwise. Toasts keep their coloured left edge */
-.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty{background:var(--control-shine),var(--s1);box-shadow:var(--glass-inset),var(--glass-shadow)}
+.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast{background:var(--control-shine),var(--s1);box-shadow:var(--glass-inset),var(--glass-shadow)}
 .cmdbox,.dlgbox,.mbox,.evp,.guard,.toast{background-image:var(--control-shine),linear-gradient(115deg,var(--glass-warm),transparent 32%,transparent 78%,var(--glass-cool))}
 .cmdbox,.dlgbox,.mbox,.evp,.guard{border-color:var(--glass-line2)}.toast{border-top-color:var(--glass-line2);border-right-color:var(--glass-line2);border-bottom-color:var(--glass-line2)}
 .cmdbox:focus-within,.dlgbox:focus-within{border-color:var(--light-edge)}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty{background-color:var(--glass-fill);backdrop-filter:blur(var(--glass-blur)) saturate(115%);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(115%)}
+  .cmdbox,.dlgbox,.mbox,.evp,.guard,.toast{background-color:var(--glass-fill);backdrop-filter:blur(var(--glass-blur)) saturate(115%);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(115%)}
   .ctools button:not(.on){background-color:var(--glass-fill);backdrop-filter:blur(var(--glass-blur-s));-webkit-backdrop-filter:blur(var(--glass-blur-s))}
   /* the table header is frosted: rows blur under it while the list scrolls (the sticky coin column's cell too) */
   th,#mhead th:nth-child(2){background:var(--th-glass);backdrop-filter:blur(var(--glass-blur-s)) saturate(120%);-webkit-backdrop-filter:blur(var(--glass-blur-s)) saturate(120%)}
@@ -1382,10 +1373,10 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 .preview-stripes i:nth-child(1){background:var(--lo)}.preview-stripes i:nth-child(2){background:var(--acc)}.preview-stripes i:nth-child(3){background:var(--blue)}
 .preview-surface{position:absolute;inset:18px 22px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line2);border-radius:var(--r);background:var(--control-shine),var(--glass-sample);box-shadow:var(--glass-inset);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));font-size:13px;font-weight:600}
 /* «Выкл» means no blur at all (less work for a weak device) */
-:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.gate,.sheetbar){backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.gate,.sheetbar){backdrop-filter:none;-webkit-backdrop-filter:none}
 /* «reduce transparency» in the system: solid surfaces, no blur */
 @media(prefers-reduced-transparency:reduce){
-  .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.pfbar.dirty,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.gate,.preview-surface{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.gate,.preview-surface{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 /* ---------- v4 windows (docs/PLAN-V4.md wave 2; canvas boards «Окна и сообщения», «Поповеры», «Подтверждение на телефоне»,
    «Состояния элементов»). One look for every window: the dialog (#dlg, ask), sign-in / profile (#authDlg), the quick jump
@@ -1393,8 +1384,8 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
    (.guard); toasts. The page's --s3 is the window's fill; in the light theme a window has its own steps — white inside,
    controls on #E7E7E3, fields on #F1F1EE. Glass: the three --gl-* steps (Выкл: solid; Мягко; Стекло). The trade card,
    «Индикаторы» and the profile hold data and lists: always solid (nothing moves behind numbers) ---------- */
-:root[data-theme=light] :is(.dlgbox,.cmdbox,.mbox,.bpop,.evp,.guard,.toast){--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
-:root:not([data-theme=light]) :is(.bpop,.evp,.guard){--faint:#8B9098}
+:root[data-theme=light] :is(.dlgbox,.cmdbox,.mbox,.bpop,.evp,.guard,.toast,.drwbox){--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+:root:not([data-theme=light]) :is(.bpop,.evp,.guard,.drwbox){--faint:#8B9098}
 .dlgbox,.cmdbox,.mbox,.bpop,.evp,.guard,.toast{background:var(--s3);border:0;box-shadow:0 0 0 1px var(--line2),0 30px 80px -24px var(--shd)}
 .dlgbox,.cmdbox,.mbox{border-radius:var(--r-d)}
 .bpop,.evp,.guard,.toast{border-radius:var(--r-l);box-shadow:0 0 0 1px var(--line2),0 24px 60px -16px var(--shd)}
@@ -1420,7 +1411,7 @@ button.danger,button.danger:hover{background:var(--up);border-color:var(--up);co
 /* toasts: a coloured mark says what kind; no coloured edge, the same frame as a window */
 .toast{border-left:0;padding:var(--sp3) var(--sp4)}
 /* the backdrop: the canvas's veil, no blur of the page (the window itself is the glass) */
-.modal,.cmdk{background:var(--backdrop)}
+.modal,.cmdk:not(.drw){background:var(--backdrop)}
 .modal{backdrop-filter:none;-webkit-backdrop-filter:none}
 /* the page under an open window stays where it is */
 html.win-open{overflow:hidden}
@@ -1451,7 +1442,7 @@ html.win-open{overflow:hidden}
     padding-bottom:calc(var(--sp4) + env(safe-area-inset-bottom));z-index:60;animation:sheetup var(--dur-2) var(--ease)}
 }
 @keyframes sheetup{from{transform:translateY(100%)}}
-@media (prefers-reduced-motion:reduce){:is(#dlg,#authDlg) .dlgbox,#modal .mbox,#bInd .indbox,.bpop,:is(#navSheet,#tcalSheet) .navbox{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){:is(#dlg,#authDlg) .dlgbox,#modal .mbox,#bInd .indbox,.drw .drwbox,.bpop,:is(#navSheet,#tcalSheet) .navbox{animation:none!important;transition:none!important}}
 
 /* ---------- v4 shell (docs/PLAN-V4.md wave 3; canvas boards «Рынок» — rail 224 / 64 and «навигация сверху», «Рынок» on a phone,
    «Ещё», «Иконки»). The navigation is the person's choice in the profile → «Вид» (sr_nav, this device): a rail on the left
@@ -3106,3 +3097,78 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 @media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) :is(#cards,.tpanel,#cpanel) .mkp{background:var(--gl-win-in)}}
 /* «Показано N из M» and the active filters' chips: the same gutter as the bar of tabs above them (they sat at the panel's very edge) */
 @media(min-width:1100px){body:not(.wide) #market:not(.bx) #fchips{padding:0 var(--sp5);margin:0 0 var(--sp2)}}
+/* ---------- «Мой бот»: the profile form and Telegram, drawers from the right (canvas «BotForm», «TelegramAlerts»; v4 wave 8) ----------
+   Windows with data: always solid, no glass. The light theme's own steps and --faint are in the lists of the windows above */
+.cmdk.drw{align-items:stretch;justify-content:flex-end;padding:0;background:var(--dimd)}
+.drwbox{--fh:36px;--dx:28px;display:flex;flex-direction:column;width:min(600px,100%);height:100%;box-sizing:border-box;overflow:hidden;background:var(--s3);color:var(--text);box-shadow:-1px 0 0 var(--line2),-40px 0 100px -30px var(--shd)}
+.drw.tg .drwbox{--fh:34px;--dx:26px;width:min(480px,100%)}
+.cmdk.drw:not(.hidden) .drwbox{animation:drawerin var(--dur-2) var(--ease)}
+.drwh{flex:none;display:flex;align-items:center;gap:12px;padding:20px var(--dx)}
+.drwt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-12);line-height:normal;color:var(--faint)}
+.drwt h3{margin:0;font-size:var(--fs-18);line-height:normal;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drwbox button.drwlink{flex:none;height:auto;min-height:0;padding:8px 0;margin:-8px 0;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--acc);font-size:var(--fs-13);font-weight:400}
+.drwbox button.drwx{position:relative;flex:none;width:32px;height:32px;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:var(--mute)}.drwx svg{width:16px;height:16px}.drwx::after{content:"";position:absolute;inset:-6px}
+@media(hover:hover){.drwbox button.drwlink:hover{text-decoration:underline;text-underline-offset:3px}.drwbox button.drwx:hover{background:var(--hov);color:var(--text)}}
+.drwb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.drws{display:flex;flex-direction:column;gap:12px;padding:16px var(--dx);border-top:1px solid var(--line)}.tg .drws{padding-block:18px}
+.drws h4{margin:0;font-size:var(--fs-13);line-height:normal;font-weight:500;color:var(--text)}.drws h4 span{font-weight:400;color:var(--faint)}
+.drws :is(.g2,.g3,.g4){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}.drws .g3{grid-template-columns:2fr 1fr 1fr}.drws .g4{grid-template-columns:repeat(4,minmax(0,1fr))}.drws .gall{grid-column:1/-1}
+.pff{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;font-size:var(--fs-12);line-height:normal;color:var(--faint)}
+.drwbox :is(.pff,.tgq) :is(input,select,.inp){box-sizing:border-box;width:100%;min-width:0;height:var(--fh);padding:0 12px;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text);font-size:var(--fs-14);font-weight:400}
+.drwbox input[type=number],.tgq select,.tgm .inp{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.drwbox input[type=number]{-moz-appearance:textfield;appearance:textfield}.drwbox input[type=number]::-webkit-inner-spin-button{display:none}
+.drwbox select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}.drwbox .pff select{padding-right:26px}
+.pff:has(>select:not(.hidden))::after{content:"▾";position:absolute;right:12px;bottom:0;font-size:var(--fs-12);line-height:var(--fh);color:var(--faint);pointer-events:none}
+.drwbox .pff :is(input,select).ch{box-shadow:inset 0 0 0 1px var(--acc)}
+.dseg{display:flex;gap:2px;padding:3px;border-radius:var(--r);background:var(--s1)}
+.drwbox .dseg button{flex:1 1 0;min-width:0;height:29px;min-height:0;padding:0;border:0;border-radius:var(--r-s);background:none;box-shadow:none;color:var(--mute);font-size:var(--fs-13);font-weight:400;white-space:nowrap}
+.drwbox .dseg button.on{background:var(--s3);color:var(--text);box-shadow:0 0 0 1px var(--line2)}.dseg.ch button.on{box-shadow:0 0 0 1px var(--acc)}
+.tg .dseg button{flex:1 1 auto;padding:0 8px}
+@media(hover:hover){.drwbox .dseg button:not(.on,:disabled):hover{background:var(--hov);color:var(--text)}}
+.drwtg{display:flex;align-items:center;gap:12px;font-size:var(--fs-14);line-height:22px;color:var(--mute);cursor:pointer}.drwtg span{flex:1;min-width:0}.drwtg small{font-size:var(--fs-12);color:var(--faint)}
+/* a switch: a real checkbox drawn as one */
+input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);cursor:pointer;transition:background var(--dur-1) var(--ease)}
+.tog::before{content:"";position:absolute;top:4px;left:4px;width:14px;height:14px;border-radius:50%;background:var(--faint);transition:transform var(--dur-1) var(--ease)}.tog::after{content:"";position:absolute;inset:-11px -6px}
+.tog:checked{background:var(--acc)!important;box-shadow:none!important}.tog:checked::before{transform:translateX(16px);background:var(--on-acc)}
+:root[data-theme=light] .tog::before{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.tog:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.tog.ch:not(:checked){box-shadow:inset 0 0 0 1px var(--acc)}
+.drwf{flex:none;display:flex;align-items:center;gap:10px;padding:16px var(--dx);border-top:1px solid var(--line)}.drwf.dirty{background:var(--dirty)}
+.pfch{flex:1;min-width:0;font-size:var(--fs-13);line-height:1.35;color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.pfch span{font-family:var(--mono)}
+.dirty .pfch{position:relative;padding-left:16px}.dirty .pfch::before{content:"";position:absolute;left:0;top:calc(.675em - 3px);width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.drwf button{flex:none;height:38px;padding:0 18px;border:0;box-shadow:none;font-size:var(--fs-14);font-weight:500;gap:8px}#pfCancel{background:transparent;color:var(--mute)}
+@media(hover:hover){#pfCancel:hover{background:var(--hov);color:var(--text)}}
+.drwf kbd{padding:0;border:0;font-size:var(--fs-12);line-height:normal;color:inherit;opacity:.85}
+.drwn{flex:none;margin:0;padding:16px var(--dx) 22px;border-top:1px solid var(--line);font-size:var(--fs-12);line-height:1.5;color:var(--faint)}
+.tgst{display:flex;align-items:center;gap:10px;margin:0 var(--dx) 18px;padding:12px 14px;border-radius:var(--r);background:var(--s1);font-size:var(--fs-13);line-height:normal}.tgst.on{background:var(--lo-tint)}
+.tgst i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--faint)}.tgst.on i{background:var(--lo)}.tgst span{flex:1;min-width:0;overflow-wrap:anywhere}
+.tgst button{flex:none;height:32px;min-height:0;margin:-8px -8px -8px 0;padding:0 8px;border:0;background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute)}.tgst:not(.on) button{color:var(--acc);font-weight:500}
+@media(hover:hover){.tgst button:hover{background:var(--hov);color:var(--text)}}
+.tgr{display:flex;align-items:center;gap:12px}.tgr>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.tgr b{font-size:var(--fs-14);line-height:normal;font-weight:400}.tgr :is(span,small){font-size:var(--fs-12);line-height:normal;color:var(--faint)}
+.tgq{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:var(--fs-13);line-height:normal;color:var(--mute)}.tgq span{color:var(--faint)}.tgq select{width:64px!important;padding:0 10px!important}
+.tgm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tgm .inp{display:flex;align-items:center;padding:0 10px}:is(.tgq,.tgm).off{opacity:.6}.tgq.off select{opacity:1}
+.tgrep{align-self:flex-start;height:auto;min-height:32px;padding:6px 14px;border:0;background:var(--s2);box-shadow:none;font-size:var(--fs-13);font-weight:400;text-align:left}
+.toast .t-act{flex:none;align-self:center;height:28px;padding:0 4px;border:0;background:none;box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute)}
+@media(pointer:coarse){.drwbox{--fh:44px!important}.drwbox .dseg button{height:38px}.drwf button{height:44px}}
+@media(max-width:700px){
+  .cmdk.drw{align-items:flex-end}.drw .drwbox{--dx:16px!important;width:100%!important;height:auto;max-height:calc(100dvh - 24px);border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd)}
+  .cmdk.drw:not(.hidden) .drwbox{animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease)}
+  .drwh{flex-wrap:wrap;gap:0 12px;padding-top:0;padding-bottom:16px;touch-action:none}.drws .g4{grid-template-columns:repeat(2,minmax(0,1fr))}.drwbox .dseg button{flex:1 1 auto;padding:0 4px}
+  .drwf{flex-wrap:wrap;padding-bottom:calc(16px + env(safe-area-inset-bottom))}.drwf .pfch{flex:1 1 100%}.drwf .pfch:empty,.drwf kbd{display:none}.drwf #pfSave{flex:1}
+  .drwn{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+}
+/* «Работа ботов» (canvas «Popovers»): the title with a dot, rows «name — value»; the window's glass is as it was */
+.guard.open{display:flex;flex-direction:column;gap:12px}
+.guard .guard-heading{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--fs-14);line-height:normal;font-weight:500;color:var(--text)!important}.gdot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--lo)}.guard.idle .gdot{background:var(--acc)}.guard.bad .gdot{background:var(--up)}
+.guard .guard-message{margin:0;font-size:var(--fs-13);line-height:1.5;color:var(--mute)}
+.guard .guard-bot{display:flex;flex-direction:column;gap:6px;margin:0;padding:10px 0 0}
+.guard .guard-bot .gt{margin:0;font-size:var(--fs-12);line-height:normal;font-weight:500;color:var(--text)}.guard .guard-bot :is(.gkv,.gnote){margin:0;font-size:var(--fs-13);line-height:normal;color:var(--mute)}
+.guard .gkv{display:flex;justify-content:space-between;gap:12px}.guard .gkv b{margin:0;font-weight:400;font-size:inherit;color:var(--text);text-align:right;min-width:0;overflow-wrap:anywhere}.guard .gkv b.neg{color:var(--up)}.gkv i{font-style:normal;font-family:var(--mono);font-variant-numeric:tabular-nums}
+@media(min-width:701px){.guard{box-sizing:border-box;width:308px;padding:16px}}
+:root .guard.bad:not(#_){box-shadow:var(--gl-rim,0 0 #0000),0 0 0 1px color-mix(in srgb,var(--up) 35%,transparent),0 24px 60px -16px var(--shd)}
+/* the question (ask) at the size of the canvas «Окна и сообщения»; the sheet of a phone keeps its own */
+@media(min-width:701px){
+  #dlg .dlgbox{display:flex;flex-direction:column;gap:12px;width:min(400px,100%);box-sizing:border-box;padding:20px 22px;border-radius:14px}
+  #dlg h3{margin:0;font-size:var(--fs-16);line-height:normal}#dlg p{font-size:var(--fs-13)}
+  #dlg #dlgIn{height:38px;margin:0;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-13)}
+  #dlg .dlga{margin-top:4px}#dlg .dlga button{padding:0 16px;border:0;font-size:var(--fs-13);font-weight:500}
+}

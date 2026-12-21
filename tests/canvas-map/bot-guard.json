@@ -1,0 +1,77 @@
+{
+  "title": "«Работа ботов»: окошко у рейки и вопрос о несохранённом (места на доске условные, сравнивается устройство)",
+  "wave": "8",
+  "site": {
+    "hash": "#journal",
+    "ready": "!!document.querySelector('#btg [data-tg=set]')",
+    "bot": {
+      "profiles": [
+        {
+          "id": "p1",
+          "name": "Осторожный",
+          "coins": {
+            "mode": "top",
+            "top": 50
+          },
+          "set": {
+            "method": "log",
+            "N": 210,
+            "k": 3,
+            "tf": "4h",
+            "minScore": 60,
+            "strategy": "revert",
+            "rr": 2,
+            "risk": 0.01,
+            "lev": 2,
+            "minWidth": 3,
+            "maxHL": 40,
+            "longOnly": false,
+            "coinErMax": 0.3,
+            "regimeOnly": "flat",
+            "timeStop": 48,
+            "maxOpen": 3
+          }
+        }
+      ],
+      "alerts": {
+        "sig": {
+          "on": true,
+          "top": 0,
+          "when": "confirmed",
+          "sides": "both"
+        },
+        "quiet": {
+          "on": true,
+          "from": 23,
+          "to": 8
+        },
+        "mkt": null
+      }
+    },
+    "do": [
+      {
+        "click": "#guardPill"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "Popovers",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"win","what":"окошко","board":".gd >> nth=0","site":"#guard","props":["w","radius"]},
+    {"id":"dot","what":"точка","board":".gd >> nth=0 >> span >> nth=0","site":"#guard .gdot","rel":"win","props":["x","y","w","h","bg"]},
+    {"id":"t","what":"заголовок","board":".gd >> nth=0 >> :scope > div >> nth=0","site":"#guard .guard-heading","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"msg","what":"что происходит","board":".gd >> nth=0 >> :scope > div >> nth=1","site":"#guard .guard-message","rel":"win","props":["x","y","w","h","fs","fw","lh","text"]},
+    {"id":"s1","what":"«Общий бот»","board":".gd >> nth=0 >> div:text-is(\"Общий бот\")","site":"#guard .gt >> nth=0","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"k1","what":"строка «Проверка рынка»","board":".gd >> nth=0 >> .kv >> nth=0","site":"#guard .gkv >> nth=0","rel":"win","props":["x","y","w","h","fs","fw"]},
+    {"id":"v1","what":"значение","board":".gd >> nth=0 >> .kv b >> nth=0","site":"#guard .gkv b >> nth=0","rel":"win","props":["y","r","fs","fw","color"]},
+    {"id":"k3","what":"строка «Итог за 24 ч»","board":".gd >> nth=0 >> .kv >> nth=2","site":"#guard .gkv >> nth=2","rel":"win","props":["x","y","w","h"]},
+    {"id":"s2","what":"«Мой бот»","board":".gd >> nth=0 >> div:text-is(\"Мой бот\")","site":"#guard .gt >> nth=1","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"k4","what":"строка «Где работает»","board":".gd >> nth=0 >> .kv >> nth=3","site":"#guard .gkv >> nth=3","rel":"win","props":["x","y","w","h","text"]},
+    {"id":"k5","what":"строка «Профиль»","board":".gd >> nth=0 >> .kv >> nth=4","site":"#guard .gkv >> nth=4","rel":"win","props":["x","y","w","h","text"]}
+  ],
+  "known": []
+}

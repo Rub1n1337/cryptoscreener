@@ -78,14 +78,14 @@ const coin = sym => { const b = base(sym), l = b.toLowerCase(); let h = 0; for (
 // put markup on the page. A function declaration, not esc: toast may run before esc is defined further down
 function plainHtml(s) { return String(s).replace(/[<>&"]/g, c => ({"<":"&lt;", ">":"&gt;", "&":"&amp;", '"':"&quot;"}[c])); }
 // in-app toasts: kind = ok | bad | warn | info; click runs onClick
-function toast(title, body = '', kind = 'info', onClick, ms = 5000) {   // 5 s: the canvas board «Окна и сообщения»
+function toast(title, body = '', kind = 'info', onClick, ms = 5000, act = '') {   // 5 s: the canvas board «Окна и сообщения»; act: the word for what a press does («Повторить»)
   // the same message twice at once is noise: keep the one already on screen
   const key = title + '\n' + body;
   if ([...$('#toasts').children].some(t => t.dataset.key === key && !t.classList.contains('out'))) return;
   const el = document.createElement('div');
   el.dataset.key = key;
   el.className = 'toast ' + kind;
-  el.innerHTML = `<svg class="i" style="color:var(--${kind === 'ok' ? 'lo' : kind === 'bad' ? 'up' : kind === 'warn' ? 'acc' : 'blue'})"><use href="#i-${kind}"/></svg><div><b>${plainHtml(title)}</b>${body ? `<div class="mute">${plainHtml(body)}</div>` : ''}</div>`;
+  el.innerHTML = `<svg class="i" style="color:var(--${kind === 'ok' ? 'lo' : kind === 'bad' ? 'up' : kind === 'warn' ? 'acc' : 'blue'})"><use href="#i-${kind}"/></svg><div><b>${plainHtml(title)}</b>${body ? `<div class="mute">${plainHtml(body)}</div>` : ''}</div>${act ? `<button class="t-act">${esc(act)}</button>` : ''}`;
   const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 200); };
   el.onclick = () => { onClick?.(); kill(); };
   $('#toasts').prepend(el);

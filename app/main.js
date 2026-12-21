@@ -18,7 +18,7 @@ import {LEARN, GLOSS, loadLearn, learnPath, setLearnPath, learnLesson, renderLea
 import {renderChart, hoverIndex, priceAt, viewRange, wheelPx, wheelZoom, attachZoom, barAt} from './chart.js';   // wave 4 (for beta.js's kit)
 import * as BOT from './bot.js';   // wave 6
 import {J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
-  sharedProf, sharedIdle, openPnl, pickProfile, parseShared, showImport, importByLink, openForm, formDirty, syncServerBot, fetchServerBot,
+  sharedProf, sharedIdle, openPnl, pickProfile, parseShared, showImport, importByLink, openForm, formDirty, drwLeave, syncServerBot, fetchServerBot,
   profileBot, botGone, fetchShared, loadErr, retryJournal, renderBotPanel, renderGuard, renderServer, tgName} from './bot.js';
 import * as JOURNAL from './journal.js';   // wave 5
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
@@ -103,6 +103,7 @@ function go(t, push = true) {
   // «open» out of sight and keep the page from scrolling)
   if (t !== 'market' && document.body.classList.contains('sheet')) closeSheet(true);
   closeModal();   // an open trade card belongs to the section it was opened from («Назад», a toast, a link)
+  if (t !== 'journal') drwLeave(LOCKED);
   page = t; document.body.dataset.pg = t;   // CSS: the market's heading in a phone's top bar shows only on the market
   document.querySelectorAll('.tab[data-t]').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.dataset.t === t ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
   // a phone's bottom bar has no «Справка», «Что нового» or the legal page: they live in «Ещё», which is marked while one is open
@@ -478,9 +479,9 @@ const CMD_SETTINGS = [
   {label:'Профиль: вход через Telegram', kw:['профиль', 'вход', 'войти', 'аккаунт', 'выйти', 'login', 'telegram', 'телеграм'], run:() => openAuth()},
   {label:'Плечо', kw:['плечо', 'leverage', 'lev'], run:() => editActive('#pfLev')},
   {label:'Риск на сделку', kw:['риск', 'risk', 'rm', 'мани'], run:() => editActive('#pfRisk')},
-  {label:'RR — тейк к стопу', kw:['rr', 'тейк', 'take', 'стоп', 'stop', 'соотношен'], run:() => editActive('#pfRR')},
+  {label:'RR — тейк к стопу', kw:['rr', 'тейк', 'take', 'стоп', 'stop', 'соотношен'], run:() => editActive('#bform [data-for=pfRR] .on')},
   {label:'Монеты профиля', kw:['монеты', 'список', 'пары', 'coins', 'pairs', 'топ'], run:() => editActive('#pfCoins')},
-  {label:'Таймфрейм профиля', kw:['таймфрейм', 'timeframe', 'tf', 'свеч', '15m', '1h', '4h'], run:() => editActive('#pfTf')},
+  {label:'Таймфрейм профиля', kw:['таймфрейм', 'timeframe', 'tf', 'свеч', '15m', '1h', '4h'], run:() => editActive('#bform [data-for=pfTf] .on')},
   {label:'Когда входить: боковик или импульс', kw:['боковик', 'флэт', 'flat', 'импульс', 'impulse', 'режим', 'тренд'], run:() => editActive('#pfReg')},
   {label:'Граница боковика (ER)', kw:['er', 'граница', 'порог', 'боковик', 'флэт'], run:() => openMore('#bER')},
   {label:'Где работает бот: сервер или браузер', kw:['сервер', 'server', 'браузер', 'browser', '24/7', 'вкладк'], run:() => openMore('#bwhere')},

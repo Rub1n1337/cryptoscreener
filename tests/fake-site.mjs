@@ -127,12 +127,23 @@ function binance(route, req) {
   return route.abort();
 }
 
+// the person's own server bot, for a map that needs one ("site": { "bot": { "profiles": […], "alerts": {…} } }): linked to Telegram,
+// one open position. The storage keys as the site keeps them
+const MINE = 'b-c1c1';
+const mineBot = bot => (route, req) => {
+  const fn = new URL(req.url()).pathname.split('/').pop();
+  if (req.method() === 'OPTIONS') return route.fallback();
+  if (fn === 'ub_mine') return json(route, { id: MINE, tg: true });
+  const at = new Date(now() - 20e3).toISOString();
+  return json(route, { bot: { id: MINE, name: 'Мой бот', config: {}, enabled: true, balance: 10000, start_balance: 10000, active_profile: null, regime: null, checked_at: at, last_error: null,
+    alerts: bot.alerts ?? null, tg_chat: 1, tg: true }, open: sharedBot().positions.slice(0, 1), closed: [] });
+};
 const BLOCKED = /binance|supabase\.co|r2\.dev|railway\.app/;
 export async function open(browser, w, signedIn, theme) {
   const ctx = await browser.newContext({ viewport: w.viewport, isMobile: !!w.isMobile, hasTouch: !!w.hasTouch, deviceScaleFactor: 1, locale: 'ru-RU', serviceWorkers: 'block',
     ...(FIXED != null ? { timezoneId: 'UTC', reducedMotion: 'reduce', colorScheme: theme } : {}) });
   if (FIXED != null) await ctx.clock.setFixedTime(FIXED);
-  await ctx.addInitScript(({ signedIn, at, nav, theme, seeded }) => {
+  await ctx.addInitScript(({ signedIn, at, nav, theme, seeded, mine }) => {
     // the page's own world (javascript_tool's isolated world can't do this, docs/LESSONS.md 16.11)
     if (!sessionStorage.getItem('ci-init')) {
       sessionStorage.setItem('ci-init', '1');
@@ -141,13 +152,16 @@ export async function open(browser, w, signedIn, theme) {
       if (signedIn) localStorage.setItem('sr_auth', JSON.stringify({ at, rt: 'ci-refresh', exp: Date.now() + 864e5 }));
       if (nav) localStorage.setItem('sr_nav', nav);
       if (theme) localStorage.setItem('sr_theme', theme);
+      for (const k in mine || {}) localStorage.setItem(k, JSON.stringify(mine[k]));
     }
     // the visual pass: the same «random» numbers every run (mulberry32)
     if (seeded) { let s = 0x5eed; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     window.WebSocket = class { constructor() { this.readyState = 0; } send() {} close() { this.readyState = 3; } addEventListener() {} removeEventListener() {} };
     Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
-  }, { signedIn, at: jwt(), nav: w.nav, theme, seeded: FIXED != null });
+  }, { signedIn, at: jwt(), nav: w.nav, theme, seeded: FIXED != null,
+    mine: w.bot && { sr_jmode: 'mine', sr_ubot: { id: MINE }, sr_bot: { v: 1, where: 'server', mode: 'single', active: w.bot.profiles[0].id, flat: w.bot.profiles[0].id, impulse: w.bot.profiles[0].id, erMax: 0.15, profiles: w.bot.profiles } } });
   await ctx.route(/^https:\/\/[^/]*supabase\.co\//, supabase);
+  if (w.bot) await ctx.route(/\/rest\/v1\/rpc\/ub_(mine|get)$/, mineBot(w.bot));
   await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com|fapi\.binance\.com)\//, binance);
   // v4 wave 4: the market's events ask the BTC perpetual's next funding (app/events.js); an aborted request logs a CORS error
   await ctx.route(/^https:\/\/fapi\.binance\.com\/fapi\/v1\/premiumIndex/, r => json(r, { symbol: 'BTCUSDT', lastFundingRate: '0.00010000', nextFundingTime: Math.ceil(now() / 288e5) * 288e5 }));

@@ -1,0 +1,122 @@
+{
+  "title": "«Мой бот»: форма профиля (окно справа)",
+  "wave": "8",
+  "about": "k изменён с 3 на 2.5, как на доске. Текст полей не сравнивается: у полей ввода его нет в разметке.",
+  "site": {
+    "hash": "#journal",
+    "ready": "!!document.querySelector('#btg [data-tg=set]')",
+    "bot": {
+      "profiles": [
+        {
+          "id": "p1",
+          "name": "Осторожный",
+          "coins": {
+            "mode": "top",
+            "top": 50
+          },
+          "set": {
+            "method": "log",
+            "N": 210,
+            "k": 3,
+            "tf": "4h",
+            "minScore": 60,
+            "strategy": "revert",
+            "rr": 2,
+            "risk": 0.01,
+            "lev": 2,
+            "minWidth": 3,
+            "maxHL": 40,
+            "longOnly": false,
+            "coinErMax": 0.3,
+            "regimeOnly": "flat",
+            "timeStop": 48,
+            "maxOpen": 3
+          }
+        }
+      ],
+      "alerts": {
+        "sig": {
+          "on": true,
+          "top": 0,
+          "when": "confirmed",
+          "sides": "both"
+        },
+        "quiet": {
+          "on": true,
+          "from": 23,
+          "to": 8
+        },
+        "mkt": null
+      }
+    },
+    "do": [
+      {
+        "click": "#blist [data-pe=p1]"
+      },
+      {
+        "eval": "const k = document.querySelector('#pfK'); k.value = '2.5'; k.dispatchEvent(new Event('input', { bubbles: true }))"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "BotForm",
+      "theme": "dark"
+    },
+    {
+      "board": "BotFormLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"win","what":"окно справа","board":"aside","site":"#bform .drwbox","props":["x","y","w","h","bg"]},
+    {"id":"dim","what":"затемнение страницы","board":"[style*=\"inset: 0\"] >> nth=0","site":"#bform","props":["bg"]},
+    {"id":"sup","what":"«Мой бот · профиль»","board":"aside >> div:text-is('Мой бот · профиль')","site":"#bform .drwt > span","props":["x","y","h","fs","fw","color","text"]},
+    {"id":"title","what":"имя профиля","board":"aside >> div:text-is('Осторожный') >> nth=0","site":"#bformTitle","props":["x","y","h","fs","fw","color","text"]},
+    {"id":"test","what":"«Проверить в бэктесте»","board":"aside >> a","site":"#pfTest","props":["x","w","fs","fw","color","text"]},
+    {"id":"close","what":"крестик","board":"aside >> button[aria-label=\"Закрыть\"]","site":"#pfClose","props":["x","y","w","h"]},
+    {"id":"close-i","what":"крестик: рисунок","board":"aside >> button[aria-label=\"Закрыть\"] >> svg","site":"#pfClose svg","props":["x","y","w","h","color"]},
+    {"id":"sec0","what":"раздел «Что торгует»","board":"aside >> .sec >> nth=0","site":"#bform .drws >> nth=0","props":["x","y","w","h","border","pad","gap"]},
+    {"id":"h0","what":"заголовок «Что торгует»","board":"aside >> .sec >> nth=0 >> .h","site":"#bform .drws >> nth=0 >> h4","props":["x","y","fs","fw","color","text"]},
+    {"id":"sec1","what":"раздел «Канал»","board":"aside >> .sec >> nth=1","site":"#bform .drws >> nth=1","props":["x","y","w","h","border","pad","gap"]},
+    {"id":"h1","what":"заголовок «Канал»","board":"aside >> .sec >> nth=1 >> .h","site":"#bform .drws >> nth=1 >> h4","props":["x","y","fs","fw","color","text"]},
+    {"id":"sec2","what":"раздел «Когда входить»","board":"aside >> .sec >> nth=2","site":"#bform .drws >> nth=2","props":["x","y","w","h","border","pad","gap"]},
+    {"id":"h2","what":"заголовок «Когда входить»","board":"aside >> .sec >> nth=2 >> .h","site":"#bform .drws >> nth=2 >> h4","props":["x","y","fs","fw","color","text"]},
+    {"id":"sec3","what":"раздел «Деньги и выход»","board":"aside >> .sec >> nth=3","site":"#bform .drws >> nth=3","props":["x","y","w","h","border","pad","gap"]},
+    {"id":"h3","what":"заголовок «Деньги и выход»","board":"aside >> .sec >> nth=3 >> .h","site":"#bform .drws >> nth=3 >> h4","props":["x","y","fs","fw","color","text"]},
+    {"id":"h1i","what":"пояснение у «Канала»","board":"aside >> .sec >> nth=1 >> .h i","site":"#bform .drws >> nth=1 >> h4 span","props":["x","fs","fw","color"]},
+    {"id":"lab","what":"подпись поля","board":"aside >> .sec >> nth=0 >> .l >> nth=0","site":"#bform .drws >> nth=0 >> .pff >> nth=0","props":["x","y","fs","fw","color"]},
+    {"id":"f-name","what":"поле #pfName","board":"aside >> .sec >> nth=0 >> .inp >> nth=0","site":"#pfName","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-coins","what":"поле #pfCoins","board":"aside >> .sec >> nth=0 >> .inp >> nth=1","site":"#pfCoins","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-method","what":"поле #pfMethod","board":"aside >> .sec >> nth=1 >> .inp >> nth=0","site":"#pfMethod","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-n","what":"поле #pfN","board":"aside >> .sec >> nth=1 >> .inp >> nth=1","site":"#pfN","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-k","what":"поле #pfK","board":"aside >> .sec >> nth=1 >> .inp >> nth=2","site":"#pfK","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-strat","what":"поле #pfStrat","board":"aside >> .sec >> nth=2 >> .inp >> nth=0","site":"#pfStrat","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-min","what":"поле #pfMin","board":"aside >> .sec >> nth=2 >> .inp >> nth=1","site":"#pfMin","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-reg","what":"поле #pfReg","board":"aside >> .sec >> nth=2 >> .inp >> nth=2","site":"#pfReg","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-er","what":"поле #pfCoinER","board":"aside >> .sec >> nth=2 >> .inp >> nth=3","site":"#pfCoinER","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-w","what":"поле #pfW","board":"aside >> .sec >> nth=2 >> .inp >> nth=4","site":"#pfW","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-hl","what":"поле #pfHL","board":"aside >> .sec >> nth=2 >> .inp >> nth=5","site":"#pfHL","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-risk","what":"поле #pfRisk","board":"aside >> .sec >> nth=3 >> .inp >> nth=0","site":"#pfRisk","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-lev","what":"поле #pfLev","board":"aside >> .sec >> nth=3 >> .inp >> nth=1","site":"#pfLev","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-slots","what":"поле #pfSlots","board":"aside >> .sec >> nth=3 >> .inp >> nth=2","site":"#pfSlots","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"f-ts","what":"поле #pfTS","board":"aside >> .sec >> nth=3 >> .inp >> nth=3","site":"#pfTS","props":["x","y","w","h","radius","bg","ring","fs","color","font"]},
+    {"id":"tf","what":"таймфрейм","board":"aside >> .sec >> nth=0 >> .seg","site":"#bform [data-for=pfTf]","props":["x","y","w","h","radius","bg","gap","pad"]},
+    {"id":"tf-on","what":"таймфрейм: выбранный","board":"aside >> .sec >> nth=0 >> .seg .on","site":"#bform [data-for=pfTf] .on","props":["x","y","w","h","radius","bg","fs","fw","color","text"]},
+    {"id":"tf-off","what":"таймфрейм: прочие","board":"aside >> .sec >> nth=0 >> .seg span >> nth=0","site":"#bform [data-for=pfTf] button >> nth=0","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"rr","what":"прибыль к риску","board":"aside >> .sec >> nth=3 >> .seg","site":"#bform [data-for=pfRR]","props":["x","y","w","h","radius","bg"]},
+    {"id":"rr-on","what":"прибыль к риску: выбранный","board":"aside >> .sec >> nth=3 >> .seg .on","site":"#bform [data-for=pfRR] .on","props":["y","h","radius","bg","fs","fw","color","text"]},
+    {"id":"long","what":"«Только LONG»","board":"aside >> .sec >> nth=2 >> span:text-is('Только LONG')","site":"#bform .drws >> nth=2 >> .drwtg span","props":["x","fs","fw","color","text"]},
+    {"id":"long-t","what":"переключатель выключен","board":"aside >> .sec >> nth=2 >> .tog","site":"#pfLong","props":["x","y","w","h","radius","bg","ring"]},
+    {"id":"comp","what":"«Сложный процент»","board":"aside >> .sec >> nth=3 >> span:has-text(\"Сложный процент\") >> nth=0","site":"#bform .drws >> nth=3 >> .drwtg span","props":["x","fs","fw","color","text"]},
+    {"id":"comp-s","what":"пояснение","board":"aside >> .sec >> nth=3 >> span:has-text(\"Сложный процент\") >> nth=0 >> span","site":"#bform .drws >> nth=3 >> .drwtg small","props":["x","fs","color","text"]},
+    {"id":"comp-t","what":"переключатель включён","board":"aside >> .sec >> nth=3 >> .tog","site":"#pfComp","props":["x","y","w","h","radius","bg"]},
+    {"id":"foot","what":"полоса внизу","board":"aside >> :scope > div >> nth=2","site":"#pfBar","props":["x","y","w","h","border","bg"]},
+    {"id":"chg","what":"«Изменено: …»","board":"aside >> span:has-text(\"Изменено\") >> nth=0","site":"#pfBarT","props":["fs","color","text"]},
+    {"id":"chg-v","what":"что на что","board":"aside >> span:has-text(\"Изменено\") >> nth=0 >> .mono","site":"#pfBarT span","props":["x","y","fs","font","text"]},
+    {"id":"no","what":"«Отмена»","board":"aside >> .btn >> nth=0","site":"#pfCancel","props":["x","y","w","h","radius","bg","fs","fw","color","text"]},
+    {"id":"save","what":"«Сохранить профиль»","board":"aside >> .btn.a","site":"#pfSave","props":["x","y","w","h","radius","bg","fs","fw","color","text"]},
+    {"id":"save-k","what":"«Ctrl S»","board":"aside >> .btn.a >> span","site":"#pfSave kbd","props":["x","w","fs","font","color","opacity"]}
+  ],
+  "known": []
+}
