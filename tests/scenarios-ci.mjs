@@ -768,19 +768,19 @@ scenario('learn', async () => {
   await until(A, () => document.querySelectorAll('.lcard').length === 6, null, 'six modules');
   ok(await A.evaluate(() => !document.querySelector('.lgo')), 'nothing to go on with before the first mark');
   await click(A, '.lcard[href="#learn/market"]'); await at('#learn/market');
-  await click(A, '.lrow[href="#learn/market/futures"]'); await at('#learn/market/futures');
+  await click(A, '.lrow[href="#learn/market/book"]'); await at('#learn/market/book');
   await click(A, '.lq [data-a="0"]');
   ok(await A.evaluate(() => !!document.querySelector('.lq button.ok') && !!document.querySelector('.lqw').textContent), 'the answer is explained');
   await click(A, '.lart dfn[data-term]'); await until(A, () => !!document.querySelector('#lTip.open a[href^="#learn/gloss/"]'), null, 'a term has its hint');
   await click(A, '#lDone');
   await A.reload(); await ready(A);
   await until(A, () => document.querySelector('#lDone')?.getAttribute('aria-pressed') === 'true' && !!document.querySelector('.ltoc a.dn[aria-current]'), null, 'the mark after a reload');
-  eq((await ls(A, 'sr_learn')).last, 'market/futures', 'the last lesson');
+  eq((await ls(A, 'sr_learn')).last, 'market/book', 'the last lesson');
   await click(A, '[data-ltry]');
   await until(A, () => location.hash.startsWith('#market/BTC') || location.hash.startsWith('#charts/BTC'), null, 'the coin opens');
   await until(A, () => (JSON.parse(localStorage.getItem('sr_bind') || '[]')).length > 0, null, 'the indicators are on');
   await A.evaluate(() => { location.hash = '#learn'; });
-  await until(A, () => document.querySelector('.lgo')?.getAttribute('href') === '#learn/market/players', null, 'goes on after the marked lesson');
+  await until(A, () => document.querySelector('.lgo')?.getAttribute('href') === '#learn/market/cost', null, 'goes on after the marked lesson');
   // a lesson that is not there: the list; the sources: every work once
   await A.evaluate(() => { location.hash = '#learn/nope/x'; }); await at('#learn');
   await A.evaluate(() => { location.hash = '#learn/src'; });
