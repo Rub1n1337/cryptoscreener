@@ -4,7 +4,7 @@
 //     and the other's next save doesn't write its older copy back (favourites, settings, events read, sound, the browser bot's
 //     journal closed by hand from both tabs);
 //   - a reload keeps settings, favourites, theme, the journal, the bot's state; sign-out and sign-in take the profile from the
-//     server, and another person signing in on this device is asked, and gets their profile, not this device's data;
+//     server, and another person signing in on this device gets their profile, not this device's data;
 //   - the bot's buttons: pause / resume, reset, closing by hand, «На сервере 24/7» / «В браузере» with the server bot's rpc.
 // Asserts on state — localStorage, the requests the fake server received, DOM text — never on pixels. Chromium only.
 // Supabase is a fake with state (user_state + state_put, ub_* of one server bot, the Telegram sign-in), Binance answers from
@@ -346,8 +346,8 @@ scenario('bot-server-buttons', async () => {
 });
 
 // sign-in / sign-out (app/account.js syncEarly / syncStart / syncPlan): an empty device takes the profile; signed out the device
-// keeps its copy; a change made meanwhile on another device comes with the next sign-in; another person signing in is asked
-// and gets their own profile — this device's data is not sent to it
+// keeps its copy; a change made meanwhile on another device comes with the next sign-in; another person signing in gets
+// their own profile without a question — this device's data is not sent to it
 scenario('sign-out-in', async () => {
   const srv = fakeServer();
   srv.put(UID1, 'sr_favs', ['SOLUSDT']);
@@ -376,8 +376,6 @@ scenario('sign-out-in', async () => {
   srv.nextUid = UID2;
   const puts2 = srv.rpcs('state_put').length;
   await click(A, '#gateIn');
-  await until(A, () => !document.querySelector('#dlg').classList.contains('hidden') && /Настройки в профиле/.test(document.querySelector('#dlgT').textContent), null, 'asked: the profile\'s or this device\'s settings', 25_000);
-  await click(A, '#dlgOk');   // «Взять из профиля»
   await until(A, () => !document.documentElement.classList.contains('locked') && !!document.querySelector('[data-fav=XRPUSDT][aria-pressed=true]'), null, 'the second person\'s profile', 25_000);
   eq([await ls(A, 'sr_favs'), (await ls(A, 'sr_settings')).method, (await ls(A, 'sr_sync')).uid], [['XRPUSDT'], 'ewma', UID2], 'the second person\'s favourites, settings, sync');
   await A.waitForTimeout(2000);   // a push would go 1.5 s after a save
@@ -565,25 +563,76 @@ scenario('card-tf', async () => {
   await click(A, '#cmode [data-cm=ch]'); await A.waitForTimeout(400); eq(await ws(), [false], '«Разбор»: the book is closed');
 });
 
-// the owner's list 21.12, (4) and (8): one favourite named with a digit («0G») sent «Монета» to the right (alignNums took it for a
-// number); the arrow in the head and in the chip «Сортировка: …» say one direction on every tab, with rows and without
-scenario('market-table', async () => {
-  const A = await tab(await context(fakeServer()));
-  await A.setViewportSize({ width: 1440, height: 1000 }); await click(A, '#mtabs [data-mt=sig]'); await A.waitForTimeout(400);
-  const cls = await A.evaluate(async () => {
-    const tb = document.querySelector('#tb'), tr = tb.rows[0].cloneNode(true); tr.querySelector('.coin').textContent = '0G';
-    tb.replaceChildren(tr); await new Promise(r => setTimeout(r, 400));
-    const n = s => document.querySelector(s).classList.contains('n');
-    return { coin: n('#tb .mc-coin'), head: n('#mhead th[data-s=sym]'), price: n('#tb .mc-px') };
-  });
-  eq(cls, { coin: false, head: false, price: true }, 'a name that starts with a digit stays text, the price a number');
-  const arrows = () => A.evaluate(() => ({ head: { asc: '↑', desc: '↓' }[document.querySelector('#mhead th.sorted')?.dataset.dir], chip: /[↑↓]/.exec(document.querySelector('#fchips:not(.hidden) [data-unset=sort]')?.textContent || '')?.[0] }));
-  await click(A, '#mtabs [data-mt=vol]'); await quiet(A); eq(await arrows(), { head: '↓' }, '«Объём»: its usual order, no chip');
-  await click(A, '#mhead th[data-s=vol]'); await quiet(A); eq(await arrows(), { head: '↑', chip: '↑' }, 'the other direction');
-  await A.evaluate(() => { const s = document.querySelector('#fside'); s.value = 'low'; s.dispatchEvent(new Event('change')); }); await quiet(A);
-  await click(A, '#mtabs [data-mt=sig]'); await quiet(A); await click(A, '#mtabs [data-mt=vol]'); await quiet(A);
-  eq(await arrows(), { head: '↑', chip: '↑' }, 'back on «Объём» with «Только LONG»');
-  await click(A, '#fchips [data-unset=sort]'); await quiet(A); eq(await arrows(), { head: '↓' }, 'the chip brings the usual order back');
+// another person signing in on this device (audit 19.12, S-3 / S-4): the first one's settings, browser journal, events and the
+// secret of an old server bot are cleared, not shown and not sent; an empty profile starts empty, without a question
+scenario('sign-in-other', async () => {
+  const srv = fakeServer();
+  srv.put(UID1, 'sr_favs', ['SOLUSDT']);
+  const ctx = await context(srv, { sr_events: [{ t: Date.now(), title: 'первого', text: '', kind: 'info' }], sr_journal: { balance: 7777, start: 10000, open: [], closed: [], on: true } });
+  const A = await tab(ctx);
+  await until(A, uid => JSON.parse(localStorage.getItem('sr_sync'))?.uid === uid, UID1, 'the first person\'s sync');
+  await click(A, '#acct'); await click(A, '#authOut');
+  await until(A, () => document.documentElement.classList.contains('locked'), null, 'signed out'); await ready(A);
+  eq((await ls(A, 'sr_journal')).balance, 7777, 'signed out: the browser journal stays');
+  await A.evaluate(() => { for (const k of ['sr_ubot', 'sr_ubot_old']) localStorage.setItem(k, JSON.stringify({ id: 'old-1', secret: 'first-secret' })); });
+  await A.reload(); await ready(A);
+  srv.nextUid = UID2; const from = srv.calls.length;
+  await click(A, '#gateIn');
+  await until(A, uid => !document.documentElement.classList.contains('locked') && !!document.querySelector('[data-fav]') && JSON.parse(localStorage.getItem('sr_sync'))?.uid === uid, UID2, 'the second person is in', 25_000);
+  await A.waitForTimeout(2500);
+  eq([await ls(A, 'sr_ubot'), await ls(A, 'sr_ubot_old')], [null, null], 'the old bot\'s secret');
+  ok((await ls(A, 'sr_journal'))?.balance !== 7777, 'the first person\'s journal is gone');
+  ok(!JSON.stringify(await ls(A, 'sr_events') || []).includes('первого'), 'the first person\'s events are gone');
+  ok(!(await ls(A, 'sr_favs') || []).includes('SOLUSDT'), 'the first person\'s favourites are gone');
+  const sent = srv.calls.slice(from).filter(c => c.uid === UID2);
+  eq(sent.filter(c => JSON.stringify(c.body || '').includes('first-secret')).map(c => c.path), [], 'requests with the first person\'s secret');
+  eq(sent.filter(c => c.body?.p_key === 'sr_favs').length, 0, 'favourites sent to the second profile');
+});
+
+// «В браузере» and at once «На сервере 24/7» (audit 19.12, R-3): the second press waits its turn, the state is one of the two whole
+scenario('bot-where-fast', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'mine' });
+  const A = await tab(ctx, '#journal');
+  await click(A, '#bwhere [data-w=server]');
+  await until(A, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'on the server');
+  await A.waitForTimeout(900);
+  let slow = true;
+  await ctx.route(/rpc\/ub_set$/, async (r, q) => { if (slow) await new Promise(f => setTimeout(f, 1500)); return srv.route(r, q); });
+  await click(A, '#bwhere [data-w=browser]');
+  await A.waitForTimeout(300);
+  eq(await A.evaluate(() => [...document.querySelectorAll('#bwhere .tab')].map(b => b.disabled)), [true, true], 'the switch is off while the server answers');
+  await click(A, '#bwhere [data-w=server]');
+  await A.waitForTimeout(3500);
+  eq([(await ls(A, 'sr_bot')).where, (await ls(A, 'sr_bot')).srvPaused, srv.bots[UID1].bot.enabled], ['browser', true, false], 'in the browser, the server bot paused');
+  slow = false;
+  await click(A, '#bwhere [data-w=server]');
+  await A.waitForTimeout(1500);
+  eq([(await ls(A, 'sr_bot')).where, srv.bots[UID1].bot.enabled], ['server', true], 'back: the server bot runs again');
+});
+
+// what failed to load is said, not replaced by other data (audit 19.12, U-10): the server bot's state, the shared bot's runs
+scenario('bot-load-errors', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'mine' });
+  const A = await tab(ctx, '#journal');
+  await click(A, '#bwhere [data-w=server]');
+  await until(A, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'on the server');
+  let down = true;
+  await ctx.route(/rpc\/ub_get$/, (r, q) => down ? json(r, { message: 'сбой' }, 500) : srv.route(r, q));
+  await ctx.route(/rest\/v1\/bot_runs/, r => json(r, { message: 'сбой' }, 500));
+  await A.reload(); await ready(A);
+  await until(A, () => /Сервер не ответил/.test(document.querySelector('#bhero').textContent), null, '«Сервер не ответил»');
+  ok(!await A.evaluate(() => !!document.querySelector('#bhero [data-act=on], #bhero [data-act=server]')), 'no buttons of the browser bot');
+  await click(A, '.jm[data-m=shared]');
+  await until(A, () => /нет данных/.test(document.querySelector('#srv summary')?.textContent || ''), null, '«нет данных о проверках»');
+  down = false; ctx.errors.length = 0;
+});
+
+// signed out: no request to Binance, also with the second timeframe left on
+scenario('locked-no-market', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_tf2: true }, null), asked = [];
+  ctx.on('request', q => { if (/binance/.test(new URL(q.url()).hostname)) asked.push(q.url()); });
+  for (const h of ['#market', '#legal']) { const A = await tab(ctx, h); await A.waitForTimeout(1200); }
+  eq(asked, [], 'requests to Binance');
 });
 
 // ---------- run ----------

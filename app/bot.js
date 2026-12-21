@@ -5,7 +5,7 @@
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
 import {$, firstShow, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt} from './core.js';
-import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
+import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, openTrade} from './journal.js';
 const { TFMS, clamp } = M;
@@ -165,7 +165,7 @@ const ubArgs = (x = {}) => ({p_id:UB.id, p_secret:UB.secret || null, ...x});
 // device's own bot, if it had another, is offered for deletion once (oldBotAsk). The profile has none → the device's own bot
 // becomes the profile's (the first device wins). Neither → the bot works in the browser until «На сервере 24/7» creates one
 async function profileBot() {
-  if (!AUTH) return;
+  if (!AUTH || foreignData()) return;   // the bot's secret in this browser is another profile's: not claimed, not asked about
   // «На сервере 24/7» pressed while the answer was on its way created the profile's bot: that is newer than the answer
   const was = UB?.id || null, moved = () => (UB?.id || null) !== was;
   let id;
@@ -209,6 +209,7 @@ function pushServerBot() {
 const dropPush = () => { clearTimeout(syncTimer); syncTimer = 0; ubOn = ubWas = null; };
 // answers can come out of order: one older than what is shown is dropped (until 3.2 it brought the old journal back, and the next
 // poll told about the same trades again)
+let ubErr = '';   // the server journal has never arrived and the last request failed: said in the panel instead of «Загружаю…»
 let ubReq = 0, ubSeen = 0, shReq = 0, shSeen = 0;
 // the last answers as text: an open journal is drawn again only when the answer changed — opening it drew it twice (go() and
 // then the poll with the same data), ~55 ms each, ~200 ms on a slow phone (tests/motion.js, 07.12)
@@ -219,7 +220,7 @@ async function fetchServerBot() {
   try {
     const r = await rpc('ub_get', ubArgs()), b = r.bot, prev = SB_MINE;
     if (UB?.id !== id || req < ubSeen) return;   // the device moved to the profile's bot meanwhile, or a later poll has answered
-    ubSeen = req;
+    ubSeen = req; ubErr = '';
 
     // the server trades on its own: compare with the previous poll to tell the owner about new trades
     if (prev) {
@@ -242,6 +243,7 @@ async function fetchServerBot() {
     if (rpcIs(e, /forbidden/)) profileBot();   // deleted on another device: the profile may have another bot, or none
     // any other failure (no connection, a timeout, a server error) was dropped and the panel kept old numbers as if fresh
     else if (SB_MINE) { SB_MINE.fetchError = String(e.message || e); renderGuard(); }
+    else { ubErr = String(e.message || e); renderBotPanel(); }
   }
 }
 // this device no longer has the profile's server bot (deleted here or on another device, asleep and removed, or the profile
@@ -251,16 +253,21 @@ function botGone() {
   UB = null; save('sr_ubot', null); SB_MINE = null;
   if (BP.where === 'server' || BP.srvPaused != null) { BP.where = 'browser'; delete BP.srvPaused; saveBP(); }
 }
-let ubPausing = false;    // «В браузере» waiting for the server bot's pause
-let ubCreating = false;   // a double tap would send two creates (the second gets the first one's bot back, with a second toast)
+// one switch at a time: a press while the server is still answering the previous one is not taken (the buttons are off until
+// then). Two at once ended on the first press, or created two bots, or left the server bot paused under «На сервере 24/7»
+let whereBusy = false;
+const whereBtns = () => document.querySelectorAll('#bwhere .tab, #bhero [data-act="server"]').forEach(b => { b.disabled = whereBusy; });
 async function setWhere(w) {
+  if (whereBusy) return;
+  whereBusy = true; whereBtns();
+  try { await switchWhere(w); } finally { whereBusy = false; whereBtns(); }
+}
+async function switchWhere(w) {
   let fresh = false;
   if (w === 'server' && !UB) {
-    if (ubCreating) return;
-    let r; ubCreating = true;
+    let r;
     try { r = await rpc('ub_create', {p_config:serverConfig()}); }
     catch (e) { toast('Не удалось создать серверного бота', String(e.message || e), 'bad'); return; }
-    finally { ubCreating = false; }
     UB = r.secret ? {id:r.id, secret:r.secret} : {id:r.id}; save('sr_ubot', UB);
     if (r.existing) toast('У профиля уже есть бот на сервере', 'здесь теперь его журнал', 'ok');   // another device created it a moment ago
     else {
@@ -277,22 +284,17 @@ async function setWhere(w) {
   // knows) — it was running when paused here: «На сервере 24/7» runs it again; one the person had paused stays paused
   let paused = null;
   if (w === 'browser' && BP.where === 'server' && UB) {
-    // a second tap while this waits would read the bot as paused by the first and overwrite srvPaused with false
-    if (ubPausing) return;
-    ubPausing = true;
-    try {
     // the bot's state not loaded yet (a tap in the first second): asked here, so a bot the person had paused isn't resumed later
     paused = SB_MINE ? SB_MINE.on !== false : await rpc('ub_get', ubArgs()).then(r => r.bot?.enabled !== false, () => true);
     dropPush();
     try { await rpc('ub_set', ubArgs({p_config:serverConfig(), p_enabled:false})); }
     catch (e) { toast('Не удалось поставить серверного бота на паузу', String(e.message || e), 'bad'); renderBotPanel(); return; }   // the switch stays where it was
-    } finally { ubPausing = false; }
   }
   const resume = w === 'server' && !fresh && BP.srvPaused === true;
   BP.where = w;
   if (paused != null) BP.srvPaused = paused; else if (w === 'server') delete BP.srvPaused;
   saveBP();
-  if (w === 'server') { syncServerBot(fresh ? J.on : resume ? true : null); fetchServerBot(); } else SB_MINE = null;   // a new bot starts as the browser one was
+  if (w === 'server') { syncServerBot(fresh ? J.on : resume ? true : null); fetchServerBot(); } else { SB_MINE = null; ubErr = ''; }   // a new bot starts as the browser one was
   if (paused != null) toast('Бот работает в этой вкладке', 'серверный бот на паузе и не пишет в Telegram; «На сервере 24/7» вернёт его', 'info');
   renderBotPanel(); renderJournal();
 }
@@ -617,9 +619,9 @@ function renderBotPanelNow() {
   const regT = tr?.state || (m => m ? M.regimeOf(m, sAct) : null)(regNow(sAct.tf, renderBotPanel));
   // status card: one sentence about what is happening + one main button
   const checked = srv ? SB_MINE?.checked : J.checked;
-  const title = loading ? 'Загружаю…' : !on ? 'Бот на паузе' : srv ? 'Бот торгует 24/7' : 'Бот торгует в этой вкладке';
+  const title = loading ? (ubErr ? 'Сервер не ответил' : 'Загружаю…') : !on ? 'Бот на паузе' : srv ? 'Бот торгует 24/7' : 'Бот торгует в этой вкладке';
   const chg = ` <button class="linkbtn" data-act="prof">сменить</button>`;
-  const sub = loading ? `Профиль «${act.name}»${chg}.`
+  const sub = loading ? (ubErr ? `Не удалось загрузить состояние бота: ${esc(ubErr.slice(0, 120))}. Сайт попробует снова через минуту.` : `Профиль «${act.name}»${chg}.`)
     : !on ? `Новых сделок не открывает. Профиль «${act.name}»${chg}.`
     : srv ? `На сервере, даже когда сайт закрыт · профиль «${act.name}»${chg}`
     : `Профиль «${act.name}»${chg}. Если закрыть вкладку, бот остановится. Журнал в браузере — только на этом устройстве.`;
@@ -639,6 +641,7 @@ function renderBotPanelNow() {
   $('#bhero').className = 'bhero' + (loading ? '' : !on ? ' warn' : srv ? ' ok' : ' warn');
   $('#bhero').innerHTML = `<div style="min-width:0;flex:1 1 360px"><div class="bh-t"><span class="sdot ${!on ? 'idle' : srv ? '' : 'idle'}"></span>${title}</div><div class="bh-s">${sub}</div>${live}${market}
     ${srv && SB_MINE?.error ? `<div class="bh-err">Ошибка на сервере: ${esc(SB_MINE.error)}</div>` : ''}${why}</div><div class="bh-a">${btns}</div>`;
+  if (whereBusy) whereBtns();
   tickLive();
   // profile picker: a folded row once there are trades to look at (open while there are none); the user's choice is remembered
   const D0 = srv ? SB_MINE : J;

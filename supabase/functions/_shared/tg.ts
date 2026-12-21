@@ -266,6 +266,9 @@ async function onMessage(db: any, m: any, call: Call) {
   if (cmd === "/start") {
     // two /start in the same second: the second one finds the row made by the first instead of failing on the key
     if (!c.sub) { await db.from("tg_subs").upsert({ chat_id: chat, name: chatName(m.chat) }, { onConflict: "chat_id", ignoreDuplicates: true }); c = await ctx(db, chat); }
+    // the site's «Получать в Telegram» (the shared bot's journal): a chat that signed in on the site already has a row, with
+    // the shared bot's trades off
+    if (arg === "go" && !c.sub?.shared) { await toggle(db, chat, c, "shared", true); c = await ctx(db, chat); }
     return show(call, chat, home(c));
   }
   if (cmd === "/stop") {

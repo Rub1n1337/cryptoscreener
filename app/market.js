@@ -1174,6 +1174,7 @@ function renderFilters() {
 // first and «ещё N»), the window — the whole list with times. Ticks every second while the market is in view
 let evShown = '';
 function renderEvents() {
+  if (LOCKED) return;   // signed out: no request (funding) before sign-in
   const E = nextEvents(S.tf, Date.now(), renderEvents), near = E.filter(e => !e.far);
   const strip = near.map((e, i) => `<span class="${i ? 'ev-x' : 'ev-1'}">${i ? '<i aria-hidden="true">·</i>' : ''}${e.short}</span>`).join('') + (E.length > 1 ? `<span class="ev-more"><i aria-hidden="true">·</i>ещё ${E.length - 1}</span>` : '');
   if (strip !== evShown) { evShown = strip; $('#evNextT').innerHTML = strip || 'события'; }
@@ -1437,7 +1438,7 @@ const expand = expandOb;
 if (CHNEW) {
   // the new «Канал»: fresh canvases with the same ids (so styles, level mode and Ctrl+K find them) and none of the old handlers
   for (const id of ['cv', 'cv2']) { const o = $('#' + id); o.replaceWith(o.cloneNode()); }
-  import('./chart-ch.js').then(m => {
+  if (!LOCKED) import('./chart-ch.js').then(m => {
     chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && !bexp, ob:() => cmode === 'ob', src:cardSrc, fail:chartFail,
       walls:nearWalls, plain:isPhone, price:() => !isPhone() || document.body.classList.contains('sheet-full'),
       layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand});
