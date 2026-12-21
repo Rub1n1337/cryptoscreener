@@ -1493,15 +1493,17 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .top :is(#ntf,#cmdbtn,#acct,#guardPill){width:40px;height:40px;min-width:40px;min-height:40px;padding:0;justify-content:center;border-radius:var(--r-pill)}
   /* the canvas: the bots' dot 44×36 with square corners, the avatar 28 (on a touch screen its hit area reaches 36 without moving it) */
   :root[data-nav=rail]:not(.locked) .top #guardPill{width:44px;height:36px;min-width:44px;min-height:36px;border-radius:0}
-  :root[data-nav=rail]:not(.locked) .top #acct{width:var(--hc-xs);height:var(--hc-xs);min-width:var(--hc-xs);min-height:var(--hc-xs)}
-  /* its highlight is the sections' own shape (44 × 44, a row of 40 with the names) around the whole button, not a tint inside the
-     28 px avatar's box (owner 21.12); the avatar stays where the canvas has it */
-  :root[data-nav=rail]:not(.locked) .top #acct{isolation:isolate}
-  :root[data-nav=rail]:not(.locked) .top #acct::after{content:"";position:absolute;inset:-9px;z-index:-1;border-radius:var(--r)}
-  :root[data-nav=rail]:not(.locked) .top #acct:is(:focus-visible,[aria-expanded=true]){background:transparent;border-color:transparent;box-shadow:none}
-  :root[data-nav=rail]:not(.locked) .top #acct:is(:focus-visible,[aria-expanded=true])::after{background:var(--s2)}
-  @media(hover:hover){:root[data-nav=rail]:not(.locked) .top #acct:hover{background:transparent;border-color:transparent}
-    :root[data-nav=rail]:not(.locked) .top #acct:hover::after{background:var(--s2)}}
+  /* the profile's button is the whole row one sees: the sections' own shape (44 × 44, with the names a row of 40) with the 28 px avatar
+     in its middle; the negative margin keeps the avatar where the canvas has it. So hover, focus, the open window and a press all
+     paint one and the same box, no layer drawn over it (owner 21.12) */
+  :root[data-nav=rail]:not(.locked) .top #acct{width:var(--hc-touch);height:var(--hc-touch);min-width:var(--hc-touch);min-height:var(--hc-touch);margin:-8px;border:0;border-radius:var(--r)}
+  :root[data-nav=rail]:not(.locked) .top #acct:is(:focus-visible,[aria-expanded=true],:active){background:var(--s2)}
+  :root[data-nav=rail]:not(.locked) .top #acct:is(:focus-visible,[aria-expanded=true]):not(:active){box-shadow:none}
+  @media(hover:hover){:root[data-nav=rail]:not(.locked) .top #acct:hover{background:var(--s2)}
+    :root[data-nav=rail]:not(.locked) .top #acct:hover:not(:active){box-shadow:none}}
+  /* a press deepens the button's own fill, it doesn't swap it for the header group's (--s3 with an edge) */
+  :root[data-nav=rail]:not(.locked) .top #ntf:active{background:var(--control-shine),var(--ui-selected)}
+  :root[data-nav=rail]:not(.locked) .top #cmdbtn:active{background:var(--s2)}
   :root[data-nav=rail]:not(.locked) .top #guardPill{background:transparent;border-color:transparent}
   :root[data-nav=rail]:not(.locked) .top #cmdbtn{margin-bottom:var(--sp3);border:1px solid var(--line2);background:var(--s1)}
   :root[data-nav=rail]:not(.locked) .top #cmdbtn svg.i{width:16px;height:16px}
@@ -1552,9 +1554,8 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .top #guardPill #guardTxt{position:static;width:auto;height:auto;margin:0;clip-path:none;white-space:normal;overflow-wrap:anywhere;font-size:var(--fs-12);line-height:normal;font-weight:400;display:inline}
   :root[data-nav=rail]:not(.locked) .top #guardPill.ok #guardTxt{color:var(--mute)}
   :root[data-nav=rail]:not(.locked) .top #guardPill #guardSub:not(:empty){display:block;grid-column:1/-1;font-size:var(--fs-12);line-height:1.45;font-weight:400;color:var(--faint);overflow-wrap:anywhere}
-  /* the canvas: 12 px above a 28 px row (avatar and name), 40 in all */
-  :root[data-nav=rail]:not(.locked) .top #acct{width:auto;height:var(--hc-l);min-height:var(--hc-l);padding:var(--sp3) 10px 0;gap:10px;justify-content:flex-start;border-radius:var(--r)}
-  :root[data-nav=rail]:not(.locked) .top #acct::after{inset:5px -1px -7px}   /* 40 px centred on the 28 px row */
+  /* a row of 40 like the sections'; the canvas: 12 px above the 28 px avatar and name */
+  :root[data-nav=rail]:not(.locked) .top #acct{width:auto;height:var(--hc-l);min-height:var(--hc-l);margin:6px 0 -6px;padding:0 11px;gap:10px;justify-content:flex-start}
   :root[data-nav=rail]:not(.locked) .top #acct .pt{display:inline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-13);font-weight:400;color:var(--mute)}
 }
 
