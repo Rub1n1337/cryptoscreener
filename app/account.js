@@ -55,7 +55,7 @@ const KEYS = {
   // settings, favourites, bot profiles, chart levels, the table's filters and sorting, the Beta's charts, indicators and drawings
   sr_settings:'profile', sr_favs:'profile', sr_bot:'profile', sr_lv:'profile', sr_tfilt:'profile', sr_msort:'profile',
   sr_jsort:'profile', sr_bcfg:'profile', sr_bdraw:'profile', sr_bind:'profile', sr_bpanes:'profile', sr_bchips:'profile',
-  sr_blabels:'profile', sr_bvol:'profile', sr_bnotec:'profile', sr_blink:'profile',
+  sr_blabels:'profile', sr_bcount:'profile', sr_bvol:'profile', sr_bnotec:'profile', sr_blink:'profile',
   // v4 Г3: the live charts' settings were moved once (the channel on, one background; docs/PLAN-V4.md §3.4) — in the profile, so a
   // second device doesn't do it again after the user changed them
   sr_v4mv:'profile',

@@ -2883,6 +2883,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 }
 
 @media(min-width:701px) and (max-width:879px){#bWork #bCoinPx i{display:none}}
+@media(min-width:701px) and (max-width:1439px){#bWork #bCoinPx.long i{display:none}#bWork #bCoinPx.long span{white-space:nowrap}}
 @media(min-width:701px) and (max-width:767px){#bWork #bCoinPx span{display:none}#bWork .bbar>#bCollapse{font-size:0;gap:0}}
 @media(min-width:701px) and (max-width:1100px){#bWork:not([data-side=on]) .bmain .bbody{margin-right:0}}
 

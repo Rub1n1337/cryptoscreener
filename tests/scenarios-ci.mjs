@@ -459,6 +459,11 @@ scenario('full-draw', async () => {
   eq(s.sig, /LONG|SHORT/.test(card[1]) ? [card[1].match(/[▲▼] (LONG|SHORT)/)[0]] : [], 'the signal in words'); eq(s.ch, card[0], 'the same change over 24 hours');
   await A.focus('#bPanes .bcv'); await A.keyboard.press('ArrowLeft'); await A.waitForTimeout(200);
   ok(await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); return p.geo.e < p.d.c.length - 1; }), 'the history scrolls');
+  // the time to the candle's close beside the price: off, as on the board; switched on in «Индикаторы» and kept over a reload
+  const timer = () => A.evaluate(() => window.__tx.some(t => / · (\d+д|\d+:\d\d)/.test(t)));
+  eq(await timer(), false, 'no countdown by default'); await click(A, '#bIndBtn'); await click(A, '#bCount'); await A.waitForTimeout(300); eq([await timer(), await ls(A, 'sr_bcount')], [true, true], 'the countdown is on');
+  await A.reload(); await ready(A); if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await click(A, '#cExp');
+  await until(A, () => window.__tx.length > 5, null, 'the full screen again'); await A.waitForTimeout(800); eq([await timer(), await A.evaluate(() => document.querySelector('#bCount').checked)], [true, true], 'kept over a reload');
 });
 // v4 Г4: sets of indicators, each chart's own, and the user's own levels in the full screen
 scenario('full-sets', async () => {

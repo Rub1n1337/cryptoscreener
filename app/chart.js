@@ -91,6 +91,7 @@ function renderChart(cv, d, o = {}) {
     }
   }
   g.strokeStyle = PC.grid; g.lineWidth = 1; g.globalAlpha = 0.5; g.setLineDash([2, 4]);
+  if (BD?.grid) { g.strokeStyle = BD.line; g.globalAlpha = 0.6; g.setLineDash([]); }   // 2 and 4 charts (ChartGrid4): faint solid lines
   if (!BD || BD.grid) for (const v of gridV) { g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke(); }
   if (o.vgrid) for (const L of tLabels) { g.beginPath(); g.moveTo(L.x, T0); g.lineTo(L.x, pH); g.stroke(); }   // o.vgrid: vertical lines at the time labels
   g.setLineDash([]); g.globalAlpha = 1;
@@ -315,7 +316,7 @@ function renderChart(cv, d, o = {}) {
     const x = clamp(X(hi), padL, W - padR);   // a bar cut by the edge: the line stays on the plot
     g.strokeStyle = PC.cross; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
     const pb = (c[hi] - B.lo[hi]) / (B.up[hi] - B.lo[hi]);
-    const txt = [dt(t[hi]), candles ? `O ${fp(op[hi])}  H ${fp(h[hi])}` : '', candles ? `L ${fp(l[hi])}  C ${fp(c[hi])}` : 'цена ' + fp(c[hi]),
+    const txt = [dt(t[hi]), candles ? CD ? `О ${ax(op[hi])}  М ${ax(h[hi])}` : `O ${fp(op[hi])}  H ${fp(h[hi])}` : '', candles ? CD ? `Н ${ax(l[hi])}  З ${ax(c[hi])}` : `L ${fp(l[hi])}  C ${fp(c[hi])}` : 'цена ' + fp(c[hi]),
       isFinite(pb) ? `%B ${(pb*100).toFixed(1)}%  ${B.z[hi].toFixed(2)}σ` : '', o.hoverExtra ? '' : 'RSI ' + (isFinite(R[hi]) ? R[hi].toFixed(0) : '—'), ...(o.hoverExtra?.(hi) || [])].filter(Boolean);
     // tooltip sits below the toolbar (top-left corner) and flips to the other side of the cursor near the right edge;
     // o.hoverLine (a chart mirroring another one's crosshair) shows only the vertical line and the time

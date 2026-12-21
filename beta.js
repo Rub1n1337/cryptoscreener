@@ -191,6 +191,7 @@ function coinPx() {
   const ch = p.mkt === 'spot' ? (r && isFinite(r.ch) ? r.ch : null) : k > 0 ? (d.c[n - 1] / d.o[k] - 1) * 100 : null;
   const h = `<b>${K.fp(d.c[d.c.length - 1]).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2')}</b>${ch != null ? `<span>${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%<i> · 24ч</i></span>` : ''}`;
   if ($('#bCoinPx').innerHTML !== h) $('#bCoinPx').innerHTML = h;
+  $('#bCoinPx').classList.toggle('long', h.indexOf('</b>') > 11);   // 0.000003810: no room for «· 24ч» below 1440
 }
 // the footer's state: the scale in use, «авто» pressed while the active chart's price range is automatic, the clock (ChartFull)
 function syncFoot() {
@@ -687,6 +688,7 @@ function wire() {
   $('#bIndQ').oninput = renderInd;
   $('#bIndClear').onclick = () => { sel.clear(); hidden.clear(); saveInd(); };
   $('#bLabels').checked = labels; $('#bLabels').onchange = e => { put({labels:e.target.checked}); K.save('sr_blabels', labels); redrawAll(); };
+  $('#bCount').checked = prefs.count; $('#bCount').onchange = e => { prefs.count = e.target.checked; K.save('sr_bcount', prefs.count); redrawAll(); };
   $('#bInd').addEventListener('click', e => {
     const t = e.target.closest('[data-tog]')?.dataset.tog, eye = e.target.closest('[data-eye]')?.dataset.eye, cf = e.target.closest('[data-cfg]')?.dataset.cfg;
     if (t) { sel.has(t) ? (sel.delete(t), hidden.delete(t)) : sel.add(t); oneOf(t); saveInd(); }
@@ -846,7 +848,7 @@ export function open(kit, sym, tf = null) {
     // v4 Г4: each chart has its own indicators — at the move every chart gets the ones shown until now (sr_binds, see indConf)
     if (!K.load('sr_bind', null)) K.save('sr_bind', [...sel]);
     if (!Array.isArray(K.load('sr_binds', null))) K.save('sr_binds', Array.from({length:4}, () => ({ind:[...sel], set:null})));
-    put({labels:K.load('sr_blabels', true), cfg:K.load('sr_bcfg', {}) || {}}); if (cfg.domStep && cfg.domStp == null) { cfg.domStp = cfg.domStep + 5; delete cfg.domStep; }   // the book step list got 5 finer steps in front
+    prefs.count = !!K.load('sr_bcount', false); put({labels:K.load('sr_blabels', true), cfg:K.load('sr_bcfg', {}) || {}}); if (cfg.domStep && cfg.domStp == null) { cfg.domStp = cfg.domStep + 5; delete cfg.domStep; }   // the book step list got 5 finer steps in front
     put({drawings:K.load('sr_bdraw', {}) || {}, link:K.load('sr_blink', true), active:K.load('sr_bact', 0)});
     // v4 Г4: the price scale, the magnet and hidden drawings — this device's (sr_bscale, sr_bmag, sr_bdhide)
     const sc = K.load('sr_bscale', ''); prefs.scale = sc === 'log' || sc === 'pct' ? sc : ''; prefs.mag = !!K.load('sr_bmag', false); prefs.hide = !!K.load('sr_bdhide', false); syncDrawActs();
