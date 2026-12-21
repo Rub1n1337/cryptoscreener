@@ -146,12 +146,19 @@
   --gl-pane-ph:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 30%) padding-box,linear-gradient(rgba(12,13,16,.42),rgba(12,13,16,.42)) padding-box,
     linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 30%,rgba(255,255,255,.03)) border-box;
   --gl-in-s1:rgba(255,255,255,.035);--gl-in-s2:rgba(255,255,255,.06);--gl-in-s3:rgba(255,255,255,.10);--gl-in-ln:rgba(255,255,255,.07);--gl-in-ln2:rgba(255,255,255,.13);
-  --gl-stuck:rgba(10,11,13,.97);--gl-win-in:rgba(24,25,30,.96);--gl-blur-pane:32px;--gl-sat-pane:170%;--gl-blur-pane-ph:16px;--gl-sat-pane-ph:160%;
+  
+  /* --gl-pane's three layers again for the bands that hide what scrolls under them (the gold paler: the band's saturate() returns it) */
+  --gl-band:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 60%),linear-gradient(rgba(12,13,16,.40),rgba(12,13,16,.40)),
+    linear-gradient(150deg,rgba(255,255,255,.48),rgba(255,255,255,.10) 24%,rgba(255,255,255,.04) 60%,rgba(218,181,112,.34));
+ --gl-win-in:rgba(24,25,30,.96);--gl-blur-pane:32px;--gl-sat-pane:170%;--gl-blur-pane-ph:16px;--gl-sat-pane-ph:160%;
   --gl-chip:rgba(255,255,255,.07);--gl-chip-on:rgba(255,255,255,.16)}
 :root[data-theme=light][data-glass="3"]{
   --gl-page:radial-gradient(900px 620px at 26% 6%,rgba(242,179,61,.36),transparent 64%),radial-gradient(900px 700px at 86% 78%,rgba(92,140,255,.28),transparent 64%),
     radial-gradient(640px 460px at 50% 104%,rgba(45,190,170,.18),transparent 68%);
-  --gl-head:rgba(255,255,255,.55);--gl-bar-ph:rgba(255,255,255,.55);--gl-stuck:rgba(246,246,244,.97);--gl-win-in:rgba(250,250,248,.97);
+  --gl-head:rgba(255,255,255,.55);--gl-bar-ph:rgba(255,255,255,.55);
+  --gl-band:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42)),linear-gradient(transparent,transparent),
+    linear-gradient(150deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06) 62%,rgba(163,128,56,.25));
+ --gl-win-in:rgba(250,250,248,.97);
   --gl-pane:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42)) padding-box,
     linear-gradient(150deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06) 62%,rgba(185,128,10,.25)) border-box;
   --gl-pane-sh:inset 0 1px 0 #fff,0 30px 60px -32px rgba(10,11,13,.28);
@@ -2638,21 +2645,24 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 @media(min-width:701px){
   :root[data-glass="3"] .top::before,:root[data-glass="3"][data-nav=rail]:not(.locked) .top::before{background:var(--gl-head);
     backdrop-filter:blur(var(--gl-blur-panel)) saturate(var(--gl-sat-panel));-webkit-backdrop-filter:blur(var(--gl-blur-panel)) saturate(var(--gl-sat-panel))}
-  :root[data-glass="3"] .top{border-color:var(--gl-head-line);--s2:var(--gl-head-s2);--s3:var(--gl-head-s3)}
+  /* --s1 too: the search field and the bot's block in the rail were black on the glass (owner 21.12; the board leaves them solid) */
+  :root[data-glass="3"] .top{border-color:var(--gl-head-line);--s1:var(--gl-in-s1);--s2:var(--gl-head-s2);--s3:var(--gl-head-s3)}
   :root[data-glass="3"] body #market:not(.bx) :is(#cards,.tpanel){margin:10px;border:1px solid transparent;border-radius:14px;background:var(--gl-pane);box-shadow:var(--gl-pane-sh);
     backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane));-webkit-backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane));
     --s1:var(--gl-in-s1);--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line:var(--gl-in-ln);--line2:var(--gl-in-ln2)}
-  /* at rest they are the pane itself (as on the board); stuck under the top, a frosted band (the «Мягко» table head's) so the rows
-     scrolling under them don't show through. Without scroll-state queries (Safari, Firefox) the band is always there */
+  /* at rest they are the pane itself (as on the board); stuck under the top they must hide the rows that run under them and still
+     look like the pane's glass (a solid band was a black stripe, owner 21.12). A blur can't do both here (inside a pane it blurs only
+     the pane's own content), so the band repeats what the pane shows: the page's light, fixed to the window, under the pane's fill.
+     Without scroll-state queries (Safari, Firefox) the band is always there — in the pane's own colours it isn't seen */
   :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead){background:transparent;container-type:scroll-state}
-  :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    --y:calc(-1 * var(--py,0px));--s:calc(100% + 2px) var(--ph,100%);   /* --py, --ph: how far down its pane the band is, the pane's height (app/market.js) */
+    --gl-ba:scroll,scroll,scroll,fixed,fixed,fixed,fixed,fixed;--gl-bs:var(--s),var(--s),var(--s),auto,auto,auto,auto,auto;--gl-bp:-1px var(--y),-1px var(--y),-1px var(--y),0 0,0 0,0 0,0 0,0 0}
   @container scroll-state(stuck: top){
-    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{background:var(--gl-stuck);
-      backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head));-webkit-backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head))}
+    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{background:var(--gl-band),var(--gl-page),var(--bg);background-repeat:no-repeat;background-attachment:var(--gl-ba);background-size:var(--gl-bs);background-position:var(--gl-bp);filter:saturate(var(--gl-sat-pane))}
   }
   @supports not (container-type:scroll-state){
-    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{background:var(--gl-stuck);
-      backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head));-webkit-backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head))}
+    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{background:var(--gl-band),var(--gl-page),var(--bg);background-repeat:no-repeat;background-attachment:var(--gl-ba);background-size:var(--gl-bs);background-position:var(--gl-bp);filter:saturate(var(--gl-sat-pane))}
   }
 }
 @media(min-width:768px){
@@ -2664,6 +2674,22 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
     top:calc(var(--top-h) + 10px);height:calc(100dvh - var(--top-h) - 20px);
     backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane));-webkit-backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane));
     --s1:var(--gl-in-s1);--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line:var(--gl-in-ln);--line2:var(--gl-in-ln2)}
+  /* the card's actions, the same way. They are moved by a transform (cfpin), where «fixed» doesn't hold: the light is laid from the
+     window's bottom right corner, near which they always stand (--cf-x, --cf-y: how far) */
+  /* held at the window's bottom (cfpin) the pane's 11 px gap showed the card's text under them: here they are held 11 px lower until
+     the pane's own bottom comes up. --cf-up: how far up the card they are held, for the light they repeat — an animation of its own,
+     so the move itself stays the browser's */
+  :root[data-glass="3"] body:not(.wide) #market:not(.bx) #cpanel .cfoot{background:none}
+  :root[data-glass="3"].cfpin body:not(.wide) #market:not(.bx) #cpanel .cfoot{animation-name:cfpin-gl!important;animation-range:0 max(1px,calc(var(--cy,0px) - 11px))!important}
+  :root[data-glass="3"].cfpin body:not(.wide) #market:not(.bx) #cpanel .cfoot:is(.cfoot)::after,:root[data-glass="3"].cfpin body:not(.wide) #market:not(.bx) #cpanel .cfoot::before{animation-name:cf-up!important;
+    animation-duration:auto!important;animation-timing-function:linear!important;animation-fill-mode:both!important;animation-timeline:scroll(root)!important;animation-range:0 max(1px,var(--cy,0px))!important}
+  :root[data-glass="3"] body:not(.wide) #market:not(.bx) #cpanel .cfoot:is(.cfoot)::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;--up:0px}
+  :root[data-glass="3"] body:not(.wide) #market:not(.bx) #cpanel .cfoot::before{z-index:-1;--up:var(--cf-h,64px)}
+  :root[data-glass="3"] body:not(.wide) #market:not(.bx) #cpanel .cfoot:is(.cfoot)::after,:root[data-glass="3"] body:not(.wide) #market:not(.bx) #cpanel .cfoot::before{
+    --s:calc(100% + var(--sp6) * 2 + 1px) calc(100dvh - var(--top-h) - 20px);--p:right calc(-1 * var(--sp6)) bottom calc(-1px - var(--up) - var(--cf-up));
+    --w:100vw 100dvh;--q:right calc(-1 * var(--sp6)) bottom calc(-11px - var(--up));
+    background:var(--gl-band),var(--gl-page),var(--bg);background-repeat:no-repeat;filter:saturate(var(--gl-sat-pane));
+    background-size:var(--s),var(--s),var(--s),var(--w),var(--w),var(--w),var(--w),var(--w);background-position:var(--p),var(--p),var(--p),var(--q),var(--q),var(--q),var(--q),var(--q)}
 }
 @media(max-width:700px){
   :root[data-glass="3"] body{background:var(--gl-page-ph),var(--bg);background-attachment:fixed}
@@ -2674,6 +2700,9 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   :root:not([data-theme=light])[data-glass="3"] #market .mk-q:not([aria-pressed=true]):not(.on){background:var(--gl-chip)}
   :root:not([data-theme=light])[data-glass="3"] #market :is(.mk-q[aria-pressed=true],.mk-q.on){background:var(--gl-chip-on)}
 }
+@property --cf-up{syntax:"<length>";inherits:true;initial-value:0px}
+@keyframes cfpin-gl{from{transform:translateY(min(0px,calc(11px - var(--cy,0px))))}to{transform:none}}
+@keyframes cf-up{from{--cf-up:var(--cy,0px)}to{--cf-up:0px}}
 @media(prefers-reduced-transparency:reduce){:root[data-glass="3"] body{background:var(--bg)}}
 /* «Сила ▾» / «Сторона ▾» hang their window from the bar, not from the chips' row that scrolls sideways and cut it off (popShow) */
 @media(min-width:701px){#market .mk-qs .mk-pw.q-d{position:static}}

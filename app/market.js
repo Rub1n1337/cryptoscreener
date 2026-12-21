@@ -1289,6 +1289,15 @@ $('#mkQs').addEventListener('scroll', fadeQs, {passive:true}); addEventListener(
 // through when the bar's height differed (zoom, a wrapped chip). Rounded down, so the head overlaps it rather than leaving a gap
 { const bar = document.querySelector('#market .tpanel>.mk-bar');
   if (bar) new ResizeObserver(() => $('#market').style.setProperty('--mbar-h', Math.floor(bar.getBoundingClientRect().height) + 'px')).observe(bar); }
+// «Стекло»: the stuck bar and head repeat their pane's own light so they hide the rows without a black stripe (app.css --gl-band):
+// how far down the pane each of them is (--py) and the pane's height (--ph)
+{ const pane = $('#market .tpanel'), bands = [pane?.querySelector(':scope>.mk-bar'), $('#mtable thead')].filter(Boolean); let q = 0;
+  const place = () => { q = 0; if (document.documentElement.dataset.glass !== '3' || !pane.offsetParent) return;
+    const p = pane.getBoundingClientRect(), ys = bands.map(b => Math.round(b.getBoundingClientRect().top - p.top - pane.clientTop));
+    bands.forEach((b, i) => { b.style.setProperty('--py', ys[i] + 'px'); b.style.setProperty('--ph', Math.round(p.height) + 'px'); }); };
+  const soon = () => { q ||= requestAnimationFrame(place); };
+  if (pane) { addEventListener('scroll', soon, {passive:true}); new ResizeObserver(soon).observe(pane);
+    new MutationObserver(soon).observe(document.documentElement, {attributes:true, attributeFilter:['data-glass']}); } }
 fadeQs();
 $('#N').oninput = e => { S.N = +e.target.value; $('#Nv').value = S.N; computeChartSoon(); };
 $('#k').oninput = e => { S.k = +e.target.value; $('#kv').value = S.k; computeChartSoon(); };
