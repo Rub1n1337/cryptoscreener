@@ -19,7 +19,7 @@ import {renderChart, hoverIndex, priceAt, viewRange, wheelPx, wheelZoom, attachZ
 import * as BOT from './bot.js';   // wave 6
 import {J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
   sharedProf, sharedIdle, openPnl, pickProfile, parseShared, showImport, importByLink, openForm, formDirty, syncServerBot, fetchServerBot,
-  profileBot, botGone, fetchShared, renderBotPanel, renderGuard, renderServer, tgName} from './bot.js';
+  profileBot, botGone, fetchShared, loadErr, retryJournal, renderBotPanel, renderGuard, renderServer, tgName} from './bot.js';
 import * as JOURNAL from './journal.js';   // wave 5
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
@@ -51,17 +51,18 @@ BOT.start({S:() => S, cache:() => cache, cacheTag:() => cacheTag, chart:() => ch
   rescanNow() { clearTimeout(scanTimer); scan(); }});
 
 // ---------- journal, trade card: app/journal.js (wave 5); their listeners start here ----------
-JOURNAL.start({J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot,
+JOURNAL.start({J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot, loadErr:() => loadErr(),
   renderServer:() => renderServer(), profSet:p => profSet(p), activeProfile:() => activeProfile(), sharedNoEdge:() => sharedNoEdge(), sharedIdle:() => sharedIdle(),
   sharedProf:() => sharedProf(), profPlain:p => profPlain(p), profSummary:p => profSummary(p), liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(),
   openPnl:p => openPnl(p), compsHtml:(...a) => compsHtml(...a), chartTop:() => chartTop()});
 
 // ---------- UI wiring ----------
 MK.startWiring();   // the market's settings, table filters, sorting and chart header; the phone sheet's buttons (app/market.js)
-$('#jdesc').onclick = e => {
-  if (e.target.closest('#jSharedBt') && SJ) profToBacktest(sharedProf(), 'общий бот');
+$('#journal').addEventListener('click', e => {
+  if (e.target.closest('[data-jbt]') && SJ) profToBacktest(sharedProf(), 'общий бот');
+  if (e.target.closest('[data-jretry]')) retryJournal();
   if (e.target.closest('#jSharedTg') && tgBot) window.open(`https://t.me/${encodeURIComponent(tgBot)}?start=go`, '_blank', 'noopener');
-};
+});
 // table rows open with Enter / Space, like a click
 document.addEventListener('keydown', e => {
   const tr = e.target.closest?.('tr.row'); if (!tr || e.target !== tr) return;

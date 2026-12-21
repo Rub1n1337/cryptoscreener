@@ -2162,11 +2162,170 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
   .tcal-empty{width:calc(100% - 16px)}
 }
 @media(max-width:359.98px){.tcal-d{height:46px}.tcal-c{top:4px;padding:0 1.5px;letter-spacing:-.04em}.tcal-pk{font-size:11px}}   /* 5 signs («+1.2k») need 11 px in a 35 px cell; day «28» beside «28» trades */
-/* the journal (wave 7): the answer first — the balance, and the shared bot's «no edge» beside it at the same level (canvas «Журнал») */
-.htop.ne{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);grid-template-areas:"bal ne" "side ne";align-items:start;gap:var(--sp3) var(--sp6)}
-.htop.ne .hbal{grid-area:bal}.htop.ne .hside{grid-area:side}.htop.ne .hne{grid-area:ne;margin:0;align-self:stretch}
-.hne b{font-size:var(--fs-15);font-weight:500;display:block;margin-bottom:4px}
-@media(max-width:1099.98px){.htop.ne{grid-template-columns:minmax(0,1fr);grid-template-areas:"bal" "ne" "side"}}
+/* ---------- the journal by its boards (canvas «Журнал»: Journal, Journal1024, 1180, 768, 1920 and the light ones; map
+   tests/canvas-map/journal.json) ---------- */
+/* every width */
+.hero .cents{font-size:.6em;color:var(--mute);letter-spacing:-.02em}
+#journal .hchg{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mute)}#journal .hchg .num{color:var(--text)}#journal .hchg .num.pos{color:var(--lo)}
+.hne b{font-size:var(--fs-15);font-weight:500;display:block;margin-bottom:4px}.hne p{margin:0}.hne .num{font-size:.93em}
+.hne-go{all:unset;cursor:pointer;color:var(--text);text-decoration:underline;text-underline-offset:3px;margin-top:8px}
+@media(max-width:700px){.hne-go{position:relative}.hne-go::after{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:44px;transform:translateY(-50%)}}   /* the finger's band, the words keep their size */
+.hne-go:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:var(--r-xs)}
+.jq{background:var(--s1);border-radius:var(--r);overflow:hidden}
+.jq-ln{fill:none;stroke:var(--text);stroke-width:1.8;stroke-linejoin:round}.jq-dd{fill:var(--up);fill-opacity:.05}
+.jq-st{stroke:var(--faint);stroke-opacity:.5;stroke-dasharray:3 5}
+.jq-t{position:absolute;left:14px;top:10px;font-size:11px;color:var(--faint);pointer-events:none}
+.jq .hdim{top:0;bottom:0;right:0;opacity:.78}.jq .hcross{background:var(--text);opacity:.16}
+.jq .hdot{background:var(--acc);box-shadow:0 0 0 3px var(--s1),0 0 16px 4px color-mix(in srgb,var(--acc) 45%,transparent)}
+.jq .htip{top:auto;bottom:8px;padding:2px 8px;border:0;border-radius:6px;background:var(--s3);box-shadow:none;font:11px/1.5 var(--mono);color:var(--mute);text-align:center}
+.jq .htip .faint{color:var(--mute)}
+/* no journal yet: the labels stand, the rest shimmers in its place; a failed load (canvas «TradesStates») */
+.jwait .hv .wv,.jwait .hchg .wv{display:block;max-width:100%}.jw-q{height:190px!important;border-radius:var(--r)}
+#journal tbody tr.jsk,#journal tbody tr.jsk>td{display:block;padding:0!important;border:0}
+.jsk td>div{display:grid;grid-template-columns:1.1fr .8fr .9fr 1fr .8fr;gap:8px;align-items:center;height:36px;border-bottom:1px solid var(--line)}.jsk div>.wv{border-radius:var(--r-pill)}.jsk div>.wv:nth-child(n+4){justify-self:end}
+#journal #jopen tr.jsk>td{padding:0 18px!important}#jopen .jsk td>div:last-child{border:0}
+.jw-n{height:145px!important;border-radius:var(--r)}@media(min-width:1024px){.jw-n{height:204px!important}}@media(min-width:1440px){.jw-n{height:164px!important}}@media(max-width:700px){.jw-n{width:100%;height:200px!important}}
+@media(min-width:701px){#jclosed .jsk td>div{grid-template-columns:.9fr .7fr .8fr 1fr .8fr;gap:0;height:39px}}
+#journal #jclosed tr.jslow,#journal #jclosed tr.jslow td{display:block;border:0;padding:6px 0;font-size:var(--fs-13)}#journal #jclosed tr.jslow td:empty{display:none}
+#journal tr.jerr{display:block}#journal #jclosed tr.jerr td{display:flex;flex-direction:column;align-items:center;gap:var(--sp3);padding:56px 24px;border:0;text-align:center;white-space:normal;font-size:var(--fs-14);line-height:1.5;color:var(--mute)}
+.jerr b{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--text)}.jerr b i{width:8px;height:8px;border-radius:50%;background:var(--up)}
+.jerr button{height:36px;padding:0 var(--sp4);border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none;color:var(--text);font-size:var(--fs-13);font-weight:500}@media(max-width:700px){.jerr button{height:48px}}
+#jopenN{font-size:inherit!important;color:var(--faint)!important}
+.srv-l{margin-bottom:8px}.srv-l:has(.live.wait){display:none}
+/* a phone keeps its cards (its own boards — wave 12) */
+@media(max-width:700px){#jsub,.jm2,.jq-t span{display:none!important}.jq-t{top:4px;left:8px}#bwhy{margin:8px 0 12px;font-size:13px}#srv .srv-l{display:none}#jopenP,#jmine{margin-bottom:12px}
+  .jhd{align-items:center;margin-bottom:var(--sp3)}.jhd .seg{margin:0}#jdesc .insight{display:none}#jdesc>.sprof{margin-top:10px}}
+html:has(#journal:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* as on «Рынок» (owner 15.12): the boards have no scrollbar */
+html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
+@media(min-width:701px){
+  #journal{--jx:0px;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "p" "c" "o" "t" "d" "m"}   /* my bot's panel (Telegram, profiles, «Дополнительно») goes under the lists: its state is beside the balance */
+  #journal.hidden{display:none}
+  .wrap:has(>#journal:not(.hidden)){padding-top:0}
+  #journal>*{min-width:0;margin:0 var(--jx) 22px}
+  #journal>.jhd{grid-area:h;margin:0 0 24px;height:61px;box-sizing:border-box;padding:0 var(--jx);flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:var(--sp4);border-bottom:1px solid var(--line)}
+  #pimp{grid-area:p}#jcards{grid-area:c}#jmine{grid-area:m}#jopenP{grid-area:o}#jclosedP{grid-area:t}#jdesc{grid-area:d}
+  .jhd h2{font-size:var(--fs-18);line-height:normal;font-weight:500;letter-spacing:normal}
+  #journal .jhd .seg{flex:none;margin:0;padding:3px;gap:2px;border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none}
+  #journal .jhd .seg .tab{height:31px;padding:0 16px;border-radius:var(--r-pill);font-size:var(--fs-13);font-weight:400;color:var(--mute)}
+  #journal .jhd .seg .tab.on{background:var(--s3);color:var(--text);box-shadow:none}
+  #jsub{display:none;font-size:var(--fs-12);color:var(--faint);white-space:nowrap}
+  /* the server's status: a quiet line at the right of the header, its minutes open under it */
+  #journal>#srv{position:absolute;top:0;right:var(--jx);margin:0;z-index:12}
+  #srv .dis{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+  #srv summary{height:60px;padding:0;display:flex;align-items:center;gap:.28em;font-size:var(--fs-12);font-weight:400;color:var(--faint);white-space:nowrap;list-style:none;cursor:pointer}
+  #srv summary::after,#srv summary::before,#srv summary::-webkit-details-marker{display:none!important}
+  #srv summary .mute{color:inherit;font-size:inherit}#srv summary .sdot{width:6px;height:6px;margin:0 3px 0 0;box-shadow:none}
+  @media(hover:hover){#srv summary:hover{color:var(--text)}}
+  #srv .dbody{position:absolute;top:52px;right:0;width:min(460px,calc(100vw - var(--rail,0px) - 32px));box-sizing:border-box;padding:var(--sp4);border:0;border-radius:var(--r-l);background:var(--s2);box-shadow:0 0 0 1px var(--line2),0 24px 60px -16px var(--shd)}
+  /* the balance and, at its right, the warning or my bot's state */
+  #jcards .hero{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+  #jcards .htop{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 24px;align-items:stretch;margin:0 0 22px}
+  #jcards .hbal{display:flex;flex-direction:column;gap:10px}
+  #jcards .hbal .t{font-size:var(--fs-12);line-height:16px;font-weight:500;color:var(--faint);text-transform:none;letter-spacing:normal}
+  #jcards .hbal .hv{margin:0;font-size:48px;line-height:1;font-weight:400;letter-spacing:-.02em}
+  #jcards .hv .cur{font-weight:400;color:var(--faint);opacity:1;margin:0}#jcards .hv .cents{font-size:28px}
+  #jcards .hchg{flex-wrap:nowrap;gap:18px;line-height:normal}
+  #jcards .hside,#jcards .hero>.insight,#jcards .haxis,#jcards .statrow :is(.s,.dchip),#jdesc .jd-t{display:none}
+  #jcards .hne{margin:0;padding:var(--sp4) 18px;display:block;border:0;border-radius:var(--r);background:var(--warn-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 22%,transparent)}
+  .hne>svg{display:none}.hne-b{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  #jcards .hne b{margin:0;color:var(--acc);line-height:normal}.hne p,.hne-go{font-size:var(--fs-13);line-height:1.5;color:var(--mute)}.hne-go{margin:0;line-height:normal;color:var(--text)}
+  .hne .num{color:var(--text);font-size:inherit}
+  #jcards .jq{height:190px}
+  #jcards .statrow{display:flex;flex-wrap:wrap;gap:var(--sp4) var(--sp8);margin:22px 0 0;padding:2px 0 18px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none;overflow:visible}
+  #jcards .statrow .card{display:flex;flex-direction:column;gap:4px;padding:0;border:0;background:none;box-shadow:none}
+  #jcards .statrow .t{font-size:var(--fs-12);line-height:normal;font-weight:400;color:var(--faint);text-transform:none;letter-spacing:normal}
+  #jcards .statrow .v{margin:0;font:400 var(--fs-18)/normal var(--mono);letter-spacing:normal}
+  /* my bot's state card */
+  .htop .bhero{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-start;gap:10px;padding:var(--sp4) 18px;border:0;border-radius:var(--r);background:var(--s1);box-shadow:none}
+  .htop .bhero>div:first-child{flex:none!important;width:100%}
+  .htop .bh-t{gap:8px;font-size:var(--fs-14);font-weight:500}.htop .bh-t .sdot{width:6px;height:6px;margin:0;box-shadow:none}
+  .htop .bh-s{margin-top:10px;font-size:var(--fs-13);color:var(--mute)}
+  .htop .bh-a{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
+  .htop .bh-a button{height:32px;padding:0 12px;border:0;font-size:var(--fs-13);font-weight:400}.htop .bh-a button:not(.primary){background:var(--s3);box-shadow:none}
+  .htop .bh-a button.bh-q{background:transparent;color:var(--mute)}
+  /* the two lists: no panel around them, the words on the page */
+  :is(#jopenP,#jclosedP){position:relative;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+  :is(#jopenP,#jclosedP) .ptitle{margin:0 0 10px;font-size:var(--fs-13);line-height:normal;font-weight:500}
+  #jclosedP .ptitle{margin:0 0 6px;height:31px;display:flex;align-items:center}#jclosedP .ptitle>span{display:none}
+  #jcloseAll{position:absolute;top:-6px;right:0}
+  :is(#jopenP,#jclosedP) .tablewrap{max-height:none;overflow:visible;border:0;border-radius:0;background:none}
+  #jclosedP #jfilters{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0;padding:4px 0 2px}
+  #journal :is(#jres,#jview){padding:3px;gap:2px;margin:0;border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none;flex:none}
+  #journal :is(#jres,#jview) .tab{height:25px;min-height:0;padding:0 10px;border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:400;color:var(--mute)}
+  #journal :is(#jres,#jview) .tab.on{background:var(--s3);color:var(--text);box-shadow:none}
+  #journal #jview{position:absolute;top:0;right:0}
+  #jfilters .search{flex:1 1 0;min-width:0;max-width:none;height:32px}
+  #jfilters .search input{width:100%;height:32px;min-height:0;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-12)}
+  #jshown{margin:6px 0 0}
+  /* closed trades: five columns of the board (coin, side, exit, PnL, R); the rest of a trade is in its card */
+  #jlistW :is(table,thead,tbody){display:block;width:100%}
+  #jlistW :is(#jhead,tr.row){display:grid;grid-template-columns:.9fr .7fr .8fr 1fr .8fr;align-items:center}
+  #jlistW :is(#jhead th,tr.row td){display:none;padding:0;border:0;background:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  #jlistW :is(#jhead th,tr.row td):is(:nth-child(2),:nth-child(3),:nth-child(7),:nth-child(11),:nth-child(12)){display:block}
+  #jlistW :is(#jhead th,tr.row td):is(:nth-child(11),:nth-child(12)){text-align:right}
+  #jhead,#jcoins thead{position:static}
+  #journal :is(#jhead,#jchead) th{position:static;font-size:var(--fs-12);font-weight:400;text-transform:none;letter-spacing:normal;color:var(--faint);background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #journal :is(#jhead,#jchead) th.sorted{color:var(--text)}
+  #jhead{padding:8px 0 2px}
+  #jclosed tr.row{height:39px;box-sizing:border-box;padding-bottom:6px;border-top:1px solid var(--line);font-size:var(--fs-13)}
+  #jclosed .coin i{display:none}
+  #jclosed td:nth-child(7) .tag{display:inline;padding:0;border-radius:0;background:none;box-shadow:none;font-size:inherit;font-weight:400;color:var(--mute)}
+  #jclosed tr.row td:is(:nth-child(11),:nth-child(12)),#jcoins tr.crow td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--fs-13)}
+  #jclosed tr.row td:nth-child(11) b,#jcoins tr.crow td b{font-weight:400}#jcoins tr.crow td .coin b{font-weight:500}
+  #jclosed td.neg:nth-child(11),#jcoins tr.crow td.neg:nth-child(5){color:var(--text)}   /* a loss is not painted here: colour is for what grew (board) */
+  #jclosed td:nth-child(12),#jcoins tr.crow td:is(:nth-child(3),:nth-child(4),:nth-child(6)){color:var(--mute)}
+  #jclosed tr:not(.row),#jclosed tr:not(.row) td{display:block}
+  #journal #jclosed tr.jday td{padding:14px 0 6px;border:0;font-size:var(--fs-12);line-height:normal;font-weight:400;color:var(--faint)}
+  #journal #jclosed tr.jday:first-child td{padding-top:6px}
+  #jclosed tr.jday td>span{font-family:var(--mono)}#jclosed tr.jday td>.neg{color:var(--mute)}
+  /* by coins */
+  #jcoins th,#jcoins tr.crow td{padding:0 6px;height:39px;box-sizing:border-box;border:0;border-top:1px solid var(--line);text-align:right}
+  #jcoins th{height:30px;border:0}#jcoins tr:not(.csub)>:first-child{padding-left:0!important;text-align:left!important}#jcoins tr:not(.csub)>.cchev{width:22px;padding:0}
+  #jcoins .coin i{display:none}
+  #jcoins tr.csub>td{border-radius:0 0 var(--r-s) var(--r-s);padding:4px 10px 10px}
+  /* a coin's trades in half the width: the prices and the time held in a second line */
+  #jcoins .csub-r{grid-template-columns:92px 48px minmax(0,1fr) auto 56px;gap:2px 8px;font-size:var(--fs-12)}
+  #jcoins .csub-r>span:nth-child(3){grid-area:2/1/3/4;color:var(--faint)}#jcoins .csub-r>span:nth-child(5){grid-area:2/4/3/6;text-align:right;color:var(--faint)}
+  #jcoins .csub-r>span:nth-child(4){grid-area:1/3}#jcoins .csub-r>span:nth-child(6){grid-area:1/4}#jcoins .csub-r>span:nth-child(7){grid-area:1/5}
+  #jcoins .csub-r .tag{padding:0;background:none;font-size:inherit;font-weight:400;color:var(--mute)}#jcoins .csub-r .neg:nth-child(6){color:var(--text)}#jcoins .csub-r>span:nth-child(7){color:var(--mute)}#jcoins .csub-r b{font-weight:400}
+  /* the row the arrows are on: the bar stands before the row, its first shown cell has no padding to hold it */
+  #jcoins tr.crow:focus-visible>td:first-child{box-shadow:none;position:relative;overflow:visible}:is(#jclosed,#jopen) tr.row{position:relative}
+  #jcoins tr.crow:focus-visible>td:first-child::before,:is(#jclosed,#jopen) tr.row:focus-visible::before{content:"";position:absolute;left:-8px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--focus)}
+  #jopen tr.row:focus-visible::before{left:0}
+  /* open positions: a row of the same kind on the block's surface, its entry, take and stop in a second line */
+  #jopenP table,#jopen{display:block}#jopenP thead{display:none}
+  #jopen{border-radius:var(--r);background:var(--s1);overflow:hidden}
+  #jopen tr.row{display:grid;grid-template-columns:.9fr .7fr .9fr 1fr .8fr auto;align-items:center;gap:4px 0;padding:10px 18px;font-size:var(--fs-13)}
+  #jopen tr.row+tr.row{border-top:1px solid var(--line)}
+  #jopen tr.row td{display:none;padding:0;border:0}
+  #jopen tr.row td:is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(9),:nth-child(10),.jx){display:block;text-align:left}
+  #jopen td:nth-child(3){grid-column:2}#jopen td:nth-child(5){grid-column:3}#jopen td:nth-child(9){grid-column:4}#jopen td:nth-child(10){grid-column:5}#jopen td.jx{grid-column:6}
+  #jopen td:is(:nth-child(5),:nth-child(9),:nth-child(10)){font-family:var(--mono);font-variant-numeric:tabular-nums}#jopen tr.row td:is(:nth-child(9),:nth-child(10)){text-align:right}
+  #jopen tr.row td:nth-child(5){color:var(--mute)}#jopen td:nth-child(10){color:var(--mute)}
+  #jopen .coin i{display:none}#jopen td.jx button{margin-left:12px}
+  #jopen tr.row td.jm2{display:flex;flex-wrap:wrap;gap:0 10px;grid-column:1/-1;grid-row:2;white-space:normal;font-size:var(--fs-12);color:var(--faint)}
+  #jopen tr:not(.row),#jopen tr:not(.row) td{display:block}#jopen tr:not(.row) td{padding:22px;border:0;white-space:normal;font-size:var(--fs-13);line-height:1.5;color:var(--mute)}
+  /* under the open positions: what the bot waits for, its rules, the takeaway */
+  #jdesc{font-size:var(--fs-13);display:flex;flex-direction:column;gap:12px}#jdesc:empty{display:none}
+  #jdesc>*{margin:0!important}
+  #jdesc .bh-why{margin:0;padding:var(--sp4) 18px;border:0;border-radius:var(--r);background:var(--s1);color:var(--mute);line-height:1.5}
+  #bwhy{display:flex;flex-direction:column;gap:12px}#bwhy:empty{display:none}#bwhy>*{margin:0!important}#jdesc .sprof{padding:14px 18px;flex-wrap:wrap;border:0;border-radius:var(--r);box-shadow:none}#jdesc .sprof>div:first-child{flex:1 1 300px!important}
+  /* the calendar takes the whole width under the open positions (canvas «Календарь сделок») */
+  #jclosedP:has([data-v=cal].on) .search{flex:0 0 260px}
+}
+@media(min-width:768px){
+  :root[data-nav=rail]:not(.locked) .wrap:has(>#journal:not(.hidden)){max-width:none;overflow-x:clip}
+  :root[data-nav=rail]:not(.locked) #journal{--jx:var(--sp7);width:calc(100vw - var(--rail));margin-left:calc(-1 * var(--sp4))}
+}
+@media(min-width:1024px){
+  #jcards .htop:has(.hne,.bhero,.jw-n){grid-template-columns:minmax(0,1fr) 360px}
+  #journal{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"h h" "p p" "c c" "o t" "d t" "m m";grid-template-rows:repeat(4,auto) 1fr auto}
+  #journal>:is(#jopenP,#jdesc){margin-right:14px}#journal>#jclosedP{margin-left:14px}
+  #journal:has(#jview [data-v=cal].on){grid-template-areas:"h h" "p p" "c c" "o d" "t t" "m m";grid-template-rows:none}
+  #journal:has(#jview [data-v=cal].on)>#jclosedP{margin-left:var(--jx)}#journal:has(#jview [data-v=cal].on)>#jdesc{margin-left:14px;margin-right:var(--jx);padding-top:26px}
+}
+@media(min-width:1440px){#jcards .htop:has(.hne,.bhero,.jw-n){grid-template-columns:minmax(0,1fr) 420px}#jcards .statrow{column-gap:40px}#jsub{display:block}}
+@media(min-width:1920px){#jcards .htop:has(.hne,.bhero,.jw-n){grid-template-columns:minmax(0,1fr) 520px}#jcards .statrow{column-gap:56px}}
 /* the backtest (wave 9): narrower than 1024 the form stands above the result, and after a run it folds into one line «what we
    test · Изменить · Запустить снова» (#backtest.bt-fold, canvas «Бэктест» 768); from 1024 the form stays on the left */
 .btsum{display:none;align-items:center;gap:var(--sp3);padding:12px 14px;margin-bottom:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1)}

@@ -690,6 +690,58 @@ scenario('market-table', async () => {
   await click(A, '#fchips [data-unset=sort]'); await quiet(A); eq(await arrows(), { head: '↓' }, 'the chip brings the usual order back');
 });
 
+// the journal of the shared bot left open (audit 21.12, B2): new runs move the minute cells and the share by themselves, the opened
+// details stay open and the rest of the journal is not drawn again; the same runs show on «Мой бот» on a computer
+scenario('journal-server-live', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'shared' });
+  const min = 6e4, now = Date.now(), run = (i, good) => ({ ts: new Date(now - i * min).toISOString(), ok: good, ms: 900, scanned: 47, signals: 0, opened: 0, closed: 0, error: good ? null : 'сбой' });
+  let runs = Array.from({ length: 200 }, (_, i) => run(i, i > 99));   // the last 100 minutes failed
+  await ctx.addInitScript(() => { const si = window.setInterval; window.setInterval = (f, ms, ...a) => si(f, ms === 30000 ? 800 : ms, ...a); });   // the page's poll, sooner
+  await ctx.route(/rest\/v1\/bot_runs/, r => json(r, runs));
+  const A = await tab(ctx, '#journal');
+  const seen = () => A.evaluate(() => ({ red: document.querySelectorAll('#srv .strip .err').length, share: +/(\d+)% проверок/.exec(document.querySelector('#srv summary')?.textContent || '')?.[1], open: !!document.querySelector('#srv details')?.open, mark: !!document.querySelector('#jcards > .b2') }));
+  await until(A, () => document.querySelectorAll('#srv .strip .err').length > 90, null, 'the failed minutes are red');
+  await A.waitForTimeout(1500);   // the first answers are drawn
+  await A.evaluate(() => { document.querySelector('#srv summary').click(); document.querySelector('#jcards').insertAdjacentHTML('beforeend', '<i class="b2"></i>'); });
+  const was = await seen();
+  runs = runs.map((r, i) => run(i, true));
+  await until(A, () => !document.querySelector('#srv .strip .err'), null, 'the cells follow the new runs');
+  eq([was.share < 60, was.open, await seen()], [true, true, { red: 0, share: 100, open: true, mark: true }], 'cells and share moved, the details open, the journal not redrawn');
+  await click(A, '.jm[data-m=mine]'); await quiet(A);
+  ok(await A.evaluate(() => !document.querySelector('#srv').classList.contains('hidden')), 'the server\'s status on «Мой бот» too');
+});
+
+// the shared journal that doesn't arrive (canvas «TradesStates»): placeholders, then «Журнал не загрузился», «Повторить» brings it
+scenario('journal-load', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'shared' });
+  let mode = 'hang'; const held = [];
+  await ctx.route(/rest\/v1\/bot_state/, (r, q) => mode === 'hang' ? void held.push(r) : mode === 'down' ? json(r, { message: 'сбой' }, 500) : srv.route(r, q));
+  const A = await tab(ctx, '#journal'), st = () => A.evaluate(() => [document.querySelectorAll('#jclosed .jsk .wv').length, document.querySelector('#jclosed .jerr b')?.textContent || '', /10.000/.test(document.querySelector('#jcards .hv').textContent)]);
+  await until(A, () => !!document.querySelector('#jclosed .jsk'), null, 'the placeholders');
+  eq(await st(), [25, '', false], 'loading');
+  mode = 'down'; for (const r of held.splice(0)) await json(r, { message: 'сбой' }, 500);
+  await until(A, () => !!document.querySelector('[data-jretry]'), null, 'the failure is said');
+  eq(await st(), [0, 'Журнал не загрузился', false], 'failed');
+  mode = 'hang'; await click(A, '[data-jretry]'); await quiet(A); eq(await st(), [25, '', false], '«Повторить»: the placeholders again');
+  mode = 'up'; for (const r of held.splice(0)) await srv.route(r, r.request());
+  await until(A, () => /10.000/.test(document.querySelector('#jcards .hv').textContent), null, 'the journal is here');
+  ok(await A.evaluate(() => !document.querySelector('.jsk, .jerr, .jwait')), 'nothing of the wait is left');
+  ctx.errors.length = 0;   // the failed request itself
+});
+
+// the closed trades sorted by a number: «Вернуть по дням» brings the days back and a reload keeps them
+scenario('journal-by-days', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'shared', sr_jsort: ['pnl', -1] }), t0 = Date.now() - 5 * 864e5;
+  await ctx.route(/rest\/v1\/trades/, r => json(r, [12, -7, 30].map((pnl, i) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t0 + i * 864e5, topen: t0 + i * 864e5, tclose: t0 + i * 864e5 + 36e5 }))));
+  const A = await tab(ctx, '#journal'), days = () => A.evaluate(() => [document.querySelectorAll('#jclosed tr.row').length, document.querySelectorAll('#jclosed tr.jday').length]);
+  await until(A, () => !!document.querySelector('[data-tdays]'), null, 'the way back is offered');
+  eq(await days(), [3, 0], 'by PnL: no days');
+  await click(A, '[data-tdays]'); await quiet(A);
+  eq([await days(), await ls(A, 'sr_jsort'), await A.evaluate(() => !!document.querySelector('[data-tdays]'))], [[3, 3], ['tclose', -1], false], 'by days again');
+  await A.reload(); await ready(A);
+  await until(A, () => document.querySelectorAll('#jclosed tr.jday').length === 3, null, 'a reload keeps the days');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();

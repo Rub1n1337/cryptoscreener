@@ -11,6 +11,7 @@ import {$, coin, cl, usd, rr, fp, dt, dur, reasonTag, normQ, base, esc, savedSor
 
 const ROWS = 300;   // a long 15m backtest drew thousands of rows at once and froze a phone for a moment
 const C_SORTS = {sym:['Монета', 'А → Я', 'Я → А'], n:['Сделок'], win:['Прибыльных'], loss:['Убыточных'], pnl:['PnL'], r:['R']};
+const S_NAME = {tclose:'дата', sym:'монета', side:'сторона', entry:'вход', exit:'цена выхода', size:'размер', reason:'выход', hold:'длительность', gross:'PnL до комиссий', fee:'комиссия', pnl:'PnL', r:'R'};
 const VIEWS = ['list', 'cal', 'coins'];
 const MON = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -70,7 +71,7 @@ function sheetWire() {
 
 // cfg: el — the panel's elements by role (ids stay as they were: tests, Ctrl+K and other modules read them);
 // trades() — the normalized closed trades (M.normTrade) or null while loading; open(id) — the trade card;
-// score — the list has the «Сила» column; sortKey — remember the list's sort (KEYS); noneText — the empty text;
+// score — the list has the «Сила» column; sortKey — remember the list's sort (KEYS); daysBack — offer «Вернуть по дням»; noneText — the empty text;
 // viewKey — this panel's name in sr_tview; period() — [from, to] of the days that can hold trades (the journal: up to now;
 // the backtest: its run), the rest are drawn without a fill; now — the calendar opens on the current month (the journal),
 // else on the last month with trades (a backtest that ended earlier)
@@ -178,6 +179,11 @@ function tradesPanel(cfg) {
       return;
     }
     sortHead(cfg.el.head, sort, dir);
+    // the journal's list has no «Закрыта» head on a computer (canvas) and no heads at all on a phone: the way back to the days is said here
+    if (cfg.daysBack && all.length && !(sort === 'tclose' && dir < 0)) {
+      E.shown.classList.remove('hidden');
+      E.shown.insertAdjacentHTML('beforeend', `<span class="mute">Порядок: ${S_NAME[sort] || sort} ${dir < 0 ? '↓' : '↑'}</span><button class="chip clear" data-tdays>Вернуть по дням</button>`);
+    }
     st.list = list.sort((a, b) => sortBy(sort, dir)(a, b) || b.tclose - a.tclose);
     // in the usual order (newest first) the trades come in days, each headed with its count and result: a log of what each
     // day brought. Sorted by anything else there are no days to group by
@@ -208,6 +214,7 @@ function tradesPanel(cfg) {
     if (r) st.res = r.dataset.v;
     else if (v) { st.view = v.dataset.v; save('sr_tview', {...load('sr_tview', {}), [cfg.viewKey]:st.view}); }
     else if (e.target.closest('[data-tclear]')) { clearTimeout(qT); E.q.value = ''; st.res = ''; if (!isPhone()) E.q.focus({preventScroll:true}); }
+    else if (e.target.closest('[data-tdays]')) { sort = 'tclose'; dir = -1; if (cfg.sortKey) save(cfg.sortKey, [sort, dir]); if (!isPhone()) E.q.focus({preventScroll:true}); }
     else if (e.target.closest('[data-tmore]')) st.all = true;
     else if (e.target.closest('.csub-r')) { cfg.open(e.target.closest('.csub-r').dataset.id); return; }
     else if (e.target.closest('tr.crow')) { const s = e.target.closest('tr.crow').dataset.coin; st.coin = st.coin === s ? null : s; focus = `tr.crow[data-coin="${CSS.escape(s)}"]`; }

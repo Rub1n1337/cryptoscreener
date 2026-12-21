@@ -243,7 +243,7 @@ async function fetchServerBot() {
     if (rpcIs(e, /forbidden/)) profileBot();   // deleted on another device: the profile may have another bot, or none
     // any other failure (no connection, a timeout, a server error) was dropped and the panel kept old numbers as if fresh
     else if (SB_MINE) { SB_MINE.fetchError = String(e.message || e); renderGuard(); }
-    else { ubErr = String(e.message || e); renderBotPanel(); }
+    else { ubErr = String(e.message || e); renderBotPanel(); if (jMode === 'mine' && !$('#journal').classList.contains('hidden')) renderJournal(); }
   }
 }
 // this device no longer has the profile's server bot (deleted here or on another device, asleep and removed, or the profile
@@ -619,12 +619,12 @@ function renderBotPanelNow() {
   const regT = tr?.state || (m => m ? M.regimeOf(m, sAct) : null)(regNow(sAct.tf, renderBotPanel));
   // status card: one sentence about what is happening + one main button
   const checked = srv ? SB_MINE?.checked : J.checked;
-  const title = loading ? (ubErr ? 'Сервер не ответил' : 'Загружаю…') : !on ? 'Бот на паузе' : srv ? 'Бот торгует 24/7' : 'Бот торгует в этой вкладке';
-  const chg = ` <button class="linkbtn" data-act="prof">сменить</button>`;
-  const sub = loading ? (ubErr ? `Не удалось загрузить состояние бота: ${esc(ubErr.slice(0, 120))}. Сайт попробует снова через минуту.` : `Профиль «${act.name}»${chg}.`)
-    : !on ? `Новых сделок не открывает. Профиль «${act.name}»${chg}.`
-    : srv ? `На сервере, даже когда сайт закрыт · профиль «${act.name}»${chg}`
-    : `Профиль «${act.name}»${chg}. Если закрыть вкладку, бот остановится. Журнал в браузере — только на этом устройстве.`;
+  const title = loading ? (ubErr ? 'Сервер не ответил' : 'Загружаю…') : !on ? 'Бот на паузе' : srv ? 'Торгует на сервере 24/7' : 'Торгует в этой вкладке';
+  const what = `Профиль «${act.name}» · риск ${+(sAct.risk * 100).toFixed(2)}% · до ${M.slotsOf(sAct)} ${plural(M.slotsOf(sAct), ['позиции', 'позиций', 'позиций'])}`;
+  const sub = loading ? (ubErr ? `Не удалось загрузить состояние бота: ${esc(ubErr.slice(0, 120))}. Сайт попробует снова через минуту.` : `Профиль «${act.name}»`)
+    : !on ? `Новых сделок не открывает. ${what}`
+    : srv ? what
+    : `${what}. Если закрыть вкладку, бот остановится. Журнал в браузере — только на этом устройстве.`;
   const live = !loading && on ? `<div style="margin-top:6px">${liveTag(checked, 3 * 60e3, 'проверка рынка')}</div>` : '';
   const why = !loading && on ? idleReason(act, regT, srv) : '';
   const ers = botRegime ? M.MAJORS.map(s => `${base(s)} ${botRegime.by?.[s] ? botRegime.by[s].er.toFixed(2) : '—'}`).join(', ') : '';
@@ -636,11 +636,13 @@ function renderBotPanelNow() {
   const market = reg ? `<div class="bh-m" title="ER за 7 дней по часовым свечам: ${ers}. Боковик — когда у всех трёх меньше ${BP.erMax}">Рынок сейчас: <b>${regPlain(reg)}</b> — ${reg === 'flat' ? 'BTC, ETH и SOL ходят в коридоре' : 'крупные монеты в сильном движении'}.${BP.mode === 'auto' ? ` Поэтому бот взял профиль «${act.name}».` : ''}${own}</div>` : '';
   const btns = loading ? ''
     : !on ? `<button class="primary" data-act="on">Продолжить торговлю</button>`
-    : srv ? `<button data-act="off">Поставить на паузу</button>`
-    : `<button class="primary" data-act="server">Запустить на сервере 24/7</button><button data-act="off">Пауза</button>`;
+    : srv ? '' : '<button class="primary" data-act="server">Запустить на сервере 24/7</button>';
+  const acts = btns + '<button data-act="prof" title="Правила, по которым торгует бот: выбрать, изменить, добавить">Профили</button>' + (!loading && on ? '<button class="bh-q" data-act="off" title="Новых сделок бот не откроет">Пауза</button>' : '');
   $('#bhero').className = 'bhero' + (loading ? '' : !on ? ' warn' : srv ? ' ok' : ' warn');
-  $('#bhero').innerHTML = `<div style="min-width:0;flex:1 1 360px"><div class="bh-t"><span class="sdot ${!on ? 'idle' : srv ? '' : 'idle'}"></span>${title}</div><div class="bh-s">${sub}</div>${live}${market}
-    ${srv && SB_MINE?.error ? `<div class="bh-err">Ошибка на сервере: ${esc(SB_MINE.error)}</div>` : ''}${why}</div><div class="bh-a">${btns}</div>`;
+  $('#bhero').innerHTML = `<div style="min-width:0;flex:1 1 360px"><div class="bh-t"><span class="sdot ${!on ? 'idle' : srv ? '' : 'idle'}"></span>${title}</div><div class="bh-s">${sub}</div>
+    ${srv && SB_MINE?.error ? `<div class="bh-err">Ошибка на сервере: ${esc(SB_MINE.error)}</div>` : ''}</div><div class="bh-a">${acts}</div>`;
+  // what it waits for and sees: beside the lists from 701 px, under the card on a phone (renderJournal moves both blocks)
+  $('#bwhy').innerHTML = live || market || why ? `${why}${market}${live}` : '';
   if (whereBusy) whereBtns();
   tickLive();
   // profile picker: a folded row once there are trades to look at (open while there are none); the user's choice is remembered
@@ -727,11 +729,18 @@ async function fetchShared() {
     // what the journal draws: not the time of the last check (a clock, moved in place below) nor the run log (the bell's panel) —
     // both change every bot minute, so the journal was drawn twice on most openings
     const k = JSON.stringify([s.balance, s.start_balance, s.settings, s.last_error, s.regime, open, closed]); shNew = k !== shKey; shKey = k;
-    if (!shNew) { document.querySelectorAll('#jdesc .live[data-ts]').forEach(el => { el.dataset.ts = SJ.checked; }); tickLive(); }
+    if (!shNew) { document.querySelectorAll('#jdesc .live[data-ts]').forEach(el => { el.dataset.ts = SJ.checked; }); tickLive();
+      if (!$('#journal').classList.contains('hidden')) keepFocus(renderServer); }   // the minute cells and the share move on their own
   } catch (e) { if (req < shSeen) return; sharedErr = String(e.message || e); if (SJ) SJ.fetchError = sharedErr; shNew = true; shKey = ''; }   // kept and said (renderGuard), not swallowed
   renderGuard(); renderBotNow(); renderAway();
   if (shNew && !$('#journal').classList.contains('hidden')) renderJournal();
   if (hooks.chart()) { drawChart(); renderDetail(); }
+}
+// the journal that never arrived: why, and «Повторить» — its placeholders again, then the same request
+const loadErr = () => jMode === 'shared' ? sharedErr : ubErr;
+function retryJournal() {
+  if (jMode === 'shared') { sharedErr = ''; renderGuard(); fetchShared(); } else { ubErr = ''; renderBotPanel(); fetchServerBot(); }
+  renderJournal();
 }
 function renderGuard() {
   const el = $('#guard'), MD = BP.where === 'server' ? SB_MINE : J, mine = MD ? M.journalStats(baseOf(MD), MD.closed) : null;
@@ -770,11 +779,13 @@ function renderGuard() {
 // server health of the shared bot: one cell per minute for the last 2 hours
 function renderServer() {
   const el = $('#srv');
-  el.classList.toggle('hidden', jMode !== 'shared' || !SJ);
-  if (jMode !== 'shared' || !SJ) return;
+  // from 701 px it is the status at the right of the header, for either bot (canvas «Журнал»); its details open under it
+  const off = !SJ || (jMode !== 'shared' && isPhone());
+  el.classList.toggle('hidden', off);
+  if (off) return;
   const wasOpen = el.querySelector('details')?.open ? ' open' : '';
   if (SJ.runsError) {   // the runs failed to load: no share to count, say there is no data
-    el.innerHTML = `<details class="dis"${wasOpen}><summary><span class="sdot idle"></span>Работа сервера <span class="mute">· нет данных о проверках</span></summary>
+    el.innerHTML = `<details class="dis"${wasOpen}><summary data-srv title="Проверки рынка по минутам"><span class="sdot idle"></span>Работа сервера <span class="mute">· нет данных о проверках</span></summary>
       <div class="dbody"><div class="mute" style="font-size:12px">Не удалось загрузить прогоны сервера: ${esc(String(SJ.runsError).slice(0, 120))}. Следующий опрос попробует снова.</div></div></details>`;
     return;
   }
@@ -789,9 +800,9 @@ function renderServer() {
   const okN = win.filter(r => r.ok).length, expected = Math.min(240, Math.max(1, Math.round((Date.now() - (runs.length ? Date.parse(runs[runs.length - 1].ts) : Date.now())) / 6e4) + 1));
   const avgMs = okN ? win.filter(r => r.ok).reduce((a, r) => a + r.ms, 0) / okN : null;
   const lastErr = runs.find(r => !r.ok), noColl = win.filter(r => r.ok && r.error).length;
-  const share = okN / expected * 100, st = share >= 95 ? '' : share >= 80 ? 'idle' : 'bad';
-  el.innerHTML = `<details class="dis"${wasOpen}><summary><span class="sdot ${st}"></span>${st ? 'Сервер работает с перебоями' : 'Сервер работает'} <span class="mute">· ${share.toFixed(0)}% проверок успешны за 4 часа</span></summary>
-    <div class="dbody"><div class="mute" style="font-size:12px">Каждая клетка — одна минута за последние 2 часа: зелёная — проверка рынка прошла, жёлтая — прошла, но коллектор не ответил и бот посчитал всё сам (дольше, но так же), красная — ошибка, серая — проверки не было.</div>
+  const share = okN / expected * 100, late = SJ.checked && Date.now() - SJ.checked > 5 * 60e3, st = late ? 'bad' : share >= 95 ? '' : share >= 80 ? 'idle' : 'bad';
+  el.innerHTML = `<details class="dis"${wasOpen}><summary data-srv title="Проверки рынка по минутам"><span class="sdot ${st}"></span>${late ? 'Общий бот не отвечает' : st ? 'Сервер работает с перебоями' : 'Сервер работает'} <span class="mute">· ${share.toFixed(0)}% проверок за 4 ч</span></summary>
+    <div class="dbody"><div class="srv-l">${liveTag(SJ.checked, 5 * 60e3, 'проверка рынка')}</div><div class="mute" style="font-size:12px">Каждая клетка — одна минута за последние 2 часа: зелёная — проверка рынка прошла, жёлтая — прошла, но коллектор не ответил и бот посчитал всё сам (дольше, но так же), красная — ошибка, серая — проверки не было.</div>
     <div class="strip">${cells.join('')}</div>
     <div class="mute" style="font-size:12px">${okN} из ${expected} проверок · в среднем ${avgMs == null ? '—' : (avgMs / 1000).toFixed(1) + ' с'} ·
       ${lastErr ? `последняя ошибка ${dt(Date.parse(lastErr.ts))}: <span class="neg">${esc(lastErr.error)}</span>` : 'ошибок нет'}${noColl ? ` · без коллектора: ${noColl}` : ''}</div></div></details>`;
@@ -931,7 +942,7 @@ $('#jopen').onclick = e => {   // the closed trades open their card from the sha
   const cb = e.target.closest('[data-close]'); if (cb) { closeMine(cb.dataset.close); return; }
   const tr = e.target.closest('tr.row'); if (tr) openTrade(tr.dataset.kind, tr.dataset.id);
 };
-$('#bhero').onclick = e => {
+$('#bhero').onclick = $('#bwhy').onclick = e => {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
   const [k, x, y] = a.split(':');
   if (k === 'on') setOn(true);
@@ -1028,4 +1039,4 @@ $('#ubdel').onclick = async () => {
 
 export {J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
   sharedProf, sharedIdle, myOpen, openPnl, pickProfile, parseShared, showImport, importByLink, shareUrl, openForm, formDirty, runBot, syncServerBot, fetchServerBot,
-  profileBot, botGone, fetchShared, renderBotPanel, renderGuard, renderServer, tgName, mktReg, start, startForm, startPanel};
+  profileBot, botGone, fetchShared, loadErr, retryJournal, renderBotPanel, renderGuard, renderServer, tgName, mktReg, start, startForm, startPanel};

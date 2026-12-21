@@ -478,13 +478,12 @@
 
   <!-- JOURNAL -->
   <section id="journal" class="hidden">
-    <div class="phead"><div><h2>Журнал сделок</h2><p>Результаты бумажной торговли по сигналам сканера. Клик по сделке — её карточка: свечи, вход и выход, и почему бот вошёл.</p></div></div>
-    <div class="seg">
+    <div class="phead jhd"><h2>Журнал</h2><div class="seg">
       <button class="tab jm" data-m="shared" title="Один бот на сервере для всех посетителей. Работает круглосуточно, даже когда сайт никто не открывал">Общий бот 24/7</button>
       <button class="tab jm" data-m="mine" title="Ваш личный бот: торгует по вашим профилям на виртуальные деньги">Мой бот</button>
-    </div>
-    <!-- the answer first: the no-edge warning (shared bot), then the balance; the description, profile and server below it -->
-    <div id="jwarn"></div>
+    </div><span id="jsub"></span></div>
+    <!-- the answer first: the balance with the no-edge warning (shared bot) or the bot's state (mine) beside it, the chart, the numbers;
+         from 701 px #srv is the status at the right of the header, #jdesc stands under the open positions (canvas «Журнал») -->
     <div class="pimp hidden" id="pimp"></div>
     <div id="jcards"></div>
     <div class="sub" id="jdesc"></div>
@@ -492,6 +491,7 @@
     <div class="panel" id="jmine" style="margin-bottom:12px">
       <!-- 1. what the bot is doing right now, in plain words, with one main action (a shared profile's offer #pimp is above the balance) -->
       <div class="bhero" id="bhero"></div>
+      <div id="bwhy"></div>
       <div class="btg" id="btg"></div>
       <!-- 2. which rules it trades by -->
       <details class="dis bsec" id="bprof"><summary>Профиль <span class="mute" id="bprofSum"></span></summary><div class="dbody">
@@ -541,10 +541,10 @@
         <div class="row pfbar" id="pfBar" style="margin-top:12px"><span class="pfbt" id="pfBarT"></span><button id="pfSave" class="primary">Сохранить профиль</button><button id="pfCancel">Отмена</button></div>
       </div>
     </div>
-    <div class="panel" style="margin-bottom:12px"><div class="ptitle jot">Открытые позиции <span>· клик — карточка позиции</span><button id="jcloseAll" class="hidden" title="Закрыть все позиции вашего бота по рынку">Закрыть все</button></div>
+    <div class="panel" id="jopenP"><div class="ptitle jot">Открытые позиции <span id="jopenN"></span><button id="jcloseAll" class="hidden" title="Закрыть все позиции вашего бота по рынку">Закрыть все</button></div>
       <div class="tablewrap"><table><thead><tr>
         <th>Открыта</th><th>Монета</th><th>Сторона</th><th>Вход</th><th>Сейчас</th><th class="hm" title="Сумма позиции в долларах">Размер</th><th class="hm">Тейк</th><th class="hm">Стоп</th>
-        <th title="Нереализованный PnL после комиссии на вход и выход">PnL сейчас</th><th title="Текущий результат в R: 1R — сумма, которую потеряем на стопе">R сейчас</th><th>Сила</th><th aria-label="Закрыть"></th>
+        <th title="Нереализованный PnL после комиссии на вход и выход">PnL сейчас</th><th title="Текущий результат в R: 1R — сумма, которую потеряем на стопе">R сейчас</th><th>Сила</th><th aria-label="Закрыть"></th><th class="jm2"></th>
       </tr></thead><tbody id="jopen"></tbody></table></div>
     </div>
     <div class="panel" id="jclosedP"><div class="ptitle">Закрытые сделки <span id="jhintL">· клик по строке — карточка сделки<span class="sorthint">, по заголовку — сортировка</span></span><span id="jhintC" class="hidden">· клик по монете — все её сделки<span class="sorthint">, по заголовку — сортировка</span></span></div>
@@ -561,8 +561,8 @@
       </tr></thead><tbody></tbody></table></div>
       <div class="tcal hidden" id="jcalW"></div>
       <div class="tablewrap" id="jlistW"><table><thead><tr id="jhead">
-        <th data-s="tclose">Закрыта</th><th data-s="sym">Монета</th><th data-s="side">Сторона</th><th data-s="entry">Вход</th><th data-s="exit">Выход</th>
-        <th data-s="size" class="hm" title="Сумма позиции в долларах">Размер</th><th data-s="reason">Причина выхода</th><th data-s="hold" class="hm">Длит.</th>
+        <th data-s="tclose">Закрыта</th><th data-s="sym">Монета</th><th data-s="side">Сторона</th><th data-s="entry">Вход</th><th data-s="exit">Цена выхода</th>
+        <th data-s="size" class="hm" title="Сумма позиции в долларах">Размер</th><th data-s="reason" title="Чем закрылась сделка: тейк, стоп или тайм-стоп">Выход</th><th data-s="hold" class="hm">Длит.</th>
         <th data-s="gross" class="hm" title="Результат по цене, без учёта комиссий">PnL до ком.</th><th data-s="fee" class="hm" title="Комиссия биржи за вход и выход">Комиссия</th>
         <th data-s="pnl" title="Итог сделки после комиссий">PnL</th><th data-s="r" title="Итог в R: +1R — заработали столько, сколько рисковали; −1R — полный стоп">R</th>
       </tr></thead><tbody id="jclosed"></tbody></table></div>
