@@ -74,6 +74,7 @@ function fakeServer() {
         const a = b.bot.alerts || {}; for (const [k, v] of Object.entries(body.p_alerts)) a[k] = v && typeof v === 'object' && a[k] && typeof a[k] === 'object' ? { ...a[k], ...v } : v;
         b.bot.alerts = a; return json(route, a);
       }
+      if (fn === 'ub_tg' && srv.failTg) { srv.failTg--; return json(route, { message: 'сбой' }, 500); }
       if (fn === 'ub_tg') { b.bot.tg_chat = body.p_on ? 1 : null; return json(route, null); }
       return json(route, null);   // tg_bot_name, log_client_error …
     }
@@ -985,6 +986,41 @@ scenario('bot-telegram', async () => {
   await A.keyboard.press('Escape'); await drawer(A, '#tgDlg', false); eq(await A.evaluate(() => document.activeElement.dataset.tg), 'set', 'the focus back on «Настроить»');
   // the bot moved to the browser in another tab: the window closes
   await click(A, '#btg [data-tg=set]'); await drawer(A, '#tgDlg'); const B = await tab(ctx, '#journal'); await click(B, '#bwhere [data-w=browser]'); await drawer(A, '#tgDlg', false);
+});
+
+// the drawers and what lies around them: Ctrl+K, messages, the keys after a press on an empty place; two failed saves in a row (check of wave 8, 21.12)
+scenario('bot-drawers', async () => {
+  const srv = fakeServer(); serverBot(srv);
+  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal'), bot = () => srv.bots[UID1].bot;
+  const cmd = async q => { await A.keyboard.press('Control+KeyK'); await A.keyboard.type(q); await A.waitForTimeout(150); await A.keyboard.press('Enter'); };
+  const shut = q => A.evaluate(q => document.querySelector(q).classList.contains('hidden'), q), val = q => A.evaluate(q => document.querySelector(q).value, q);
+  // a setting from Ctrl+K over unsaved edits asks first (they were dropped without a word)
+  await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); await setF(A, 'pfK', '2.5');
+  await cmd('плечо'); await dlgOpen(A); await click(A, '#dlgNo'); await quiet(A); eq([await shut('#bform'), await val('#pfK')], [false, '2.5'], '«Отмена»: the edits stay');
+  await cmd('плечо'); await confirm(A); await until(A, () => document.activeElement?.id === 'pfLev', null, 'the form again, on the leverage'); eq([await shut('#bform'), await val('#pfK')], [false, '3'], '«Не сохранять»: the saved values');
+  // a press on an empty place of the drawer leaves the focus on the page: Esc still closes, Tab stays inside
+  await A.click('#bform .drws h4'); await A.keyboard.press('Tab'); eq(await A.evaluate(() => !!document.activeElement.closest('#bform')), true, 'Tab after a press on an empty place');
+  await A.click('#bform .drws h4'); await A.keyboard.press('Escape'); await drawer(A, '#bform', false);
+  // a message over the drawer can be seen and pressed (it lay under it)
+  const over = () => A.evaluate(() => { const r = document.querySelector('#toasts .toast:not(.out)').getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.toast'); });
+  await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); await setF(A, 'pfCoins', 'list'); await setF(A, 'pfList', ''); await click(A, '#pfSave');
+  await until(A, () => !!document.querySelector('#toasts .toast.warn'), null, '«Впишите монеты»'); await A.waitForTimeout(400); eq(await over(), true, '«Впишите монеты» over the form');
+  await click(A, '#pfClose'); await confirm(A); await drawer(A, '#bform', false);
+  // two different saves fail in a row: one «Повторить» sends both
+  await click(A, '#btg [data-tg=set]'); await drawer(A, '#tgDlg'); srv.failAlerts = 2;
+  await click(A, '#tgBody [data-al=top][data-v="100"]'); await until(A, () => !!document.querySelector('#toasts .t-act'), null, 'the first failure'); await click(A, '#tgBody [data-al=when][data-v=touch]');
+  for (let i = 0; i < 40 && srv.failAlerts; i++) await A.waitForTimeout(100); await A.waitForTimeout(500);
+  eq([await A.evaluate(() => document.querySelectorAll('#toasts .toast:not(.out) .t-act').length), await over()], [1, true], 'one message, over the drawer');
+  await A.click('#toasts .toast:not(.out) .t-act'); await until(A, () => document.querySelector('#tgBody [data-al=when].on')?.dataset.v === 'touch' && document.querySelector('#tgBody [data-al=top].on')?.dataset.v === '100', null, 'both repeated');
+  eq([bot().alerts.sig.top, bot().alerts.sig.when], [100, 'touch'], 'both on the server');
+  // Telegram not turned off: it stays on, and the message offers the same again
+  srv.failTg = 1; await click(A, '#tgBody [data-tg=off]'); await until(A, () => /выключить Telegram/.test(document.querySelector('#toasts .toast:not(.out):has(.t-act)')?.textContent || ''), null, 'not turned off'); eq(bot().tg_chat, 1, 'still linked');
+  await A.click('#toasts .toast:not(.out) .t-act'); await until(A, () => !!document.querySelector('#tgBody [data-tg=on]'), null, 'turned off by «Повторить»'); eq(bot().tg_chat, null, 'off on the server');
+  // the form opened over Telegram's drawer takes its place (it opened under it)
+  await cmd('плечо'); await drawer(A, '#bform'); eq([await shut('#tgDlg'), await A.evaluate(() => document.elementFromPoint(innerWidth - 100, 300)?.closest('.drw')?.id)], [true, 'bform'], 'the form instead of Telegram');
+  // the same profile edited in two tabs: the later save changes only its own fields
+  await setF(A, 'pfLev', '5'); const B = await tab(ctx, '#journal'); await click(B, '#blist [data-pe=p1]'); await drawer(B, '#bform'); await setF(B, 'pfK', '4'); await setF(B, 'pfComp', false); await click(B, '#pfSave'); await drawer(B, '#bform', false);
+  await A.waitForTimeout(300); await click(A, '#pfSave'); await drawer(A, '#bform', false); const s = (await ls(A, 'sr_bot')).profiles[0].set; eq([s.lev, s.k, s.fixedRisk], [5, 4, true], 'both tabs\' edits are in the profile');
 });
 
 // ---------- run ----------

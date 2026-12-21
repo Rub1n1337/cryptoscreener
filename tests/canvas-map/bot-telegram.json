@@ -111,7 +111,16 @@
     {"id":"mkt1","what":"поле 2","board":"aside >> .sec >> nth=2 >> .inp >> nth=1","site":"#tgDlg .inp >> nth=1","props":["x","y","w","h","radius","bg","ring","fs","color","font","text"]},
     {"id":"mkt2","what":"поле 3","board":"aside >> .sec >> nth=2 >> .inp >> nth=2","site":"#tgDlg .inp >> nth=2","props":["x","y","w","h","radius","bg","ring","fs","color","font","text"]},
     {"id":"mkt-l","what":"подпись поля","board":"aside >> .sec >> nth=2 >> .l >> nth=0","site":"#tgDlg .tgm .pff >> nth=0","props":["x","y","fs","color"]},
-    {"id":"note","what":"строка внизу","board":"aside >> :scope > div >> nth=-1","site":"#tgDlg .drwn","props":["x","y","w","h","border","fs","fw","color","text"]}
+    {"id":"note","what":"строка внизу","board":"aside >> :scope > div >> nth=-1","site":"#tgDlg .drwn","props":["x","y","w","h","border","fs","fw","color","text"]},
+    {"id":"t-trades","what":"заголовок «Сделки бота»","board":"aside >> .sec >> nth=0 >> .r >> nth=0 >> .t","site":"#tgDlg .drws >> nth=0 >> .tgr >> nth=0 >> div >> nth=0","props":["x","y","h","gap"]},
+    {"id":"t-sig","what":"заголовок «Сигналы бота»","board":"aside >> .sec >> nth=0 >> .r >> nth=1 >> .t","site":"#tgDlg .drws >> nth=0 >> .tgr >> nth=1 >> div >> nth=0","props":["x","y","h","gap"]},
+    {"id":"t-quiet","what":"заголовок «Тихие часы»","board":"aside >> .sec >> nth=1 >> .r >> nth=0 >> .t","site":"#tgDlg .drws >> nth=1 >> .tgr >> nth=0 >> div >> nth=0","props":["x","y","h","gap"]},
+    {"id":"t-mkt","what":"заголовок «Отдельный фильтр «Рынка»»","board":"aside >> .sec >> nth=2 >> .r >> nth=0 >> .t","site":"#tgDlg .drws >> nth=2 >> .tgr >> nth=0 >> div >> nth=0","props":["x","y","h","gap"]},
+    {"id":"close-c","what":"крестик: круг","board":"aside >> button","site":"#tgClose","props":["radius","color"]},
+    {"id":"close-i","what":"крестик: рисунок","board":"aside >> button >> svg","site":"#tgClose svg","props":["x","y","w","h","color"]},
+    {"id":"mkt-tr","what":"переключатель выключен: рамка","board":"aside >> .sec >> nth=2 >> .tog","site":"#tgDlg [data-al=mkt]","props":["radius","ring"]},
+    {"id":"sig-tr","what":"переключатель включён: рамка","board":"aside >> .sec >> nth=0 >> .tog","site":"#tgDlg [data-al=on]","props":["radius","ring"]},
+    {"id":"qrow","what":"строка часов","board":"aside >> .sec >> nth=1 >> :scope > div >> nth=1","site":"#tgDlg .tgq","props":["x","y","h","fs","color"]}
   ],
   "known": []
 }

@@ -81,7 +81,9 @@ function plainHtml(s) { return String(s).replace(/[<>&"]/g, c => ({"<":"&lt;", "
 function toast(title, body = '', kind = 'info', onClick, ms = 5000, act = '') {   // 5 s: the canvas board «Окна и сообщения»; act: the word for what a press does («Повторить»)
   // the same message twice at once is noise: keep the one already on screen
   const key = title + '\n' + body;
-  if ([...$('#toasts').children].some(t => t.dataset.key === key && !t.classList.contains('out'))) return;
+  const dup = [...$('#toasts').children].find(t => t.dataset.key === key && !t.classList.contains('out'));
+  if (dup && !act) return;
+  dup?.remove();   // one with an action is shown anew: its «Повторить» is about the latest failure
   const el = document.createElement('div');
   el.dataset.key = key;
   el.className = 'toast ' + kind;

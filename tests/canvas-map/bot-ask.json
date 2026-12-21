@@ -1,6 +1,7 @@
 {
   "title": "Вопрос «Не сохранять изменения?» (места на доске условные)",
   "wave": "8",
+  "about": "Стекло выключено: доска нарисована без него, а на стекле текст на ступень сильнее (DESIGN-V4-GUIDE.md §2, п. 10).",
   "site": {
     "hash": "#journal",
     "ready": "!!document.querySelector('#btg [data-tg=set]')",
@@ -50,6 +51,9 @@
     },
     "do": [
       {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      },
+      {
         "click": "#blist [data-pe=p1]"
       },
       {
@@ -64,14 +68,21 @@
     {
       "board": "Dialogs",
       "theme": "dark"
+    },
+    {
+      "board": "DialogsLight",
+      "theme": "light"
     }
   ],
   "rows": [
-    {"id":"win","what":"окно вопроса","board":".dl:has-text(\"Не сохранять изменения?\")","site":"#dlg .dlgbox","props":["w","h","radius","pad","gap"]},
+    {"id":"win","what":"окно вопроса","board":".dl:has-text(\"Не сохранять изменения?\")","site":"#dlg .dlgbox","props":["w","h","radius","pad","gap","bg"]},
     {"id":"t","what":"заголовок","board":".dl:has-text(\"Не сохранять изменения?\") >> h3","site":"#dlgT","rel":"win","props":["x","y","fs","fw","color","text"]},
     {"id":"p","what":"пояснение","board":".dl:has-text(\"Не сохранять изменения?\") >> p","site":"#dlgD","rel":"win","props":["x","y","fs","lh","text"]},
     {"id":"no","what":"«Отмена»","board":".dl:has-text(\"Не сохранять изменения?\") >> .btn.g","site":"#dlgNo","rel":"win","props":["x","y","w","h","radius","bg","fs","fw","text"]},
-    {"id":"ok","what":"«Не сохранять»","board":".dl:has-text(\"Не сохранять изменения?\") >> .btn.d","site":"#dlgOk","rel":"win","props":["x","y","w","h","radius","bg","fs","fw","color","text"]}
+    {"id":"ok","what":"«Не сохранять»","board":".dl:has-text(\"Не сохранять изменения?\") >> .btn.d","site":"#dlgOk","rel":"win","props":["x","y","w","h","radius","bg","fs","fw","color","text"]},
+    {"id":"p-c","what":"пояснение: цвет","board":".dl:has-text(\"Не сохранять изменения?\") >> p","site":"#dlgD","props":["color","fw"]},
+    {"id":"no-c","what":"«Отмена»: цвет","board":".dl:has-text(\"Не сохранять изменения?\") >> .btn.g","site":"#dlgNo","props":["color"]},
+    {"id":"ac","what":"ряд кнопок","board":".dl:has-text(\"Не сохранять изменения?\") >> .ac","site":"#dlg .dlga","rel":"win","props":["x","y","w","h","gap"]}
   ],
   "known": []
 }

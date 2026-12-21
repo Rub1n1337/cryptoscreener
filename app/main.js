@@ -457,11 +457,12 @@ const focusEl = sel => setTimeout(() => {
   el.scrollIntoView({block:'center', behavior:'smooth'}); el.focus?.({preventScroll:true});
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }, 150);
-const openMine = () => openJournal('mine');
+// an open drawer of «Мой бот» closes first; unsaved edits in the profile form are asked about, and «Отмена» stays there (false)
+const openMine = async () => { if (!await drwLeave()) return false; openJournal('mine'); return true; };
 // the card chart's commands (its settings, a level, the second timeframe): the card, on a phone opened; the full screen hides it
 const showCh = () => { go('market'); if (bexp) setExp(false, true); if (isSheet()) openSheet(); };
-const openMore = sel => { openMine(); $('.bmore').open = true; focusEl(sel); };
-const editActive = sel => { openMine(); openForm(activeProfile()); focusEl(sel); };
+const openMore = async sel => { if (!await openMine()) return; $('.bmore').open = true; focusEl(sel); };
+const editActive = async sel => { if (!await openMine()) return; openForm(activeProfile()); focusEl(sel); };
 const CMD_PAGES = [
   {label:'Рынок', hint:'сканер и график', kw:['рынок', 'market', 'сканер', 'scanner'], run:() => go('market')},
   {label:'Стакан', hint:'заявки на покупку и продажу у цены, вживую', kw:['стакан', 'book', 'стен', 'заявк'],
@@ -487,8 +488,8 @@ const CMD_SETTINGS = [
   {label:'Где работает бот: сервер или браузер', kw:['сервер', 'server', 'браузер', 'browser', '24/7', 'вкладк'], run:() => openMore('#bwhere')},
   {label:'Сбросить журнал моего бота', kw:['сброс', 'reset', 'заново', 'очистить'], run:() => openMore('#jreset')},
   {label:'Удалить моего бота с сервера', kw:['удалить', 'delete', 'сервер', 'данные'], run:() => UB ? openMore('#ubdel') : go('legal')},
-  {label:'Новый профиль', kw:['новый', 'создать', 'new', 'профиль', 'profile'], run:() => { openMine(); openForm(null); focusEl('#pfName'); }},
-  {label:'Добавить профиль по ссылке', kw:['импорт', 'import', 'ссылк', 'добавить', 'поделить', 'share'], run:() => { openMine(); importByLink(); }},
+  {label:'Новый профиль', kw:['новый', 'создать', 'new', 'профиль', 'profile'], run:async () => { if (!await openMine()) return; openForm(null); focusEl('#pfName'); }},
+  {label:'Добавить профиль по ссылке', kw:['импорт', 'import', 'ссылк', 'добавить', 'поделить', 'share'], run:async () => { if (await openMine()) importByLink(); }},
   {label:'Настройки канала: модель, N, k', kw:['модель', 'канал', 'боллинджер', 'bollinger', 'сигма', 'sigma', 'ширина'], run:() => { showCh(); if ($('#sheet').classList.contains('hidden')) $('#cset').click(); focusEl('#method'); }},
   {label:'Бэктест за год', kw:['бэктест', 'backtest', 'история', 'год', '365'], run:() => { go('backtest'); $('#btDays').value = '365'; btEstimate(); focusEl('#btRun'); }},
   {label:'Уведомления браузера', kw:['уведомлен', 'notification', 'колокол', 'push'], run:() => focusEl('#ntf')},
@@ -526,7 +527,7 @@ function cmdBuild(raw) {
   const st = CMD_SETTINGS.filter(s => (!s.when || s.when()) && hit(s.label, s.kw)).map(s => ({...s, id:'s:' + s.label, hint:'настройка'}));
   if (st.length) groups.push(['Настройки', st]);
   const pr = BP.profiles.filter(p => hit(p.name, ['профиль', 'profile'])).map(p => ({id:'p:' + p.id, label:`Профиль «${p.name}»`,
-    hint:p.id === activeProfile().id ? 'сейчас выбран' : 'торговать по нему', run:() => { openMine(); pickProfile(p.id); }}));
+    hint:p.id === activeProfile().id ? 'сейчас выбран' : 'торговать по нему', run:async () => { if (await openMine()) pickProfile(p.id); }}));
   if (pr.length) groups.push(['Профили', pr]);
   // «Учёба»: lessons by title, terms by title and their words (learn.js — loaded by the first query, cmdRender draws again)
   if (LEARN && q.length >= 2) {

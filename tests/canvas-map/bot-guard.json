@@ -1,6 +1,7 @@
 {
   "title": "«Работа ботов»: окошко у рейки и вопрос о несохранённом (места на доске условные, сравнивается устройство)",
   "wave": "8",
+  "about": "Стекло выключено: доска нарисована без него, а на стекле текст на ступень сильнее (DESIGN-V4-GUIDE.md §2, п. 10).",
   "site": {
     "hash": "#journal",
     "ready": "!!document.querySelector('#btg [data-tg=set]')",
@@ -50,6 +51,9 @@
     },
     "do": [
       {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      },
+      {
         "click": "#guardPill"
       }
     ]
@@ -58,10 +62,14 @@
     {
       "board": "Popovers",
       "theme": "dark"
+    },
+    {
+      "board": "PopoversLight",
+      "theme": "light"
     }
   ],
   "rows": [
-    {"id":"win","what":"окошко","board":".gd >> nth=0","site":"#guard","props":["w","radius"]},
+    {"id":"win","what":"окошко","board":".gd >> nth=0","site":"#guard","props":["w","radius","bg"]},
     {"id":"dot","what":"точка","board":".gd >> nth=0 >> span >> nth=0","site":"#guard .gdot","rel":"win","props":["x","y","w","h","bg"]},
     {"id":"t","what":"заголовок","board":".gd >> nth=0 >> :scope > div >> nth=0","site":"#guard .guard-heading","rel":"win","props":["x","y","fs","fw","color","text"]},
     {"id":"msg","what":"что происходит","board":".gd >> nth=0 >> :scope > div >> nth=1","site":"#guard .guard-message","rel":"win","props":["x","y","w","h","fs","fw","lh","text"]},
@@ -71,7 +79,14 @@
     {"id":"k3","what":"строка «Итог за 24 ч»","board":".gd >> nth=0 >> .kv >> nth=2","site":"#guard .gkv >> nth=2","rel":"win","props":["x","y","w","h"]},
     {"id":"s2","what":"«Мой бот»","board":".gd >> nth=0 >> div:text-is(\"Мой бот\")","site":"#guard .gt >> nth=1","rel":"win","props":["x","y","fs","fw","color","text"]},
     {"id":"k4","what":"строка «Где работает»","board":".gd >> nth=0 >> .kv >> nth=3","site":"#guard .gkv >> nth=3","rel":"win","props":["x","y","w","h","text"]},
-    {"id":"k5","what":"строка «Профиль»","board":".gd >> nth=0 >> .kv >> nth=4","site":"#guard .gkv >> nth=4","rel":"win","props":["x","y","w","h","text"]}
+    {"id":"k5","what":"строка «Профиль»","board":".gd >> nth=0 >> .kv >> nth=4","site":"#guard .gkv >> nth=4","rel":"win","props":["x","y","w","h","text"]},
+    {"id":"win-p","what":"окошко: отступы","board":".gd >> nth=0","site":"#guard","props":["pad","gap"]},
+    {"id":"msg-c","what":"что происходит: цвет","board":".gd >> nth=0 >> :scope > div >> nth=1","site":"#guard .guard-message","props":["color"],"rel":"win"},
+    {"id":"b1","what":"блок «Общий бот» с чертой","board":".gd >> nth=0 >> :scope > div >> nth=2","site":"#guard .guard-bot >> nth=0","props":["x","y","w","h","border","pad","gap"],"rel":"win"},
+    {"id":"b2","what":"блок «Мой бот» с чертой","board":".gd >> nth=0 >> :scope > div >> nth=3","site":"#guard .guard-bot >> nth=1","props":["x","y","w","border","pad","gap"],"rel":"win"},
+    {"id":"k-c","what":"строка: цвет подписи","board":".gd >> nth=0 >> .kv >> nth=0","site":"#guard .gkv >> nth=0","props":["color"],"rel":"win"},
+    {"id":"v2","what":"число","board":".gd >> nth=0 >> .kv b >> nth=1","site":"#guard .gkv b >> nth=1 >> i","props":["r","fs","fw","color","font"],"rel":"win"},
+    {"id":"v5","what":"имя профиля","board":".gd >> nth=0 >> .kv b >> nth=4","site":"#guard .gkv b >> nth=4","props":["y","r","fs","color","font"],"rel":"win"}
   ],
   "known": []
 }

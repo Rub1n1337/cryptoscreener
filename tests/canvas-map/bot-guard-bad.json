@@ -1,0 +1,85 @@
+{
+  "title": "«Работа ботов»: нужно внимание (общий бот не отвечает)",
+  "wave": "8",
+  "about": "Стекло выключено, как в bot-guard. Проверка рынка — 7 минут назад, как на доске; строк «Итог за 24 ч» и «Мой бот» на доске в этом состоянии нет, на сайте они те же, что и в обычном.",
+  "site": {
+    "hash": "#journal",
+    "ready": "!!document.querySelector('#btg [data-tg=set]')",
+    "bot": {
+      "profiles": [
+        {
+          "id": "p1",
+          "name": "Осторожный",
+          "coins": {
+            "mode": "top",
+            "top": 50
+          },
+          "set": {
+            "method": "log",
+            "N": 210,
+            "k": 3,
+            "tf": "4h",
+            "minScore": 60,
+            "strategy": "revert",
+            "rr": 2,
+            "risk": 0.01,
+            "lev": 2,
+            "minWidth": 3,
+            "maxHL": 40,
+            "longOnly": false,
+            "coinErMax": 0.3,
+            "regimeOnly": "flat",
+            "timeStop": 48,
+            "maxOpen": 3
+          }
+        }
+      ],
+      "alerts": {
+        "sig": {
+          "on": true,
+          "top": 0,
+          "when": "confirmed",
+          "sides": "both"
+        },
+        "quiet": {
+          "on": true,
+          "from": 23,
+          "to": 8
+        },
+        "mkt": null
+      }
+    },
+    "do": [
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "click": "#guardPill"
+      },
+      {
+        "eval": "import('/app/bot.js').then(b => { b.SJ.checked = Date.now() - 7 * 6e4; b.renderGuard(); })"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "Popovers",
+      "theme": "dark"
+    },
+    {
+      "board": "PopoversLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"win","what":"окошко","board":".gd >> nth=1","site":"#guard","props":["radius","bg","pad","gap","shadows"]},
+    {"id":"dot","what":"точка","board":".gd >> nth=1 >> span >> nth=0","site":"#guard .gdot","rel":"win","props":["x","y","w","h","bg"]},
+    {"id":"t","what":"заголовок","board":".gd >> nth=1 >> :scope > div >> nth=0","site":"#guard .guard-heading","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"msg","what":"что случилось","board":".gd >> nth=1 >> :scope > div >> nth=1","site":"#guard .guard-message","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"s1","what":"«Общий бот»","board":".gd >> nth=1 >> div:text-is(\"Общий бот\")","site":"#guard .gt >> nth=0","rel":"win","props":["x","fs","fw","color","text"]},
+    {"id":"k1","what":"строка «Проверка рынка»","board":".gd >> nth=1 >> .kv >> nth=0","site":"#guard .gkv >> nth=0","rel":"win","props":["x","h","fs","color","text"]},
+    {"id":"v1","what":"«7 мин назад»","board":".gd >> nth=1 >> .kv b >> nth=0","site":"#guard .gkv b >> nth=0","rel":"win","props":["fs","fw","color","text"]},
+    {"id":"v2","what":"число позиций","board":".gd >> nth=1 >> .kv b >> nth=1","site":"#guard .gkv b >> nth=1 >> i","rel":"win","props":["fs","color","font"]}
+  ],
+  "known": []
+}

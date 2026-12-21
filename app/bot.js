@@ -556,16 +556,25 @@ const tgName = async () => tgBot !== undefined ? tgBot : (tgBot = await rpc('tg_
 // msg(view of what is now saved) → the toast's text.
 // Saves go one after another: two at once could answer out of order, and the older answer would redraw the field back.
 // alertsAt (next to SB_MINE) — when the last answer came: a ub_get poll sent before it has an older value (fetchServerBot keeps this one)
+let alertsBad = {}, alertsBadAt = 0;   // the parts not saved while their message is on screen: «Повторить» sends them all, less what was saved since
 const saveAlerts = (part, msg) => alertsQ = alertsQ.then(async () => {
+  const sent = part;
   // the zone's name follows summer time; the offset alone (tz) stays an hour off after the clocks change. tz is kept as a fallback
   let zone = null; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch {}
   part = {...part, quiet:{...(part.quiet || {}), tz:-new Date().getTimezoneOffset(), ...(zone ? {zone} : {})}};
   try {
     const a = await rpc('ub_alerts', ubArgs({p_alerts:part}));
     if (a && typeof a === 'object' && SB_MINE) { SB_MINE.alerts = a; alertsAt = Date.now(); }
+    for (const k in sent) for (const f in sent[k]) if (alertsBad[k]) { delete alertsBad[k][f]; if (!Object.keys(alertsBad[k]).length) delete alertsBad[k]; }
     keepFocus(() => renderTg(true)); toast('Сохранено', msg(alertsView(SB_MINE?.alerts)), 'ok');
   // the switch goes back to what the server keeps, and the message offers to send the same again (canvas «Состояния элементов»)
-  } catch (e) { toast('Не удалось сохранить', String(e.message || e), 'bad', () => saveAlerts(part, msg), 8000, 'Повторить'); keepFocus(() => renderTg(true)); }
+  } catch (e) {
+    if (Date.now() - alertsBadAt > 8000) alertsBad = {};
+    alertsBadAt = Date.now();
+    for (const k in sent) alertsBad[k] = {...alertsBad[k], ...sent[k]};
+    toast('Не удалось сохранить', String(e.message || e), 'bad', () => { const p = alertsBad; alertsBad = {}; if (Object.keys(p).length) saveAlerts(p, msg); }, 8000, 'Повторить');
+    keepFocus(() => renderTg(true));
+  }
 }).catch(() => {});   // a throw outside the try must not leave the queue rejected: every later save would be skipped silently
 // one plain sentence about what will come, for the current choice
 function alertsHint(v) {
@@ -646,12 +655,15 @@ function drwKeys(el, close) {
   let down = null;   // a press that began inside (selecting a field's text) and ended beside is not a press beside
   el.addEventListener('pointerdown', e => { down = e.target; });
   el.addEventListener('click', e => { if (e.target === el && down === el) close(); });
-  el.addEventListener('keydown', e => {
+  const key = e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     if (e.key !== 'Tab') return;
     const f = [...el.querySelectorAll('button, input, select')].filter(x => x.offsetParent && !x.disabled), i = f.indexOf(document.activeElement);
     if (f.length && (i < 0 || i === (e.shiftKey ? 0 : f.length - 1))) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
-  });
+  };
+  el.addEventListener('keydown', key);
+  // a press on an empty place or on a message leaves the focus on the page itself: the keys still belong to the open drawer
+  document.addEventListener('keydown', e => { if (e.target === document.body && !el.classList.contains('hidden') && $('#dlg').classList.contains('hidden')) key(e); });
 }
 const tgClose = () => drwClose($('#tgDlg'));
 function tgOpen() { drwOpen($('#tgDlg'), tgClose); renderTg(true); $('#tgClose').focus({preventScroll:true}); }
@@ -728,6 +740,7 @@ function pfSet(id, val) {
   if (g?.matches?.('.dseg')) g.innerHTML = [...s.options].map(o => `<button type="button" data-v="${esc(o.value)}">${esc(o.textContent)}</button>`).join('');
 }
 function openForm(p) {
+  tgClose();   // from Ctrl+K: Telegram's drawer would lie over the form
   editId = p?.id || null; const s = {...PROFILE_DEF, ...(p?.set || {})};
   $('#bformTitle').textContent = p ? p.name : 'Новый профиль';
   $('#pfName').value = p?.name || 'Мой профиль';
@@ -760,11 +773,20 @@ function formProfile() {
   if (i >= 0 && BP.profiles[i].set?.regimeSrc === 'btc') p.set.regimeSrc = 'btc';
   return p;
 }
+// a field not touched in the form keeps what the profile has now: another tab or device may have changed it since the form opened
+const PF_KEY = {pfMethod:'method', pfN:'N', pfK:'k', pfTf:'tf', pfMin:'minScore', pfStrat:'strategy', pfRR:'rr', pfRisk:'risk', pfLev:'lev', pfW:'minWidth', pfHL:'maxHL', pfCoinER:'coinErMax',
+  pfLong:'longOnly', pfReg:'regimeOnly', pfTS:'timeStop', pfSlots:'maxOpen', pfComp:'fixedRisk'};
+function keepNewer(p, now) {
+  const same = id => baseTxt[id]?.[0] === pfVal($('#' + id));
+  if (same('pfName')) p.name = now.name;
+  if (same('pfCoins') && same('pfList')) p.coins = now.coins;
+  for (const [id, k] of Object.entries(PF_KEY)) if (same(id)) { if (now.set?.[k] !== undefined) p.set[k] = now.set[k]; else if (k === 'fixedRisk') delete p.set[k]; }
+}
 function saveForm() {
   if ($('#bform').classList.contains('hidden')) return;   // the second of two quick presses: a new profile was added twice
   const p = formProfile(); if (!p) return;
   const i = BP.profiles.findIndex(x => x.id === p.id);
-  if (i >= 0) BP.profiles[i] = p; else BP.profiles.push(p);
+  if (i >= 0) { keepNewer(p, BP.profiles[i]); BP.profiles[i] = p; } else BP.profiles.push(p);
   formHide(false);
   saveBP(); renderBotPanel(); renderJournal(); syncServerBot();
   document.querySelector(`#blist [data-pe="${CSS.escape(p.id)}"]`)?.focus({preventScroll:true});   // the focus was on the form that just closed
@@ -849,7 +871,7 @@ function renderGuard() {
   el.className = 'guard' + (state === 'ok' ? '' : ' ' + state) + open;
   const msg = !ok ? 'У позиции нет тейка или стопа. Проверьте защиту сделки.'
     : netErr ? `Не удалось обновить данные с сервера (${esc(netErr.slice(0, 90))}): показано состояние ${ago(age)} назад, пробую снова.`
-    : stale ? `Общий бот не отвечает уже ${dur(age)}.` : SJ.error ? `Общий бот работает с ошибкой: ${esc(SJ.error)}` : 'Общий бот работает 24/7, у всех позиций есть тейк и стоп.';
+    : stale ? `Общий бот не отвечает уже ${ago(age)}.` : SJ.error ? `Общий бот работает с ошибкой: ${esc(SJ.error)}` : 'Общий бот работает 24/7, у всех позиций есть тейк и стоп.';
   el.innerHTML = `${head(state === 'ok' ? 'Боты работают' : 'Нужно внимание')}<p class="guard-message">${msg}</p>
     <div class="guard-bot"><b class="gt">Общий бот</b>${kv('Проверка рынка', SJ.checked ? ago(age) + ' назад' : '—', stale && !netErr)}${kv('Открыто позиций', `<i>${SJ.open.length}</i>`)}${kv('Итог за 24 ч', `<i>${usd(s.pnl24)}</i>`)}</div><div class="guard-bot">${mineTxt}</div>`;
   const n = SJ.open.length;
@@ -938,6 +960,7 @@ const PF_NAMES = {pfName:'название', pfCoins:'монеты', pfList:'с�
   pfCoinER:'тренд монеты', pfW:'мин. ширина', pfHL:'фильтр T½', pfLong:'только LONG', pfRR:'прибыль к риску', pfRisk:'риск', pfLev:'плечо', pfSlots:'позиций', pfTS:'тайм-стоп', pfComp:'сложный процент'};
 const pfVal = x => x.type === 'checkbox' ? String(x.checked) : x.value;
 const pfText = x => x.type === 'checkbox' ? (x.checked ? 'вкл' : 'выкл') : x.tagName === 'SELECT' ? (x.selectedOptions[0]?.textContent || '—').replace(/ \(.*\)$|…$/, '')
+  : x.id === 'pfName' && x.value.trim().length > 24 ? x.value.trim().slice(0, 23) + '…'   // two long names pushed the new one out of the row
   : x.id === 'pfK' && x.value !== '' && Number.isInteger(+x.value) ? (+x.value).toFixed(1) : x.value.trim() || '—';
 const formText = () => Object.fromEntries(Object.keys(PF_NAMES).map(id => [id, [pfVal($('#' + id)), pfText($('#' + id))]]));
 const formDirty = () => formBase != null && !$('#bform').classList.contains('hidden') && formState() !== formBase;
@@ -968,9 +991,11 @@ async function formLeave(q = {}) {
 let formAsk = false;   // one question at a time: a second Esc or press beside while it opens
 // the site goes to another section under an open drawer (Ctrl+K, a message, the address): it belongs to «Мой бот» and closes.
 // Unsaved edits are asked about first, and «Отмена» leaves them open; signed out — nothing to keep (force)
-function drwLeave(force) {
+// → whether the drawers are closed now (Ctrl+K goes on only then)
+async function drwLeave(force) {
   drwClose($('#tgDlg'), false);
-  if (force || !formDirty()) formHide(false); else formClose();
+  if (force || !formDirty()) formHide(false); else await formClose();
+  return $('#bform').classList.contains('hidden');
 }
 async function formClose() { if (formAsk) return; formAsk = true; try { if (await formLeave()) formHide(); } finally { formAsk = false; } }
 // main button of the status card: pause / resume / move to the server
@@ -1055,7 +1080,8 @@ $('#btg').onclick = $('#tgBody').onclick = async e => {
       await rpc('ub_tg', {p_on:on}); tgAt = Date.now(); if (SB_MINE) SB_MINE.tg = on; renderTg();
       if (!$('#tgDlg').classList.contains('hidden')) $('#tgBody [data-tg]')?.focus({preventScroll:true});   // the pressed button became the other one
       toast(on ? 'Telegram включён' : 'Telegram выключен', on ? `Сделки и сигналы бота придут в Telegram${ME?.tg_username ? ' @' + ME.tg_username : ''}` : 'Бот продолжает торговать, сообщения не приходят', 'ok');
-    } catch (err) { toast(on ? 'Не удалось включить Telegram' : 'Не удалось выключить Telegram', String(err.message || err), 'bad'); }
+    } catch (err) { toast(on ? 'Не удалось включить Telegram' : 'Не удалось выключить Telegram', String(err.message || err), 'bad',
+      () => { const again = /** @type {HTMLElement | null} */ (document.querySelector(`:is(#tgDlg:not(.hidden) #tgBody, #btg) [data-tg=${on ? 'on' : 'off'}]`)); again?.click(); }, 8000, 'Повторить'); }
     finally { b.disabled = false; }
     fetchServerBot();
   }
