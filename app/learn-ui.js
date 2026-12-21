@@ -185,7 +185,7 @@ const BT_STUDY_F = {fibK:'#btFibK', fibZone:'#btFibZone', fibStop:'#btFibStop', 
 function learnTry(t, x) {
   if (t?.go) return learnGo(t.go, x);
   if (!t?.bt) return;
-  if (btBusy) { toast('Бэктест уже считает', 'Дождитесь конца прогона или прервите его на странице «Бэктест».', 'info', () => hooks.go('backtest')); return; }
+  if (btBusy) { toast('Бэктест уже считает', 'Дождитесь конца прогона или остановите его на странице «Бэктест».', 'info', () => hooks.go('backtest')); return; }
   const b = t.bt, s = {...hooks.PROFILE_DEF, erMax:0.15, regimeSrc:'majors', ...b.set};
   for (const [k, sel] of Object.entries(BT_STUDY_F)) { const el = $(sel), d = [...el.options].find(o => o.defaultSelected) || el.options[0]; el.value = s[k] != null ? String(s[k]) : d.value; }
   if (b.coins) { $('#btTop').value = 'custom'; $('#btCustom').value = b.coins.join(', '); }

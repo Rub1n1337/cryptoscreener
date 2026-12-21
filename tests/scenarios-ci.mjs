@@ -813,6 +813,50 @@ scenario('learn', async () => {
   await until(A, () => document.querySelectorAll('.lsrcs>li').length > 20, null, 'the sources');
 });
 
+// a backtest (canvas «TradesStates»): placeholders and the count on the first run, «Остановить» by the count, the previous result kept
+// while a rerun loads and after it is stopped
+const btTab = async ctx => { const A = await tab(ctx, '#backtest');
+  await A.evaluate(() => { const top = document.querySelector('#btTop'); top.value = 'custom'; top.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('#btCustom').value = 'BTC, ETH, SOL'; document.querySelector('#btCustom').dispatchEvent(new Event('input')); });
+  return A; };
+const btDone = A => until(A, () => /^Готово/.test(document.querySelector('#btNote').textContent) && document.querySelector('#btRun').textContent === 'Запустить', null, 'the run is over');
+scenario('backtest-states', async () => {
+  const ctx = await context(fakeServer()); let hang = false; const held = [];
+  await ctx.route(/\/klines/, (r, q) => hang ? void held.push(r) : r.fallback());
+  const A = await btTab(ctx), st = () => A.evaluate(() => { const on = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; };
+    return { empty: on('#btEmpty'), wait: on('#btSk'), stop: on('#btStop'), out: on('#btOut'), run: document.querySelector('#btRun').textContent }; });
+  const start = { empty: true, wait: false, stop: false, out: false, run: 'Запустить' };
+  eq(await st(), start, 'before a run');  hang = true;
+  await click(A, '#btRun'); await until(A, () => /^(Беру|Загружаю)/.test(document.querySelector('#btStatus').textContent), null, 'the count');
+  eq(await st(), { empty: false, wait: true, stop: true, out: false, run: 'Остановить' }, 'the first run');
+  await A.waitForTimeout(600); await click(A, '#btStop'); hang = false; for (const r of held.splice(0)) await r.fallback();
+  await until(A, () => /^Остановлено/.test(document.querySelector('#btStatus').textContent), null, 'stopped');
+  eq(await st(), start, 'stopped: the start again');
+  await click(A, '#btRun'); await btDone(A);
+  eq(await st(), { empty: false, wait: false, stop: false, out: true, run: 'Запустить' }, 'the result');
+  await A.evaluate(() => { document.querySelector('#btDays').value = '90'; document.querySelector('#btDays').dispatchEvent(new Event('change', { bubbles: true })); });
+  hang = true; const bal = await A.evaluate(() => document.querySelector('#btCards .hv').textContent);
+  await click(A, '#btRun'); await until(A, () => /^(Беру|Загружаю)/.test(document.querySelector('#btStatus').textContent), null, 'the second count');
+  eq(await st(), { empty: false, wait: false, stop: true, out: true, run: 'Остановить' }, 'a rerun keeps the result');
+  await A.waitForTimeout(600); await click(A, '#btStop'); hang = false; for (const r of held.splice(0)) await r.fallback();
+  await until(A, () => /^Остановлено/.test(document.querySelector('#btStatus').textContent), null, 'the rerun stopped');
+  eq([await st(), await A.evaluate(() => document.querySelector('#btCards .hv').textContent)], [{ empty: false, wait: false, stop: false, out: true, run: 'Запустить' }, bal], 'the previous result stays');
+});
+
+// audit 21.12, J1: «Отложенный период» is green only when the part the settings were picked on is in the plus too
+scenario('backtest-heldout', async () => {
+  const A = await btTab(await context(fakeServer())); await click(A, '#btRun'); await btDone(A);
+  const held = (fit, out) => A.evaluate(async ([fit, out]) => {
+    const { btRes: r, renderBacktest } = await import('/app/backtest.js'), T = (i, at, x) => ({ ...T0, id: 'x' + i, time: r.from + (r.to - r.from) * at, tclose: r.from + (r.to - r.from) * at + 1e6, r: x, pnl: x * 100 });
+    const T0 = r.trades[0] || { sym: 'BTCUSDT', side: 'LONG', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 100, fees: 0, hold: 1, reason: 'тейк' };
+    r.trades = Array.from({ length: 40 }, (_, i) => T(i, i < 30 ? i / 50 : .75 + (i - 30) / 50, (i < 30 ? fit : out) + (i % 2 ? .1 : -.1))); renderBacktest();
+    const c = document.querySelectorAll('#btVerdict .btchk')[1];
+    return [c.querySelector('.btchk-v').classList.contains('pos'), c.querySelector('.btchk-s').textContent];
+  }, [fit, out]);
+  eq(await held(-.2, .4), [false, 'подбор −0.20R — без плюса'], 'the fitting part is in the minus');
+  eq(await held(.3, .3), [true, 'подбор +0.30R'], 'both parts in the plus');
+  eq(await held(.4, .1), [false, 'подбор +0.40R — подгонка'], 'the held-out part is far worse');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();

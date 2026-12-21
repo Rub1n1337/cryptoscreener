@@ -3,8 +3,8 @@
 // tests/backtest-audit.js. What ran at load in the page is start(), called by the page at the same place as before.
 import * as M from '../supabase/functions/_shared/math.js';
 import * as HS from '../history.js';
-import {$, load, save, usd, rr, cl, dt, dur, base, toast, api, pool, sleep, ask, money, curH, plural, METHOD_NAME, hlOpts, isPhone, layoutFix} from './core.js';
-import {showTrade, equityChart, eqRestore} from './journal.js';
+import {$, load, save, usd, rr, cl, dt, dur, base, toast, api, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix} from './core.js';
+import {showTrade, equityChart, balH, eqRestore} from './journal.js';
 import {tradesPanel} from './trades.js';
 const { TFMS, clamp } = M;
 
@@ -134,7 +134,7 @@ function btPeriod(now = Date.now()) {
 // otherwise a screenshot shows one set of settings next to the numbers of another
 function btStale() {
   const stale = !!btRes && (JSON.stringify(btSettings()) !== JSON.stringify(btRes.settings) || btPeriod().key !== btRes.period);
-  $('#btOut').classList.toggle('stale', stale);
+  for (const id of ['#btOut', '#btTail']) $(id).classList.toggle('stale', stale);
   if (stale) btFold(false);   // the form was changed (on a wide screen): it must not hide behind the line of the old settings
   return stale;
 }
@@ -154,7 +154,7 @@ function btFold(on) {
 const BT_HINT = {revert:'Цена коснулась границы канала и развернулась — входим в сторону центра канала.',
   revert_trend:'Тот же отскок от границы, но только по направлению наклона канала.',
   breakout:'Свеча закрылась за границей канала на повышенном объёме — входим в ту же сторону.',
-  switch:'Рынок в боковике — отскок от границы; рынок растёт — пробой, только LONG; рынок падает — без сделок.',
+  switch:'В боковике — отскок от границы, в росте — пробой, только LONG; в падении — без сделок.',
   // study ideas (M.STUDY): the research checked the defaults only (docs/RESEARCH-2026-10.md, docs/RESEARCH-SMC.md); FVG — never
   fib:'Учебная стратегия. После импульса цена откатывается назад на долю его длины; вход в зоне отката, стоп — на более глубоком уровне, цель — вершина. С настройками по умолчанию на нескольких годах нашей истории она убыточна и не лучше отката к случайному уровню — запустите, чтобы увидеть, как выглядит идея без преимущества. Бот по учебным стратегиям не торгует.',
   smc_ob:'Учебная стратегия. Ордер-блок — последняя свеча перед сломом структуры; он существует только с момента слома. «Отскок у границы канала» с настройками по умолчанию на нескольких годах нашей истории хуже обычного отскока; «возврат цены в блок» не исследовался. Бот по учебным стратегиям не торгует.',
@@ -182,6 +182,33 @@ function btModeShow() {
   else if (own && rr.value !== '2') delete rr.dataset.auto;
   $('#btSave').disabled = study; $('#btSave').title = study ? 'Учебные стратегии бот не торгует — их нельзя сохранить как профиль' : 'Сохранить текущие настройки бэктеста как профиль «Моего бота»';
   $('#btStratHint').textContent = BT_HINT[st] || '';
+  // the two folded groups say what is set in them (canvas: «Фильтры входа · 2 включено»)
+  const v = q => +$(q).value || 0, n = (own ? 0 : [v('#btMin'), v('#btHL'), v('#btW'), v('#btCoinER')].filter(x => x > 0).length) + ($('#btReg').value !== 'any') + $('#btLong').checked, sl = v('#btSlots'), ts = v('#btTS');
+  $('#btAdvT').textContent = 'Фильтры входа · ' + (n ? n + ' включено' : 'выключены');
+  $('#btLimT').textContent = `Плечо до ${v('#btLev')}× · ${sl} ${plural(sl, ['позиция', 'позиции', 'позиций'])} · ${ts ? `тайм-стоп ${ts}` : 'без тайм-стопа'}`;
+  btFit();
+}
+// «Топ-50 · честно», «60 дней · 4ч»: two selects in one field (.btduo, from 701 px), each as wide as the value it shows; a long
+// option shows its first words there («честно — на каждый момент»)
+let fitCtx = null;
+function btFit() {
+  fitCtx ||= document.createElement('canvas').getContext('2d');
+  for (const id of ['#btTop', '#btPit', '#btDays', '#btTf']) {
+    const e = $(id), s = getComputedStyle(e); fitCtx.font = `${s.fontWeight} 14px ${s.fontFamily}`;
+    e.style.setProperty('--w', Math.ceil(fitCtx.measureText((e.selectedOptions[0]?.textContent || '').split(' — ')[0]).width) + 1 + 'px');
+  }
+}
+// the line over the result: what to expect, how the run goes, what went wrong. The summary of a finished run goes to the notes
+// at the page's foot (#btNote): the canvas has the answer first
+function btSay(text, done = false) {
+  $('#btStatus').textContent = text; $('#btSt').classList.toggle('done', done || !text); $('#btNote').textContent = done ? text : '';
+}
+// what stands in the result's column: the start (nothing ran yet), the count with placeholders (the first run), the count over the
+// previous result (a rerun), the result
+function btShow() {
+  $('#btSt').classList.toggle('run', btBusy);
+  $('#btSk').classList.toggle('hidden', !btBusy || !!btRes); $('#btEmpty').classList.toggle('hidden', btBusy || !!btRes);
+  for (const id of ['#btOut', '#btTail']) $(id).classList.toggle('hidden', !btRes);
 }
 function btEstimate() {
   btModeShow();
@@ -192,10 +219,10 @@ function btEstimate() {
   const stale = btStale();
   if (btBusy) return;   // the status line is the run's
   const s = btSettings(), per = btPeriod(), days = per.days || 0, bars = days * 864e5 / TFMS[s.tf] + 450;
-  if (stale) { $('#btStatus').innerHTML = '<b style="color:var(--acc-t)">Настройки изменены — результат ниже ещё для прежних.</b> Нажмите «Запустить», чтобы пересчитать.'; return; }
-  if (btRes) { $('#btStatus').textContent = btRes.status || ''; return; }   // back to the settings of the result on screen
-  if (s.custom && !s.custom.length) { $('#btStatus').textContent = 'Впишите монеты через запятую, например: BTC, ETH, SOL.'; return; }
-  if (per.err) { $('#btStatus').textContent = per.err; return; }
+  if (stale) { btSay(' '); $('#btStatus').innerHTML = '<b style="color:var(--acc-t)">Настройки изменены — результат ниже ещё для прежних.</b> Нажмите «Запустить», чтобы пересчитать.'; return; }
+  if (btRes) { btSay(btRes.status || '', true); return; }   // back to the settings of the result on screen
+  if (s.custom && !s.custom.length) { btSay('Впишите монеты через запятую, например: BTC, ETH, SOL.'); return; }
+  if (per.err) { btSay(per.err); return; }
   // with stored history (history.js) a coin is one file a month from R2 (r2.dev gives ~35 files a second) and one request for
   // the newest candles; without it ~1000 candles a request at the throttle's pace. Measured 09.11: 1h, a year, 209 coins —
   // 83 s with stored history, 185 s without. The index is asked once; the estimate redraws when it comes. The honest pool is
@@ -207,32 +234,33 @@ function btEstimate() {
   const K = periodK(s.top), coins = !s.pit ? s.top : Math.round(Math.min(K * 9, K + 400) * Math.min(1, 0.3 + 0.7 * days / 365));
   const stored = !!histIdx?.s?.BTCUSDT?.[s.tf] && per.from - 450 * TFMS[s.tf] >= HS.monthStart(histIdx.from);
   const sec = Math.max(5, Math.round((stored ? coins * ((days / 30 + 1) * 0.03 + 0.03) : Math.ceil(bars / 1000) * coins * 0.09) / 5) * 5);
-  $('#btStatus').textContent = `Первый запуск займёт около ${sec < 60 ? sec + ' секунд' : Math.round(sec / 60) + ' мин'} — загружаем историю ${coins} ${coinsGen(coins)}. Повторные — мгновенно.`
+  btSay(`Первый запуск займёт около ${sec < 60 ? sec + ' секунд' : Math.round(sec / 60) + ' мин'} — загружаем историю ${coins} ${coinsGen(coins)}. Повторные — мгновенно.`
     + (sec > 180 ? ` Это долго: быстрее будет ${s.tf === '15m' ? 'на 1h или ' : ''}с меньшим числом монет или коротким периодом.` : '')
     // the run stops past ~3M candles (runBacktest, by the real pool); the pool here is a guess, and a coin rarely spans the whole
     // period (0.89 of coins × bars on 60 days of 4h, less on a year), so only a clear excess is told, before the downloads start
-    + (coins * bars * 0.6 > 3e6 ? ' Скорее всего, такой прогон не поместится в память вкладки: возьмите период короче, таймфрейм крупнее или меньше монет.' : '');
+    + (coins * bars * 0.6 > 3e6 ? ' Скорее всего, такой прогон не поместится в память вкладки: возьмите период короче, таймфрейм крупнее или меньше монет.' : ''));
 }
-// while the history loads, «Запустить» is «Прервать»: a year on a wide pool takes minutes. Each run has its own stop flag,
+// while the history loads, «Запустить» is «Остановить» (and so is the button by the count, #btStop): a year on a wide pool takes minutes. Each run has its own stop flag,
 // so the downloads of a stopped run end with their current request even if a new run has started; what was fully loaded stays
 // in histCache, and the next run goes on from there. The calculation itself (seconds) is not interrupted
 const STOPPED = new Error('остановлено');
 let btCtl = null;
-const btButton = busy => { $('#btRun').classList.toggle('primary', !busy); $('#btRun').innerHTML = `<svg class="i"><use href="#i-${busy ? 'x' : 'play'}"/></svg>${busy ? 'Прервать' : 'Запустить'}`;
-  $('#btSumRun').classList.toggle('primary', !busy); $('#btSumRun').textContent = busy ? 'Прервать' : 'Запустить снова'; };
+const btButton = busy => { $('#btRun').classList.toggle('primary', !busy); $('#btRun').textContent = busy ? 'Остановить' : 'Запустить';
+  $('#btSumRun').classList.toggle('primary', !busy); $('#btSumRun').textContent = busy ? 'Остановить' : 'Запустить снова'; };
+const btLock = on => { for (const id of ['#btRun', '#btStop']) $(id).disabled = on; };
 // what went wrong, in the user's words: the browser's own «Failed to fetch» says nothing
 const btErr = e => /Failed to fetch|NetworkError|Load failed/i.test(e?.message) || ['TimeoutError', 'AbortError'].includes(e?.name) ? 'нет связи с Binance. Проверьте интернет и нажмите «Запустить» ещё раз — загруженная история сохранилась.'
   : /^HTTP (429|418)/.test(e?.message) ? 'Binance просит подождать — слишком много запросов. Нажмите «Запустить» через минуту: загруженная история сохранилась.'
   : e?.message || String(e);
 async function runBacktest() {
-  // the second click of a double click on «Запустить» lands on «Прервать»: within half a second of the start it is not a stop
-  if (btBusy) { if (btCtl && performance.now() - btCtl.t > 500) { btCtl.stop = true; $('#btRun').disabled = true; $('#btStatus').textContent = 'Останавливаю…'; } return; }
+  // the second click of a double click on «Запустить» lands on «Остановить»: within half a second of the start it is not a stop
+  if (btBusy) { if (btCtl && performance.now() - btCtl.t > 500) { btCtl.stop = true; btLock(true); $('#btStatus').textContent = 'Останавливаю…'; } return; }
   const ctl = btCtl = {stop:false, t:performance.now()}, stop = () => { if (ctl.stop) throw STOPPED; };
-  btBusy = true; btButton(true); $('#btStatus').classList.add('busy');   // a turning mark while it loads and counts
+  btBusy = true; btButton(true); btSay('Беру список пар…'); $('#btStatus').classList.add('busy'); btShow();
+  const bar = x => { $('#btBar').style.width = Math.round(x * 100) + '%'; }; bar(0);
   const s = btSettings(), per = btPeriod(), days = per.days, tfms = TFMS[s.tf];
   const st = $('#btStatus'); let ok = false;
   try {
-    st.textContent = 'Беру список пар…';
     if (per.err) throw new Error(per.err);
     const now = Date.now(), {from, endT} = per, startT = from - 450 * tfms;   // 450 bars of warm-up covers N ≤ 300
     if (s.custom && !s.custom.length) throw new Error('список монет пуст');
@@ -269,7 +297,7 @@ async function runBacktest() {
     await pool(syms, 8, async sym => {
       stop();
       try { hist[sym] = (await fetchHistory(sym, s.tf, startOf(sym), endT, stop)).filter(k => k[6] < now); } catch {}
-      if (!ctl.stop) st.textContent = `Загружаю историю: ${++done}/${syms.length} пар…`;
+      if (!ctl.stop) { st.textContent = `Загружаю историю: ${++done}/${syms.length} пар…`; bar(done / syms.length); }
     });
     stop();
     // a coin whose download failed (a phone on a weak network, Binance asking to slow down) used to drop out silently and
@@ -284,7 +312,7 @@ async function runBacktest() {
     // nothing to trade on is not a result: with the network gone the run used to end as «Готово: 0 монет, Invalid Date →
     // Invalid Date» with an untouched balance in place of the previous result
     if (!traded.some(x => hist[x]?.length)) throw new Error(failed.length ? 'история не загрузилась ни по одной монете. Проверьте интернет' + (s.custom ? ' и названия монет' : '') + ' и нажмите «Запустить» ещё раз.' : 'у выбранных монет нет свечей за этот период.');
-    st.textContent = 'Считаю…'; $('#btRun').disabled = true; await sleep(30);   // the calculation can't be stopped: no «Прервать» during it
+    st.textContent = 'Считаю…'; btLock(true); await sleep(30);   // the calculation can't be stopped: no «Остановить» during it
     const t0 = performance.now();
     btHist = {hist, from, endT, only:traded, top:s.pit ? s.top : 0, S:s};   // window.__sr.btHist: to check a run by hand (tests/backtest-audit.js)
     btRes = M.backtest(hist, s, {start:s.start, from, only:traded, top:s.pit ? s.top : 0});
@@ -301,12 +329,13 @@ async function runBacktest() {
       ...(failed.length ? [['warn', `Не загрузилась история ${failed.length} ${coinsGen(failed.length)} (${failed.slice(0, 8).map(base).join(', ')}${failed.length > 8 ? '…' : ''}): итог неполный и может отличаться от следующего запуска — нажмите «Запустить» ещё раз, скачанное заново не качается.`]] : []),
       ...(miss.length ? [['info', `Не найдены на Binance: ${miss.map(base).join(', ')}.`]] : []),
       ...(HS.isOff() ? [['info', 'История загружена только с Binance (?history=off).']] : [])];
-    btRes.status = st.textContent; btTradesP.newData(); renderBacktest(); ok = true; btRandom();
+    btRes.status = st.textContent; btShow(); btTradesP.newData(); renderBacktest(); ok = true; btRandom();
     if (isPhone()) $('#btOut').scrollIntoView({block:'start'});   // on a phone the result is below the form — go there
   } catch (e) {
     st.textContent = e === STOPPED ? 'Остановлено. Загруженная история сохранилась — следующий запуск продолжит с неё.' : 'Ошибка: ' + btErr(e);
   }
-  btBusy = false; btCtl = null; btButton(false); $('#btRun').disabled = false; $('#btStatus').classList.remove('busy');
+  if (document.activeElement === $('#btStop')) $('#btRun').focus({preventScroll:true});   // the button under the keyboard goes away
+  btBusy = false; btCtl = null; btButton(false); btLock(false); $('#btStatus').classList.remove('busy'); btShow();
   // the form may have changed while the run was on: then the result is for the settings before the change, and says so;
   // after a stop or an error the line keeps its message, only the fading follows the form
   if (ok) { btFold(true); btEstimate(); } else btStale();
@@ -315,9 +344,9 @@ async function runBacktest() {
 function groupRow(name, list) {
   const g = M.journalStats(10000, list);
   // data-l: the column's name, shown over the number when the table is a card (phone)
-  return `<tr><td>${name}</td><td data-l="Сделок">${g.n}</td><td data-l="Winrate">${g.wr == null ? '—' : g.wr.toFixed(0) + '%'}</td><td data-l="Средний R" class="${cl(g.expR)}">${rr(g.expR)}</td><td data-l="PF">${g.pf == null ? '—' : g.pf.toFixed(2)}</td><td data-l="PnL" class="${cl(g.net)}">${usd(g.net)}</td></tr>`;
+  return `<tr><td>${name}</td><td data-l="Сделок">${g.n}</td><td data-l="Винрейт">${g.wr == null ? '—' : g.wr.toFixed(0) + '%'}</td><td data-l="Средний R" class="${cl(g.expR)}">${rr(g.expR)}</td><td data-l="PF">${g.pf == null ? '—' : g.pf.toFixed(2)}</td><td data-l="PnL" class="${cl(g.net)}">${usd(g.net)}</td></tr>`;
 }
-const groupHead = '<thead><tr><th>Группа</th><th>Сделок</th><th>Winrate</th><th title="Средний результат на сделку в R после комиссий">Ср. результат</th><th>PF</th><th>PnL</th></tr></thead>';
+const groupHead = '<thead><tr><th>Группа</th><th>Сделок</th><th>Винрейт</th><th title="Средний результат на сделку в R после комиссий">Ср. результат</th><th>PF</th><th>PnL</th></tr></thead>';
 // the held-out part (#btHold): the last share of the period by entry time, shown apart from the part the settings were picked on.
 // It took the place of the two halves the verdict compared before. Only the view: the same trades, no new run
 function btParts(r) {
@@ -360,49 +389,49 @@ function btVerdictShow() {
   const parts = `на подборе (${name[0]} периода) ${rr(sf.expR)}, на проверке (${name[1]}) ${rr(so.expR)}`;
   // held out much worse than picked: in the minus, or under half of the picked part's result
   const overfit = sf.expR > 0 && so.n > 0 && (so.expR <= 0 || so.expR < sf.expR / 2);
-  let v, vk;
-  if (st.n < 30) { v = `Сделок всего <b>${st.n}</b> — слишком мало для выводов. Увеличьте период или число пар, или снизьте мин. силу.`; vk = 'info'; }
-  else if (!(st.expR > 0)) { v = `<b class="neg">На этих настройках стратегия убыточна:</b> ${rr(st.expR)} на сделку после комиссий.${st.gross > 0 ? ` До комиссий она была в плюсе (${usd(st.gross)}), но комиссии (${usd(-st.fees)}) съели всё — нужны более крупные ходы на сделку.` : ''}`; vk = 'bad'; }
-  else if (overfit) { v = `<b style="color:var(--acc)">Похоже на подгонку под историю:</b> в целом ${rr(st.expR)} на сделку, но ${parts}. На проверке настройки работают намного хуже, чем там, где их подбирали.${so.n < 30 ? ` На отложенной части всего ${so.n} ${plural(so.n, ['сделка', 'сделки', 'сделок'])} — выводы предварительные.` : ''}`; vk = 'warn'; }
-  else if (!(sf.expR > 0 && so.expR > 0)) { v = `<b style="color:var(--acc)">В плюсе, но нестабильно:</b> в целом ${rr(st.expR)} на сделку, а ${parts}. Похоже на удачный отрезок, а не на устойчивое преимущество.`; vk = 'warn'; }
-  else if (luck) { v = `<b style="color:var(--acc)">В плюсе, но не отличить от случая:</b> ${rr(st.expR)} на сделку, ${parts}. Случайные входы с теми же выходами дают такой же результат слишком часто.`; vk = 'warn'; }
-  else if (beat && picked) { v = `<b style="color:var(--acc)">Лучше случайного входа, но может быть удачным подбором:</b> ${rr(st.expR)} на сделку, ${parts}. Здесь проверено ${dsr.N} ${plural(dsr.N, ['вариант', 'варианта', 'вариантов'])} настроек, а среди стольких такой результат находится и случайно.`; vk = 'warn'; }
-  else if (beat) { v = `<b class="pos">У настроек есть преимущество:</b> ${rr(st.expR)} на сделку после комиссий, ${parts}, и это лучше случайного входа. Хороший знак, но проверьте и на другом периоде.`; vk = 'ok'; }
-  else { v = `<b style="color:var(--acc)">В плюсе:</b> ${rr(st.expR)} на сделку, ${parts}. Отличается ли это от случая, покажет сравнение ниже.`; vk = 'warn'; }
+  // t — the answer (large), x — why (under «Подробнее»), act — what must be read with it, on the page
+  const luckSub = 'Случайные входы с теми же выходами дают такой же результат слишком часто.', N = r.tries || 1;
+  let t, x = '', act = '', ok = false;
+  if (st.n < 30) { t = `Мало сделок для выводов: ${st.n}`; x = 'Нужно хотя бы 30. Увеличьте период или число монет, или снизьте мин. силу.'; }
+  else if (!(st.expR > 0)) { t = 'Стратегия убыточна — по этим правилам торговать не стоит'; x = `${rr(st.expR)} на сделку после комиссий.${st.gross > 0 ? ` До комиссий она была в плюсе (${usd(st.gross)}), но комиссии (${usd(-st.fees)}) съели всё — нужны более крупные ходы на сделку.` : ''}`; }
+  else if (overfit) { t = 'Похоже на подгонку под историю'; x = `В целом ${rr(st.expR)} на сделку, но ${parts}. На проверке настройки работают намного хуже, чем там, где их подбирали.${so.n < 30 ? ` На отложенной части всего ${so.n} ${plural(so.n, ['сделка', 'сделки', 'сделок'])} — выводы предварительные.` : ''}`; }
+  else if (!(sf.expR > 0 && so.expR > 0)) { t = 'В плюсе, но нестабильно — похоже на удачный отрезок'; x = `В целом ${rr(st.expR)} на сделку, а ${parts}. Устойчивого преимущества не видно.`; }
+  else if (luck) { t = 'Не отличить от случая — по этим правилам торговать не стоит'; x = `${rr(st.expR)} на сделку, ${parts}. ${luckSub}`; }
+  else if (beat && (picked || !dsr)) { t = 'Лучше случайного входа, но может быть удачным подбором'; x = `${rr(st.expR)} на сделку, ${parts}. Здесь проверено ${N} ${plural(N, ['вариант', 'варианта', 'вариантов'])} настроек, а среди стольких такой результат находится и случайно.`; }
+  else if (beat) { ok = true; t = 'Похоже на преимущество: все три проверки сходятся'; x = `${rr(st.expR)} на сделку после комиссий, ${parts}, и это лучше случайного входа. Хороший знак, но проверьте и на другом периоде.`; }
+  else { t = 'В плюсе — отличается ли от случая, покажет сравнение'; x = `${rr(st.expR)} на сделку, ${parts}.`; }
   // "today's top" over the whole past knows which coins later grew: its verdict is never green, and the honest run is one click
   // away (Oct 2026: a profile showed +0.67R here and +0.11R honestly, and was taken for a sure thing)
   if (!s.pit && !s.custom) {
-    v = `<b style="color:var(--acc)">Итог завышен: монеты взяты по сегодняшнему топу.</b> По всему периоду гоняются монеты, которые в топе сегодня, — они уже выросли и не исчезли с биржи. Монеты, которые тогда были в топе, а потом рухнули или были сняты, сюда не попали, а живой бот торговал бы и ими. Без поправки: ${rr(st.expR)} на сделку.`
-      + `<div style="margin-top:8px"><button class="primary" data-honest>Проверить честно — топ на каждый момент</button></div>`;
-    if (vk === 'ok' || vk === 'info') vk = 'warn';
+    ok = false; t = 'Итог завышен: монеты взяты по сегодняшнему топу';
+    act = `<p>По всему периоду гоняются монеты, которые в топе сегодня, — они уже выросли и не исчезли с биржи. Монеты, которые тогда были в топе, а потом рухнули или были сняты, сюда не попали, а живой бот торговал бы и ими. Без поправки: ${rr(st.expR)} на сделку.</p><button class="primary" data-honest>Проверить честно — топ на каждый момент</button>`;
   }
   // a hand-made list can carry the same hindsight: picked now, it keeps the coins that are big today or that the strategy won on
   // (Oct 2026: a list "of coins that were always in the top" made $228k a year with green here; the honest top-20 with the same
   // rules made $10.8k). A plus is never green; the comparison with the honest top of about the same size is one click away
   else if (s.custom && st.expR > 0) {
     const tops = [...$('#btTop').options].map(o => +o.value).filter(Boolean), n = tops.reduce((a, b) => Math.abs(b - s.custom.length) < Math.abs(a - s.custom.length) ? b : a);
-    v = `<b style="color:var(--acc)">Итог может быть завышен: монеты выбраны вручную.</b> Бэктест не знает, почему в списке именно они. Если их выбрали сейчас — потому что они в топе или на них стратегия выигрывала, — в список не попали монеты, которые тогда были в топе, а потом упали, а живой бот год назад так выбрать не мог. Без поправки: ${rr(st.expR)} на сделку${st.n < 30 ? `, и сделок всего ${st.n} — для выводов мало` : ''}.`
-      + `<div style="margin-top:8px"><button class="primary" data-honest="${n}">Сравнить с честным топ-${n} на каждый момент</button></div>`;
-    if (vk === 'ok' || vk === 'info') vk = 'warn';
+    ok = false; t = 'Итог может быть завышен: монеты выбраны вручную';
+    act = `<p>Бэктест не знает, почему в списке именно они. Если их выбрали сейчас — потому что они в топе или на них стратегия выигрывала, — в список не попали монеты, которые тогда были в топе, а потом упали, а живой бот год назад так выбрать не мог. Без поправки: ${rr(st.expR)} на сделку${st.n < 30 ? `, и сделок всего ${st.n} — для выводов мало` : ''}.</p><button class="primary" data-honest="${n}">Сравнить с честным топ-${n} на каждый момент</button>`;
   }
-  $('#btVerdict').className = 'banner ' + vk;
-  // the three checks in a row (canvas «Бэктест», wave 9): what each needs and what it got; green only when it passes.
-  // The long explanations go under «Подробнее» (a title isn't seen on a phone); the open state survives a redraw
-  const more = (rk ? btRandLine(r) : '') + btDsrLine(r), wasOpen = !!$('#btVerdict .btwhy')?.open;
-  $('#btVerdict').innerHTML = `<svg class="i"><use href="#i-${vk === 'info' ? 'info' : vk}"/></svg><div class="btv">${v}${btChecks(r, {sf, so, name, overfit, dsr})}`
-    + (more ? `<details class="btwhy"${wasOpen ? ' open' : ''}><summary>Подробнее о проверках</summary>${more}</details>` : '') + '</div>';
+  $('#btTrust').className = 'btv' + (ok ? ' ok' : act ? ' warn' : '');
+  // the answer, then the three checks in a row (canvas «Бэктест»): what each needs and what it got; green only when it passes.
+  // Why — in «Подробнее» in the block's corner, with the held-out share and its table
+  $('#btVerdict').innerHTML = `<div class="btv-h"><i></i>Можно ли верить</div><div class="btv-t">${t}</div>${act && `<div class="btv-a">${act}</div>`}${btChecks(r, {sf, so, name, overfit, dsr})}`;
+  $('#btWhy').innerHTML = `${x && `<div class="btrand">${x}</div>`}${rk ? btRandLine(r) : ''}${btDsrLine(r)}`;
 }
 // one cell per check: the name, the result (green only when it passes) and what it needs; the comparison with random entries
 // keeps its progress, «Прервать» and «Сравнить» here (#btRandN is updated by btRandom between redraws)
 function btChecks(r, {sf, so, name, overfit, dsr}) {
   const x = r.rand, rk = x?.rank, pc = p => Math.round(p * 100) + '%', L = 'Против случайных входов';
   const cell = (l, v, ok, sub) => `<div class="btchk"><span class="btchk-l">${l}</span><span class="btchk-v${ok ? ' pos' : ''}">${v}</span><span class="btchk-s">${sub}</span></div>`;
-  const rand = rk ? cell(L, `лучше ${Math.floor(rk.pct)}%`, rk.pct >= RAND_BAR, `нужно от ${RAND_BAR}%`)
+  const rand = rk ? cell(L, `лучше ${Math.floor(rk.pct)}%`, rk.pct >= RAND_BAR, `нужно ≥ ${RAND_BAR}%`)
     : x?.stopped ? cell(L, 'прервано', false, '<button data-rgo>Сравнить</button>')
     : x ? cell(L, `<span id="btRandN">${x.done}</span> из ${x.runs}`, false, 'считаю… <button data-rstop>Прервать</button>')
     : cell(L, '—', false, 'не посчитать для этих настроек');
-  const hold = cell(`Отложенный период · ${name[1]}`, so.n ? rr(so.expR) : '—', so.n > 0 && so.expR > 0 && !overfit,
-    so.n ? `подбор ${rr(sf.expR)}${overfit ? ' — подгонка' : ''}` : 'в нём нет сделок');
+  // a plus on the held-out part after no plus on the fitting part proves nothing: not green (audit J1, 21.12)
+  const hold = cell(`<span title="${name[1]} периода">Отложенный период</span>`, so.n ? rr(so.expR) : '—', so.n > 0 && so.expR > 0 && sf.expR > 0 && !overfit,
+    so.n ? `подбор ${rr(sf.expR)}${overfit ? ' — подгонка' : sf.expR > 0 ? '' : ' — без плюса'}` : 'в нём нет сделок');
   const s = M.sharpeOf(r.trades.map(t => t.r)), N = r.tries || 1;
   const tries = cell('С поправкой на перебор', dsr ? pc(dsr.p) : '—', !!dsr && dsr.p * 100 >= RAND_BAR,
     dsr ? `${N} ${plural(N, ['вариант', 'варианта', 'вариантов'])} настроек` : !s || s.n < 30 ? 'мало сделок для оценки' : 'нет плюса — проверять нечего');
@@ -431,51 +460,65 @@ function btRandom(r = btRes) {
   let X = null;
   try { X = M.randomSetup(H.hist, r.settings, r.trades, {from:H.from, only:H.only, top:H.top, start:r.start, seed:1}); } catch (e) { console.warn('randomSetup', e); }
   if (!X) { r.rand = null; if (r === btRes) btVerdictShow(); return; }
-  const job = btRnd = {r, stop:false, t:performance.now()}, runs = RAND_RUNS, means = [];
+  const job = btRnd = {r, stop:false, t:performance.now()}, runs = RAND_RUNS, means = [], paths = [];
+  // the chart's band: where each random run held its balance, at 80 moments. A random trade is counted from the starting balance:
+  // with compounding its result is taken as a share of the balance of that moment, as the bot's own
+  const G = 80, g0 = Math.min(...r.trades.map(x => x.time)), g1 = r.to + TFMS[r.settings.tf], grid = Array.from({length:G}, (_, i) => g0 + (g1 - g0) * i / (G - 1));
+  const walk = tr => { tr.sort((a, b) => a.tclose - b.tclose); let b = r.start, k = 0;
+    return grid.map(t => { for (; k < tr.length && tr[k].tclose <= t; k++) b += r.settings.fixedRisk ? tr[k].pnl : Math.max(0, b) * tr[k].pnl / r.start; return b; }); };
   r.rand = {done:0, runs};
   if (r === btRes) btVerdictShow();
   const slice = () => {
     if (job.stop) { if (!r.rand?.rank) { r.rand = {...r.rand, stopped:true}; if (r === btRes) btVerdictShow(); } if (btRnd === job) btRnd = null; return; }
     const t0 = performance.now();
     // a hidden tab gets a timer about once a second: longer slices there, nobody is waiting for the page to answer
-    while (means.length < runs && performance.now() - t0 < (document.hidden ? 400 : 40)) means.push(X.run(means.length).mean);
+    while (means.length < runs && performance.now() - t0 < (document.hidden ? 400 : 40)) { const o = X.run(means.length, true); means.push(o.mean); paths.push(walk(o.trades)); }
     r.rand.done = means.length;
     if (means.length < runs) { const n = $('#btRandN'); if (n && r === btRes) n.textContent = means.length; setTimeout(slice, 0); return; }
-    r.rand = {done:runs, runs, rank:M.randomRank(X.ref, means)}; btRnd = null;
-    if (r === btRes) btVerdictShow();
+    const at = grid.map((_, i) => paths.map(p => p[i]).sort((a, b) => a - b)), q = (a, p) => a[Math.round((a.length - 1) * p)];
+    r.rand = {done:runs, runs, rank:M.randomRank(X.ref, means), band:{t:grid, lo:at.map(a => q(a, 0.05)), hi:at.map(a => q(a, 0.95))}}; btRnd = null;
+    if (r === btRes) { btVerdictShow(); btChartShow(); }
   };
   setTimeout(slice, 0);
+}
+// the balance chart with the band of random entries (it comes with the comparison) and the start of the held-out part
+function btChartShow() {
+  const r = btRes, hold = +$('#btHold').value || 0.3, end = r.to + TFMS[r.settings.tf];
+  $('#btChart').innerHTML = equityChart({start:r.start, balance:r.balance, closed:r.trades}, end, 'bt', {band:r.rand?.band, cut:end - hold * (end - r.from)})
+    + (r.trades.length ? `<div class="btleg"><span><i class="l1"></i>баланс стратегии</span>${r.rand === null ? '' : `<span title="В этих границах держались 90% случайных прогонов: те же монеты, число сделок и выходы, но моменты и стороны входа случайные${r.rand?.stopped ? '. Сравнение прервано' : ''}"><i class="l2"></i>разброс ${RAND_RUNS} случайных входов</span>`}<span><i class="l3"></i>отложенный период (${btParts(r).name[1]})</span></div>` : '');
+  eqRestore('bt');
 }
 function renderBacktest() {
   const r = btRes, tr = r.trades, st = M.journalStats(r.start, tr), s = r.settings;
   // a redraw (the theme switch calls it too) keeps the fading of a result whose settings are no longer in the form
-  $('#btOut').classList.remove('hidden'); btStale(); $('#btEmpty').classList.add('hidden');
+  btShow(); btStale();
   btVerdictShow();
-  const {fit, out, name} = btParts(r);
+  const {fit, out, name} = btParts(r), chg = r.balance / r.start - 1, days = Math.round(r.days);
+  const num = (t, v, tip) => `<div title="${tip}"><span class="tl">${t}</span><b>${v}</b></div>`;
+  $('#btCards').innerHTML = `<div class="hero"><div class="htop">
+      <div class="hbal"><div class="t">Итоговый баланс · ${r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`}</div><div class="hv" title="$${money(r.balance)} — после комиссий, старт $${money(r.start)}">${balH(r.balance)}</div></div>
+      <div class="hside">${num('Сделок', st.n, `${st.win} в плюс, ${st.loss} в минус`)}${num('Средний', rr(st.expR), 'Средний итог сделки в рисках (R) после комиссий: +1R — заработали столько, сколько рисковали. Больше 0 — правила в плюсе')}
+        ${num('Винрейт', st.wr == null ? '—' : st.wr.toFixed(0) + '%', 'Доля прибыльных сделок. Сама по себе мало что говорит: при тейке вдвое дальше стопа хватает и 35%')}${num('Просадка', st.maxDD.toFixed(1) + '%', 'Самое большое падение баланса от предыдущего пика, а не от старта')}</div>
+    </div><div id="btChart"></div></div>`;
+  btChartShow();
+  // the canvas' two short lists: the mean result by strength (bars from the middle, a full half — 0.3R or the largest) and by exit
+  const mean = l => M.journalStats(10000, l).expR ?? 0, grp = {};
+  for (const x of tr) if (x.snap?.score != null) (grp[Math.min(70, Math.floor(x.snap.score / 10) * 10)] ||= []).push(x);
+  const sig = Object.keys(grp).map(Number).sort((a, b) => a - b).map(k => ({l:k === 70 ? '70+' : `${k}–${k + 10}`, n:grp[k].length, r:mean(grp[k])})), full = Math.max(0.3, ...sig.map(x => Math.abs(x.r)));
+  const exits = [['тейк', 'Тейк'], ['стоп', 'Стоп'], ['тайм-стоп', 'Тайм-стоп'], ['конец теста', 'Конец теста']].map(([k, l]) => [l, tr.filter(x => x.reason === k)]).filter(([, l]) => l.length);
+  $('#btBars').innerHTML = (sig.length ? `<div><div class="btb-t">По силе сигнала <span>· средний результат</span></div>${sig.map(x => { const w = Math.abs(x.r) / full * 50;
+      return `<div class="btb-s"><span>${x.l}</span><div class="btb-b"><i class="${x.r >= 0 ? 'up' : 'dn'}" style="left:${x.r >= 0 ? 50 : 50 - w}%;width:${w}%"></i></div><b${x.r > 0 ? ' class="pos"' : ''}>${rr(x.r)}</b><b class="n" title="Сделок">${x.n}</b></div>`; }).join('')}</div>` : '')
+    + (exits.length ? `<div><div class="btb-t">По причине выхода</div>${exits.map(([l, t]) => { const m = mean(t); return `<div class="btb-e"><span>${l}</span><b>${t.length}</b><b>${Math.round(t.length / tr.length * 100)}%</b><b class="${m > 0 ? 'pos' : 'r'}">${rr(m)}</b></div>`; }).join('')}<div class="btb-n">сделок · доля · средний R</div></div>` : '');
+  // «Ещё числа и разбивки»: the rest of the numbers and the full tables
   const card = (t, val, sub, c = '', tip = '') => `<div class="card"${tip ? ` title="${tip}"` : ''}><div class="t">${t}</div><div class="v ${c}">${val}</div><div class="s">${sub}</div></div>`;
-  const D = {start:r.start, balance:r.balance, closed:tr}, chg = r.balance / r.start - 1;
-  $('#btCards').innerHTML =
-    `<div class="hero">
-       <div class="htop">
-         <div><div class="t">Итоговый баланс · ${r.periodLabel || r.days + ' дней'} · ${coinsLabel(r)}</div>
-           <div class="hv">${curH('$' + money(r.balance))}</div>
-           <div class="hchg"><span class="chip ${st.net > 0 ? 'pos' : st.net < 0 ? 'neg' : 'flat'} ${cl(st.net)}">${usd(st.net)} · ${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}%</span><span class="faint">после комиссий</span></div></div>
-         <div class="hside">
-           <div title="Средний итог сделки в рисках (R) после комиссий: +1R — заработали столько, сколько рисковали. Больше 0 — у правил есть преимущество"><span class="tl">Средний результат</span><b class="${cl(st.expR)}">${rr(st.expR)}</b></div>
-           <div title="Самое большое падение баланса от предыдущего пика, а не от старта. На графике ниже оно подсвечено"><span class="tl">Макс. просадка</span><b>${st.maxDD.toFixed(1)}%</b></div>
-           <div>Сделок<b>${st.n}</b></div>
-         </div>
-       </div>
-       ${equityChart(D, r.to + TFMS[s.tf], 'bt')}
-     </div>
-     ${st.n ? `<div class="statrow">
-       ${card('Winrate', st.wr == null ? '—' : st.wr.toFixed(0) + '%', `${st.win} в плюс · ${st.loss} в минус`, '', 'Доля прибыльных сделок. Сама по себе мало что говорит: при тейке вдвое дальше стопа хватает и 35%')}
+  $('#btStats').innerHTML = st.n ? `<div class="statrow">
+       ${card('Прибыль', usd(st.net), `${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}% после комиссий`, cl(st.net), 'Итог всех сделок после комиссий')}
        ${card('Profit factor', st.pf == null ? '—' : st.pf.toFixed(2), `ср. +${usd(st.avgWin, false)} / ${usd(st.avgLoss)}`, st.pf == null ? '' : st.pf >= 1 ? 'pos' : 'neg', 'Сумма прибылей / сумма убытков')}
        ${card('Комиссии и заём', usd(-st.fees), `до них ${usd(st.gross)}`, 'neg', 'Комиссия биржи и проценты за заём под шорты и плечо, за все сделки')}
        ${card('Комиссия в R', st.feeR == null ? '—' : '−' + st.feeR.toFixed(2) + 'R', 'на каждую сделку', st.feeR > 0.1 ? 'neg' : '', 'Какую долю риска сделки съедает комиссия. Чем меньше стоп и чем больше плечо, тем больше эта доля')}
        ${card('Плечо', st.lev == null ? '—' : st.lev.toFixed(2) + '×', `средний размер позиции к балансу · до ${s.lev}×`, '', 'Размер позиции, делённый на баланс. Комиссия считается от размера позиции')}
        ${card('Сделок в день', (st.n / r.days).toFixed(1), `в сделке в среднем ${dur(st.avgHold)}`, '', 'Как часто за период находились сигналы, на которых бот вошёл бы, и сколько в среднем длилась сделка')}
-     </div>` : ''}`;
+     </div>` : '';
   // by score bucket
   // a study idea with entries of its own has no signal strength: the table by strength would be one empty row
   $('#btScoreP').classList.toggle('hidden', !tr.some(x => x.snap?.score != null));
@@ -491,7 +534,6 @@ function renderBacktest() {
   $('#btPartsT').innerHTML = groupHead + '<tbody>' + groupRow(name[0] + ' периода · подбор', fit) + groupRow(name[1] + ' · проверка', out) + '</tbody>';
   $('#btWarn').innerHTML = (r.warn || []).map(([k, t]) => `<div class="banner ${k}"><svg class="i"><use href="#i-${k}"/></svg><div>${t}</div></div>`).join('');
   btTradesP.render();
-  eqRestore('bt');
 }
 let btTradesP = null;   // the trades view, made in start()
 
@@ -550,6 +592,7 @@ $('#btRun').onclick = runBacktest;
 // the folded form's line: «Запустить снова» is the form's «Запустить» (a second click during a run stops it, as there)
 // #btRun is disabled while the calculation runs (it can't be stopped) and while stopping: then this one does nothing either
 $('#btSumRun').onclick = () => { if (!$('#btRun').disabled) runBacktest(); };
+$('#btStop').onclick = () => { if (btBusy) runBacktest(); };
 $('#btSumEdit').onclick = () => { btFold(false); $('#btStrat').focus(); };
 // the held-out share is only a view of the same trades: the result on screen is redrawn, not rerun, and stays fresh
 $('#btHold').onchange = () => { if (btRes) renderBacktest(); };
@@ -615,7 +658,8 @@ btTradesP = tradesPanel({
   open:id => { const x = btRes?.trades.find(t => String(t.id) === String(id)); if (x) showTrade(x, {isOpen:false, who:'бэктест', set:btRes.settings}); },
   noneText:'Сделок нет — сигналов с такой силой за период не было'});
 // the backtest opens on the rules that held up over a year (the shared bot trades by the same), not on a setup that loses
-$('#btDays').value = '60'; btFromProf(hooks.firstPreset());
+$('#btDays').value = '60'; btFromProf(hooks.firstPreset()); btShow();
+document.fonts?.ready.then(btFit);   // measured in the site's font
 }
 
 export {parseCoins, fmtDay, btBusy, btRes, btHist, btFill, btEstimate, runBacktest, renderBacktest, btCacheShow, profToBacktest, start};

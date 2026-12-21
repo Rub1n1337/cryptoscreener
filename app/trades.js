@@ -41,7 +41,7 @@ const mIdx = t => { const d = new Date(t); return d.getFullYear() * 12 + d.getMo
 const dKey = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 // one trade as a line (a coin's trades, a day's trades): the date, side, prices, exit, hold, result, R; opens the card
 const tradeBtn = x => `<button type="button" role="listitem" class="csub-r" data-id="${x.id}" title="Открыть карточку сделки">
-  <span class="mute">${dt(x.tclose)}</span><span class="${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span><span class="cx-p">${fp(x.entry)} → ${fp(x.exit)}</span>
+  <span class="mute">${dt(x.tclose)}</span><span class="${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span><span class="cx-p"><i>${fp(x.entry)}</i><em> → </em><i>${fp(x.exit)}</i></span>
   <span>${reasonTag(x.reason)}</span><span class="mute cx-h">${dur(x.hold)}</span><span class="${cl(x.pnl)}"><b>${usd(x.pnl)}</b></span><span class="${cl(x.r)}">${rr(x.r)}</span></button>`;
 // a day's trade (the calendar): the coin first — the day is known from the panel's title (canvas TradesCal, TradesCalPhone)
 const dayBtn = x => `<button type="button" role="listitem" class="tday-r" data-id="${x.id}" title="Закрыта ${dt(x.tclose)}. Открыть карточку сделки">
@@ -93,11 +93,15 @@ function tradesPanel(cfg) {
     <td class="${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</td><td>${fp(x.entry)}</td><td>${fp(x.exit)}</td><td class="hm">$${x.size.toFixed(0)}</td>
     <td>${reasonTag(x.reason)}</td><td class="hm mute">${dur(x.hold)}</td><td class="hm ${cl(x.gross)}">${usd(x.gross)}</td><td class="hm neg">${usd(-x.fee)}</td>
     <td class="${cl(x.pnl)}"><b>${usd(x.pnl)}</b></td><td class="${cl(x.r)}">${rr(x.r)}</td>${cfg.score ? `<td class="hm">${x.score ?? '—'}</td>` : ''}</tr>`;
-  // a coin's own trades under its row: every one of them, newest first, each opens its card
+  // a coin's own trades under its row: every one of them, newest first, each opens its card; the names of the columns and the totals
+  // under them are shown where there is room (CoinsOpen: the backtest's list from 1100 px)
   const coinTrades = (all, sym) => {
     const t = all.filter(x => x.sym === sym).sort((a, b) => b.tclose - a.tclose);
+    const win = t.filter(x => x.pnl > 0).length;
     return `<tr class="csub"><td colspan="7"><div class="csub-cap">Все ${sdel(t.length)} ${esc(base(sym))}${st.res || E.q.value.trim() ? ' — без поиска и фильтра' : ''}, новые сверху</div>
-      <div class="csub-l" role="list">${t.map(tradeBtn).join('')}</div></td></tr>`;
+      <div class="csub-h" aria-hidden="true"><span>Закрыта</span><span>Сторона</span><span>Вход</span><span>Выход</span><span>Причина</span><span>Длит.</span><span>PnL</span><span>R</span></div>
+      <div class="csub-l" role="list">${t.map(tradeBtn).join('')}</div>
+      <div class="csub-f"><span>${win} в плюс · ${t.length - win} в минус · итог ${usd(t.reduce((a, x) => a + x.pnl, 0))}</span><span>Клик по сделке — карточка с графиком</span></div></td></tr>`;
   };
   const coinRow = (g, all) => { const on = st.coin === g.sym;
     return `<tr tabindex="0" class="row crow${on ? ' open' : ''}" data-coin="${esc(g.sym)}" aria-expanded="${on}" title="${on ? 'Свернуть' : 'Показать все сделки ' + esc(base(g.sym))}"><td>${coin(g.sym)}</td><td data-l="Сделок">${g.n}</td><td data-l="Прибыльных">${g.win}</td><td data-l="Убыточных">${g.loss}</td>

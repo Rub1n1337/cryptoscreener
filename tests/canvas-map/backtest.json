@@ -1,13 +1,17 @@
 {
-  "title": "«Бэктест» до запуска: форма и колонка итогов (1440, 1024)",
+  "title": "«Бэктест» до запуска: форма и колонка итогов (1440, 1024, 1180, 1920)",
   "wave": "9",
-  "about": "Доска показывает итоги прогона, сайт на фикстуре — пустую колонку до запуска: итоги (вердикт, баланс, график) сравниваются только местом колонки. Сравниваются шапка, «Подставить», форма и кнопка «Запустить». Телефон (BacktestPhone, Backtest320) и экраны сделок / монет — следующие карты.",
+  "about": "Доска показывает итоги прогона, сайт на фикстуре — колонку до запуска: здесь сравниваются шапка, «Подставить», форма, «Запустить» и место колонки. Экран после запуска — backtest-run.json, сделки — backtest-trades.json. Телефон (BacktestPhone, Backtest320) — волна 12.",
   "site": { "hash": "#backtest", "ready": "!!document.querySelector('#btRun')" },
   "variants": [
     { "board": "Backtest", "theme": "dark" },
     { "board": "BacktestLight", "theme": "light" },
     { "board": "Backtest1024", "theme": "dark" },
-    { "board": "Backtest1024Light", "theme": "light" }
+    { "board": "Backtest1024Light", "theme": "light" },
+    { "board": "Backtest1180", "theme": "dark" },
+    { "board": "Backtest1180Light", "theme": "light" },
+    { "board": "Backtest1920", "theme": "dark" },
+    { "board": "Backtest1920Light", "theme": "light" }
   ],
   "rows": [
     { "id": "head", "what": "шапка страницы", "board": "main >> header", "site": "#backtest .phead", "props": ["y", "h", "border"] },

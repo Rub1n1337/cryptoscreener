@@ -571,10 +571,11 @@
 
   <!-- BACKTEST -->
   <section id="backtest" class="hidden">
-    <div class="phead"><div><h2>Бэктест</h2><p>Как правила бота сработали бы на истории Binance — с комиссиями и проскальзыванием.</p></div></div>
+    <div class="phead"><div><h2>Бэктест</h2><p>История Binance с комиссией и проскальзыванием</p></div></div>
     <div class="btsum" id="btSum" role="group" aria-label="Что проверяем"><span class="btsum-t"><b id="btSumT"></b><span id="btSumS"></span></span><button id="btSumEdit" aria-controls="btForm" aria-expanded="false">Изменить</button><button class="primary" id="btSumRun">Запустить снова</button></div>
     <div class="bt-cols"><div class="bt-l" id="btForm">
     <div class="fgroup btform">
+      <div class="btpre" role="group" aria-label="Подставить готовые настройки"><span class="faint">Подставить</span><button id="btShared" title="Правила общего бота — те же, по которым он торгует: проверить их на истории">общий бот</button><button id="btProf" title="Правила и монеты профиля, по которому торгует «Мой бот»">мой профиль</button><button id="btMine" title="Настройки «Рынка»: канал и таймфрейм с этой вкладки">«Рынок»</button></div>
       <div class="btsec"><h4>Что проверяем</h4><div class="fields">
         <label id="btStratL" title="Правило, по которому бот решает войти в сделку">Идея входа <select id="btStrat">
           <optgroup label="Рабочие стратегии"><option value="revert">Отскок от границы</option><option value="revert_trend">Отскок по тренду</option><option value="breakout">Пробой границы</option><option value="switch">Переключатель по режиму рынка</option></optgroup>
@@ -595,27 +596,21 @@
         <label class="btch" title="Ширина канала в σ">k <input type="number" id="btK" enterkeyhint="done" min="1" max="5" step="0.1" style="width:72px"></label>
       </div><p class="bthint" id="btStratHint"></p></div>
       <div class="btsec"><h4>На чём</h4><div class="fields">
-        <label title="Сколько самых ликвидных монет взять — или свой список">Монеты <select id="btTop"><option value="20">Топ-20</option><option value="50">Топ-50</option><option value="100">Топ-100</option><option value="200">Топ-200</option><option value="custom">Свой список…</option></select></label>
-        <label id="btPitL" title="Живой бот каждую минуту берёт топ по обороту за последние сутки. «На каждый момент» делает в прошлом так же: монета торгуется, только пока она в топе. «По сегодняшнему» берёт сегодняшний топ на весь период — быстрее, но завышает результат: сегодняшний топ знает, какие монеты потом выросли">Топ считать <select id="btPit"><option value="pit">на каждый момент — честно</option><option value="now">по сегодняшнему — быстрее, завышает</option></select></label>
+        <div class="btduo"><label title="Сколько самых ликвидных монет взять — или свой список"><span>Монеты</span> <select id="btTop"><option value="20">Топ-20</option><option value="50">Топ-50</option><option value="100">Топ-100</option><option value="200">Топ-200</option><option value="custom">Свой список…</option></select></label>
+        <label id="btPitL" title="Живой бот каждую минуту берёт топ по обороту за последние сутки. «На каждый момент» делает в прошлом так же: монета торгуется, только пока она в топе. «По сегодняшнему» берёт сегодняшний топ на весь период — быстрее, но завышает результат: сегодняшний топ знает, какие монеты потом выросли"><span>Топ считать</span> <select id="btPit"><option value="pit">честно — на каждый момент</option><option value="now">сегодня — быстрее, но завышает</option></select></label></div>
+        <div class="btduo"><label title="Сколько последних дней истории проверить"><span>Период</span> <select id="btDays"><option value="7">7 дней</option><option value="14">14 дней</option><option value="30">30 дней</option><option value="60">60 дней</option><option value="90">90 дней</option><option value="180">180 дней</option><option value="365">365 дней</option><option value="custom">Свои даты…</option></select></label>
+        <label title="Таймфрейм свечей: на 4ч торгуют общий бот и профиль «Переключатель · 4h»"><span>Таймфрейм</span> <select id="btTf"><option value="15m">15м</option><option value="1h">1ч</option><option value="4h">4ч</option></select></label></div>
         <label id="btCustomL" class="hidden" title="Тикеры через запятую или пробел, без USDT">Свои монеты <input id="btCustom" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="BTC, ETH, SOL, PENDLE" style="width:240px"></label>
-        <label title="Таймфрейм свечей: на 4ч торгуют общий бот и профиль «Переключатель · 4h»">Таймфрейм <select id="btTf"><option value="15m">15м</option><option value="1h">1ч</option><option value="4h">4ч</option></select></label>
-        <label title="Сколько последних дней истории проверить">Период <select id="btDays"><option value="7">7 дней</option><option value="14">14 дней</option><option value="30">30 дней</option><option value="60">60 дней</option><option value="90">90 дней</option><option value="180">180 дней</option><option value="365">365 дней</option><option value="custom">Свои даты…</option></select></label>
         <label id="btFromL" class="hidden" title="Первый день периода, по UTC">С <input type="date" id="btFrom" min="2020-01-01"></label>
         <label id="btToL" class="hidden" title="Последний день периода включительно, по UTC">По <input type="date" id="btTo" min="2020-01-01"></label>
       </div></div>
-      <div class="btsec"><h4>Деньги и риск</h4><div class="fields">
-        <label title="С какой суммы начинается проверка: от $100 до $10 000 000">Депозит, $ <input type="number" id="btStart" inputmode="numeric" enterkeyhint="done" min="100" max="10000000" step="100" value="10000" style="width:120px"></label>
-        <label title="Какую долю баланса теряем, если сработал стоп (без сложного процента — долю стартового баланса)">Риск на сделку <select id="btRisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></label>
-        <label title="Максимальное плечо: сколько балансов можно держать в позициях одновременно (на все позиции). Чем выше плечо — тем больше позиция и комиссия">Плечо до <select id="btLev"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></label>
-        <label title="Сколько сделок бот держит одновременно. Больше мест — больше сделок, но каждая меньше по размеру при том же плече, а суммарный риск выше">Позиций <select id="btSlots"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
-        <label class="inline" title="Включено: риск считается от текущего баланса — после прибыли стоп больше, после убытков меньше. Выключено: риск всегда от стартового баланса — при 1% и $10 000 каждый стоп $100"><input type="checkbox" id="btComp" checked> сложный процент</label>
-      </div></div>
-      <div class="btsec"><h4>Выход</h4><div class="fields">
-        <label id="btRRL" title="Где тейк. «К центру канала» — как у ботов сейчас. 1:2 — тейк в 2 раза дальше стопа">Тейк (RR, тейк : стоп) <select id="btRR"><option value="0">к центру канала</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option></select></label>
+      <div class="btsec"><h4>Деньги и выход</h4><div class="fields">
+        <label title="С какой суммы начинается проверка, в долларах: от $100 до $10 000 000">Депозит <input type="number" id="btStart" inputmode="numeric" enterkeyhint="done" min="100" max="10000000" step="100" value="10000" style="width:120px"></label>
+        <label title="Риск на сделку: какую долю баланса теряем, если сработал стоп (без сложного процента — долю стартового баланса)">Риск <select id="btRisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></label>
+        <label id="btRRL" title="Где тейк (RR, тейк : стоп). «К центру» — к центру канала, как у ботов сейчас. 1 : 2 — тейк в 2 раза дальше стопа">Тейк <select id="btRR"><option value="0">к центру</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option></select></label>
         <span class="btrrfib mute">Стоп и цель задаёт сама идея: уровни Фибоначчи выше.</span>
-        <label title="Закрыть сделку по рынку, если за это число свечей не сработали ни тейк, ни стоп">Тайм-стоп <select id="btTS"><option value="0">выкл</option><option value="24">24 свечи</option><option value="48">48 свечей</option><option value="96">96 свечей</option></select></label>
       </div></div>
-      <details class="btsec" id="btAdv"><summary><h4>Фильтры входа</h4><span class="mute">сила сигнала, T½, ширина канала, тренд монеты, режим рынка</span></summary><div class="fields">
+      <details class="btsec btfold" id="btAdv"><summary title="Сила сигнала, T½, ширина канала, тренд монеты, режим рынка"><span id="btAdvT">Фильтры входа</span></summary><div class="fields">
         <label class="btsig" title="Минимальная сила сигнала для входа">Мин. сила <input type="number" id="btMin" inputmode="numeric" enterkeyhint="done" min="0" max="100" style="width:80px"></label>
         <label class="btsig" title="Входить, только если T½ монеты (за сколько свечей она обычно проходит половину пути обратно к центру) не больше заданного. Отсекает монеты в тренде">Фильтр T½ <select id="btHL"><option value="0">выкл</option><option value="40">T½ ≤ 40 свечей</option><option value="20">T½ ≤ 20 свечей</option></select></label>
         <label class="btsig" title="Входить, только если ширина канала (от нижней до верхней границы) не меньше заданного процента от цены. Чем шире канал, тем больше ход к центру">Мин. ширина канала <select id="btW"><option value="0">любая</option><option value="3">≥ 3%</option><option value="5">≥ 5%</option><option value="8">≥ 8%</option><option value="12">≥ 12%</option></select></label>
@@ -625,30 +620,47 @@
         <label title="ER = чистое движение за ~7 дней / весь пройденный путь. Ниже порога — флэт (боковик), выше — импульс">Флэт, если ER <select id="btER"><option value="0.1">&lt; 0.10</option><option value="0.15">&lt; 0.15</option><option value="0.25">&lt; 0.25</option></select></label>
         <label class="inline" title="Пропускать сделки SHORT"><input type="checkbox" id="btLong"> только LONG</label>
       </div></details>
+      <details class="btsec btfold" id="btLim"><summary title="Плечо, сколько позиций сразу, тайм-стоп, сложный процент"><span id="btLimT">Плечо, позиции, тайм-стоп</span></summary><div class="fields">
+        <label title="Максимальное плечо: сколько балансов можно держать в позициях одновременно (на все позиции). Чем выше плечо — тем больше позиция и комиссия">Плечо до <select id="btLev"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></label>
+        <label title="Сколько сделок бот держит одновременно. Больше мест — больше сделок, но каждая меньше по размеру при том же плече, а суммарный риск выше">Позиций <select id="btSlots"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
+        <label title="Закрыть сделку по рынку, если за это число свечей не сработали ни тейк, ни стоп">Тайм-стоп <select id="btTS"><option value="0">выкл</option><option value="24">24 свечи</option><option value="48">48 свечей</option><option value="96">96 свечей</option></select></label>
+        <label class="inline" title="Включено: риск считается от текущего баланса — после прибыли стоп больше, после убытков меньше. Выключено: риск всегда от стартового баланса — при 1% и $10 000 каждый стоп $100"><input type="checkbox" id="btComp" checked> сложный процент</label>
+      </div></details>
       <div class="btacts">
-        <button id="btRun" class="primary"><svg class="i"><use href="#i-play"/></svg>Запустить</button>
-        <div class="btpre" role="group" aria-label="Подставить готовые настройки"><span class="faint">Подставить:</span><button id="btShared" title="Те же правила, по которым торгует общий бот — проверить их на истории">правила общего бота</button><button id="btProf" title="Правила и монеты профиля, по которому торгует «Мой бот»">мой профиль</button><button id="btMine" title="Канал и таймфрейм с вкладки «Рынок»">настройки «Рынка»</button></div>
+        <button id="btRun" class="primary">Запустить</button>
         <button id="btSave" title="Сохранить текущие настройки бэктеста как профиль «Моего бота»">Сохранить как профиль бота</button>
       </div>
     </div>
     </div><div class="bt-r">
-    <div class="mute" id="btStatus" style="margin-bottom:14px;font-size:13px"></div>
+    <div class="btst" id="btSt"><div class="btst-h"><div id="btStatus"></div><button id="btStop">Остановить</button></div><div class="btbar" aria-hidden="true"><i id="btBar"></i></div><p>«Остановить» — загруженная история сохранится, следующий запуск продолжит с неё.</p></div>
+    <div class="btsk" id="btSk" aria-hidden="true">
+      <div class="btv"><div class="btv-h"><i></i>Можно ли верить</div><div class="btv-t"><i class="wv"></i></div><div class="btchecks"><div class="btchk"><span class="btchk-l">Против случайных входов</span><i class="wv"></i><i class="wv"></i></div><div class="btchk"><span class="btchk-l">Отложенный период</span><i class="wv"></i><i class="wv"></i></div><div class="btchk"><span class="btchk-l">С поправкой на перебор</span><i class="wv"></i><i class="wv"></i></div></div></div>
+      <div class="hero"><div class="htop"><div class="hbal"><div class="t">Итоговый баланс</div><div class="hv"><i class="wv"></i></div></div><div class="hside"><div><span class="tl">Сделок</span><i class="wv"></i></div><div><span class="tl">Средний</span><i class="wv"></i></div><div><span class="tl">Винрейт</span><i class="wv"></i></div><div><span class="tl">Просадка</span><i class="wv"></i></div></div></div><div class="wv btsk-q"></div></div>
+      <div class="btsk-l"><i class="wv"></i><i class="wv"></i><i class="wv"></i><i class="wv"></i></div>
+    </div>
     <div class="banner info" id="btEmpty"><svg class="i"><use href="#i-info"/></svg><div><b>Выберите идею входа и нажмите «Запустить» — или начните с готового:</b>
       <div class="acts"><button class="primary" data-qs="shared">Проверить правила общего бота</button><button data-qs="mine">Проверить мой профиль</button><button data-qs="market">Проверить настройки «Рынка»</button></div>
       <span class="mute">Если результат в плюсе только на одном периоде — это случайность, а не преимущество. Проверьте на 30 и на 60 днях.</span></div></div>
     <div id="btOut" class="hidden">
-      <div class="panel bttrust"><div class="ptitle">Можно ли верить <span>· отличается ли итог от случая и от подгонки под историю</span></div>
-        <div class="banner" id="btVerdict"></div>
+      <div class="btv" id="btTrust">
+        <div id="btVerdict"></div>
+        <details class="btwhy"><summary>Подробнее<span> о проверках</span></summary><div id="btWhy"></div>
         <div class="bthold"><label class="fl" title="Конец периода показывается отдельно: подбирайте настройки по первой части, а отложенную считайте проверкой. Если на ней итог намного хуже — настройки подогнаны под историю">Отложить для проверки <select id="btHold"><option value="0.2">последние 20%</option><option value="0.3" selected>последние 30%</option><option value="0.5">вторую половину</option></select></label>
-          <div class="tablewrap"><table id="btPartsT"></table></div></div>
+          <div class="tablewrap"><table id="btPartsT"></table></div></div></details>
         <div id="btWarn"></div>
       </div>
       <div id="btCards"></div>
-      <div class="grid" style="margin-top:12px">
+      <div class="btbars" id="btBars"></div>
+      <details class="btfold btmore2" id="btMore"><summary><span>Ещё числа и разбивки</span></summary>
+      <div id="btStats"></div>
+      <div class="grid">
         <div class="panel" id="btScoreP"><div class="ptitle">По силе сигнала <span>· работает ли «сила»: у сильных сигналов результат должен быть лучше</span></div><div class="tablewrap"><table id="btScore"></table></div></div>
         <div class="panel"><div class="ptitle">По стороне, причине выхода и режиму рынка</div><div class="tablewrap"><table id="btSplit"></table></div></div>
-      </div>
-      <div class="panel" id="btTradesP" style="margin-top:12px"><div class="ptitle">Сделки бэктеста <span id="btHintL">· клик по строке — карточка сделки<span class="sorthint">, по заголовку — сортировка</span></span><span id="btHintC" class="hidden">· клик по монете — все её сделки<span class="sorthint">, по заголовку — сортировка</span></span></div>
+      </div></details>
+    </div>
+    </div></div>
+    <div id="btTail" class="hidden">
+      <div class="panel" id="btTradesP"><div class="ptitle">Сделки бэктеста <span id="btHintL">· клик по строке — карточка сделки<span class="sorthint">, по заголовку — сортировка</span></span><span id="btHintC" class="hidden">· клик по монете — все её сделки<span class="sorthint">, по заголовку — сортировка</span></span></div>
         <div class="filters hidden" id="btFilters">
           <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="btq" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" aria-label="Поиск монеты в сделках бэктеста"></div>
           <div class="seg mini" id="btRes" role="group" aria-label="Результат"><button class="tab on" data-res data-v="" aria-pressed="true">Все</button><button class="tab" data-res data-v="win" aria-pressed="false" title="Сделки в плюсе после комиссий; в сводке — монеты с PnL больше нуля">Прибыльные</button><button class="tab" data-res data-v="loss" aria-pressed="false" title="Остальные: в минусе или в ноль после комиссий">Убыточные</button></div>
@@ -665,9 +677,8 @@
           <th data-s="tclose">Закрыта</th><th data-s="sym">Монета</th><th data-s="side">Сторона</th><th data-s="entry">Вход</th><th data-s="exit">Выход</th><th data-s="size" class="hm">Размер</th><th data-s="reason">Причина выхода</th><th data-s="hold" class="hm">Длит.</th><th data-s="gross" class="hm">PnL до ком.</th><th data-s="fee" class="hm">Комиссия</th><th data-s="pnl">PnL</th><th data-s="r">R</th><th data-s="score" class="hm">Сила</th>
         </tr></thead><tbody id="btTrades"></tbody></table></div>
       </div>
-      <div class="faint" style="font-size:12px;margin-top:8px">Ограничения: в режиме «на каждый момент» учтены все монеты, которые в какой-то день периода были в топе по обороту, — и те, что потом выпали из топа или были сняты с Binance; в режиме «по сегодняшнему» их нет, а сегодняшний топ берётся на весь период — это завышает результат. Даты — по UTC. Исполнение по свечам, без стакана; если за одну свечу задеты тейк и стоп — считаем стоп. Комиссия 0.075% за сторону, проскальзывание 0.05%, заём под шорт и плечо — 0.03% в сутки (оценка: реальная ставка бывает выше, особенно по альткоинам). Прошлое не гарантирует будущего.</div>
+      <div class="btlimits">Ограничения: в режиме «на каждый момент» учтены все монеты, которые в какой-то день периода были в топе по обороту, — и те, что потом выпали из топа или были сняты с Binance; в режиме «по сегодняшнему» их нет, а сегодняшний топ берётся на весь период — это завышает результат. Даты — по UTC. Исполнение по свечам, без стакана; если за одну свечу задеты тейк и стоп — считаем стоп. Комиссия 0.075% за сторону, проскальзывание 0.05%, заём под шорт и плечо — 0.03% в сутки (оценка: реальная ставка бывает выше, особенно по альткоинам). Прошлое не гарантирует будущего.<div id="btNote"></div></div>
     </div>
-    </div></div>
     <div class="faint btcache">История свечей хранится в этом браузере — повторные запуски не загружают её заново. <button id="btCache">Очистить кэш истории<span class="mute" id="btCacheN"></span></button></div>
   </section>
 
@@ -815,7 +826,7 @@
       <h3>Какие данные хранятся</h3>
       <p>Вход — через Telegram: сервис не запрашивает почту, телефон и пароль. Cookie, аналитика, реклама и счётчики посещений не используются.</p>
       <ul>
-        <li><b>В вашем браузере</b> (на устройстве, на сервер не отправляется): журнал бота в режиме «В браузере» — у каждого устройства свой, профили, избранное, свои уровни, настройки и тема, отметки пройденных уроков, номер серверного бота вашего профиля, а также история свечей для бэктеста (её очищает кнопка «Очистить кэш истории» в его дополнительных настройках).</li>
+        <li><b>В вашем браузере</b> (на устройстве, на сервер не отправляется): журнал бота в режиме «В браузере» — у каждого устройства свой, профили, избранное, свои уровни, настройки и тема, отметки пройденных уроков, номер серверного бота вашего профиля, а также история свечей для бэктеста (её очищает кнопка «Очистить кэш истории» внизу раздела «Бэктест»).</li>
         <li><b>В профиле, если вы вошли через Telegram</b>: номер пользователя Telegram, имя и @username из профиля Telegram, время последнего входа, а также настройки, избранное, профили бота, свои уровни, индикаторы графика со стаканом, построения и заметки на нём, отметки пройденных уроков «Учёбы». Журнал бота «В браузере» в профиль не передаётся.</li>
         <li><b>На сервере, если бот работает «На сервере 24/7»</b>: профили, позиции, сделки, баланс и время последнего захода на сайт. Серверный бот закреплён за вашим профилем — один на все ваши устройства, и доступ к нему есть только у вашего профиля.</li>
         <li><b>На сервере, если вы включили Telegram</b>: номер чата, имя из профиля Telegram, выбранные уведомления и состояние доставки последнего сообщения. Сообщения присылает только бот вашего профиля и только в Telegram, через который вы вошли.</li>

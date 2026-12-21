@@ -39,7 +39,9 @@ const bal0 = v => '$' + Math.round(v).toLocaleString('ru');   // «$10 000»: th
 // the large balance: the sign and the cents quieter than the dollars (canvas «Журнал»)
 const balH = v => { const [a, c] = money(v).split('.'); return curH('$' + a) + (c ? `<span class="cents">.${c}</span>` : ''); };
 const EQ = new Map(), EQH = {key:null, t:null, sticky:false};
-function equityChart(D, tEnd, key = 'j') {
+// the backtest adds (canvas «Бэктест»): band {t, lo, hi} — where most random-entry runs held their balance; cut — where the held-out
+// part starts. Its scale takes the band in
+function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
   const cl2 = [...D.closed].sort((a, b) => a.tclose - b.tclose);
   if (!cl2.length) { EQ.delete(key); return `<div class="hempty">Закрытых сделок пока нет — здесь появится график баланса и итоги: винрейт, средний результат, комиссии, просадка.</div>`; }
   const t0 = Math.min(...cl2.map(x => x.time)), t1 = tEnd ?? Date.now();
@@ -55,39 +57,22 @@ function equityChart(D, tEnd, key = 'j') {
     if (pts[i].dd > dd) { dd = pts[i].dd; ddPk = pkI; ddTr = i; }
   }
   pts.push({t:t1, b, dd:pts[pts.length - 1].dd, end:true});
-  let mn = Math.min(...pts.map(p => p.b)), mx = Math.max(...pts.map(p => p.b));
+  let mn = Infinity, mx = -Infinity;
+  for (const v of [...pts.map(p => p.b), ...(band ? [...band.lo, ...band.hi] : [])]) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
   const pad = (mx - mn) * 0.18 || Math.max(1, mx * 0.002), j = key === 'j';
-  mn -= pad * (j ? 0.5 : 1); mx += pad * (j && isPhone() ? 2 : 1);   // the journal: room at the top for its one line of words (canvas: 26 px of 190, 14 at the foot)
+  mn -= pad * 0.5; mx += pad * (isPhone() ? 2 : 1);   // room at the top for its one line of words (canvas: 26 px of 190, 14 at the foot)
   const W = 1000, H = 150, X = t => (t - t0) / Math.max(1, t1 - t0) * W, Y = v => (mx - v) / (mx - mn) * H, f = v => v.toFixed(1);
-  let d = `M${f(X(pts[0].t))},${f(Y(pts[0].b))}`;
-  for (let i = 1; i < pts.length; i++) d += ` H${f(X(pts[i].t))} V${f(Y(pts[i].b))}`;
-  const col = b >= D.start ? PC.lo : PC.up, ys = Y(D.start) / H * 100, ye = Y(b) / H * 100;
-  EQ.set(key, {pts, t0, t1, mn, mx, col, start:D.start, live:!tEnd});
-  if (j) {   // the journal's chart as on the canvas «Журнал»: one plain line from close to close, the start dashed, the
-    // deepest drawdown a pale band, both named in one line at the top; the point under the pointer — eqShow
-    const ln = 'M' + pts.map(p => `${f(X(p.t))},${f(Y(p.b))}`).join(' L'), a = X(pts[ddPk].t), c = X(pts[ddTr].t), p = (dd * 100).toFixed(1);
-    return `<div class="hchart jq" data-eq="j"${firstShow('eq-j')} tabindex="0" role="group" aria-label="График баланса по закрытым сделкам: старт $${money(D.start)}, сейчас $${money(b)}${dd >= 0.0005 ? `, макс. просадка ${p}%` : ''}. Стрелки влево и вправо — по сделкам">
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${dd >= 0.0005 ? `<rect class="jq-dd" x="${f(a)}" y="0" width="${f(Math.max(3, c - a))}" height="${H}"/>` : ''}
-      <line class="jq-st" x1="0" x2="${W}" y1="${f(Y(D.start))}" y2="${f(Y(D.start))}" vector-effect="non-scaling-stroke"/><path class="jq-ln jq-gh" d="${ln}" vector-effect="non-scaling-stroke"/></svg>
+  EQ.set(key, {pts, t0, t1, mn, mx, start:D.start, live:!tEnd});
+  // as on the canvases «Журнал» and «Бэктест»: one plain line from close to close, the start dashed, the deepest drawdown a pale
+  // band, both named in one line at the top (the backtest: on a phone only, app.css); the point under the pointer — eqShow
+  const ln = 'M' + pts.map(p => `${f(X(p.t))},${f(Y(p.b))}`).join(' L'), a = X(pts[ddPk].t), c = X(pts[ddTr].t), p = (dd * 100).toFixed(1);
+  const rnd = band ? `<path class="jq-rnd" d="M${band.t.map((t, i) => `${f(X(t))},${f(Y(band.hi[i]))}`).join(' L')} L${band.t.map((t, i) => `${f(X(t))},${f(Y(band.lo[i]))}`).reverse().join(' L')} Z"/>` : '';
+  return `<div class="hchart jq" data-eq="${key}"${firstShow(j ? 'eq-j' : `eq-bt-${tEnd}-${cl2.length}`)} tabindex="0" role="group" aria-label="График баланса по закрытым сделкам: старт $${money(D.start)}, ${tEnd ? 'в конце' : 'сейчас'} $${money(b)}${dd >= 0.0005 ? `, макс. просадка ${p}%` : ''}. Стрелки влево и вправо — по сделкам">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${rnd}${dd >= 0.0005 ? `<rect class="jq-dd" x="${f(a)}" y="0" width="${f(Math.max(3, c - a))}" height="${H}"/>` : ''}
+      <line class="jq-st" x1="0" x2="${W}" y1="${f(Y(D.start))}" y2="${f(Y(D.start))}" vector-effect="non-scaling-stroke"/><path class="jq-ln jq-gh" d="${ln}" vector-effect="non-scaling-stroke"/>${cut != null && cut > t0 && cut < t1 ? `<line class="jq-cut" x1="${f(X(cut))}" x2="${f(X(cut))}" y1="0" y2="${H}" vector-effect="non-scaling-stroke"/>` : ''}</svg>
       <svg class="jq-top" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="jq-ln" d="${ln}" vector-effect="non-scaling-stroke"/></svg>
       <span class="jq-t">старт ${bal0(D.start)}${dd >= 0.0005 ? ` · макс. просадка −${p}%<span> подсвечена</span>` : ''}</span>
       <span class="hcross" hidden></span><span class="hdot" hidden></span><div class="htip" hidden></div><span class="sr" aria-live="polite"></span></div>
-    <div class="haxis"><span>${dt(t0)}</span><span>${dt((t0 + t1) / 2)}</span><span>сейчас</span></div>`;
-  }
-  // the band of the deepest drawdown, and its size on it: from the left edge of the band when it is in the left half, else
-  // from the right edge, so the words never run off the chart; at the bottom when the «старт» label is in the upper half
-  const bx0 = X(pts[ddPk].t), bx1 = X(pts[ddTr].t), ddPct = (dd * 100).toFixed(1);
-  const band = dd >= 0.0005 ? `<rect x="${f(bx0)}" y="0" width="${f(Math.max(3, bx1 - bx0))}" height="${H}" fill="${PC.up}" fill-opacity=".1"/>` : '';
-  const ddLab = dd >= 0.0005 ? `<span class="hdd neg" style="${(bx0 + bx1) / 2 < W / 2 ? `left:${f(bx0 / 10)}%` : `right:${f(100 - bx1 / 10)}%`};${ys < 50 ? 'bottom' : 'top'}:3px">макс. просадка −${ddPct}%</span>` : '';
-  return `<div class="hchart" data-eq="${key}"${firstShow(key === 'bt' ? `eq-bt-${tEnd}-${cl2.length}` : 'eq-' + key)} tabindex="0" role="group" aria-label="График баланса по закрытым сделкам: старт $${money(D.start)}, ${tEnd ? 'в конце' : 'сейчас'} $${money(b)}${dd >= 0.0005 ? `, макс. просадка ${ddPct}%` : ''}. Стрелки влево и вправо — по сделкам">
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="eqg-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".25"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      ${band}<line x1="0" x2="${W}" y1="${f(Y(D.start))}" y2="${f(Y(D.start))}" stroke="${PC.base}" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>
-      <path d="${d} V${H} H0 Z" fill="url(#eqg-${key})"/>
-      <path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
-      <span class="hlab" style="top:${ys}%">старт $${money(D.start)}</span>${ddLab}
-      <span class="hend" style="top:${ye}%;background:${col}"></span>
-      <span class="hdim" hidden></span><span class="hcross" hidden></span><span class="hdot" hidden></span><div class="htip" hidden></div><span class="sr" aria-live="polite"></span></div>
     <div class="haxis"><span>${dt(t0)}</span><span>${dt((t0 + t1) / 2)}</span><span>${tEnd ? dt(t1) : 'сейчас'}</span></div>`;
 }
 // the point under the pointer: the trade close nearest in time (a binary search — a long backtest has thousands)
@@ -103,36 +88,26 @@ function eqShow(el, i, say = false) {
   const E = EQ.get(el.dataset.eq); if (!E) return;
   i = clamp(i, 0, E.pts.length - 1);
   const p = E.pts[i], W = el.clientWidth, x = (p.t - E.t0) / Math.max(1, E.t1 - E.t0) * W, y = (E.mx - p.b) / (E.mx - E.mn) * el.clientHeight;
-  const ln = el.querySelector('.hcross'), dot = el.querySelector('.hdot'), tip = el.querySelector('.htip'), dim = el.querySelector('.hdim');
+  const ln = el.querySelector('.hcross'), dot = el.querySelector('.hdot'), tip = el.querySelector('.htip');
   Object.assign(EQH, {key:el.dataset.eq, t:p.t});
   ln.hidden = dot.hidden = tip.hidden = false;
-  const j = el.dataset.eq === 'j';   // the journal's dot is gold by the canvas (app.css), the backtest's is the line's colour
-  ln.style.left = dot.style.left = x + 'px'; dot.style.top = y + 'px'; dot.style.background = dot.style.color = j ? '' : E.col;
-  // a tactile chart (DESIGN-RULES п. 69): what lies after the point dims, and the large balance above shows the point's value
-  if (dim) { dim.hidden = false; dim.style.left = x + 'px'; }
-  const top = el.querySelector('.jq-top');   // the journal: only the line pales after the point, the drawdown and the start stay (canvas «Журнал»)
+  ln.style.left = dot.style.left = x + 'px'; dot.style.top = y + 'px';
+  // a tactile chart (DESIGN-RULES п. 69): only the line pales after the point, the drawdown and the start stay (canvas «Журнал»),
+  // and the large balance above shows the point's value
+  const top = el.querySelector('.jq-top');
   if (top) { el.classList.add('peek'); top.style.clipPath = `inset(0 ${Math.max(0, W - x)}px 0 0)`; }
   const chg = p.b / E.start - 1, tr = p.x;
   const hv = el.closest('.hero')?.querySelector('.hv');
-  if (hv) { if (hv.dataset.orig == null) hv.dataset.orig = hv.innerHTML; hv.innerHTML = j ? balH(p.b) : curH('$' + money(p.b)); hv.classList.add('peek'); }
-  if (j) {   // canvas: «29 окт · $9 425.46» at the foot of the line; under it what else the site knows of the moment
-    const day = new Date(p.t).toLocaleDateString('ru', {day:'numeric', month:'short'}).replace('.', '');
-    tip.innerHTML = `<div>${i === 0 ? 'старт' : p.end ? 'сейчас' : day} · $${money(p.b)}</div><div class="faint">${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(1)}% от старта${i && p.dd >= 0.0005 ? ` · −${(p.dd * 100).toFixed(1)}% от пика` : ''}</div>`
-      + (tr ? `<div class="faint">${pair(tr.sym)} ${tr.side} · ${tr.reason || '—'} · <span class="${cl(tr.pnl)}">${usd(tr.pnl)}</span></div>` : '');
-    tip.style.left = clamp(x - tip.offsetWidth / 2, 0, Math.max(0, W - tip.offsetWidth)) + 'px';
-    if (say) el.querySelector('.sr').textContent = tip.textContent;
-    return;
-  }
-  tip.innerHTML = `<div class="faint">${i === 0 ? 'старт · ' : ''}${p.end ? (E.live ? 'сейчас' : 'конец периода') : dt(p.t)}</div>`
-    + `<div><b>$${money(p.b)}</b> <span class="${cl(chg)}">${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(1)}%</span> <span class="faint">от старта</span></div>`
-    + (i ? `<div>${p.dd >= 0.0005 ? `<span class="neg">−${(p.dd * 100).toFixed(1)}%</span> <span class="faint">от пика</span>` : '<span class="faint">на пике</span>'}</div>` : '')
-    + (tr ? `<div>${pair(tr.sym)} ${tr.side} · ${tr.reason || '—'} · <span class="${cl(tr.pnl)}">${usd(tr.pnl)}</span></div>` : '');
-  const tw = tip.offsetWidth;
-  tip.style.left = (x + 12 + tw <= W ? x + 12 : Math.max(0, x - 12 - tw)) + 'px';
+  if (hv) { if (hv.dataset.orig == null) hv.dataset.orig = hv.innerHTML; hv.innerHTML = balH(p.b); hv.classList.add('peek'); }
+  // canvas: «29 окт · $9 425.46» at the foot of the line; under it what else the site knows of the moment
+  const day = new Date(p.t).toLocaleDateString('ru', {day:'numeric', month:'short'}).replace('.', '') + (E.live ? '' : ' ' + new Date(p.t).getFullYear());
+  tip.innerHTML = `<div>${i === 0 ? 'старт' : p.end ? (E.live ? 'сейчас' : 'конец периода') : day} · $${money(p.b)}</div><div class="faint">${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(1)}% от старта${i && p.dd >= 0.0005 ? ` · −${(p.dd * 100).toFixed(1)}% от пика` : ''}</div>`
+    + (tr ? `<div class="faint">${pair(tr.sym)} ${tr.side} · ${tr.reason || '—'} · <span class="${cl(tr.pnl)}">${usd(tr.pnl)}</span></div>` : '');
+  tip.style.left = clamp(x - tip.offsetWidth / 2, 0, Math.max(0, W - tip.offsetWidth)) + 'px';
   if (say) el.querySelector('.sr').textContent = tip.textContent;
 }
 function eqHide(el) {
-  for (const s of ['.hcross', '.hdot', '.htip', '.hdim']) { const n = el?.querySelector(s); if (n) n.hidden = true; }
+  for (const s of ['.hcross', '.hdot', '.htip']) { const n = el?.querySelector(s); if (n) n.hidden = true; }
   const top = el?.querySelector('.jq-top'); if (top) { top.style.clipPath = ''; el.classList.remove('peek'); }
   const hv = el?.closest('.hero')?.querySelector('.hv');
   if (hv?.dataset.orig != null) { hv.innerHTML = hv.dataset.orig; delete hv.dataset.orig; hv.classList.remove('peek'); }
@@ -453,4 +428,4 @@ closedP = tradesPanel({
   noneText:'Сделок пока нет. Пропуск сделок — норма: бот ждёт подтверждённых сигналов.'});
 }
 
-export {renderJournal, drawCard, drawCardSoon, capJournal, baseOf, openTrade, showTrade, closeModal, equityChart, eqRestore, start};
+export {renderJournal, drawCard, drawCardSoon, capJournal, baseOf, openTrade, showTrade, closeModal, equityChart, balH, eqRestore, start};

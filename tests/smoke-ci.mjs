@@ -122,7 +122,7 @@ if (VISUAL) {
           await page.evaluate(() => scrollTo(0, 0));
         }
         // a run with the form's defaults on the fake Binance (R2 is blocked, so history.js takes everything from Binance): the
-        // result's top. #btStatus is masked — it says how many ms the calculation took
+        // result's top. #btStatus and #btNote (the run's summary) are masked — they say how many ms the calculation took
         if (t === 'backtest') {
           page.at = 'backtest run';
           await page.click('#btRun');
@@ -132,7 +132,7 @@ if (VISUAL) {
           else {
             await page.evaluate(() => document.querySelector('#btOut')?.scrollIntoView({ block: 'start' }));
             await page.waitForTimeout(1200);
-            await shot('backtest-run', ['#btStatus']);
+            await shot('backtest-run', ['#btStatus', '#btNote']);
           }
           await page.evaluate(() => scrollTo(0, 0));
         }

@@ -434,7 +434,6 @@ i.wv{display:block;height:10px}
 @media(prefers-reduced-motion:reduce){:root{--wave:linear-gradient(var(--s3),var(--s3))}}
 .slow{color:var(--faint);font-size:var(--fs-12);line-height:1.45}.slow:empty{display:none}
 #refresh.busy{color:var(--acc)}#refresh.busy svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-#btStatus.busy::before{content:"";display:inline-block;width:11px;height:11px;margin-right:8px;vertical-align:-1px;border:2px solid var(--line2);border-top-color:var(--acc);border-radius:50%;animation:spin .9s linear infinite}
 .btmore td{text-align:center;padding:12px}.btmore button{width:100%;max-width:320px}
 
 /* ---------- signal breakdown ---------- */
@@ -473,7 +472,6 @@ i.wv{display:block;height:10px}
 .banner.warn{border-color:var(--warn-line);background:linear-gradient(0deg,var(--accbg),var(--accbg)),var(--s1)}.banner.warn svg{color:var(--acc)}
 .banner.bad{border-color:var(--bad-line);background:linear-gradient(0deg,color-mix(in srgb,var(--up) 8%,transparent),color-mix(in srgb,var(--up) 8%,transparent)),var(--s1)}.banner.bad svg{color:var(--up)}
 .banner.info svg{color:var(--blue)}
-.banner .btrand{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.banner .btrand button{margin-left:4px;vertical-align:middle}
 .banner b{color:var(--text)}.banner .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .banner.away{position:relative;margin-top:14px;padding:8px 48px 8px 14px;align-items:center;font-size:13px}   /* one line: the product is the first screen (DESIGN-RULES п. 61) */.away-x{position:absolute;top:6px;right:6px;width:36px;height:36px;padding:0;border:0;background:none;font-size:20px;line-height:1;color:var(--mute)}
 .intro{display:flex;gap:16px;align-items:flex-start;background:var(--intro);border:1px solid var(--intro-line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px;font-size:14px}
@@ -697,7 +695,6 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .bbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .bsym{flex:0 1 160px}.bsym input{width:100%}
 .ind-btn{gap:8px;font-weight:600}.ind-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--blue-fill);color:#fff;font-size:12px;font-weight:600}
-#btOut{transition:opacity var(--dur-2) var(--ease)}#btOut.stale{opacity:.45}
 .bchart{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .bpanes{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);min-width:0}.bpanes[data-lay="2"],.bpanes[data-lay="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bpane{position:relative;min-width:0;border-radius:var(--r);outline:1px solid transparent;outline-offset:2px;transition:outline-color var(--dur-1) var(--ease);container:bpane/inline-size}
@@ -711,29 +708,6 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .bbar-r{margin-left:auto;display:flex;gap:8px;align-items:center}
 .pick-btn{gap:6px;font-weight:600}.pick-btn .i{width:15px;height:15px}.pick-btn[aria-pressed=true]{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}
 /* backtest form: one card, a titled section per kind of setting (docs/PLAN-UNTANGLE-backtest.md) */
-.btform{margin-bottom:12px}.btsec{padding:12px 0;border-top:1px solid var(--line)}.btsec:first-child{padding-top:0;border-top:0}.btsec .fields{align-items:flex-end}
-.btrrfib{align-self:center;font-size:12px;max-width:40ch;text-wrap:pretty}
-.bthint{margin:8px 0 0;font-size:12px;color:var(--mute);max-width:72ch;text-wrap:pretty}.bthint:empty{display:none}
-#btAdv>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:36px;padding:8px 28px 0 0;position:relative}
-#btAdv>summary::-webkit-details-marker{display:none}#btAdv>summary h4{margin:0}#btAdv>summary .mute{font-size:12px;text-wrap:pretty}
-#btAdv>summary::after{content:"";position:absolute;right:6px;top:12px;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform var(--dur-2) var(--ease)}
-#btAdv[open]>summary::after{transform:rotate(-135deg)}#btAdv[open]>summary{margin-bottom:10px}#btAdv{padding-bottom:4px}
-.btacts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}#btRun{height:var(--h);padding:0 22px}#btSave{height:var(--h)}
-.bttrust{margin-top:12px}.bttrust .banner{margin:0}.bthold{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}.bthold .tablewrap{flex:1 1 320px;min-width:0}
-#btWarn:not(:empty){margin-top:12px;display:grid;gap:8px}#btWarn .banner{margin:0}
-/* «Можно ли верить»: the verdict, then the three checks in a row (one under another on a phone), details folded (wave 9) */
-.btv{flex:1;min-width:0}
-.btchecks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.btchk{display:flex;flex-direction:column;gap:2px;min-width:0}
-.btchk-l,.btchk-s{font-size:12px;line-height:1.4;color:var(--mute)}
-.btchk-v{font-family:var(--mono);font-size:16px;line-height:1.35;color:var(--text);font-variant-numeric:tabular-nums}.btchk-v.pos{color:var(--lo)}
-.btchk-s button{min-height:32px;margin-top:2px}
-.btwhy{margin-top:10px;font-size:13px}.btwhy>summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
-.btwhy .btrand:first-of-type{margin-top:4px}
-@media(max-width:599px){.btchecks{grid-template-columns:minmax(0,1fr)}}
-.btcache{font-size:12px;margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.btcache button{height:var(--h);font-size:13px}
-@media(max-width:700px){.btacts>*{flex:1 1 100%}#btRun{height:44px}}
-.btpre{display:flex;gap:6px;align-items:center;margin-left:auto;flex-wrap:wrap}.btpre .faint{font-size:12px}.btpre button{height:var(--h);font-size:13px}@media(max-width:700px){.btpre{margin-left:0;flex:1 1 100%}.btpre .faint{flex:1 1 100%}.btpre button{flex:1 1 auto;white-space:nowrap}}
 .ctools .ct-yauto{display:none}.ctools .ct-yauto.show{display:inline-flex;color:var(--acc);border-color:var(--warn-line)}
 .bcv:focus{outline:none}.bcv:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}   /* keyboard focus stays visible in the one-chart layout too (the pane outline shows only in multi-chart layouts) */
 .bpop.help{width:min(380px,calc(100vw - 32px))}.hks{display:grid;gap:7px}.hk{display:grid;grid-template-columns:128px 1fr;gap:10px;font-size:12px;line-height:1.35}.hk b{font-weight:600}.hk span{color:var(--mute)}
@@ -884,7 +858,6 @@ tr.row.newsig td{animation:rowflash 2.4s var(--ease)}
 /* the end dot: the last step of the line's own draw (not an appearance of a block — tests/motion.js counts only pagein / popin /
    fadein / sheetin; with fadein, a journal page entering on a slow phone counted as «entrance inside an entrance», 14.12) */
 @keyframes eqdot{from{opacity:0}}
-.hchart[data-first] .hend{animation:eqdot var(--dur-2) var(--ease) var(--dur-3) backwards}
 [data-first] .er-bar i{transform-origin:left;animation:erfill var(--dur-3) var(--ease)}
 @media(max-width:700px){body.sheet #cpanel{animation:sheetin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
   body.sheet-out #cpanel{opacity:0;transform:translateY(24px);pointer-events:none}}   /* closeSheet: leaves quicker than it came */
@@ -1182,14 +1155,10 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 /* the tactile chart (DESIGN-RULES п. 69): the point glows in its own colour (currentColor = the line's), what lies after it
    dims under a veil of the card's own surface; no animation — it follows the pointer frame by frame */
 .hdot{box-shadow:0 0 0 3px var(--ring),0 0 14px 3px currentColor}
-.hdim{position:absolute;top:-2px;bottom:-2px;right:-2px;background:var(--s1);opacity:.62;pointer-events:none}
 .hv.peek{color:var(--text)}
 .htip{position:absolute;top:0;z-index:2;padding:7px 10px;background:var(--c-tip);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--shadow);font-size:12px;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
 .htip b{font-size:14px}
-.hdd{position:absolute;font-size:11px;white-space:nowrap;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.hlab{position:absolute;left:0;transform:translateY(-130%);font-size:11px;color:var(--faint);pointer-events:none}
-.hend{position:absolute;right:0;width:9px;height:9px;margin:-4.5px -4.5px 0 0;border-radius:50%;box-shadow:0 0 0 4px var(--ring)}
 .haxis{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:8px}
 .hempty{min-height:72px;padding:14px;text-align:center;display:grid;place-items:center;color:var(--faint);border:1px dashed var(--line2);border-radius:var(--r);font-size:13px}
 .statrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:14px}
@@ -2151,7 +2120,7 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
 :is(#jcoins,#btCoins) tr.crow.open .cchev svg.i{transform:rotate(180deg)}
 :is(#jcoins,#btCoins) tr.csub>td{padding:0 12px 12px;background:var(--s2);white-space:normal;text-align:left;cursor:default}
 .csub-cap{font-size:12px;color:var(--faint);padding:2px 0 8px}
-.csub-l{display:flex;flex-direction:column;font-weight:400}
+.csub-l{display:flex;flex-direction:column;font-weight:400}.csub-h,.csub-f{display:none}.csub-r .cx-p :is(i,em){font-style:normal}
 .csub-r{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(104px,1fr) 56px minmax(0,2fr) minmax(88px,auto) 64px minmax(88px,auto) 64px;gap:12px;align-items:center;min-height:40px;padding:6px 8px;margin:0 -8px;border-top:1px solid var(--line);border-radius:var(--r-s);font-size:13px;cursor:pointer;font-family:var(--mono);font-variant-numeric:tabular-nums}
 .csub-r:hover{background:var(--s3)}.csub-r:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .csub-r>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.csub-r>span:nth-child(n+6){text-align:right}
@@ -2404,8 +2373,68 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 }
 @media(min-width:1440px){#jcards .htop:has(.hne,.bhero,.jw-n){grid-template-columns:minmax(0,1fr) 420px}#jcards .statrow{column-gap:40px}#jsub{display:block}}
 @media(min-width:1920px){#jcards .htop:has(.hne,.bhero,.jw-n){grid-template-columns:minmax(0,1fr) 520px}#jcards .statrow{column-gap:56px}}
-/* the backtest (wave 9): narrower than 1024 the form stands above the result, and after a run it folds into one line «what we
-   test · Изменить · Запустить снова» (#backtest.bt-fold, canvas «Бэктест» 768); from 1024 the form stays on the left */
+/* ---------- «Бэктест» by its boards (21.12, tests/canvas-map/backtest.json; Backtest, Backtest1024, BacktestTrades, CoinsOpen, TradesStates) ----------
+   One markup for every width; from 701 px the page is the board's: the header a 61 px band, the form at the left (from 1024), the
+   result at its right, the trades over the whole width under both. Narrower than 1024 the form stands above the result and after a
+   run folds into one line (#btSum, #backtest.bt-fold). A phone has its own boards (wave 12) */
+#btOut,#btTail{transition:opacity var(--dur-2) var(--ease)}:is(#btOut,#btTail).stale{opacity:.45}
+.btform{margin-bottom:12px}.btsec{padding:12px 0;border-top:1px solid var(--line)}.btsec .fields{align-items:flex-end}
+.btform h4{margin:0 0 12px;font-size:var(--fs-13);line-height:normal;font-weight:500;letter-spacing:normal;text-transform:none;color:var(--text)}
+.btrrfib{align-self:center;font-size:12px;max-width:40ch;text-wrap:pretty}
+.bthint{margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--faint)}.bthint:empty{display:none}
+.btpre{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:var(--sp3)}.btpre .faint{font-size:12px}
+.btpre button{height:var(--h);font-size:13px;white-space:nowrap}
+.btfold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px;font-size:var(--fs-13);color:var(--mute)}
+.btfold>summary::-webkit-details-marker{display:none}.btfold>summary>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btfold>summary::after{content:"▾";flex:none}.btfold[open]>summary::after{content:"▴"}.btfold[open]>summary{margin-bottom:10px}
+@media(hover:hover){.btfold>summary:hover{color:var(--text)}}
+#btEmpty .acts{margin-bottom:10px}
+.btacts{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--line)}#btRun{height:44px;font-size:var(--fs-14);font-weight:500}#btSave{height:var(--h);font-size:var(--fs-13)}
+/* the count of a run: words, «Остановить», the bar (TradesStates) */
+.btst{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}.btst.done{display:none}
+.btst-h{display:flex;align-items:center;gap:12px}#btStatus{flex:1;min-width:0;font-size:var(--fs-13);line-height:1.5;color:var(--mute)}
+.btst:not(.run) :is(#btStop,p,.btbar),.btst:not(.run)>:is(p,.btbar){display:none}.btst.run #btStatus{font-size:var(--fs-14);line-height:1.45;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+#btStop{height:36px;padding:0 var(--sp4);border:0;background:var(--s2);box-shadow:none;font-size:var(--fs-13);font-weight:500}
+.btbar{height:4px;border-radius:var(--r-pill);background:var(--s2);overflow:hidden}.btbar i{display:block;width:0;height:100%;background:var(--acc);transition:width var(--dur-2) linear}
+.btst p{margin:0;font-size:12px;line-height:1.45;color:var(--faint)}
+/* «Можно ли верить» */
+.btv{position:relative;display:flex;flex-direction:column;gap:12px;padding:18px 20px;border-radius:var(--r);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2)}
+.btv.ok{background:var(--lo-tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lo) 25%,transparent)}
+#btVerdict{display:flex;flex-direction:column;gap:12px}
+.btv-h{display:flex;align-items:center;gap:10px;padding-right:100px;font-size:12px;line-height:normal;font-weight:500;color:var(--mute)}.btv-h i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.btv.ok .btv-h i{background:var(--lo)}.btv.warn .btv-h i{background:var(--acc)}
+.btv-t{font-size:22px;line-height:normal;font-weight:500}.btv.ok .btv-t{color:var(--lo)}
+.btv-a p{margin:0 0 10px;font-size:var(--fs-13);line-height:1.5;color:var(--mute);text-wrap:pretty}.btv-a button{height:36px;font-size:var(--fs-13);font-weight:500}
+.btchecks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+.btchk{display:flex;flex-direction:column;gap:4px;min-width:0}
+.btchk-l,.btchk-s{font-size:12px;line-height:normal;color:var(--mute)}
+.btchk-v{font-family:var(--mono);font-size:15px;line-height:normal;color:var(--text);font-variant-numeric:tabular-nums}.btchk-v.pos{color:var(--lo)}
+.btchk-s button,.btrand button{position:relative;height:auto;min-height:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;font-size:12px;line-height:normal;color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.btchk-s button::after,.btrand button::after{content:"";position:absolute;inset:-12px -10px}
+.btwhy{font-size:var(--fs-13);line-height:1.5}.btwhy>summary{position:absolute;top:12px;right:14px;list-style:none;cursor:pointer;padding:6px;border-radius:6px;font-size:12px;line-height:normal;color:var(--mute)}
+.btwhy>summary::-webkit-details-marker{display:none}.btwhy>summary span{display:none}.btwhy>summary::after{content:" ▾"}.btwhy[open]>summary::after{content:" ▴"}@media(hover:hover){.btwhy>summary:hover{color:var(--text)}}
+#btWhy{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.bthold{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}.bthold .tablewrap{flex:1 1 320px;min-width:0}
+.btwhy:not([open]){margin-top:-12px}#btWarn{display:grid;gap:8px}#btWarn:empty{display:none}#btWarn .banner{margin:0}
+/* the result: the balance, four numbers, the chart, two short lists, the rest folded */
+#btCards .hero{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.btleg{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:20px;font-size:12px;line-height:normal;color:var(--faint)}.btleg span{display:inline-flex;align-items:center;gap:7px}
+.btleg i{flex:none;width:14px;border-radius:2px;background:var(--text)}.btleg .l1{height:2px;border-radius:1px}.btleg .l2{height:10px;opacity:.14}.btleg .l3{width:0;height:12px;border-radius:0;background:none;border-left:1px dashed var(--faint)}
+.jq-rnd{fill:var(--text);fill-opacity:.05}.jq-cut{stroke:var(--faint);stroke-dasharray:2 4}
+.btbars{display:grid;grid-template-columns:minmax(0,1fr);gap:0 28px;padding-top:4px;border-top:1px solid var(--line);font-size:var(--fs-13)}.btbars:empty{display:none}
+.btbars>div{display:flex;flex-direction:column;gap:10px;padding-top:16px;min-width:0}.btb-t{font-weight:500;line-height:normal}.btb-t span{font-weight:400;color:var(--faint)}
+.btb-s,.btb-e{display:grid;align-items:center;gap:10px;line-height:normal}.btb-s{grid-template-columns:70px minmax(0,1fr) 64px 52px}.btb-e{grid-template-columns:minmax(0,1fr) 60px 70px 60px;padding:8px 0;border-bottom:1px solid var(--line)}
+.btb-s>span{color:var(--mute)}.btbars b{font:400 13px/normal var(--mono);font-variant-numeric:tabular-nums;text-align:right}.btb-e b:not(.pos,.r){color:var(--mute)}.btb-s b.n{font-size:12px;color:var(--faint)}
+.btb-b{position:relative;height:8px;border-radius:var(--r-pill);background:var(--s2)}.btb-b::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2)}
+.btb-b i{position:absolute;top:0;bottom:0;border-radius:var(--r-pill)}.btb-b i.up{background:var(--lo)}.btb-b i.dn{background:var(--up)}.btb-n{font-size:12px;line-height:normal;color:var(--faint)}
+.btmore2{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.btmore2>summary{padding:10px 0}.btmore2[open]{padding-bottom:var(--sp4)}
+.btlimits,.btcache{font-size:12px;line-height:1.5;color:var(--faint);text-wrap:pretty}#btNote:not(:empty){margin-top:8px}
+.btcache{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.btcache button{height:var(--h);font-size:13px}
+/* the first run's placeholders in the result's own shape; the names are read at once */
+.btsk{display:flex;flex-direction:column;gap:20px}#btSk .hero{margin:0;padding:0;border:0;background:none;box-shadow:none}
+.btsk .btv-t{height:28px}.btsk .btv-t .wv{width:62%;height:22px}.btsk .btchk .wv{width:60%;height:10px;margin:4px 0}.btsk .hv .wv{width:180px;height:32px;margin:9px 0}.btsk .hside .wv{width:52px;height:14px;margin:5px 0}
+.btsk-q{height:220px;border-radius:var(--r)}.btsk-l{display:grid;gap:14px}.btsk-l .wv{height:10px}.btsk-l .wv:nth-child(2n){width:80%}
+/* the folded form's line */
 .btsum{display:none;align-items:center;gap:var(--sp3);padding:12px 14px;margin-bottom:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1)}
 .btsum-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute)}
 .btsum-t b{font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2413,16 +2442,127 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 .btsum button{flex:0 0 auto;white-space:nowrap}
 @media(max-width:1023.98px){#backtest.bt-fold .btsum{display:flex}#backtest.bt-fold .bt-l{display:none}}
 @media(max-width:479.98px){.btsum{flex-wrap:wrap}.btsum-t{flex-basis:100%}.btsum-t :is(b,span){white-space:normal}.btsum button{flex:1 1 0;min-width:0;padding-inline:8px}}
-/* the backtest (wave 9): the form on the left, the result on the right; the result opens with «Можно ли верить» (canvas «Бэктест») */
-@media(min-width:1024px){
-  .bt-cols{display:grid;grid-template-columns:360px minmax(0,1fr);gap:var(--sp6);align-items:start}
-  .bt-l{position:sticky;top:calc(var(--top-h, 58px) + var(--sp3));max-height:calc(100dvh - var(--top-h, 58px) - var(--sp6));overflow-y:auto;overscroll-behavior:contain}
-  .bt-l .btform{margin-bottom:0}.bt-l .fields{flex-wrap:wrap}.bt-l .fields>label:not(.inline){flex:1 1 140px;min-width:0}.bt-l .fields>label:has(#btStrat,#btCustom,#btRR,#btTS){flex-basis:100%}.bt-l .fields select,.bt-l .fields input:not([type=checkbox]){width:100%!important}
-  .bt-l .btacts{flex-wrap:wrap}
+@media(max-width:700px){
+  .btduo{display:contents}.btpre .faint{flex:1 1 100%}.btpre button{flex:1 1 auto}.btfold>summary{min-height:32px}
+  #btOut{display:grid;gap:16px}#btOut.hidden{display:none}#btTail{margin-top:16px}.btlimits{margin-top:12px}
+  .btv{padding:14px;border-radius:var(--r-l)}.btv-t{font-size:var(--fs-16);line-height:1.35}.btchecks{grid-template-columns:minmax(0,1fr)}.btsk-q{height:120px}
+  #btCards .htop{margin-bottom:12px}#btCards .t{font-size:12px;font-weight:400;text-transform:none;letter-spacing:normal;color:var(--faint)}#btCards .hv{font-weight:400}#btCards .hside{flex-wrap:wrap}
+  .btleg{margin-top:12px}
 }
-@media(min-width:1440px){.bt-cols{grid-template-columns:400px minmax(0,1fr)}}
+html:has(#backtest:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* as «Рынок» and «Журнал»: the boards have no scrollbar */
+html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
+@media(min-width:701px){
+  #backtest{--bx:0px}.wrap:has(>#backtest:not(.hidden)){padding-top:0}
+  #backtest>.phead{height:61px;box-sizing:border-box;margin:0;padding:0 var(--bx);flex-wrap:nowrap;align-items:center;justify-content:flex-start;border-bottom:1px solid var(--line)}
+  #backtest>.phead>div{display:flex;align-items:center;gap:var(--sp4)}#backtest>.phead h2{font-size:var(--fs-18);line-height:normal;font-weight:500;letter-spacing:normal}
+  #backtest>.phead p{display:none;margin:0;font-size:12px;line-height:normal;color:var(--faint)}
+  #btForm{box-sizing:border-box;padding:22px var(--bx) 0}
+  #btForm .btform{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+  .btform .btpre{margin-bottom:20px}
+  .btpre button{position:relative;height:26px;min-height:0;padding:0 11px;border:0;background:var(--s2);box-shadow:none;font-size:12px;font-weight:400}.btpre button::after{content:"";position:absolute;inset:-6px -4px}
+  .btform .btsec{padding:0 0 20px;border-top:0}.btform .btsec+.btsec:not(.btfold){border-top:1px solid var(--line)}.btsec+.btsec h4{padding-top:14px}.btpre+.btsec+.btsec{padding-top:4px}
+  .btform .fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}
+  .btform .fields>*{min-width:0}.btform .btsec:nth-of-type(4) .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .btform label:not(.inline){gap:6px;line-height:normal}.btform label.inline{margin:0}
+  .btform .fields :is(select,input:not([type=checkbox])){width:100%!important;height:36px;padding:0 12px;background-color:var(--s1);border:1px solid var(--line2);border-radius:6px;font-size:var(--fs-14)}
+  .btform select{-webkit-appearance:none;appearance:none;background-image:none}#btStratL{position:relative}#btStrat{padding-right:32px!important}
+  #btStratL::after{content:"▾";position:absolute;right:13px;bottom:0;line-height:36px;font-size:14px;color:var(--faint);pointer-events:none}
+  .btform .fields:has(#btStrat){grid-template-columns:1.4fr 1fr 1fr}#btStratL,#btCustomL{grid-column:1/-1}
+  .btform .fields:has(#btStrat)>:is(.btfib,.btob,.btfvg){grid-column:auto}
+  /* two selects in one field: «Топ-50 · честно» */
+  .btduo{position:relative;display:flex;min-width:0}.btduo::before{content:"";position:absolute;left:0;right:0;bottom:0;height:36px;box-sizing:border-box;border:1px solid var(--line2);border-radius:6px;background:var(--s1)}
+  .btduo label{position:relative}.btduo label+label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .btform .fields .btduo label select{width:var(--w,60px)!important;box-sizing:content-box;padding:0;border:0;border-radius:4px;background:none;text-overflow:clip}
+  .btform .btduo label:first-child select{margin-left:12px}.btform .btduo label+label{flex-direction:row;align-items:flex-end;gap:0}.btduo label+label::before{content:"·";align-self:flex-end;width:16px;font-size:14px;line-height:36px;text-align:center;color:var(--text)}.btduo:has(#btPit) label+label::before{content:"";width:5px}
+  .btform .btfold{padding:12px 0;border-bottom:1px solid var(--line)}.btform #btAdv{border-top:1px solid var(--line)}.btform .btfold>summary{min-height:0;line-height:normal}
+  .btform .btfold .fields{padding:6px 0 4px}
+  .btform .btacts{padding-top:20px;border-top:0}#btSave{background:none;border-color:transparent;box-shadow:none;color:var(--mute);font-weight:400}
+  .bt-r{padding:22px var(--bx) 24px;min-width:0}
+  .btst{margin-bottom:20px}#btEmpty{border:0;box-shadow:none;margin:0}
+  #btOut{display:flex;flex-direction:column;gap:20px}#btOut.hidden{display:none}
+  :is(#btCards,.btsk) .htop{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;gap:12px 28px;margin:0 0 20px}
+  :is(#btCards,.btsk) .t{font-size:12px;line-height:normal;font-weight:400;text-transform:none;letter-spacing:normal;color:var(--mute)}
+  :is(#btCards,.btsk) .hv{margin:0;font-size:40px;line-height:normal;font-weight:400;letter-spacing:-.02em;font-variant-numeric:normal}#btCards .cur{margin:0;font-weight:400;color:var(--mute);opacity:1}#btCards .cents{display:none}
+  :is(#btCards,.btsk) .hside{gap:12px 28px;flex-wrap:wrap;padding-bottom:6px;font-size:12px}:is(#btCards,.btsk) .hside div{gap:0;line-height:normal}
+  #btCards .hside b{font:400 18px/normal var(--mono);letter-spacing:normal}
+  .btleg{flex-wrap:nowrap;gap:20px}#btCards .jq{height:220px}#btCards :is(.jq-t,.jq-dd,.haxis){display:none}
+  .btmore2 .statrow{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:var(--sp4)}.btmore2 .grid{grid-template-columns:minmax(0,1fr)}.bthold .tablewrap{flex-basis:100%}
+  :is(.btmore2,.bthold) th{font-size:12px;font-weight:400;text-transform:none;letter-spacing:normal;color:var(--faint)}
+  /* the trades: the page's whole width, no panel (BacktestTrades, CoinsOpen) */
+  #btTail{padding:20px var(--bx) 0;border-top:1px solid var(--line)}
+  #btTradesP{position:relative;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+  #btTradesP .ptitle{height:31px;margin:0 0 12px;display:flex;align-items:center;gap:6px;font-size:var(--fs-15);line-height:normal;font-weight:500}#btTradesP .ptitle span{font-size:12px;font-weight:400;color:var(--faint)}
+  #btTradesP #btFilters{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0 0 4px}
+  #btTradesP :is(#btRes,#btView){flex:none;margin:0;padding:3px;gap:2px;border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none}
+  #btTradesP :is(#btRes,#btView) .tab{height:25px;min-height:0;padding:0 10px;border-radius:var(--r-pill);font-size:12px;font-weight:400;color:var(--mute)}
+  #btTradesP :is(#btRes,#btView) .tab.on{background:var(--s3);color:var(--text);box-shadow:none}#btTradesP #btView{position:absolute;top:0;right:0}
+  #btFilters .search{flex:0 0 260px;max-width:none;height:32px}#btFilters .search input{width:100%;height:32px;min-height:0;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-13)}
+  #btShown{margin:6px 0 0}
+  #btTradesP .tablewrap{max-height:none;overflow:visible;border:0;border-radius:0;background:none}
+  #btListW :is(table,thead,tbody){display:block;width:100%}
+  #btListW :is(#bthead,tr.row){display:grid;grid-template-columns:1fr .75fr .7fr .95fr .95fr .9fr .95fr .6fr 1fr .85fr 1fr .8fr .55fr;gap:10px;align-items:center}
+  #btListW :is(#bthead th,tr.row td){display:block;padding:0;border:0;background:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  #btListW :is(#bthead th,tr.row td):is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(n+8)){text-align:right}#btListW :is(#bthead th,tr.row td):nth-child(7){padding-left:14px}
+  #bthead,#btchead{position:static}#btCoins thead{position:static}
+  #btTradesP :is(#bthead,#btchead) th{position:static;font-size:12px;font-weight:400;text-transform:none;letter-spacing:normal;color:var(--faint);background:none;backdrop-filter:none;-webkit-backdrop-filter:none}#btTradesP :is(#bthead,#btchead) th.sorted{color:var(--text)}
+  #btListW #bthead{padding:8px 0;font-size:12px}
+  #btTrades tr.row{position:relative;height:34px;box-sizing:border-box;border-top:1px solid var(--line);font-size:var(--fs-13)}#btTrades .coin i{display:none}#btTrades .coin b{font-weight:500}
+  #btTrades tr.row td:nth-child(1){font-size:12px;color:var(--faint)}
+  #btTrades tr.row td:is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(n+9)),#btCoins tr.crow td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--fs-13)}
+  #btTrades tr.row td:is(:nth-child(6),:nth-child(13)){color:var(--mute)}#btTrades tr.row td:is(:nth-child(8),:nth-child(10)){color:var(--faint)}#btTrades tr.row td:nth-child(11) b,#btCoins tr.crow td:nth-child(5) b{font-weight:400}
+  #btTrades td:nth-child(7) .tag{display:inline;padding:0;border-radius:0;background:none;box-shadow:none;font-size:inherit;font-weight:400;color:var(--mute)}
+  #btTrades tr:not(.row),#btTrades tr:not(.row) td{display:block}
+  #btTradesP #btTrades tr.jday td{padding:14px 0 6px;border:0;font-size:12px;line-height:normal;font-weight:400;color:var(--faint)}#btTrades tr.jday td>span{font-family:var(--mono)}
+  #btTrades tr.row:focus-visible::before,#btCoins tr.crow:focus-visible>td:first-child::before{content:"";position:absolute;left:-8px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--focus)}
+  /* by coins (CoinsOpen): an opened coin stands out by its surface */
+  #btCoins th,#btCoins tr.crow td{padding:0 12px;height:43px;box-sizing:border-box;border:0;border-top:1px solid var(--line);text-align:right}#btCoins th{height:28px;border:0}
+  #btCoins tr:not(.csub)>:first-child{text-align:left}#btCoins tr:not(.csub)>.cchev{width:32px;padding:0 12px 0 0}
+  #btCoins tr.crow td:is(:nth-child(3),:nth-child(4),:nth-child(6)){color:var(--mute)}#btCoins tr.crow td.neg:nth-child(5){color:var(--text)}
+  #btCoins tr.crow:focus-visible>td:first-child{box-shadow:none;position:relative;overflow:visible}
+  #btCoins tr.crow.open,#btCoins tr.csub>td{background:var(--s1)}#btCoins tr.crow.open td:first-child{border-top-left-radius:var(--r)}#btCoins tr.crow.open td:last-child{border-top-right-radius:var(--r)}#btCoins tr.csub>td{border-radius:0 0 var(--r) var(--r)}
+  #btCoins .csub-r .tag{padding:0;background:none;box-shadow:none;font-size:inherit;font-weight:400;color:var(--mute)}#btCoins .csub-r b{font-weight:400}#btCoins .csub-r .neg:nth-child(6){color:var(--text)}#btCoins .csub-r>span:nth-child(7){color:var(--mute)}
+  #btTradesP .sorthint{color:inherit}#btListW #bthead th:nth-child(7){overflow:visible}
+  .btlimits{margin-top:20px}#backtest>.btcache{margin:14px var(--bx) 24px}
+}
+@media(min-width:701px) and (max-width:1279.98px){   /* 13 columns need ~1000 px: the prices, the size and the result before fees stay in the trade's card */
+  #btListW :is(#bthead,tr.row){grid-template-columns:1.1fr .75fr .7fr .95fr .95fr .95fr .6fr 1fr .8fr .5fr}
+  #btListW :is(#bthead th,tr.row td):is(:nth-child(6),:nth-child(9),:nth-child(10)){display:none}
+}
+@media(min-width:768px){
+  :root[data-nav=rail]:not(.locked) .wrap:has(>#backtest:not(.hidden)){max-width:none;overflow-x:clip}
+  :root[data-nav=rail]:not(.locked) #backtest{--bx:var(--sp7);width:calc(100vw - var(--rail));margin-left:calc(-1 * var(--sp4))}
+}
+@media(min-width:701px) and (max-width:1023.98px){
+  #backtest .btsum{margin:0;padding:14px var(--bx);line-height:normal;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+  .btsum button{height:36px;padding:0 var(--sp4);border:0;box-shadow:none;font-size:var(--fs-13);font-weight:500}.btsum button:not(.primary){background:var(--s2)}
+}
+@media(min-width:1024px){
+  .bt-cols{display:grid;grid-template-columns:360px minmax(0,1fr);align-items:start}
+  #btForm{position:sticky;top:var(--top-h);max-height:calc(100dvh - var(--top-h));padding:22px 24px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#btForm::-webkit-scrollbar{display:none}
+  .bt-r{box-sizing:border-box;min-height:calc(100dvh - var(--top-h) - 61px);padding:22px 28px 24px;box-shadow:-1px 0 0 var(--line)}
+}
+@media(min-width:1024px){   /* «Показано N из M» at the right of the filters */
+  #btTradesP #btShown{position:absolute;top:43px;right:0;height:32px;margin:0;gap:6px;color:var(--faint)}#btShown .mute{color:inherit}#btShown b{font-weight:400}
+  #btShown button{position:relative;height:auto;min-height:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;font-size:12px;font-weight:400;color:var(--text);text-decoration:underline;text-underline-offset:3px}#btShown button::after{content:"";position:absolute;inset:-10px}
+}
+@media(min-width:1100px){   /* by coins as CoinsOpen draws it: one grid of rows, the opened coin a card of its own */
+  #btCoins,#btCoins :is(thead,tbody,tr.csub,tr.csub>td){display:block;width:100%;box-sizing:border-box}
+  #btCoins :is(#btchead,tr.crow){display:grid;grid-template-columns:1.4fr .7fr .9fr .9fr 1fr .8fr 32px;align-items:center;padding:0 12px}#btCoins #btchead{padding-bottom:6px;margin:14px 0 10px;font-size:12px}
+  #btCoins :is(#btchead th,tr.crow td){display:block;height:auto;padding:0!important;border:0;background:none}#btCoins tr.crow .cchev{width:auto;text-align:center;line-height:0}
+  #btCoins tr.crow{height:43px;border-top:1px solid var(--line)}#btCoins tr:is(:first-child,.csub+tr,.open).crow{border-top-color:transparent}
+  #btCoins tr.crow.open{margin-top:4px;border-radius:var(--r) var(--r) 0 0;box-shadow:inset 1px 0 0 var(--line2),inset -1px 0 0 var(--line2),0 -1px 0 var(--line2)}
+  #btCoins tr.csub{margin-bottom:4px}#btCoins tr.csub>td{padding:0 12px 10px;box-shadow:inset 1px 0 0 var(--line2),inset -1px 0 0 var(--line2),0 1px 0 var(--line2)}
+  #btCoins .csub-cap{padding:4px 0 8px}#btCoins :is(.csub-h,.csub-r){display:grid;grid-template-columns:1.1fr .7fr .8fr .8fr 1fr .6fr .9fr .7fr;gap:0}
+  #btCoins .csub-h{padding-bottom:6px;font-size:12px;line-height:normal;font-weight:400;color:var(--faint)}#btCoins .csub-h>:is(:nth-child(3),:nth-child(4),:nth-child(7),:nth-child(8)){text-align:right}#btCoins .csub-h>:nth-child(5){padding-left:16px}
+  #btCoins .csub-r{height:34px;min-height:0;margin:0;padding:0;border-radius:0;font-size:var(--fs-13)}#btCoins .csub-r .cx-p{display:contents}#btCoins .cx-p em{display:none}#btCoins .cx-p i{text-align:right;font-weight:400}
+  #btCoins .csub-r>span:nth-child(2){font-family:var(--sans)}#btCoins .csub-r>span:nth-child(4){padding-left:16px}#btCoins .csub-r>span:nth-child(5){color:var(--faint)}
+  #btCoins .csub-f{display:flex;justify-content:space-between;gap:16px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;line-height:normal;font-weight:400;color:var(--faint)}
+}
+@media(min-width:1440px){
+  #backtest>.phead p{display:block}.bt-cols{grid-template-columns:400px minmax(0,1fr)}
+  :is(#btCards,.btsk) .htop,:is(#btCards,.btsk) .hside{column-gap:40px}.btbars:has(>div+div){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(min-width:1920px){.bt-cols{grid-template-columns:440px minmax(0,1fr)}}
-#btOut>#btCards{margin-top:12px}
 /* the list while the first scan runs (canvas «Загрузка»): the rows in the shape of the real ones — the logo and the name, then each
    column's number where it will stand; a phone's row has two lines on both sides */
 .skc{display:flex;align-items:center;gap:var(--sp2)}.skc>i{width:22px;height:22px;border-radius:50%;flex:none}.skc>span{flex:1}.skc>span i{width:calc(var(--n)*.9%)}
