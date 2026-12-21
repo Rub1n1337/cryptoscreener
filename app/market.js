@@ -40,7 +40,7 @@ const forAnalysis = (K, set = S) => { const n = barsFor(set); return K && K.leng
 // ---------- scanner ----------
 let rows = [], cache = {}, cacheTag = null, scanning = false, scanQueued = false, lastScan = 0, footBase = '', prevScanDone = false;   // cacheTag: {tf, N} the cached candles were loaded for
 // ---------- the table's column tabs (v4 wave 4): «Монета» and «Цена» always, four columns of the tab, each tab with its own
-// default sorting. sr_msort2 = {t: the tab, sig / rng / vol: [key, dir]}; the old sr_msort (3.x, one sorting) is read once as
+// default sorting. sr_msort2 = {t: the tab, [t]: [key, dir]} (the open tab's order only: setTab drops it); the old sr_msort (3.x, one sorting) is read once as
 // «Сигналы». 'ext' — favourites, then signals by strength, then the furthest from the middle — has no header of its own
 const TABS = {sig:{cols:['pB', 'label', 'score', 'hl'], def:['ext', -1]}, rng:{cols:['pB', 'z', 'hl', 'ch'], def:['pB', 1]},
   vol:{cols:['vol', 'label', 'qv', 'ch'], def:['vol', -1]}};
@@ -425,9 +425,10 @@ function renderHead() {
   document.querySelectorAll('#mtabs [data-mt]').forEach(b => { const on = b.dataset.mt === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $('#mtable').dataset.tab = t;
 }
+// another tab opens in its usual order (the owner, 21.12): an order chosen earlier looked like a broken table; the filters stay
 function setTab(t) {
   if (!TABS[t] || t === tabNow()) return;
-  MS = {...MS, t}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow();
+  MS = {t}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow();
   renderHead(); renderTable();
 }
 // «$4.1M», «$1.9B»: the 24-hour turnover
