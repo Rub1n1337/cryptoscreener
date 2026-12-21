@@ -1130,6 +1130,9 @@ function popShow(btn, pop, fill) {
     const bar = pop.closest('.mk-qs') && btn.closest('.mk-bar');
     if (bar) { const b = btn.getBoundingClientRect(), r = bar.getBoundingClientRect();
       pop.style.left = Math.round(Math.min(b.left - r.left, r.width - pop.offsetWidth)) + 'px'; pop.style.top = Math.round(b.bottom - r.top + 6) + 'px'; }
+    else { pop.style.left = '';   // hung from its button; one near the window's right edge («Как считается» at 1024) moves left to stay 12 px inside
+      const x = pop.offsetParent.getBoundingClientRect().left + pop.offsetLeft, over = Math.round(x + pop.offsetWidth + 12 - document.documentElement.clientWidth);
+      if (over > 0) pop.style.left = pop.offsetLeft - over + 'px'; }
   }
 }
 // the quick chips over the table (canvas «Рынок», 07.12): «Все N» — no quick filter and no zone; «Сигналы N» / «Дешевле N» (a phone)

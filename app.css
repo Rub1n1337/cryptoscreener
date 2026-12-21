@@ -146,12 +146,12 @@
   --gl-pane-ph:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 30%) padding-box,linear-gradient(rgba(12,13,16,.42),rgba(12,13,16,.42)) padding-box,
     linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 30%,rgba(255,255,255,.03)) border-box;
   --gl-in-s1:rgba(255,255,255,.035);--gl-in-s2:rgba(255,255,255,.06);--gl-in-s3:rgba(255,255,255,.10);--gl-in-ln:rgba(255,255,255,.07);--gl-in-ln2:rgba(255,255,255,.13);
-  --gl-stuck:rgba(10,11,13,.86);--gl-win-in:rgba(24,25,30,.96);--gl-blur-pane:32px;--gl-sat-pane:170%;--gl-blur-pane-ph:16px;--gl-sat-pane-ph:160%;
+  --gl-stuck:rgba(10,11,13,.97);--gl-win-in:rgba(24,25,30,.96);--gl-blur-pane:32px;--gl-sat-pane:170%;--gl-blur-pane-ph:16px;--gl-sat-pane-ph:160%;
   --gl-chip:rgba(255,255,255,.07);--gl-chip-on:rgba(255,255,255,.16)}
 :root[data-theme=light][data-glass="3"]{
   --gl-page:radial-gradient(900px 620px at 26% 6%,rgba(242,179,61,.36),transparent 64%),radial-gradient(900px 700px at 86% 78%,rgba(92,140,255,.28),transparent 64%),
     radial-gradient(640px 460px at 50% 104%,rgba(45,190,170,.18),transparent 68%);
-  --gl-head:rgba(255,255,255,.55);--gl-bar-ph:rgba(255,255,255,.55);--gl-stuck:rgba(246,246,244,.9);--gl-win-in:rgba(250,250,248,.97);
+  --gl-head:rgba(255,255,255,.55);--gl-bar-ph:rgba(255,255,255,.55);--gl-stuck:rgba(246,246,244,.97);--gl-win-in:rgba(250,250,248,.97);
   --gl-pane:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42)) padding-box,
     linear-gradient(150deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06) 62%,rgba(185,128,10,.25)) border-box;
   --gl-pane-sh:inset 0 1px 0 #fff,0 30px 60px -32px rgba(10,11,13,.28);
@@ -2644,14 +2644,14 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
     --s1:var(--gl-in-s1);--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line:var(--gl-in-ln);--line2:var(--gl-in-ln2)}
   /* at rest they are the pane itself (as on the board); stuck under the top, a frosted band (the «Мягко» table head's) so the rows
      scrolling under them don't show through. Without scroll-state queries (Safari, Firefox) the band is always there */
-  :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable th){background:transparent;container-type:scroll-state}
-  :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable th)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead){background:transparent;container-type:scroll-state}
+  :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
   @container scroll-state(stuck: top){
-    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable th)::before{background:var(--gl-stuck);
+    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{background:var(--gl-stuck);
       backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head));-webkit-backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head))}
   }
   @supports not (container-type:scroll-state){
-    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable th)::before{background:var(--gl-stuck);
+    :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{background:var(--gl-stuck);
       backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head));-webkit-backdrop-filter:blur(var(--gl-blur-head)) saturate(var(--gl-sat-head))}
   }
 }
@@ -2680,6 +2680,8 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 /* «Стекло»: each frosted pane is a layer of its own, so a window opened in the verdict («Как считается») or the bot's line (events)
    went under the table and the card that come later — these two lie over them */
 @media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) #cards{position:relative;z-index:8}:root[data-glass="3"] body #market:not(.bx) #mkStrip{position:relative;z-index:9}}
+/* the verdict with its window open lies over the bot's line too: the window hangs down across it */
+@media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) #cards:has(.mkp.open){z-index:10}}
 /* a window inside a frosted pane can blur only the pane's own content (the pane is the browser's backdrop root): what lies under the
    pane showed through it. Inside the panes the windows are nearly solid */
 @media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) :is(#cards,.tpanel,#cpanel) .mkp{background:var(--gl-win-in)}}
