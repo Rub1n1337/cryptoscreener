@@ -348,7 +348,7 @@ function heatAnswer(c, q) {
     heatDrop(key);
     e.size = Buffer.byteLength(body);
     HEAT_CACHE.set(key, e); HEAT_BYTES += e.size;
-    while (HEAT_BYTES > HEAT_MAX && HEAT_CACHE.size > 1) heatDrop(HEAT_CACHE.keys().next().value);
+    for (const k of HEAT_CACHE.keys()) { if (HEAT_BYTES <= HEAT_MAX || HEAT_CACHE.size <= 1) break; heatDrop(k); }
   }
   return e;
 }

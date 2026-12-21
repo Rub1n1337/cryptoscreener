@@ -323,7 +323,7 @@ async function botStep() {
     else { if (!tickerCache || now - tickerCache.t > 5 * 6e4) tickerCache = {t:now, d:await api('/api/v3/ticker/24hr')}; list = M.pickSymbols(tickerCache.d, P.coins.top, [], now); }
     // the market scan already has these candles when it was loaded for exactly this profile's timeframe and N; the same
     // history length as the server bots and the collector (M.BARS), so the strength matches theirs
-    const S = hooks.S(), cache = hooks.cache(), tag = hooks.cacheTag?.(), same = !!tag && tag.tf === set.tf && tag.N === set.N, own = {}, nb = barsFor(set);
+    const cache = hooks.cache(), tag = hooks.cacheTag?.(), same = !!tag && tag.tf === set.tf && tag.N === set.N, own = {}, nb = barsFor(set);
     await pool(list.filter(s => !(same && cache[s])), 8, async s => { try { own[s] = await klines(s, set.tf, nb); } catch {} });
     const kOf = s => { const K = (same && cache[s]) || own[s]; return K && K.length > nb ? K.slice(-nb) : K; };
     const botRows = list.map(s => { const K = kOf(s); return K ? M.analyze(s, K, set) : null; }).filter(Boolean);
