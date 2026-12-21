@@ -233,8 +233,8 @@ async function boardPage(v, size) {
 }
 async function sitePage(map, v, size) {
   const phone = size.width < 768;
-  const w = { name: String(size.width), viewport: size, isMobile: phone, hasTouch: phone, nav: v.nav, bot: map.site?.bot };
-  const { ctx, page, errors } = await open(browser, w, true, v.theme);
+  const w = { name: String(size.width), viewport: size, isMobile: phone, hasTouch: phone, nav: v.nav, bot: map.site?.bot, auth: map.site?.auth };
+  const { ctx, page, errors } = await open(browser, w, map.site?.signedIn !== false, v.theme);
   const hash = v.hash || map.site?.hash || '#market';
   await page.goto(siteUrl + hash);
   if (!await until(page, () => !!document.querySelector('#ver')?.textContent, 60_000)) throw new Error('сайт не запустился за 60 с');

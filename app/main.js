@@ -182,20 +182,19 @@ const toggleSound = () => {
   if (sound) beep();
   toast(sound ? 'Звук включён' : 'Звук выключен', sound ? 'Короткий сигнал при новом подтверждённом сигнале.' : '', 'info');
 };
-$('#snd').onclick = toggleSound;
-const syncSound = () => { $('#snd').setAttribute('aria-pressed', String(sound)); $('#snd').textContent = sound ? 'Выключить' : 'Включить'; };
+$('#snd').onchange = toggleSound;
+const syncSound = () => { $('#snd').checked = sound; };
 sound = load('sr_sound', false); syncSound();
 // browser notifications (opt-in): new signals, my bot's trades, shared bot's trades
 const ntfOn = () => load('sr_ntf', false) && 'Notification' in window && Notification.permission === 'granted';
 function syncProfileNtf() {   // the same switch as in the bell's list, with the browser's real permission
   const b = $('#profileNtf'), can = 'Notification' in window, blocked = can && Notification.permission === 'denied', on = ntfOn();
-  b.setAttribute('aria-pressed', String(on)); b.disabled = !can || blocked;
-  b.textContent = !can ? 'Недоступно' : blocked ? 'Запрещено' : on ? 'Выключить' : 'Включить';
+  b.checked = on; b.disabled = !can || blocked;
   $('#profileNtfNote').textContent = !can ? 'Этот браузер не поддерживает уведомления.' : blocked ? 'Разрешите уведомления в настройках сайта в браузере.'
-    : on ? 'Сигналы и сделки придут, пока сайт открыт, в том числе в свёрнутой вкладке. При закрытом сайте — только Telegram, если он подключён.' : 'При включении браузер запросит разрешение.';
+    : 'Приходят, пока сайт открыт, в том числе в свёрнутой вкладке. Сигналы и сделки бота в Telegram — в «Журнале», «Мой бот» → Telegram.';
 }
 const syncNtf = () => { $('#ntf').classList.toggle('on', ntfOn()); syncProfileNtf(); };
-$('#profileNtf').onclick = async e => { const b = e.currentTarget; b.disabled = true; await toggleNtf(); syncProfileNtf(); b.focus(); };   // a double click would ask and toast twice
+$('#profileNtf').onchange = async e => { const b = e.currentTarget; b.disabled = true; await toggleNtf(); syncProfileNtf(); b.focus(); };   // a double click would ask and toast twice
 async function toggleNtf() {
   if (!('Notification' in window)) { toast('Браузер не поддерживает уведомления', '', 'warn'); return; }
   if (ntfOn()) { save('sr_ntf', false); syncNtf(); toast('Уведомления выключены', '', 'info'); return; }
@@ -290,7 +289,7 @@ $('#evp').onclick = async e => {
   renderBell();
 };
 document.addEventListener('click', e => { if (!e.target.closest('#evp')) evClose(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') evClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#evp').classList.contains('open')) { e.preventDefault(); evClose(); } });   // one press closes one thing
 // another tab added or read an event, or switched the sound: this one shows it at once (key null: the storage was cleared)
 window.addEventListener('storage', e => {
   if (e.key === null || e.key === 'sr_sound') { sound = load('sr_sound', false); syncSound(); }
@@ -305,7 +304,7 @@ function notifyUser(title, body, kind = 'info', onClick) {
 $('#guardPill').onclick = e => { e.stopPropagation(); evClose(); const open = $('#guard').classList.toggle('open'); $('#guardPill').setAttribute('aria-expanded', String(open)); };
 const closeGuard = () => { $('#guard').classList.remove('open'); $('#guardPill').setAttribute('aria-expanded', 'false'); };
 document.addEventListener('click', e => { if (!e.target.closest('#guard')) closeGuard(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGuard(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#guard').classList.contains('open')) { e.preventDefault(); closeGuard(); } });
 // ---------- «Ещё» (a phone's bottom bar, v4 wave 3): the profile, the bots' status, help, what's new, the legal page ----------
 // a sheet on the window layer (app/core.js): «Назад», the handle, Esc and a tap beside close it. A row closes the sheet first; the
 // window it opens (the profile) reuses the sheet's history step
@@ -406,19 +405,16 @@ function setTheme(t, e) {
 // ---------- the profile's view section: theme, navigation, glass; on this device, like the theme (not in SYNC: a phone may want less glass) ----------
 // glass has three steps since v4: 0 «Выкл», 2 «Мягко», 3 «Стекло» (the numbers of the five before it, so an older page reads them
 // the same; the early script in <head> shows a stored 1 as 2 and 4 as 3, and the key keeps what it had until the next choice)
-const GLASS_T = {0:'Без стекла: сплошные панели и меньше нагрузки на устройство.', 2:'Стекло у шапки, меню и окошек; панели с данными матовые.',
-  3:'Стекло прозрачнее и сильнее размывает, у панелей страницы — отблеск. Нагружает слабые устройства.'};
+const GLASS_T = {0:'Плоские панели: глубина ступенями фона. Быстрее всего на слабых телефонах.', 2:'Плоские панели со светлой кромкой; стеклянные — шапка, меню и окна.',
+  3:'Свет за страницей, матовые панели с размытием и кромкой-бликом. Красивее всего; на слабых устройствах может подтормаживать прокрутка.'};
 const glassNow = () => { const g = document.documentElement.dataset.glass; return g === '0' || g === '3' ? +g : 2; };
 const navNow = () => document.documentElement.dataset.nav === 'top' ? 'top' : 'rail';
-const NAV_T = {rail:'Разделы — в колонке слева, на экране от 768 px; на узком экране — сверху, на телефоне — внизу.',
-  top:'Разделы — в строке сверху; на телефоне — внизу.'};
 function syncPrefs() {
   const mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   document.querySelectorAll('[data-th]').forEach(b => mark(b, b.dataset.th === themeNow()));
   document.querySelectorAll('[data-gl]').forEach(b => mark(b, +b.dataset.gl === glassNow()));
   document.querySelectorAll('[data-nv]').forEach(b => mark(b, b.dataset.nv === navNow()));
   $('#prefGlassT').textContent = GLASS_T[glassNow()];
-  $('#prefNavT').textContent = NAV_T[navNow()];
 }
 $('#prefTheme').onclick = e => { const b = e.target.closest('[data-th]'); if (b) setTheme(b.dataset.th, e); };
 $('#prefGlass').onclick = e => {
@@ -447,8 +443,39 @@ if (!LOCKED) {   // signed out, the bot panel would fetch the market regime for 
   tgName().then(b => { if (b && !$('#journal').classList.contains('hidden')) renderJournal(); });
   if (BP.where === 'server') fetchServerBot();   // it also sends the profiles, if the server has others (see cfgChecked)   // profileBot then moves this device to the profile's bot, if it was on another
 }
-if (!load('sr_intro', false) && !LOCKED) $('#intro').classList.remove('hidden');
-$('#introOk').onclick = () => { $('#intro').classList.add('hidden'); save('sr_intro', true); };
+// ---------- the first visit (canvas «Первый визит») ----------
+// Wider than a phone: a window beside the table's first row, the rest of the page dimmed but live — a press on a coin works, as the
+// window's own text says. It lives on <body> then (over the rail) and follows the row; it waits for the first rows and steps aside
+// while another section, the full screen or the coin's drawer is open. On a phone it is a card at its place in the market
+const intro = $('#intro'), ring = $('#introRing'), introHome = intro.nextElementSibling;
+function introPlace() {
+  if (intro.classList.contains('hidden')) return;
+  if (isPhone()) { if (intro.parentElement === document.body) introHome.before(intro); intro.removeAttribute('style'); intro.classList.remove('wait', 'low'); ring.classList.add('hidden'); return; }
+  if (intro.parentElement !== document.body) document.body.append(intro);
+  const tr = $('#tb tr.row'), on = !!tr && page === 'market' && !$('#market').classList.contains('bx') && !document.body.classList.contains('sheet');
+  intro.classList.toggle('wait', !on); ring.classList.toggle('hidden', !on);
+  if (!on) return;
+  const r = tr.getBoundingClientRect(), W = intro.offsetWidth, H = intro.offsetHeight, vh = innerHeight, px = v => Math.round(v) + 'px';
+  Object.assign(ring.style, {left:px(r.left), top:px(r.top), width:px(r.width), height:px(r.height)});
+  // beside the row where there is room, else under (or over) it: the arrow points at the row either way
+  const side = r.right + 23 + W + 12 <= innerWidth, low = !side && r.bottom + 16 + H <= vh - 12, top = side ? r.top - 88 : low ? r.bottom + 16 : r.top - 16 - H;
+  intro.classList.toggle('low', low); intro.classList.toggle('up', !side && !low);
+  Object.assign(intro.style, {left:px(side ? r.right + 23 : r.left + 16), top:px(Math.max(12, Math.min(top, vh - H - 12)))});
+}
+function introEnd() { intro.classList.add('hidden'); ring.classList.add('hidden'); introMo.disconnect(); save('sr_intro', true); }
+const introMo = new MutationObserver(introPlace);
+if (!load('sr_intro', false) && !LOCKED) {
+  intro.classList.remove('hidden');
+  introMo.observe($('#tb'), {childList:true}); introMo.observe(document.body, {attributes:true, attributeFilter:['class', 'data-pg']}); introMo.observe($('#market'), {attributes:true, attributeFilter:['class']});
+  introMo.observe(document.documentElement, {attributes:true, attributeFilter:['data-nav']});
+  const ro = new ResizeObserver(introPlace); ro.observe($('#market')); ro.observe($('#mtable'));
+  window.addEventListener('scroll', introPlace, {passive:true, capture:true}); window.addEventListener('resize', introPlace);
+  introPlace();
+}
+$('#introOk').onclick = introEnd;
+$('#introHelp').onclick = () => { introEnd(); go('help'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && !intro.matches('.hidden, .wait') && !document.documentElement.classList.contains('win-open')) introEnd(); });
+window.addEventListener('storage', e => { if (e.key === 'sr_intro' && load('sr_intro', false) && !intro.classList.contains('hidden')) introEnd(); });
 
 // ---------- quick jump (Ctrl+K): coins, pages, profiles and individual settings ----------
 // Keywords are in both languages; a query typed in the wrong keyboard layout ("ыщд" for "sol", layoutFix) is tried as well.

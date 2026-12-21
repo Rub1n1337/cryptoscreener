@@ -41,7 +41,7 @@ function fakeServer() {
     let body = null; try { body = req.postDataJSON(); } catch { /* none */ }
     srv.calls.push({ path: p, uid, body, at: Date.now() });
     // sign-in through the Telegram bot (app/account.js authStart): the code at once, «ok» at the first poll; verify gives the session
-    if (p === '/functions/v1/auth') return json(route, body?.op === 'start' ? { bot: 'ci_bot', code: 'CI', nonce: 'n-ci', ttl: 300e3 } : { state: 'ok', token_hash: 'h-ci' });
+    if (p === '/functions/v1/auth') return json(route, body?.op === 'start' ? { bot: 'ci_bot', code: 'CI', nonce: 'n-ci', ttl: 300e3 } : { state: srv.poll || 'ok', token_hash: 'h-ci' });
     if (p.startsWith('/auth/v1/')) {
       const who = p === '/auth/v1/verify' ? srv.nextUid : uid || srv.nextUid;
       return json(route, { access_token: jwt(who), refresh_token: 'ci-refresh-' + who.slice(-4), expires_in: 86400, token_type: 'bearer', user: { id: who } });
@@ -1086,6 +1086,59 @@ scenario('bot-drawers', async () => {
   // the same profile edited in two tabs: the later save changes only its own fields
   await setF(A, 'pfLev', '5'); const B = await tab(ctx, '#journal'); await click(B, '#blist [data-pe=p1]'); await drawer(B, '#bform'); await setF(B, 'pfK', '4'); await setF(B, 'pfComp', false); await click(B, '#pfSave'); await drawer(B, '#bform', false);
   await A.waitForTimeout(300); await click(A, '#pfSave'); await drawer(A, '#bform', false); const s = (await ls(A, 'sr_bot')).profiles[0].set; eq([s.lev, s.k, s.fixedRisk], [5, 4, true], 'both tabs\' edits are in the profile');
+});
+
+// the first visit: the window beside the table's first row; it steps aside in another section; one Esc closes one thing; ended once, in every tab
+scenario('first-visit', async () => {
+  const ctx = await context(fakeServer(), { sr_intro: false }), A = await tab(ctx), B = await tab(ctx);
+  const st = p => p.evaluate(() => { const i = document.querySelector('#intro'), v = i.checkVisibility({ visibilityProperty: true }), a = document.querySelector('#introRing').getBoundingClientRect(), r = document.querySelector('#tb tr.row').getBoundingClientRect(); return [v, v && Math.abs(a.top - r.top) < 2 && Math.abs(a.width - r.width) < 2]; });
+  const shows = (p, want, what) => until(p, w => { const i = document.querySelector('#intro'); return i.checkVisibility({ visibilityProperty: true }) === w; }, want, what);
+  await shows(A, true, 'the window'); await quiet(A); eq(await st(A), [true, true], 'the frame is on the first row');
+  await A.evaluate(() => { location.hash = '#journal'; }); await shows(A, false, 'aside in the journal'); await A.evaluate(() => { location.hash = '#market'; }); await shows(A, true, 'back in the market');
+  eq(await ls(A, 'sr_intro'), false, 'not ended yet');
+  await A.click('#ntf'); await until(A, () => document.querySelector('#evp').classList.contains('open'), null, 'the bell'); await A.keyboard.press('Escape'); await quiet(A);
+  eq([await A.evaluate(() => document.querySelector('#evp').classList.contains('open')), (await st(A))[0]], [false, true], 'Esc closed the bell only');
+  await A.keyboard.press('Control+KeyK'); await quiet(A); await A.keyboard.press('Escape'); await quiet(A); eq((await st(A))[0], true, 'Esc closed Ctrl+K only');
+  await A.click('#acct'); await quiet(A); await A.keyboard.press('Escape'); await quiet(A); eq((await st(A))[0], true, 'Esc closed the profile only');
+  // the page under it is live: a press on a coin works
+  await A.click('#tb tr.row:nth-of-type(3)'); await quiet(A); ok(await A.evaluate(() => /^#market\//.test(location.hash) || !!document.querySelector('#tb tr.row.sel, #tb tr.row.on, body.sheet')), 'a coin under the dim is picked');
+  await A.evaluate(() => { if (document.body.classList.contains('sheet')) history.back(); }); await shows(A, true, 'still there');
+  await A.click('#introOk'); await shows(A, false, 'ended'); await shows(B, false, 'ended in the other tab'); eq(await ls(A, 'sr_intro'), true, 'remembered');
+  await A.reload(); await ready(A); await quiet(A); eq(await A.evaluate(() => document.querySelector('#intro').checkVisibility()), false, 'not after F5');
+});
+scenario('first-visit-help', async () => {
+  const ctx = await context(fakeServer(), { sr_intro: false }), A = await tab(ctx); await quiet(A);
+  await until(A, () => document.querySelector('#intro').checkVisibility({ visibilityProperty: true }), null, 'the window'); await A.click('#introHelp');
+  await until(A, () => !document.querySelector('#help').classList.contains('hidden'), null, 'the help page'); eq([await ls(A, 'sr_intro'), await A.evaluate(() => document.querySelector('#introRing').checkVisibility())], [true, false], 'ended, no dim left');
+});
+
+// the person's profile: the drawer's switches say what is so, one Esc, the focus back, signing out from it; the deletion asks
+scenario('profile-window', async () => {
+  const srv = fakeServer(), ctx = await context(srv), A = await tab(ctx), B = await tab(ctx), open = async p => { await p.click('#acct'); await drawer(p, '#profDlg'); };
+  await open(A); await open(B); eq(await A.evaluate(() => [document.querySelector('#profName').textContent, document.querySelector('#profSub').textContent, document.querySelector('#snd').checked]), ['CI', '@ci · вход через Telegram', false], 'the head and the sound');
+  await A.click('#snd'); eq([await ls(A, 'sr_sound'), await A.evaluate(() => document.querySelector('#snd').checked)], [true, true], 'the sound on');
+  await until(B, () => document.querySelector('#snd').checked, null, 'the switch in the other tab');
+  await A.click('#prefTheme [data-th=light]'); await A.click('#prefGlass [data-gl="3"]'); await A.click('#prefNav [data-nv=top]'); await quiet(A);
+  const view = () => A.evaluate(() => [...document.querySelectorAll('#profDlg [aria-pressed=true]')].map(b => b.dataset.th || b.dataset.nv || b.dataset.gl)); eq(await view(), ['light', 'top', '3'], 'the choices');
+  await A.keyboard.press('Escape'); await drawer(A, '#profDlg', false); eq(await A.evaluate(() => document.activeElement.id), 'acct', 'the focus back');
+  await A.reload(); await ready(A); await open(A); eq([await view(), await A.evaluate(() => document.querySelector('#snd').checked)], [['light', 'top', '3'], true], 'after F5');
+  // a press on an empty place, then Tab and Esc; a press beside closes, a drag that ends beside does not
+  await A.click('#profileDataT'); await A.keyboard.press('Tab'); ok(await A.evaluate(() => !!document.activeElement.closest('#profDlg')), 'Tab stays inside');
+  await A.mouse.move(1000, 300); await A.mouse.down(); await A.mouse.move(200, 300); await A.mouse.up(); await quiet(A); await drawer(A, '#profDlg');
+  await A.mouse.click(200, 300); await drawer(A, '#profDlg', false);
+  // the deletion: «Отмена» changes nothing
+  await open(A); await A.click('#authDel'); await dlgOpen(A); await click(A, '#dlgNo'); await quiet(A); eq([!!(await ls(A, 'sr_auth')), srv.calls.filter(c => c.body?.op === 'delete').length], [true, 0], '«Отмена»');
+  await open(A); await A.click('#authOut'); await until(A, () => document.documentElement.classList.contains('locked'), null, 'signed out'); await until(B, () => document.documentElement.classList.contains('locked'), null, 'the other tab too');
+});
+
+// signing in: closed while it waits, a refusal in Telegram, «Начать заново», then in
+scenario('sign-in-window', async () => {
+  const srv = fakeServer(); srv.poll = 'wait'; const ctx = await context(srv, {}, null), A = await tab(ctx), starts = () => srv.calls.filter(c => c.body?.op === 'start').length, polls = () => srv.calls.filter(c => c.body?.op === 'poll').length;
+  await A.click('#gateIn'); await until(A, () => !!document.querySelector('#authLeft')?.textContent, null, 'the code'); eq(await A.evaluate(() => document.querySelectorAll('.authcode span').length), 2, 'two tiles');
+  await A.waitForTimeout(2500); ok(polls() > 0, 'asks the server'); await A.keyboard.press('Escape'); await until(A, () => document.querySelector('#authDlg').classList.contains('hidden'), null, 'closed');
+  await A.waitForTimeout(500); const n = polls(); await A.waitForTimeout(2500); eq(polls(), n, 'closed: no more questions');
+  srv.poll = 'denied'; await A.click('#gateIn'); await until(A, () => !!document.querySelector('#authAgain'), null, '«Начать заново»'); srv.poll = 'ok'; await A.click('#authAgain');
+  await until(A, () => !document.documentElement.classList.contains('locked') && !!document.querySelector('[data-fav]'), null, 'signed in', 30_000); eq([starts(), !!(await ls(A, 'sr_auth'))], [3, true], 'three codes, a session');
 });
 
 // ---------- run ----------

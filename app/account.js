@@ -200,46 +200,53 @@ function renderAcct() {
   // the avatar is the name's first letter (v4 wave 3), the person icon until the name is known
   const l = AUTH && ME?.tg_name ? [...ME.tg_name.trim()][0]?.toUpperCase() || '' : '';
   b.dataset.l = l; b.querySelector('svg').classList.toggle('hidden', !!l);
-  if (AUTH && $('#authDlg').classList.contains('profile-open') && !$('#authDlg').classList.contains('hidden')) authProfile();   // the name came while the window is open
+  if (AUTH && !$('#profDlg').classList.contains('hidden')) authProfile();   // the name came while the window is open
 }
 const authBody = h => { $('#authBody').innerHTML = h; };
+// two windows on one button: the sign-in dialog (#authDlg) and, signed in, the profile (#profDlg, a drawer from the right)
+const authOpen = () => [$('#authDlg'), $('#profDlg')].find(d => !d.classList.contains('hidden'));
 function openAuth() {
+  if (authOpen()) return;   // Ctrl+K → «Вид…» over the open profile: nothing to open twice, and the focus to return to stays
   authBack = document.activeElement;
   hooks.evClose(); hooks.closeGuard();
   $('#acct').setAttribute('aria-expanded', 'true');
-  $('#authDlg').classList.remove('hidden');
-  winOpen($('#authDlg'), $('#authDlg .authbox'), closeAuth, $('#authDlg .authh'));
-  if (AUTH) authProfile(); else authStart();
-  ($('#authBody').querySelector('a,button') || $('#authClose')).focus();
+  const d = $(AUTH ? '#profDlg' : '#authDlg');
+  d.classList.remove('hidden');
+  winOpen(d, d.firstElementChild, closeAuth, d.querySelector('.drwh, .authh'));
+  if (AUTH) { authProfile(); d.querySelector('.drwb').scrollTop = 0; } else authStart();
+  $(AUTH ? '#profClose' : '#authClose').focus({preventScroll:true});
 }
 function closeAuth() {
-  if ($('#authDlg').classList.contains('hidden')) return;
-  authRun++; $('#authDlg').classList.add('hidden'); $('#acct').setAttribute('aria-expanded', 'false'); winClosed($('#authDlg'));
+  const d = authOpen(); if (!d) return;
+  authRun++; d.classList.add('hidden'); $('#acct').setAttribute('aria-expanded', 'false'); winClosed(d);
   if (authBack?.isConnected) authBack.focus({preventScroll:true});
 }
 function authFail(msg, again) {
-  authBody(`<p>${esc(msg)}</p>${again ? '<button class="primary" id="authAgain">Начать заново</button>' : ''}`);
+  authBody(`<p role="alert">${esc(msg)}</p>${again ? '<button class="authgo" id="authAgain">Начать заново</button>' : ''}`);
   if (!$('#authDlg').classList.contains('hidden')) ($('#authAgain') || $('#authClose')).focus();
 }
+// the code is two emoji in one string: each on its own tile (an emoji may be several characters long)
+const emoji = s => typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter().segment(s)].map(x => x.segment).filter(x => x.trim()) : [...s].filter(x => x.trim());
 async function authStart() {
   const run = ++authRun;
-  $('#authDlg').classList.remove('profile-open');
-  $('#authT').textContent = 'Вход через Telegram';
-  authBody('<p class="faint" role="status">Готовлю вход…</p>');
+  authBody('<p class="auth-n" role="status">Готовлю вход…</p>');
   const secret = hexOf(crypto.getRandomValues(new Uint8Array(32)).buffer);
   const h = hexOf(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)));
   let s;
   try { s = await authFn({op:'start', h}); } catch (e) { if (run === authRun) authFail(e.message || String(e), true); return; }
   if (run !== authRun) return;
   if (!s.bot) return authFail('Вход через Telegram сейчас недоступен.', true);
-  const until = Date.now() + (s.ttl || 300e3);
-  authBody(`<p>1. Откройте нашего бота в Telegram.<br>2. Нажмите в нём этот код:</p>
-    <div class="authcode" aria-label="Код для входа">${esc(s.code)}</div>
-    <a class="authgo" href="https://t.me/${encodeURIComponent(s.bot)}?start=login_${s.nonce}" target="_blank" rel="noopener">Открыть Telegram</a>
-    <p class="faint">Ждём подтверждения в Telegram. Код действует ещё <b id="authLeft"></b>.</p><p class="faint" id="authNet" role="status"></p>`);
+  const ttl = s.ttl || 300e3, until = Date.now() + ttl;
+  authBody(`<ol><li>Откройте нашего бота в Telegram.</li><li>Нажмите в нём этот код:</li></ol>
+    <div class="authcode" role="img" aria-label="Код для входа: ${esc(s.code)}">${emoji(s.code).map(c => `<span>${esc(c)}</span>`).join('')}</div>
+    <a class="authgo" href="https://t.me/${encodeURIComponent(s.bot)}?start=login_${s.nonce}" target="_blank" rel="noopener"><svg class="i"><use href="#i-tg"/></svg>Открыть Telegram</a>
+    <div class="auth-w"><i aria-hidden="true"></i><span>Ждём подтверждения в Telegram. Код действует ещё <b id="authLeft"></b>.</span></div>
+    <div class="auth-bar" aria-hidden="true"><i id="authBar"></i></div><p class="auth-n" id="authNet" role="status"></p>
+    <p class="auth-n">Без пароля и почты. Вход нужен, чтобы настройки, избранное и серверный бот были одинаковы на всех ваших устройствах.</p>`);
   if (!$('#authDlg').classList.contains('hidden')) $('#authBody .authgo').focus();
   // how long the code still works, and a word when the network drops (the code keeps working, the page asks again)
-  const left = () => { const s = Math.max(0, Math.ceil((until - Date.now()) / 1000)), n = $('#authLeft'); if (n) n.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const left = () => { const ms = Math.max(0, until - Date.now()), s = Math.ceil(ms / 1000), n = $('#authLeft');
+    if (n) { n.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('#authBar').style.width = Math.min(100, ms / ttl * 100) + '%'; } };
   const net = t => { const n = $('#authNet'); if (n && n.textContent !== t) n.textContent = t; };
   left();
   while (run === authRun) {
@@ -263,12 +270,9 @@ async function authStart() {
   }
 }
 function authProfile() {
-  authRun++;
-  $('#authDlg').classList.add('profile-open');   // shows #profileSettings and #authFoot, which stay in the page with their handlers
-  $('#authT').textContent = 'Профиль';
-  const initial = Array.from((ME?.tg_name || '').trim())[0] || 'Σ';
-  authBody(`<section class="profile-identity" aria-label="Аккаунт"><div class="profile-avatar" aria-hidden="true">${esc(initial)}</div>
-    <div><h4>${esc(ME?.tg_name || 'Аккаунт Telegram')}</h4>${ME?.tg_username ? `<p>@${esc(ME.tg_username)}</p>` : ''}<p class="profile-scope">Вход через Telegram</p></div></section>`);
+  $('#profAv').textContent = (Array.from((ME?.tg_name || '').trim())[0] || 'Σ').toUpperCase();
+  $('#profName').textContent = ME?.tg_name || 'Аккаунт Telegram';
+  $('#profSub').textContent = ME?.tg_username ? `@${ME.tg_username} · вход через Telegram` : 'Вход через Telegram';
   hooks.syncProfileNtf();   // the browser's permission can change outside the site
 }
 async function deleteProfile() {
@@ -422,21 +426,28 @@ export function start(h) {
   Object.assign(hooks, h);
 document.documentElement.classList.toggle('locked', LOCKED);
 $('#acct').onclick = openAuth;
-$('#authClose').onclick = closeAuth;
-$('#authDlg').onclick = e => {
-  if (e.target.id === 'authDlg') closeAuth();
-  const id = e.target.closest('button')?.id;
-  if (id === 'authAgain') authStart().then(() => {}, () => {});
-  if (id === 'authOut' || id === 'authOutAll') signOut(id === 'authOutAll');
-  if (id === 'authDel') deleteProfile();
-};
-$('#authDlg').onkeydown = e => {
-  if (e.key === 'Escape') { e.stopPropagation(); closeAuth(); }
-  if (e.key === 'Tab') {   // keep focus inside the dialog
-    const f = [...$('#authDlg').querySelectorAll('a,button')].filter(x => x.offsetParent && !x.disabled);   // a disabled button takes no focus: Tab would stick before it
-    e.preventDefault(); f[(f.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
-  }
-};
+for (const d of [$('#authDlg'), $('#profDlg')]) {
+  let down = null;   // a press that began inside and ended beside is not a press beside
+  d.addEventListener('pointerdown', e => { down = e.target; });
+  d.addEventListener('click', e => {
+    if (e.target === d && down === d) closeAuth();
+    const id = e.target.closest('button')?.id;
+    if (id === 'authClose' || id === 'profClose') closeAuth();
+    if (id === 'authAgain') authStart().then(() => {}, () => {});
+    if (id === 'authOut' || id === 'authOutAll') signOut(id === 'authOutAll');
+    if (id === 'authDel') deleteProfile();
+  });
+  const key = e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAuth(); }
+    if (e.key === 'Tab') {   // keep focus inside the window
+      const f = [...d.querySelectorAll('a,button,input')].filter(x => x.offsetParent && !x.disabled);   // a disabled button takes no focus: Tab would stick before it
+      e.preventDefault(); f[(f.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
+    }
+  };
+  d.addEventListener('keydown', key);
+  // a press on an empty place leaves the focus on the page itself: the keys still belong to the open window
+  document.addEventListener('keydown', e => { if (e.target === document.body && !d.classList.contains('hidden') && ['#dlg', '#cmdk'].every(s => $(s).classList.contains('hidden'))) key(e); });
+}
 window.addEventListener('storage', e => {   // sr_journal from another tab: the page's own listener, next to this start() call
   if (e.key !== 'sr_auth') return;
   AUTH = load('sr_auth', null);

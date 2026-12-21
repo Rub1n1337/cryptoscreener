@@ -162,6 +162,9 @@ export async function open(browser, w, signedIn, theme) {
     mine: w.bot && { sr_jmode: 'mine', sr_ubot: { id: MINE }, sr_bot: { v: 1, where: 'server', mode: 'single', active: w.bot.profiles[0].id, flat: w.bot.profiles[0].id, impulse: w.bot.profiles[0].id, erMax: 0.15, profiles: w.bot.profiles } } });
   await ctx.route(/^https:\/\/[^/]*supabase\.co\//, supabase);
   if (w.bot) await ctx.route(/\/rest\/v1\/rpc\/ub_(mine|get)$/, mineBot(w.bot));
+  // signed out, the sign-in window waiting: { bot, code, nonce, ttl } as the function `auth` answers a start; nobody ever confirms
+  if (w.auth) await ctx.route(/\/functions\/v1\/auth$/, (route, req) => req.method() === 'OPTIONS' ? route.fallback()
+    : json(route, JSON.parse(req.postData() || '{}').op === 'start' ? w.auth : { state: 'wait' }));
   await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com|fapi\.binance\.com)\//, binance);
   // v4 wave 4: the market's events ask the BTC perpetual's next funding (app/events.js); an aborted request logs a CORS error
   await ctx.route(/^https:\/\/fapi\.binance\.com\/fapi\/v1\/premiumIndex/, r => json(r, { symbol: 'BTCUSDT', lastFundingRate: '0.00010000', nextFundingTime: Math.ceil(now() / 288e5) * 288e5 }));

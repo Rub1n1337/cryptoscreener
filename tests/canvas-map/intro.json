@@ -1,0 +1,48 @@
+{
+  "title": "Первый визит",
+  "wave": "11",
+  "about": "Стекло выключено: доска нарисована без него, а на стекле текст на ступень сильнее (DESIGN-V4-GUIDE.md §2, п. 10). Рамка на доске вокруг строки: на доске и на сайте таблица стоит на разной высоте из-за «Общего бота» и цифр, поэтому окно меряется от рамки.",
+  "site": {
+    "hash": "#market",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_intro', 'false'); setTimeout(() => location.reload(), 60)",
+        "wait": 900
+      },
+      {
+        "until": "!!document.querySelector('body > #intro:not(.hidden):not(.wait)')",
+        "settle": true
+      },
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "Intro",
+      "theme": "dark"
+    },
+    {
+      "board": "IntroLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"ring","what":"рамка строки","board":"div[style*=\"9999px\"]","site":"#introRing","props":["w","h","radius","shadows"],"tol":{"w":2,"h":1}},
+    {"id":"win","what":"окно","board":"[role=dialog]","site":"#intro","rel":"ring","props":["x","y","w","h","radius","pad","gap","bg","color"]},
+    {"id":"t","what":"«Добро пожаловать»","board":"[role=dialog] > div:has-text(\"Добро пожаловать\")","site":"#introT","rel":"win","props":["x","y","fs","color","text"]},
+    {"id":"n0","what":"номер 1","board":"[role=dialog] >> .n >> nth=0","site":"#intro li > i >> nth=0","rel":"win","props":["x","y","w","h","radius","bg","fs","color","text"]},
+    {"id":"p0","what":"шаг 1","board":"[role=dialog] >> div:has(> .n) >> nth=0 >> span >> nth=1","site":"#intro li > span >> nth=0","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"n1","what":"номер 2","board":"[role=dialog] >> .n >> nth=1","site":"#intro li > i >> nth=1","rel":"win","props":["x","y","w","h","radius","bg","fs","color","text"]},
+    {"id":"p1","what":"шаг 2","board":"[role=dialog] >> div:has(> .n) >> nth=1 >> span >> nth=1","site":"#intro li > span >> nth=1","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"n2","what":"номер 3","board":"[role=dialog] >> .n >> nth=2","site":"#intro li > i >> nth=2","rel":"win","props":["x","y","w","h","radius","bg","fs","color","text"]},
+    {"id":"p2","what":"шаг 3","board":"[role=dialog] >> div:has(> .n) >> nth=2 >> span >> nth=1","site":"#intro li > span >> nth=2","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"up","what":"метка LONG","board":"[role=dialog] >> .tag >> nth=0","site":"#intro .tag >> nth=0","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw"]},
+    {"id":"dn","what":"метка SHORT","board":"[role=dialog] >> .tag >> nth=1","site":"#intro .tag >> nth=1","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw"]},
+    {"id":"no","what":"«Не финансовый совет»","board":"[role=dialog] >> span:text-is(\"Не финансовый совет\")","site":"#intro .in-f > span","rel":"win","props":["x","y","fs","color","text"]},
+    {"id":"help","what":"«Справка»","board":"[role=dialog] >> .btn >> nth=0","site":"#introHelp","rel":"win","props":["x","y","w","h","bg","color","fs","fw","text"]},
+    {"id":"ok","what":"«Понятно»","board":"[role=dialog] >> .btn.a","site":"#introOk","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw","text"]}
+  ],
+  "known": []
+}

@@ -34,7 +34,7 @@
   /* motion (DESIGN-RULES §13): one curve — quick start, soft stop; three durations: small things, menus / sheets / pages,
      large blocks. Highlights (a new signal, a price change) hold longer and fade along the same curve */
   --ease:cubic-bezier(.2,.8,.2,1);--dur-1:160ms;--dur-2:240ms;--dur-3:500ms;
-  --shadow:0 16px 40px -12px rgba(0,0,0,.6);--shd:rgba(0,0,0,.85);--sheet:#17181C;--dim:rgba(5,6,8,.6);--dimd:rgba(5,6,8,.55);--dirty:rgba(242,179,61,.05);   /* --sheet, --dim: a phone's coin sheet and the dim under it (canvas .sheet) */
+  --shadow:0 16px 40px -12px rgba(0,0,0,.6);--shd:rgba(0,0,0,.85);--sheet:#17181C;--dim:rgba(5,6,8,.6);--dimd:rgba(5,6,8,.55);--dimw:rgba(5,6,8,.66);--dimi:rgba(5,6,8,.5);--dirty:rgba(242,179,61,.05);   /* --sheet, --dim: a phone's coin sheet and the dim under it (canvas .sheet) */
   --on-acc:#1A1404;--on-up:#1A0508;   /* text on a gold fill, on a red one (dark here, white in the light theme) */
   --acc-h:#F6C35F;--sig-up:#c9303d;--sig-lo:#15803d;--bad:#dc2626;--focus:#6E9BFF;   /* primary hover, solid signal tags (white text ≥ 4.5:1), server cells, keyboard focus */
   --blue-fill:#3f6fe0;   /* blue under white text (selected tabs, chips, counters): ≥ 4.5:1, --blue itself is 3.2:1 */
@@ -87,7 +87,7 @@
   --bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--line:rgba(10,11,13,.07);--line2:rgba(10,11,13,.13);
   --text:#111214;--mute:#474C53;--faint:#61666E;   /* ≥ 4.5:1 on white, the page and --s3 */
   --acc:#8A6100;--accbg:rgba(138,97,0,.12);--up:#B92F45;--lo:#0A7142;--blue-fill:#2F5FD0;--blue:#2F5FD0;--violet:#7c3aed;--mid:#9AA0A8;
-  --shadow:0 16px 40px -16px rgba(10,11,13,.18);--shd:rgba(10,11,13,.3);--sheet:#FFFFFF;--dim:rgba(20,22,26,.3);--dimd:var(--dim);
+  --shadow:0 16px 40px -16px rgba(10,11,13,.18);--shd:rgba(10,11,13,.3);--sheet:#FFFFFF;--dim:rgba(20,22,26,.3);--dimd:var(--dim);--dimw:var(--dim);--dimi:var(--dim);
   --focus:#2F5FD0;   /* light blue on a light page is under 3:1 */
   --hov:rgba(10,11,13,.04);--prs:rgba(10,11,13,.08);
   --on-acc:#FFFFFF;--on-up:#FFFFFF;--acc-h:#976A00;
@@ -474,8 +474,6 @@ i.wv{display:block;height:10px}
 .banner.info svg{color:var(--blue)}
 .banner b{color:var(--text)}.banner .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .banner.away{position:relative;margin-top:14px;padding:8px 48px 8px 14px;align-items:center;font-size:13px}   /* one line: the product is the first screen (DESIGN-RULES п. 61) */.away-x{position:absolute;top:6px;right:6px;width:36px;height:36px;padding:0;border:0;background:none;font-size:20px;line-height:1;color:var(--mute)}
-.intro{display:flex;gap:16px;align-items:flex-start;background:var(--intro);border:1px solid var(--intro-line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px;font-size:14px}
-.intro ol{margin:6px 0 0;padding-left:18px;line-height:1.7}.intro .h{font-weight:600;font-size:16px}.intro button{margin-left:auto;flex:0 0 auto}
 /* touch screens: a tooltip shown by a tap (or a long press on a button), see "tooltips on touch screens" */
 .taptip{position:fixed;z-index:95;max-width:320px;background:var(--s2);color:var(--text);border:1px solid var(--line2);border-radius:var(--r);padding:8px 11px;font-size:13px;line-height:1.45;box-shadow:var(--shadow);pointer-events:none}
 .taptip[hidden]{display:none}
@@ -879,7 +877,7 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
 /* ---------- phone: the market is a list first; a coin's chart opens full screen ---------- */
 @media(max-width:700px){
   #market .phead{margin-bottom:8px}#market .phead p{display:none}
-  .intro{padding:12px 14px;gap:10px;font-size:13px}.intro .h{font-size:14px}.intro ol li:not(:first-child){display:none}.intro ol{padding-left:16px}.intro button{height:36px}
+  .intro ol li:not(:first-child),.intro li>i{display:none}
   .cards>.card{min-width:0;padding:8px 9px}.cards .card .s,.cards .meter{display:none}
   .cards .card .t{font-size:11px}.cards .card .v{font-size:18px;margin:2px 0 0}
   #market .grid{display:flex;flex-direction:column;align-items:stretch;gap:12px}
@@ -1015,16 +1013,8 @@ tr.row.stale{opacity:.55}
 }
 /* own confirm / prompt dialog */
 .cmdk.dlgwrap{align-items:center;padding:16px;z-index:90}
-.gate{max-width:560px;margin:8vh auto 0;padding:0 16px;display:grid;gap:16px}.gate h1{margin:0;font-size:32px;text-wrap:balance}
-.gate-lead{margin:0;font-size:18px;line-height:1.5;color:var(--text)}.gate-list{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.5}
-.gate-in{height:48px;font-size:16px;justify-self:start;padding:0 22px}.gate p.faint{margin:0;line-height:1.5}
 .locked .tabs,.locked .tools>:not(.tgroup),.locked .tgroup>:not(#acct){display:none}
 .locked .top .tools{margin-left:auto}   /* the tabs (flex:1) pushed «Войти» right; signed out they're hidden (2.80) */
-.authbox{width:min(400px,100%)}.authh{display:flex;justify-content:space-between;align-items:center;gap:8px}.authh h3{margin:0}
-.authb{display:grid;gap:12px;margin-top:10px}.authb p{margin:0}
-.authcode{font-size:44px;line-height:1.15;text-align:center;letter-spacing:8px;padding:6px 0}
-.authgo{display:flex;align-items:center;justify-content:center;height:44px;border-radius:var(--r-s);background:var(--acc);color:var(--on-acc);font-weight:600;text-decoration:none}
-.authgo:hover{background:var(--acc-h)}.authrow{display:flex;gap:8px;flex-wrap:wrap}
 #acct.on .pt{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dlgbox{width:min(440px,100%);background:var(--s1);border:1px solid var(--line2);border-radius:var(--r-l);box-shadow:var(--shadow);padding:20px}
 .dlgbox h3{margin:0 0 6px;font-size:18px}.dlgbox p{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
@@ -1240,7 +1230,7 @@ details.dis>.dbody{padding:0 16px 16px}
   .form{grid-template-columns:1fr}
   .guard{top:62px;right:10px}
 }
-@media(max-width:560px){.live{white-space:normal;max-width:100%}.prof{flex-wrap:wrap}.prof .pa{width:100%;flex-wrap:wrap}.prof .pa button{flex:1 1 auto;white-space:nowrap}.bh-a{width:100%;flex-direction:column}.bh-a button{width:100%}.intro{flex-direction:column;gap:12px}.intro button{margin-left:0;width:100%}#cv{height:360px}#tcv{height:420px}.comp{grid-template-columns:110px 1fr 56px}.gloss{grid-template-columns:1fr}.card .v{font-size:18px}}
+@media(max-width:560px){.live{white-space:normal;max-width:100%}.prof{flex-wrap:wrap}.prof .pa{width:100%;flex-wrap:wrap}.prof .pa button{flex:1 1 auto;white-space:nowrap}.bh-a{width:100%;flex-direction:column}.bh-a button{width:100%}#cv{height:360px}#tcv{height:420px}.comp{grid-template-columns:110px 1fr 56px}.gloss{grid-template-columns:1fr}.card .v{font-size:18px}}
 /* numbers right-aligned so digits line up (columns are marked by alignNums) */th.n,td.n{text-align:right}/* touch screens: controls at least 36-40px tall */@media (pointer:coarse){:root{--h:40px}.prof .pa button{height:36px}.seg .tab{height:38px}.seg.mini .tab{height:36px}.star{display:inline-block;padding:8px;margin:-8px}
   .pseg button,.bhint button,.ind-chip,.bh-why button{min-height:36px}.chipb{height:36px!important}.ind-it button{width:36px;height:36px}
   .sel-it button,.bpop .pcols button{width:36px;height:36px}.bchip button{width:36px;height:36px;margin:-7px}   /* a bigger target, the chip keeps its size */
@@ -1280,18 +1270,16 @@ button.primary:hover,.authgo:hover{box-shadow:var(--glass-inset),0 4px 16px -6px
 .panel{background:var(--panel-sheen),var(--s1)}
 .botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.step{background-image:var(--panel-sheen)}
 .panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.step{border-top-color:var(--glass-top)}
-.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner,.intro,.step{box-shadow:inset 0 1px 0 var(--glass-edge),0 10px 28px -20px var(--glass-drop)}
+.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner,.step{box-shadow:inset 0 1px 0 var(--glass-edge),0 10px 28px -20px var(--glass-drop)}
 /* quiet by default (DESIGN-RULES п. 68): on the page a panel is its surface step and the lit top edge — no sheen, no drop.
    The full glass stays for «Стекло» (data-glass 3); what floats (menus, dialogs, toasts, the header) keeps it always */
 :root:not([data-glass="3"]) :is(.panel,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.step,.detail,.bhero,.thero){background-image:none}
-:root:not([data-glass="3"]) :is(.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner,.intro,.step){box-shadow:inset 0 1px 0 var(--glass-edge)}
+:root:not([data-glass="3"]) :is(.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner,.step){box-shadow:inset 0 1px 0 var(--glass-edge)}
 /* a card inside a card (the signal breakdown, the bot's hero, the trade card's head): only the lit edge */
 .detail,.bhero,.thero{background-image:var(--panel-sheen);box-shadow:inset 0 1px 0 var(--glass-shine)}
 /* fields sit a little into the glass: a soft shade under the top edge, the same cool rim as the buttons */
 :where(input:not([type=checkbox],[type=range]),select):not(:where(.cmdin *,.bmain *,.bside *,#bInd *,.bpop *)){border-color:var(--glass-line);box-shadow:inset 0 1px 2px var(--glass-shade)}
 /* the sign-in screen, the first thing a visitor sees: one glass card over the gold light (frosted below where it can blur) */
-.gate{width:min(560px,calc(100% - 32px));padding:28px 28px 24px;border:1px solid var(--line);border-top-color:var(--glass-top);border-radius:var(--r-l);background:var(--panel-sheen),var(--s1);box-shadow:inset 0 1px 0 var(--glass-edge),0 24px 60px -30px var(--glass-drop)}
-@media(max-width:560px){.gate{padding:22px 18px 20px}}
 th{border-bottom-color:var(--glass-top)}
 .card[data-cf]{--card-light:var(--glass-warm)}.card[data-cf=lo]{--card-light:var(--card-lo)}.card[data-cf=hi]{--card-light:var(--card-hi)}.card[data-cf=sq]{--card-light:var(--glass-cool)}
 .card[data-cf]:hover,.card[data-cf]:focus-visible{background:linear-gradient(160deg,var(--card-light),transparent 75%),var(--s2)}
@@ -1311,7 +1299,6 @@ th{border-bottom-color:var(--glass-top)}
   th,#mhead th:nth-child(2){background:var(--th-glass);backdrop-filter:blur(var(--glass-blur-s)) saturate(120%);-webkit-backdrop-filter:blur(var(--glass-blur-s)) saturate(120%)}
   /* phone: the search and filters bar that sticks under the header — the list scrolls under it */
   @media(max-width:700px){.tpanel>.filters{background:var(--th-glass);backdrop-filter:blur(var(--glass-blur-s));-webkit-backdrop-filter:blur(var(--glass-blur-s))}}
-  .gate{background:var(--panel-sheen),var(--glass-fill);backdrop-filter:blur(var(--glass-blur)) saturate(115%);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(115%)}
 }
 h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 @media(max-width:700px){
@@ -1350,33 +1337,11 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 .guard .guard-bot b{color:var(--text);font-size:13px}.guard .guard-bot span{margin-top:3px}
 @media(max-width:700px){.top .tools{flex:1 1 auto;min-width:0;justify-content:flex-end}.top .tools #guardPill:not(.ok,.load){flex:0 1 auto;min-width:0}}
 /* the signed-in profile (Lovable v5): the sign-in steps in the same dialog stay as they were */
-#authDlg:not(.profile-open) :is(#profileSettings,#authFoot){display:none}
-#authDlg.profile-open .authbox{width:min(560px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:0 20px 8px;background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
-#authDlg.profile-open .authh{position:sticky;top:0;z-index:2;margin:0 -20px;padding:14px 20px;background:var(--s1);border-bottom:1px solid var(--line)}
-.profile-identity{display:flex;align-items:center;gap:12px;min-width:0;padding:6px 0 6px}
-.profile-avatar{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:var(--r);background:var(--s3);font-size:20px;font-weight:600}
-.profile-identity h4{margin:0;font-size:18px;overflow-wrap:anywhere}.profile-identity p{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
-.profile-section{padding:16px 0;border-top:1px solid var(--line)}#profileSettings{margin-top:12px}
-.profile-section h4{margin:0 0 12px;font-size:14px}.profile-section h4 .faint{font-weight:400}
-.profile-section .pl{margin:12px 0 7px;font-size:12px;color:var(--mute)}
-.profile-section .seg{display:flex;width:100%;margin:0}
-.profile-section .seg .tab{flex:1 1 0;min-width:0;min-height:36px;padding:0 3px;font-size:12px;justify-content:center}
-.profile-section .pcap{min-height:2.9em;margin:8px 0 0;font-size:12px;line-height:1.45;color:var(--mute);text-wrap:pretty}
-.profile-scope{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--mute);text-wrap:pretty}
-.profile-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;font-size:13px}.profile-setting span{min-width:0}
-.profile-setting button{flex:none;min-width:96px;min-height:36px;font-size:12px}
-.profile-session{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.profile-session button{min-height:36px}
-.profile-danger h4{color:var(--up-t)}.profile-danger button{margin-top:12px;min-height:36px}
-/* a sample of the glass right in the window: colour bars under a real pane of it, since the dialog's backdrop hides the page */
-.glass-preview{position:relative;isolation:isolate;overflow:hidden;height:92px;margin:12px 0 0;border-radius:var(--r);background:var(--s2)}
-.preview-stripes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;transform:rotate(-12deg) scale(1.8)}
-.preview-stripes i:nth-child(1){background:var(--lo)}.preview-stripes i:nth-child(2){background:var(--acc)}.preview-stripes i:nth-child(3){background:var(--blue)}
-.preview-surface{position:absolute;inset:18px 22px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line2);border-radius:var(--r);background:var(--control-shine),var(--glass-sample);box-shadow:var(--glass-inset);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));font-size:13px;font-weight:600}
 /* «Выкл» means no blur at all (less work for a weak device) */
-:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.gate,.sheetbar){backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.sheetbar){backdrop-filter:none;-webkit-backdrop-filter:none}
 /* «reduce transparency» in the system: solid surfaces, no blur */
 @media(prefers-reduced-transparency:reduce){
-  .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.gate,.preview-surface{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 /* ---------- v4 windows (docs/PLAN-V4.md wave 2; canvas boards «Окна и сообщения», «Поповеры», «Подтверждение на телефоне»,
    «Состояния элементов»). One look for every window: the dialog (#dlg, ask), sign-in / profile (#authDlg), the quick jump
@@ -1395,8 +1360,7 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 :root:not([data-glass="0"]) :is(.bpop,.evp,.guard,.toast){box-shadow:var(--gl-rim),0 0 0 1px var(--line2),0 24px 60px -16px var(--shd)}
 :root:not([data-theme=light]):not([data-glass="0"]) .bpop{--mute:#B4B8BE;--faint:#A3A7AE}
 :root[data-theme=light]:not([data-glass="0"]) .bpop{--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
-.authbox,.mbox,.indbox,#authDlg.profile-open .authbox{background:var(--s3);backdrop-filter:none;-webkit-backdrop-filter:none}
-#authDlg.profile-open .authh{background:var(--s3)}
+.authbox,.mbox,.indbox{background:var(--s3);backdrop-filter:none;-webkit-backdrop-filter:none}
 .mhead{background:var(--s3)}
 /* the dialog: 20 / 24 inside, the title 18, buttons right; the danger button is the red of a loss with its own text colour */
 .dlgbox{padding:var(--sp5) var(--sp6)}
@@ -1407,7 +1371,6 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 @media (hover:hover){.dlga button:not(.primary,.danger):hover{background:var(--hov);color:var(--text)}}
 button.danger,button.danger:hover{background:var(--up);border-color:var(--up);color:var(--on-up);filter:none}
 @media (hover:hover){button.danger:where(:not(:disabled)):hover{background:color-mix(in srgb,var(--up) 88%,var(--text));border-color:transparent}}
-.authgo{border-radius:var(--r-pill)}
 /* toasts: a coloured mark says what kind; no coloured edge, the same frame as a window */
 .toast{border-left:0;padding:var(--sp3) var(--sp4)}
 /* the backdrop: the canvas's veil, no blur of the page (the window itself is the glass) */
@@ -1429,7 +1392,6 @@ html.win-open{overflow:hidden}
   .grab{display:block;flex:0 0 100%;height:20px;margin:0 0 4px;touch-action:none;cursor:grab;position:relative}
   .grab::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:var(--r-pill);background:var(--faint);opacity:.6}
   #authDlg .authh,#modal .mhead,#bInd .ind-h{flex-wrap:wrap;touch-action:none}
-  #authDlg.profile-open .authh{padding-top:0}
   #modal .mhead{padding-top:0}#modal #mclose{top:24px}
   #bInd .ind-h{padding-top:0}
   .dlgbox h3{font-size:var(--fs-20);line-height:var(--lh-20)}
@@ -3197,3 +3159,83 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
   #dlg #dlgIn{height:38px;margin:0;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-13)}
   #dlg .dlga{margin-top:4px}#dlg .dlga button{padding:0 16px;border:0;font-size:var(--fs-13);font-weight:500}
 }
+/* ---------- wave 11: the sign-in, the first visit, the person's profile (canvas «Вход через Telegram», «Первый визит», «Профиль», «Вид», «Состояния») ---------- */
+/* signed out: the only thing on the page is the card of the canvas «Состояния» */
+.gate{width:min(352px,calc(100% - 32px));margin:8vh auto 0;padding:36px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;border-radius:var(--r);background:var(--s1)}
+.gate-l{width:40px;height:40px;border-radius:var(--r-s)}
+.gate h1{margin:0;font-size:var(--fs-28);line-height:1.15;font-weight:500;letter-spacing:-.01em;text-wrap:balance}
+.gate p{margin:0;font-size:var(--fs-15);line-height:1.55;color:var(--mute)}.gate p.faint{font-size:var(--fs-12);line-height:1.5;color:var(--faint)}
+.gate button.gate-in{height:var(--hc-xl);margin-top:var(--sp4);border:0;background-image:none;box-shadow:none;font-size:var(--fs-15);font-weight:500}
+.locked .wrap{background:none}
+/* the dialog. The profile and the sign-in are always solid */
+#authDlg{background:var(--dimw)}
+.authh{display:flex;align-items:center;gap:8px}.dlgbox .authh h3{flex:1;margin:0;font-size:17px;line-height:normal}
+.authh button.icon{position:relative;width:32px;height:32px;min-height:0;border:0;background:none;box-shadow:none;color:var(--mute)}.authh button.icon::after{content:"";position:absolute;inset:-6px}
+@media(hover:hover){.authh button.icon:hover{background:var(--s2);color:var(--text)}}
+.authb{display:flex;flex-direction:column;gap:18px;margin-top:18px}
+.authb ol{margin:0;padding-left:20px;font-size:var(--fs-14);line-height:1.6;color:var(--mute)}
+.authcode{align-self:center;display:flex;gap:8px}
+.authcode span{display:grid;place-items:center;width:64px;height:64px;border-radius:var(--r);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:30px;line-height:normal}
+.authb .authgo,.authb .authgo:hover{display:flex;align-items:center;justify-content:center;gap:8px;height:var(--hc-l);padding:0 18px;border:0;border-radius:var(--r-pill);background:var(--acc);box-shadow:none;color:var(--on-acc);font-size:var(--fs-14);font-weight:500;text-decoration:none}
+@media(hover:hover){.authb .authgo:hover{background:var(--acc-h)}}
+.authgo svg.i{width:18px;height:18px;stroke-width:var(--lw-icon)}
+.auth-w{display:flex;align-items:center;gap:10px;font-size:var(--fs-13);line-height:normal;color:var(--faint)}
+.auth-w>i{flex:none;width:14px;height:14px;box-sizing:border-box;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line2);border-top:2px solid var(--acc);animation:spin 1.2s linear infinite}
+.auth-w b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;color:var(--text)}
+.auth-bar{height:2px;border-radius:var(--r-pill);background:var(--s1);overflow:hidden}.auth-bar i{display:block;height:100%;background:var(--acc)}
+.authb p.auth-n{margin:0;font-size:var(--fs-12);line-height:1.5;color:var(--faint)}.authb p.auth-n:empty{display:none}
+@media(prefers-reduced-motion:reduce){.auth-w>i{animation:none}}
+@media(min-width:701px){#authDlg{align-items:flex-start;padding-top:min(17vh,170px)}
+  .dlgbox.authbox{width:420px;box-sizing:border-box;padding:22px 24px 24px;border-radius:14px;box-shadow:0 0 0 1px var(--line2),0 40px 100px -30px var(--shd)}}
+@media(pointer:coarse){.authb .authgo,.authb .authgo:hover{height:var(--hc-xl)}}
+/* the profile */
+.drw.pdl .drwbox{--dx:24px;width:min(440px,100%)}
+@media(min-width:1024px){body:has(>.drw.pdl:not(.hidden)) #toasts{right:456px}}
+.pdl .drwh{gap:14px;padding-block:12px}.pdl .drwt h3{font-size:var(--fs-16)}
+.pr-av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--s1);font-size:17px;font-weight:500;color:var(--mute)}
+.pdl .drwb{display:flex;flex-direction:column}
+.pr-s{flex:none;display:flex;flex-direction:column;gap:10px;padding:13px var(--dx);border-top:1px solid var(--line)}.pr-view{gap:12px;font-size:var(--fs-13)}
+.pr-s h4{margin:0;font-size:var(--fs-13);line-height:normal;font-weight:500;color:var(--text)}.pr-s h4 span{font-weight:400;color:var(--faint)}
+.pr-f{display:flex;flex-direction:column;gap:8px}.pr-f .pl{font-size:var(--fs-12);line-height:normal;color:var(--faint)}
+.pr-s p{margin:0;font-size:var(--fs-12);text-wrap:pretty}.pr-p{line-height:1.4;color:var(--faint)}.pr-hint{line-height:1.5;color:var(--mute)}
+#profDlg .pr-s button{min-height:0;border:0;background-image:none;box-shadow:none;font-size:var(--fs-13)}
+.pr-seg{display:flex;gap:2px;padding:3px;border-radius:var(--r-pill);background:var(--s1)}
+#profDlg .pr-seg button{flex:1;height:30px;padding:0;background:none;font-weight:400;color:var(--mute)}
+#profDlg .pr-seg button.on{background:var(--s3);color:var(--text);box-shadow:0 0 0 1px var(--line2)}
+.pr-o{display:flex;gap:10px}
+#profDlg .pr-o button{flex:1 1 0;min-width:0;height:auto;flex-direction:column;align-items:stretch;gap:8px;padding:10px;border-radius:var(--r);background:none;box-shadow:inset 0 0 0 1px var(--line2);font-weight:400;line-height:normal;text-align:left;color:var(--text)}
+#profDlg .pr-o button.on{background:var(--s2);box-shadow:inset 0 0 0 1.5px var(--acc)}
+@media(hover:hover){#profDlg :is(.pr-seg,.pr-o) button:not(.on):hover{background:var(--hov);color:var(--text)}}
+.pr-n{display:grid;grid-template-columns:22% 1.4fr 1fr;gap:3px;height:58px;padding:4px;box-sizing:border-box;border-radius:6px;background:var(--bg)}
+.pr-n i{border-radius:3px;background:var(--s2)}.pr-n i:first-child{background:var(--s3)}
+.pr-n.t{grid-template:10px 1fr/1.4fr 1fr}.pr-n.t i:first-child{grid-column:1/-1}
+.pr-g{display:grid;place-items:center;height:54px;border-radius:6px;background:var(--gp-back)}
+.pr-g i{width:70%;height:30px;border-radius:6px;background:var(--gp-pane)}.pr-g.soft i{box-shadow:var(--gp-soft)}
+.pr-g.full{background:radial-gradient(60px 40px at 20% 10%,var(--gp-warm),transparent 70%),radial-gradient(60px 40px at 90% 100%,var(--gp-cool),transparent 70%),var(--gp-back)}
+.pr-g.full i{background:var(--gp-full);box-shadow:var(--gp-edge);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+:root{--gp-back:#0A0B0D;--gp-pane:#17181C;--gp-soft:inset 0 1px 0 rgba(255,255,255,.12);--gp-warm:rgba(242,179,61,.35);--gp-cool:rgba(92,140,255,.3);--gp-full:rgba(14,15,18,.5);--gp-edge:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 1px rgba(255,255,255,.12);--del-bg:rgba(240,108,126,.035)}
+:root[data-theme=light]{--gp-back:#F1F1EE;--gp-pane:#FFFFFF;--gp-soft:0 0 0 1px rgba(10,11,13,.1),0 4px 10px -6px rgba(10,11,13,.3);--gp-full:rgba(255,255,255,.6);--gp-edge:inset 0 1px 0 #fff,0 0 0 1px rgba(255,255,255,.8)}
+.pdl .drwtg{gap:12px;line-height:normal;min-height:22px}
+.pr-b{display:flex;flex-wrap:wrap;gap:8px}#profDlg :is(.pr-b button,#authDel){height:var(--hc);padding:0 16px;background:var(--s2);font-weight:500}
+#profDlg #authOutAll{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.pr-del{margin-top:auto;background:var(--del-bg)}.pr-del h4{color:var(--up)}#profDlg #authDel{align-self:flex-start;background:var(--up-tint);color:var(--up)}
+@media(hover:hover){#profDlg :is(#authOut,#authOutAll):hover{background:var(--s1)}#profDlg #authDel:hover{background:color-mix(in srgb,var(--up) 20%,transparent)}}
+#profDlg .pr-s button:active:not(:disabled,.on){box-shadow:inset 0 0 0 100px var(--prs)}
+@media(pointer:coarse){#profDlg .pr-seg button{height:38px}#profDlg :is(.pr-b button,#authDel){height:var(--hc-touch)}.pdl .drwtg{min-height:44px}}
+@media(max-width:700px){.pdl .drwh .grab{margin-bottom:0}}
+/* the first visit */
+.intro{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;padding:14px var(--sp4);border-radius:var(--r);background:var(--s1);font-size:var(--fs-14)}
+.intro .h{font-size:var(--fs-12);line-height:normal;color:var(--faint)}
+.intro ol{display:flex;flex-direction:column;gap:16px;margin:0;padding:0;list-style:none}
+.intro li{display:flex;gap:12px;font-size:var(--fs-14);line-height:1.55;color:var(--mute)}
+.intro li>i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--s1);font-style:normal;font-size:var(--fs-12);color:var(--acc)}
+.intro .tag{display:inline-block;padding:1px 7px;font-weight:500;line-height:inherit}.intro .tag.loc{background:var(--lo-tint);color:var(--lo)}.intro .tag.upc{background:var(--up-tint);color:var(--up)}
+.in-f{display:flex;align-items:center;gap:8px;padding-top:4px}.in-f>span{flex:1;font-size:var(--fs-12);color:var(--faint)}
+.intro .in-f button{height:38px;padding:0 18px;border:0;background-image:none;box-shadow:none;font-size:var(--fs-14);font-weight:500}.intro #introHelp{background:none;color:var(--mute)}
+@media(hover:hover){.intro #introHelp:hover{background:var(--hov);color:var(--text)}}
+#introRing{position:fixed;z-index:70;border-radius:6px;box-shadow:0 0 0 2px var(--acc),0 0 0 9999px var(--dimi);pointer-events:none}
+body>.intro{position:fixed;z-index:71;width:420px;box-sizing:border-box;margin:0;padding:22px 24px;gap:16px;border-radius:14px;background:var(--s3);box-shadow:0 0 0 1px var(--line2),0 40px 100px -30px var(--shd)}
+:root:not([data-theme=light]) body>.intro{--faint:#8B9098}:root[data-theme=light] body>.intro{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
+body>.intro::before{content:"";position:absolute;left:-7px;top:96px;width:14px;height:14px;background:inherit;transform:rotate(45deg);box-shadow:-1px 1px 0 var(--line2)}
+body>.intro.low::before{left:40px;top:-7px;box-shadow:-1px -1px 0 var(--line2)}body>.intro.up::before{left:40px;top:auto;bottom:-7px;box-shadow:1px 1px 0 var(--line2)}
+body>.intro.wait{visibility:hidden}

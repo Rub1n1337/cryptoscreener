@@ -1,0 +1,75 @@
+{
+  "title": "Профиль человека (имя и @имя на доске условные; «Мягко» и «Рейка слева» выбраны)",
+  "wave": "11",
+  "about": "Стекло выключено: доска нарисована без него, а на стекле текст на ступень сильнее (DESIGN-V4-GUIDE.md §2, п. 10).",
+  "site": {
+    "hash": "#market",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_snd', 'true')"
+      },
+      {
+        "click": "#acct"
+      },
+      {
+        "eval": "document.querySelector('#snd').checked || document.querySelector('#snd').click()"
+      },
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "Profile",
+      "theme": "dark"
+    },
+    {
+      "board": "ProfileLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"win","what":"панель","board":"aside[role=dialog]","site":"#profDlg .drwbox","props":["x","y","w","h","radius","bg"]},
+    {"id":"av","what":"аватар","board":"aside[role=dialog] > div >> nth=0 >> div >> nth=0","site":"#profAv","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw"]},
+    {"id":"nm","what":"имя","board":"aside[role=dialog] >> div:text-is(\"Алексей\")","site":"#profName","rel":"win","props":["x","y","fs","fw","color"]},
+    {"id":"sub","what":"@имя","board":"aside[role=dialog] >> div:text-is(\"@alexey · вход через Telegram\")","site":"#profSub","rel":"win","props":["x","y","fs","color"]},
+    {"id":"x","what":"закрыть","board":"aside[role=dialog] >> button[aria-label=\"Закрыть\"]","site":"#profClose","rel":"win","props":["x","y","w","h","radius","color"]},
+    {"id":"s0","what":"раздел «Вид»","board":"aside[role=dialog] >> .sec >> nth=0","site":"#profDlg .pr-s >> nth=0","rel":"win","props":["x","y","w","h","pad","bw"]},
+    {"id":"vh","what":"«Вид»","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> span:has-text(\"на этом\")) >> nth=-1","site":"#profileViewT","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"thl","what":"подпись «Тема»","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:text-is(\"Тема\")","site":"#profDlg .pr-f:has(#prefTheme) .pl","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"th0","what":"Тема · вариант 1","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Тема\")) >> nth=-1 >> button >> nth=0","site":"#prefTheme button >> nth=0","rel":"win","props":["x","y","w","h","radius","bg","color","fs","text"]},
+    {"id":"th1","what":"Тема · вариант 2","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Тема\")) >> nth=-1 >> button >> nth=1","site":"#prefTheme button >> nth=1","rel":"win","props":["x","y","w","h","radius","bg","color","fs","text"]},
+    {"id":"seg","what":"переключатель темы","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> button) >> nth=0","site":"#prefTheme","rel":"win","props":["x","y","w","h","radius","bg","pad","gap"]},
+    {"id":"nvl","what":"подпись «Навигация»","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:text-is(\"Навигация\")","site":"#profDlg .pr-f:has(#prefNav) .pl","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"nv0","what":"Навигация · вариант 1","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Навигация\")) >> nth=-1 >> button >> nth=0","site":"#prefNav button >> nth=0","rel":"win","props":["x","y","w","h","radius","pad","bg","fs","text"]},
+    {"id":"nv0v","what":"его рисунок","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Навигация\")) >> nth=-1 >> button >> nth=0 >> div >> nth=0","site":"#prefNav button >> nth=0 >> span >> nth=0","rel":"win","props":["x","y","w","h","radius"]},
+    {"id":"nv1","what":"Навигация · вариант 2","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Навигация\")) >> nth=-1 >> button >> nth=1","site":"#prefNav button >> nth=1","rel":"win","props":["x","y","w","h","radius","pad","bg","fs","text"]},
+    {"id":"nv1v","what":"его рисунок","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Навигация\")) >> nth=-1 >> button >> nth=1 >> div >> nth=0","site":"#prefNav button >> nth=1 >> span >> nth=0","rel":"win","props":["x","y","w","h","radius"]},
+    {"id":"gll","what":"подпись «Стекло»","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:text-is(\"Стекло\")","site":"#profDlg .pr-f:has(#prefGlass) .pl","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"gl0","what":"Стекло · вариант 1","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Стекло\")) >> nth=-1 >> button >> nth=0","site":"#prefGlass button >> nth=0","rel":"win","props":["x","y","w","h","radius","pad","bg","fs","text"]},
+    {"id":"gl0v","what":"его рисунок","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Стекло\")) >> nth=-1 >> button >> nth=0 >> div >> nth=0","site":"#prefGlass button >> nth=0 >> span >> nth=0","rel":"win","props":["x","y","w","h","radius"]},
+    {"id":"gl1","what":"Стекло · вариант 2","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Стекло\")) >> nth=-1 >> button >> nth=1","site":"#prefGlass button >> nth=1","rel":"win","props":["x","y","w","h","radius","pad","bg","fs","text"]},
+    {"id":"gl1v","what":"его рисунок","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Стекло\")) >> nth=-1 >> button >> nth=1 >> div >> nth=0","site":"#prefGlass button >> nth=1 >> span >> nth=0","rel":"win","props":["x","y","w","h","radius"]},
+    {"id":"gl2","what":"Стекло · вариант 3","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Стекло\")) >> nth=-1 >> button >> nth=2","site":"#prefGlass button >> nth=2","rel":"win","props":["x","y","w","h","radius","pad","bg","fs","text"]},
+    {"id":"gl2v","what":"его рисунок","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] >> div:has(> div:text-is(\"Стекло\")) >> nth=-1 >> button >> nth=2 >> div >> nth=0","site":"#prefGlass button >> nth=2 >> span >> nth=0","rel":"win","props":["x","y","w","h","radius"]},
+    {"id":"hint","what":"что даёт стекло","board":"aside[role=dialog] >> [role=group][aria-label=\"Вид\"] > div >> nth=-1 >> > div >> nth=-1","site":"#prefGlassT","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"s1","what":"раздел «Уведомления»","board":"aside[role=dialog] >> .sec >> nth=1","site":"#profDlg .pr-s >> nth=1","rel":"win","props":["x","y","w","h","pad","bw"]},
+    {"id":"nh","what":"«Уведомления»","board":"aside[role=dialog] >> .sec >> nth=1 >> .h","site":"#profileNtfT","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"r1","what":"«Звук»","board":"aside[role=dialog] >> .sec >> nth=1 >> .l >> nth=0","site":"#profDlg .drwtg >> nth=0 >> span","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"t1","what":"переключатель","board":"aside[role=dialog] >> .sec >> nth=1 >> .tog >> nth=0","site":"#snd","rel":"win","props":["x","y","w","h","radius","bg"]},
+    {"id":"r2","what":"«Уведомления браузера»","board":"aside[role=dialog] >> .sec >> nth=1 >> .l >> nth=1","site":"#profDlg .drwtg >> nth=1 >> span","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"t2","what":"переключатель","board":"aside[role=dialog] >> .sec >> nth=1 >> .tog >> nth=1","site":"#profileNtf","rel":"win","props":["x","y","w","h","radius","bg"]},
+    {"id":"np","what":"примечание","board":"aside[role=dialog] >> .sec >> nth=1 >> .p","site":"#profileNtfNote","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"s2","what":"раздел «Данные профиля»","board":"aside[role=dialog] >> .sec >> nth=2","site":"#profDlg .pr-s >> nth=2","rel":"win","props":["x","y","w","h","pad","bw"]},
+    {"id":"dh","what":"«Данные профиля»","board":"aside[role=dialog] >> .sec >> nth=2 >> .h","site":"#profileDataT","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"dp","what":"что хранится","board":"aside[role=dialog] >> .sec >> nth=2 >> .p","site":"#profDlg .pr-s >> nth=2 >> .pr-p","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"out","what":"«Выйти»","board":"aside[role=dialog] >> .sec >> nth=2 >> .btn >> nth=0","site":"#authOut","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw","text"]},
+    {"id":"all","what":"«Выйти на всех устройствах»","board":"aside[role=dialog] >> .sec >> nth=2 >> .btn >> nth=1","site":"#authOutAll","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw","text","shadows"]},
+    {"id":"s3","what":"раздел «Удаление профиля»","board":"aside[role=dialog] >> .sec >> nth=3","site":"#profDlg .pr-s >> nth=3","rel":"win","props":["x","y","w","h","pad","bg","bw"]},
+    {"id":"xh","what":"«Удаление профиля»","board":"aside[role=dialog] >> .sec >> nth=3 >> .h","site":"#profileDelT","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"xp","what":"что удалится","board":"aside[role=dialog] >> .sec >> nth=3 >> .p","site":"#profDlg .pr-s >> nth=3 >> .pr-p","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"del","what":"«Удалить профиль…»","board":"aside[role=dialog] >> .sec >> nth=3 >> .btn","site":"#authDel","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw","text"]}
+  ],
+  "known": []
+}

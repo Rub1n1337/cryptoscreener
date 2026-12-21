@@ -1,0 +1,34 @@
+{
+  "title": "Экран до входа («Сначала проверьте — потом рискуйте»)",
+  "wave": "11",
+  "about": "На доске States это карточка среди четырёх состояний: меряется вид карточки и внутри неё, место на странице — нет.",
+  "site": {
+    "signedIn": false,
+    "hash": "#market",
+    "ready": "!!document.querySelector('#gateIn')?.offsetParent",
+    "do": [
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "States",
+      "theme": "dark"
+    },
+    {
+      "board": "StatesLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"card","what":"карточка","board":"section[aria-label=\"Вход\"]","site":".gate","props":["radius","bg","pad","gap"]},
+    {"id":"logo","what":"знак","board":"section[aria-label=\"Вход\"] >> svg","site":".gate-l","rel":"card","props":["x","y","w","h","radius"]},
+    {"id":"h","what":"заголовок","board":"section[aria-label=\"Вход\"] >> h2","site":".gate h1","rel":"card","props":["x","y","fs","fw","lh","color","text"]},
+    {"id":"p","what":"что это","board":"section[aria-label=\"Вход\"] >> p","site":".gate-lead","rel":"card","props":["x","fs","lh","color","text"]},
+    {"id":"b","what":"«Войти через Telegram»","board":"section[aria-label=\"Вход\"] >> button","site":"#gateIn","rel":"card","props":["x","h","radius","bg","color","fs","fw","text"]},
+    {"id":"n","what":"как подтверждается вход","board":"section[aria-label=\"Вход\"] > div >> nth=-1","site":".gate .faint","rel":"card","props":["x","fs","lh","color"]}
+  ],
+  "known": []
+}

@@ -156,8 +156,8 @@
     <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><defs>
       <linearGradient id="logoS" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop offset=".2" style="stop-color:var(--logo-hi)"/><stop offset=".34" style="stop-color:var(--logo-gold)"/><stop offset=".5" style="stop-color:var(--logo-shine)"/><stop offset=".66" style="stop-color:var(--logo-gold)"/><stop offset=".8" style="stop-color:var(--logo-lo)"/></linearGradient>
       <linearGradient id="logoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--logo-sheen)"/><stop offset=".55" style="stop-color:var(--logo-sheen);stop-opacity:0"/></linearGradient></defs>
-      <rect width="24" height="24" rx="5.25" style="fill:var(--logo-tile)"/><rect width="24" height="24" rx="5.25" fill="url(#logoG)"/><rect x=".5" y=".5" width="23" height="23" rx="4.75" fill="none" style="stroke:var(--logo-rim)"/>
-      <path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#logoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <g id="logoMark"><rect width="24" height="24" rx="5.25" style="fill:var(--logo-tile)"/><rect width="24" height="24" rx="5.25" fill="url(#logoG)"/><rect x=".5" y=".5" width="23" height="23" rx="4.75" fill="none" style="stroke:var(--logo-rim)"/>
+      <path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="url(#logoS)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
     <span class="bt">Sigma<span> Radar</span></span><small id="hdr"></small>
   </a>
   <nav class="tabs" aria-label="Разделы">
@@ -229,36 +229,40 @@
 <div id="authDlg" class="cmdk dlgwrap hidden"><div class="dlgbox authbox" role="dialog" aria-modal="true" aria-labelledby="authT">
   <div class="authh"><h3 id="authT">Вход через Telegram</h3><button class="icon" id="authClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div id="authBody" class="authb"></div>
-  <div id="profileSettings">
-    <section class="profile-section" aria-labelledby="profileViewT">
-      <h4 id="profileViewT">Вид <span class="faint">· на этом устройстве</span></h4>
-      <div class="pl">Тема</div>
-      <div class="seg mini" id="prefTheme"><button class="tab" data-th="dark">Тёмная</button><button class="tab" data-th="light">Светлая</button></div>
-      <div class="pl">Навигация</div>
-      <div class="seg mini" id="prefNav"><button class="tab" data-nv="rail">Слева</button><button class="tab" data-nv="top">Сверху</button></div>
-      <p class="pcap" id="prefNavT" aria-live="polite"></p>
-      <div class="pl">Стекло</div>
-      <div class="seg mini" id="prefGlass"><button class="tab" data-gl="0">Выкл</button><button class="tab" data-gl="2">Мягко</button><button class="tab" data-gl="3">Стекло</button></div>
-      <div class="glass-preview" aria-hidden="true"><div class="preview-stripes"><i></i><i></i><i></i></div><div class="preview-surface">Образец стекла</div></div>
-      <p class="pcap" id="prefGlassT" aria-live="polite"></p>
+</div></div>
+<div id="introRing" class="hidden" aria-hidden="true"></div>
+<!-- the person's profile: a drawer from the right (canvas «Профиль», «Вид») -->
+<div id="profDlg" class="cmdk drw pdl hidden"><div class="drwbox" role="dialog" aria-modal="true" aria-label="Профиль">
+  <div class="drwh"><span class="pr-av" id="profAv" aria-hidden="true"></span><div class="drwt"><h3 id="profName"></h3><span id="profSub"></span></div>
+    <button class="drwx" id="profClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="drwb">
+    <section class="pr-s pr-view" aria-labelledby="profileViewT">
+      <h4 id="profileViewT">Вид <span>· на этом устройстве</span></h4>
+      <div class="pr-f"><span class="pl">Тема</span><div class="pr-seg" id="prefTheme" role="group" aria-label="Тема"><button data-th="dark">Тёмная</button><button data-th="light">Светлая</button></div></div>
+      <div class="pr-f"><span class="pl">Навигация</span><div class="pr-o" id="prefNav" role="group" aria-label="Навигация">
+        <button data-nv="rail"><span class="pr-n" aria-hidden="true"><i></i><i></i><i></i></span><span>Рейка слева</span></button>
+        <button data-nv="top"><span class="pr-n t" aria-hidden="true"><i></i><i></i><i></i></span><span>Вкладки сверху</span></button></div></div>
+      <div class="pr-f"><span class="pl">Стекло</span><div class="pr-o" id="prefGlass" role="group" aria-label="Стекло">
+        <button data-gl="0"><span class="pr-g" aria-hidden="true"><i></i></span><span>Выкл</span></button>
+        <button data-gl="2"><span class="pr-g soft" aria-hidden="true"><i></i></span><span>Мягко</span></button>
+        <button data-gl="3"><span class="pr-g full" aria-hidden="true"><i></i></span><span>Стекло</span></button></div>
+        <p class="pr-hint" id="prefGlassT" aria-live="polite"></p></div>
     </section>
-    <section class="profile-section" aria-labelledby="profileNtfT">
-      <h4 id="profileNtfT">Уведомления <span class="faint">· на этом устройстве</span></h4>
-      <div class="profile-setting"><span>Звук при новом сигнале</span><button id="snd" aria-pressed="false">Включить</button></div>
-      <div class="profile-setting"><span>Уведомления браузера</span><button id="profileNtf" aria-pressed="false">Включить</button></div>
-      <p id="profileNtfNote" class="profile-scope" aria-live="polite"></p>
+    <section class="pr-s" aria-labelledby="profileNtfT">
+      <h4 id="profileNtfT">Уведомления <span>· на этом устройстве</span></h4>
+      <label class="drwtg"><span>Звук при новом сигнале</span><input type="checkbox" class="tog" role="switch" id="snd"></label>
+      <label class="drwtg"><span>Уведомления браузера</span><input type="checkbox" class="tog" role="switch" id="profileNtf" aria-describedby="profileNtfNote"></label>
+      <p id="profileNtfNote" class="pr-p" aria-live="polite"></p>
     </section>
-  </div>
-  <div id="authFoot">
-    <section class="profile-section">
-      <h4>Данные профиля</h4>
-      <p class="profile-scope">Настройки, избранное, профили бота, серверный бот, уровни на графиках, индикаторы и построения графика со стаканом одинаковы на всех ваших устройствах. Журнал и бот «В браузере» у каждого устройства свои.</p>
-      <div class="profile-session"><button id="authOut">Выйти</button><button id="authOutAll">Выйти на всех устройствах</button></div>
+    <section class="pr-s" aria-labelledby="profileDataT">
+      <h4 id="profileDataT">Данные профиля</h4>
+      <p class="pr-p">Настройки, избранное, профили бота, серверный бот, уровни на графиках, индикаторы и построения одинаковы на всех ваших устройствах. Журнал и бот «В браузере» у каждого устройства свои.</p>
+      <div class="pr-b"><button id="authOut">Выйти</button><button id="authOutAll">Выйти на всех устройствах</button></div>
     </section>
-    <section class="profile-section profile-danger">
-      <h4>Удаление профиля</h4>
-      <p class="profile-scope">Удалятся профиль и его серверный бот со сделками на всех устройствах. Данные в этом браузере останутся. Отменить нельзя.</p>
-      <button class="danger" id="authDel">Удалить профиль</button>
+    <section class="pr-s pr-del" aria-labelledby="profileDelT">
+      <h4 id="profileDelT">Удаление профиля</h4>
+      <p class="pr-p">Удалятся профиль и его серверный бот со сделками на всех устройствах. Данные в этом браузере останутся. Отменить нельзя.</p>
+      <button id="authDel">Удалить профиль…</button>
     </section>
   </div>
 </div></div>
@@ -309,15 +313,14 @@
   <section id="market">
     <div class="phead mk-head"><h2>Рынок</h2><div id="mlive"></div>
       <button class="mk-find" id="mkFind" aria-haspopup="dialog" title="Быстрый переход: монета, урок, термин (Ctrl K или /)"><svg class="i"><use href="#i-search"/></svg><span>Монета, урок, термин</span><kbd class="mono">Ctrl K</kbd></button></div>
-    <div class="intro hidden" id="intro">
-      <div><div class="h">Добро пожаловать</div>
-        <ol>
-          <li>Зелёная метка <span class="tag loc">▲ LONG</span> — монета подешевела сильнее обычного и разворачивается вверх. Красная <span class="tag upc">▼ SHORT</span> — наоборот.</li>
-          <li>Нажмите на монету, чтобы увидеть график и почему сигнал сильный или слабый.</li>
-          <li>В «Журнале» — как по этим сигналам торгует бот. Деньги виртуальные.</li>
-        </ol>
-      </div>
-      <button id="introOk" class="primary">Понятно</button>
+    <div class="intro hidden" id="intro" role="dialog" aria-labelledby="introT">
+      <div class="h" id="introT">Добро пожаловать</div>
+      <ol>
+        <li><i aria-hidden="true">1</i><span>Зелёная метка <span class="tag loc">▲ LONG</span> — монета подешевела сильнее обычного и разворачивается вверх. Красная <span class="tag upc">▼ SHORT</span> — наоборот.</span></li>
+        <li><i aria-hidden="true">2</i><span>Нажмите на монету, чтобы увидеть график и почему сигнал сильный или слабый.</span></li>
+        <li><i aria-hidden="true">3</i><span>В «Журнале» — как по этим сигналам торгует бот. Деньги виртуальные.</span></li>
+      </ol>
+      <div class="in-f"><span>Не финансовый совет</span><button id="introHelp">Справка</button><button id="introOk" class="primary">Понятно</button></div>
     </div>
     <!-- v4 wave 4: the verdict — the radar, «Настроение рынка» with the market's regime, four counts that filter the table -->
     <div class="mk-verd wait" id="cards" aria-label="Вердикт рынка" role="region">
@@ -811,16 +814,11 @@
 
   <!-- LEGAL: terms, what is stored where and how to delete it. Keep it true to the code: storage keys, ub_delete, cleanup_abandoned_bots -->
   <section id="gate" class="hidden"><div class="gate">
-    <h1>Sigma Radar</h1>
-    <p class="gate-lead">Сканер рынка Binance по каналам Боллинджера: сигналы касаний и разворотов, бумажный бот с журналом сделок, бэктест и уведомления в Telegram.</p>
-    <ul class="gate-list">
-      <li><b>Рынок</b> — монеты из топа по обороту, сила сигнала и график с каналом.</li>
-      <li><b>Журнал</b> — бумажный бот по вашим правилам: в браузере или на сервере круглосуточно.</li>
-      <li><b>Бэктест</b> — проверка правил на истории до запуска.</li>
-      <li><b>Telegram</b> — сделки и сигналы вашего бота в личные сообщения.</li>
-    </ul>
-    <button class="primary gate-in" id="gateIn"><svg class="i"><use href="#i-user"/></svg>Войти через Telegram</button>
-    <p class="faint">Без пароля и почты: вход подтверждается кодом в нашем Telegram-боте. Сервис бесплатный и не даёт инвестиционных рекомендаций. <a href="#legal">Правовая информация</a></p>
+    <svg class="gate-l" viewBox="0 0 24 24" aria-hidden="true"><use href="#logoMark"/></svg>
+    <h1>Сначала проверьте — потом рискуйте</h1>
+    <p class="gate-lead">Сканер ~150 монет Binance, бумажные боты с журналом, бэктест с честной проверкой и уроки. Деньги виртуальные, сервис бесплатный и не даёт инвестиционных советов.</p>
+    <button class="primary gate-in" id="gateIn">Войти через Telegram</button>
+    <p class="faint">Без пароля и почты: вход подтверждается кодом из двух эмодзи в нашем Telegram-боте. <a href="#legal">Правовая информация</a></p>
   </div></section>
   <section id="legal" class="hidden">
     <div class="phead"><div><h2>Правовая информация</h2><p>Условия использования и обращение с данными. Редакция от 9 ноября 2026.</p></div></div>

@@ -1,0 +1,56 @@
+{
+  "title": "Вход через Telegram",
+  "wave": "11",
+  "about": "Стекло выключено: доска нарисована без него, а на стекле текст на ступень сильнее (DESIGN-V4-GUIDE.md §2, п. 10).",
+  "site": {
+    "signedIn": false,
+    "auth": {
+      "bot": "sigma_bot",
+      "code": "🦊🌵",
+      "nonce": "n1",
+      "ttl": 252000
+    },
+    "hash": "#market",
+    "ready": "!!document.querySelector('#gateIn')?.offsetParent",
+    "do": [
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "click": "#gateIn"
+      },
+      {
+        "until": "!!document.querySelector('#authLeft')?.textContent"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "SignIn",
+      "theme": "dark"
+    },
+    {
+      "board": "SignInLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"win","what":"окно","board":"[role=dialog]","site":"#authDlg [role=dialog]","props":["y","w","h","radius","pad","bg","shadows"]},
+    {"id":"t","what":"заголовок","board":"#t","site":"#authT","rel":"win","props":["x","y","fs","fw","color","text"]},
+    {"id":"x","what":"закрыть","board":"[role=dialog] >> .x","site":"#authClose","rel":"win","props":["x","y","w","h","radius","bg","color"]},
+    {"id":"ol","what":"шаги","board":"[role=dialog] >> ol","site":"#authBody ol","rel":"win","props":["x","y","w","h","fs","lh","color"]},
+    {"id":"l1","what":"шаг 1","board":"[role=dialog] >> li >> nth=0","site":"#authBody li >> nth=0","rel":"win","props":["x","y","text"]},
+    {"id":"l2","what":"шаг 2","board":"[role=dialog] >> li >> nth=1","site":"#authBody li >> nth=1","rel":"win","props":["x","y","text"]},
+    {"id":"c1","what":"эмодзи 1","board":"[role=dialog] >> .mono > span >> nth=0","site":".authcode span >> nth=0","rel":"win","props":["x","y","w","h","radius","bg","fs","text"]},
+    {"id":"c2","what":"эмодзи 2","board":"[role=dialog] >> .mono > span >> nth=1","site":".authcode span >> nth=1","rel":"win","props":["x","y","w","h","text"]},
+    {"id":"go","what":"«Открыть Telegram»","board":"[role=dialog] >> a.btn","site":"#authBody a.authgo","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw","gap","text"]},
+    {"id":"goi","what":"его значок","board":"[role=dialog] >> a.btn svg","site":"#authBody a.authgo svg","rel":"win","props":["x","y","w","h"]},
+    {"id":"sp","what":"кружок ожидания","board":"[role=dialog] >> div:has(> span:has-text(\"Ждём\")) >> span >> nth=0","site":".auth-w i","rel":"win","props":["x","y","w","h","radius"]},
+    {"id":"w","what":"«Ждём подтверждения…»","board":"[role=dialog] >> div:has(> span:has-text(\"Ждём\")) >> span >> nth=1","site":".auth-w span","rel":"win","props":["x","y","h","fs","color","text"]},
+    {"id":"left","what":"сколько осталось","board":"[role=dialog] >> b.mono","site":"#authLeft","props":["fs","fw","font","color","text"]},
+    {"id":"bar","what":"полоса времени","board":"[role=dialog] >> div:has(> div[style*=\"84%\"])","site":".auth-bar","rel":"win","props":["x","y","w","h","bg"]},
+    {"id":"fill","what":"её заполнение","board":"[role=dialog] >> div[style*=\"84%\"]","site":".auth-bar > *","rel":"win","props":["x","y","h","bg"]},
+    {"id":"p","what":"примечание","board":"[role=dialog] >> p","site":"#authBody p >> nth=-1","rel":"win","props":["x","y","w","h","fs","lh","color","text"]}
+  ],
+  "known": []
+}
