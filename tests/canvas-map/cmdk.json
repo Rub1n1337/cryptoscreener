@@ -1,0 +1,110 @@
+{
+  "title": "Ctrl+K (монеты, урок и термин на доске условные: на сайте запрос «tr» даёт столько же строк)",
+  "wave": "11",
+  "about": "Стекло выключено: доска нарисована без него, а на стекле текст на ступень сильнее (DESIGN-V4-GUIDE.md §2, п. 10).",
+  "site": {
+    "hash": "#market",
+    "do": [
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK', ctrlKey: true }))"
+      },
+      {
+        "eval": "const i = document.querySelector('#cmdq'); i.value = 'tr'; i.dispatchEvent(new Event('input'))",
+        "wait": 1500
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "CmdK",
+      "theme": "dark"
+    },
+    {
+      "board": "CmdKLight",
+      "theme": "light"
+    },
+    {
+      "board": "CmdK1024",
+      "theme": "dark"
+    },
+    {
+      "board": "CmdK1024Light",
+      "theme": "light"
+    },
+    {
+      "board": "CmdK768",
+      "theme": "dark"
+    },
+    {
+      "board": "CmdK768Light",
+      "theme": "light"
+    },
+    {
+      "board": "CmdK · SHORT",
+      "file": "CmdK",
+      "theme": "dark",
+      "do": [
+        {
+          "eval": "const i = document.querySelector('#cmdq'); i.value = 'vd'; i.dispatchEvent(new Event('input'))",
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "board": "CmdK · за границей",
+      "file": "CmdK",
+      "theme": "dark",
+      "do": [
+        {
+          "eval": "const i = document.querySelector('#cmdq'); i.value = 'ra'; i.dispatchEvent(new Event('input'))",
+          "wait": 1500
+        }
+      ]
+    }
+  ],
+  "rows": [
+    {"id":"dim","what":"затемнение","board":"div:has(+ .gwin)","site":"#cmdk","props":["bg"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"win","what":"окно","board":".gwin","site":"#cmdk .cmdbox","props":["x","y","w","h","radius","bg"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"in","what":"строка ввода","board":".gwin > div >> nth=0","site":"#cmdk .cmdin","rel":"win","props":["x","y","w","h","pad","gap","bw"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"ini","what":"лупа","board":".gwin > div >> nth=0 >> svg","site":"#cmdk .cmdin > svg","rel":"win","props":["x","y","w","h"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"q","what":"запрос","board":".gwin > div >> nth=0 >> span >> nth=0","site":"#cmdq","rel":"win","props":["x","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"esc","what":"Esc","board":".gwin > div >> nth=0 >> .kbd","site":"#cmdx kbd","rel":"win","props":["x","y","w","h","radius","fs","fw","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"g0","what":"группа 1","board":".gwin >> .cgh >> nth=0","site":"#cmdl .cmdg >> nth=0","rel":"win","props":["x","y","w","h","pad","fs","fw","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"g1","what":"группа 2","board":".gwin >> .cgh >> nth=1","site":"#cmdl .cmdg >> nth=1","rel":"win","props":["x","y","w","h","pad","fs","fw","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"g2","what":"группа 3","board":".gwin >> .cgh >> nth=2","site":"#cmdl .cmdg >> nth=2","rel":"win","props":["x","y","w","h","pad","fs","fw","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"i0","what":"строка 1","board":".gwin >> .it >> nth=0","site":"#cmdl .cmdi >> nth=0","rel":"win","props":["x","y","w","h","pad","gap","radius","bg","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"i1","what":"строка 2","board":".gwin >> .it >> nth=1","site":"#cmdl .cmdi >> nth=1","rel":"win","props":["x","y","w","h","pad","gap","radius","bg","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"i2","what":"строка 3","board":".gwin >> .it >> nth=2","site":"#cmdl .cmdi >> nth=2","rel":"win","props":["x","y","w","h","pad","gap","radius","bg","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"i3","what":"строка 4","board":".gwin >> .it >> nth=3","site":"#cmdl .cmdi >> nth=3","rel":"win","props":["x","y","w","h","pad","gap","radius","bg","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"i4","what":"строка 5","board":".gwin >> .it >> nth=4","site":"#cmdl .cmdi >> nth=4","rel":"win","props":["x","y","w","h","pad","gap","radius","bg","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"i5","what":"строка 6","board":".gwin >> .it >> nth=5","site":"#cmdl .cmdi >> nth=5","rel":"win","props":["x","y","w","h","pad","gap","radius","bg","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"i6","what":"строка 7","board":".gwin >> .it >> nth=6","site":"#cmdl .cmdi >> nth=6","rel":"win","props":["x","y","w","h","pad","gap","radius","bg","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"i7","what":"строка 8","board":".gwin >> .it >> nth=7","site":"#cmdl .cmdi >> nth=7","rel":"win","props":["x","y","w","h","pad","gap","radius","bg","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"ci","what":"логотип","board":".gwin >> .it >> nth=0 >> .ci","site":"#cmdl .cmdi >> nth=0 >> .coin i","rel":"win","props":["x","y","w","h","radius"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"b","what":"монета","board":".gwin >> .it >> nth=0 >> span[style*=\"font-weight: 500\"]","site":"#cmdl .cmdi >> nth=0 >> b","rel":"win","props":["x","y","fs","fw","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"usdt","what":"/USDT","board":".gwin >> .it >> nth=0 >> span:text-is(\"/USDT\")","site":"#cmdl .cmdi >> nth=0 >> .cq","rel":"win","props":["y","fs","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"px","what":"цена","board":".gwin >> .it >> nth=0 >> .mono","site":"#cmdl .cmdi >> nth=0 >> .cprice","rel":"win","props":["x","y","w","h","fs","fw","font","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"cur","what":"знак доллара","board":".gwin >> .it >> nth=0 >> .mono span","site":"#cmdl .cmdi >> nth=0 >> .cur","props":["color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"ent","what":"Enter","board":".gwin >> .it >> nth=0 >> .kbd","site":"#cmdl .cmdi >> nth=0 >> kbd","rel":"win","props":["x","y","w","h","radius","fs","fw","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"px1","what":"цена без Enter","board":".gwin >> .it >> nth=1 >> .mono","site":"#cmdl .cmdi >> nth=1 >> .cprice","rel":"win","props":["x","w"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"nil","what":"нет сигнала","board":".gwin >> .it >> nth=2 >> span:text-is(\"—\")","site":"#cmdl .cmdi >> nth=2 >> .ch","rel":"win","props":["r","fs","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"s3","what":"значок","board":".gwin >> .it >> nth=3 >> svg","site":"#cmdl .cmdi >> nth=3 >> svg","rel":"win","props":["x","y","w","h"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"s4","what":"значок","board":".gwin >> .it >> nth=4 >> svg","site":"#cmdl .cmdi >> nth=4 >> svg","rel":"win","props":["x","y","w","h"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"s5","what":"значок","board":".gwin >> .it >> nth=5 >> svg","site":"#cmdl .cmdi >> nth=5 >> svg","rel":"win","props":["x","y","w","h"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"s6","what":"значок","board":".gwin >> .it >> nth=6 >> svg","site":"#cmdl .cmdi >> nth=6 >> svg","rel":"win","props":["x","y","w","h"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"h4","what":"подсказка","board":".gwin >> .it >> nth=4 >> :scope > span","site":"#cmdl .cmdi >> nth=4 >> .ch","rel":"win","props":["r","y","fs","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"h5","what":"подсказка","board":".gwin >> .it >> nth=5 >> :scope > span","site":"#cmdl .cmdi >> nth=5 >> .ch","rel":"win","props":["r","y","fs","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"h6","what":"подсказка урока","board":".gwin >> .it >> nth=6 >> :scope > span","site":"#cmdl .cmdi >> nth=6 >> .ch","rel":"win","props":["r","y","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"aa","what":"Aa","board":".gwin >> .it >> nth=7 >> :scope > span >> nth=0","site":"#cmdl .cmdi >> nth=7 >> .caa","rel":"win","props":["x","y","w","fs","fw","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"h7","what":"«термин»","board":".gwin >> .it >> nth=7 >> :scope > span >> nth=1","site":"#cmdl .cmdi >> nth=7 >> .ch","rel":"win","props":["r","y","fs","color","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"f","what":"подсказки клавиш","board":".gwin > div >> nth=-1","site":"#cmdk .cmdf","rel":"win","props":["x","y","w","h","pad","gap","bw","fs","color"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"fk","what":"клавиша","board":".gwin > div >> nth=-1 >> .kbd >> nth=1","site":"#cmdk .cmdf kbd >> nth=1","rel":"win","props":["x","y","w","h","radius","fs","fw","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"fa","what":"«из любого места»","board":".gwin >> span:text-is(\"Ctrl K — из любого места\")","site":"#cmdAny","rel":"win","props":["r","y","fs","text"],"in":["CmdK","CmdKLight","CmdK1024","CmdK1024Light","CmdK768","CmdK768Light"]},
+    {"id":"tag","what":"▼ SHORT","board":".gwin >> .it >> nth=1 >> span[style*=\"border-radius\"]","site":"#cmdl .cmdi >> nth=0 >> .tag","props":["h","radius","pad","bg","color","fs","fw"],"in":["CmdK · SHORT"]},
+    {"id":"out","what":"«за границей»","board":".gwin >> .it >> nth=0 >> span:has-text(\"за границей\")","site":"#cmdl .cmdi >> nth=0 >> .cst","props":["fs","color"],"in":["CmdK · за границей"]}
+  ],
+  "known": []
+}

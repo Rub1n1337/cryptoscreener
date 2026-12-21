@@ -886,6 +886,15 @@ function openCoin(sym) {
   if (isSheet()) openSheet();
 }
 
+// a backtest of one coin on the card's timeframe: the card's «Бэктест», Ctrl+K «проверить … на истории»
+function coinBt(sym) {
+  go('backtest');
+  $('#btTop').value = 'custom'; $('#btCustom').value = base(sym);
+  if ([...$('#btTf').options].some(o => o.value === S.tf)) $('#btTf').value = S.tf;
+  for (const s of ['#btTop', '#btCustom', '#btTf']) $(s).dispatchEvent(new Event('change', {bubbles:true}));
+  $('#btCustom').scrollIntoView({block:'center'}); $('#btRun').focus({preventScroll:true});
+}
+
 // ---------- the market's settings, filters and chart header (from UI wiring) ----------
 function syncInputs() {
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top; $('#mhint').textContent = METHOD_HINT[S.method];
@@ -1343,13 +1352,7 @@ $('#cpanel .chead').onclick = e => {
 $('#cExp').onclick = expandOb;
 // the actions at the bottom (canvas): a backtest of this coin on the card's timeframe and channel; a level of one's own on the
 // chart (as L); Telegram — «Мой бот» → Telegram, where signals and trades are switched on
-$('#cBt').onclick = () => {
-  go('backtest');
-  $('#btTop').value = 'custom'; $('#btCustom').value = base(chartSym);
-  if ([...$('#btTf').options].some(o => o.value === S.tf)) $('#btTf').value = S.tf;
-  for (const s of ['#btTop', '#btCustom', '#btTf']) $(s).dispatchEvent(new Event('change', {bubbles:true}));
-  $('#btCustom').scrollIntoView({block:'center'}); $('#btRun').focus({preventScroll:true});
-};
+$('#cBt').onclick = () => coinBt(chartSym);
 $('#cLv').onclick = () => setLevelMode(!levelMode);
 $('#cTg').onclick = () => {
   go('journal'); $('#journal .jm[data-m="mine"]')?.click();
@@ -1557,4 +1560,4 @@ export const loadBeta = async () => betaMod ||= await import('../beta.js');   //
 
 export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
-  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, renderCards};
+  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, renderCards, coinBt, labelOf};

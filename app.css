@@ -34,7 +34,7 @@
   /* motion (DESIGN-RULES §13): one curve — quick start, soft stop; three durations: small things, menus / sheets / pages,
      large blocks. Highlights (a new signal, a price change) hold longer and fade along the same curve */
   --ease:cubic-bezier(.2,.8,.2,1);--dur-1:160ms;--dur-2:240ms;--dur-3:500ms;
-  --shadow:0 16px 40px -12px rgba(0,0,0,.6);--shd:rgba(0,0,0,.85);--sheet:#17181C;--dim:rgba(5,6,8,.6);--dimd:rgba(5,6,8,.55);--dimw:rgba(5,6,8,.66);--dimi:rgba(5,6,8,.5);--dirty:rgba(242,179,61,.05);   /* --sheet, --dim: a phone's coin sheet and the dim under it (canvas .sheet) */
+  --shadow:0 16px 40px -12px rgba(0,0,0,.6);--shd:rgba(0,0,0,.85);--sheet:#17181C;--dim:rgba(5,6,8,.6);--dimd:rgba(5,6,8,.55);--dimw:rgba(5,6,8,.66);--dimi:rgba(5,6,8,.5);--dimk:rgba(5,6,8,.4);--dirty:rgba(242,179,61,.05);   /* --sheet, --dim: a phone's coin sheet and the dim under it (canvas .sheet) */
   --on-acc:#1A1404;--on-up:#1A0508;   /* text on a gold fill, on a red one (dark here, white in the light theme) */
   --acc-h:#F6C35F;--sig-up:#c9303d;--sig-lo:#15803d;--bad:#dc2626;--focus:#6E9BFF;   /* primary hover, solid signal tags (white text ≥ 4.5:1), server cells, keyboard focus */
   --blue-fill:#3f6fe0;   /* blue under white text (selected tabs, chips, counters): ≥ 4.5:1, --blue itself is 3.2:1 */
@@ -87,7 +87,7 @@
   --bg:#F6F6F4;--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3;--line:rgba(10,11,13,.07);--line2:rgba(10,11,13,.13);
   --text:#111214;--mute:#474C53;--faint:#61666E;   /* ≥ 4.5:1 on white, the page and --s3 */
   --acc:#8A6100;--accbg:rgba(138,97,0,.12);--up:#B92F45;--lo:#0A7142;--blue-fill:#2F5FD0;--blue:#2F5FD0;--violet:#7c3aed;--mid:#9AA0A8;
-  --shadow:0 16px 40px -16px rgba(10,11,13,.18);--shd:rgba(10,11,13,.3);--sheet:#FFFFFF;--dim:rgba(20,22,26,.3);--dimd:var(--dim);--dimw:var(--dim);--dimi:var(--dim);
+  --shadow:0 16px 40px -16px rgba(10,11,13,.18);--shd:rgba(10,11,13,.3);--sheet:#FFFFFF;--dim:rgba(20,22,26,.3);--dimd:var(--dim);--dimw:var(--dim);--dimi:var(--dim);--dimk:rgba(20,22,26,.16);--dimk0:rgba(20,22,26,.32);
   --focus:#2F5FD0;   /* light blue on a light page is under 3:1 */
   --hov:rgba(10,11,13,.04);--prs:rgba(10,11,13,.08);
   --on-acc:#FFFFFF;--on-up:#FFFFFF;--acc-h:#976A00;
@@ -1080,8 +1080,6 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
    need the thin strip of backdrop under the list (2.80) */
 .cmdin .cmdx,.cmdin .cmdx:hover,.cmdin .cmdx:active{height:auto;padding:0;border:0;background:none;box-shadow:none;color:var(--faint);flex:0 0 auto}
 .cmdin .cmdx svg{display:none}
-/* a narrow phone: the hint goes under the name instead of cutting it («Журнал общего бота» at 320 px) (2.80) */
-@media(max-width:420px){.cmdi{flex-direction:column;align-items:flex-start;gap:2px}.cmdi .ct{flex:none;max-width:100%;white-space:normal}.cmdi .ch{white-space:normal}}
 @media (hover:none),(pointer:coarse){.cmdin .cmdx kbd{display:none}.cmdin .cmdx svg{display:block;color:var(--mute)}:is(.cmdin .cmdx,.cmdin .cmdx:hover,.cmdin .cmdx:active){width:44px;height:44px;margin-right:-10px}}
 .flash{animation:flash 1.6s var(--ease)}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 3px transparent}}
@@ -3239,3 +3237,25 @@ body>.intro{position:fixed;z-index:71;width:420px;box-sizing:border-box;margin:0
 body>.intro::before{content:"";position:absolute;left:-7px;top:96px;width:14px;height:14px;background:inherit;transform:rotate(45deg);box-shadow:-1px 1px 0 var(--line2)}
 body>.intro.low::before{left:40px;top:-7px;box-shadow:-1px -1px 0 var(--line2)}body>.intro.up::before{left:40px;top:auto;bottom:-7px;box-shadow:1px 1px 0 var(--line2)}
 body>.intro.wait{visibility:hidden}
+
+/* ---------- wave 11: Ctrl+K (canvas «Ctrl K · поиск») ---------- */
+#cmdk{padding:120px 32px 16px;background:var(--dimk)}:root[data-glass="0"] #cmdk{background:var(--dimk0,var(--dimw))}
+/* on glass: the quiet text a step stronger, the picked row a light film (canvas «Мягко») */
+:root:not([data-theme=light]):not([data-glass="0"]) #cmdk .cmdbox{--faint:#A3A7AE;--line:rgba(255,255,255,.09);--s2:rgba(255,255,255,.08);--s3:rgba(255,255,255,.12)}
+#cmdk .cmdbox{width:min(640px,100%);max-height:none;border-radius:14px}
+#cmdk .cmdin{gap:12px;height:56px;padding:0 18px;flex:none;box-sizing:content-box}#cmdk .cmdin>svg{width:18px;height:18px;color:var(--mute)}#cmdk .cmdin input{height:56px;font-size:var(--fs-16);caret-color:var(--acc)}
+#cmdk kbd{padding:2px 6px;border:0;border-radius:5px;box-shadow:inset 0 0 0 1px var(--line2);font-size:11px;font-weight:500;line-height:normal;color:var(--faint)}
+#cmdk .cmdl{max-height:min(560px,calc(100dvh - 270px));box-sizing:border-box;padding:4px 6px 8px}
+#cmdk .cmdg{padding:12px 14px 6px;font-size:var(--fs-12);line-height:normal;font-weight:500;letter-spacing:0;text-transform:none}
+#cmdk .cmdi{gap:12px;height:42px;min-height:0;padding:0 14px;border-radius:var(--r-s);font-size:var(--fs-14);font-weight:400;color:var(--text)}
+#cmdk .cmdi:hover{background:none}#cmdk .cmdi.on{background:var(--s2)}#cmdk .cmdi>svg{flex:none;width:18px;height:18px;color:var(--mute)}
+#cmdk .cmdi .coin{gap:12px}#cmdk .cmdi .coin b{font-weight:500}#cmdk .cmdi .coin i{font-size:var(--fs-12);background:var(--s3)}
+#cmdk .cq{font-size:var(--fs-13);color:var(--faint)}#cmdk .cmdi .ch{margin-left:auto;font-size:var(--fs-12);color:var(--faint)}#cmdk .ch .cst{color:var(--mute)}
+#cmdk .ch .tag.loc{background:var(--lo-tint);color:var(--lo)}#cmdk .ch .tag.upc{background:var(--up-tint);color:var(--up)}#cmdk .ch .tag.weak{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
+#cmdk .ch .tag{padding:2px 8px;border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:500;line-height:normal}
+#cmdk .cprice{flex:none;width:92px;font-family:var(--mono);line-height:normal;text-align:right;white-space:nowrap}#cmdk .cprice .cur{margin:0;font-weight:400;opacity:1;color:var(--faint)}#cmdk .caa{flex:none;width:18px;text-align:center;font-weight:600;color:var(--mute)}
+#cmdk .cmdi kbd{flex:none;min-width:44px;box-sizing:border-box;text-align:center;visibility:hidden}#cmdk .cmdi.on kbd{visibility:visible}#cmdk .cmdi:not(.on,:has(.cprice)) kbd{display:none}
+#cmdk .cmdf{gap:18px;padding:10px 18px}#cmdAny{margin-left:auto}
+@media(max-width:800px){#cmdk .cmdbox{width:100%}}
+@media(max-width:1100px){#cmdk{padding-top:64px}#cmdk .cmdl{max-height:min(560px,calc(100dvh - 214px))}}
+@media(max-width:767px){#cmdk{padding:10px}#cmdk .cmdl{max-height:calc(80dvh - 60px)}#cmdk .cmdi{height:auto;min-height:44px;padding:4px 10px}#cmdk .cmdi kbd{display:none!important}#cmdk .cmdi .ct{flex:1 1 50%;white-space:normal}#cmdk .cmdi .ch{flex:0 1 auto;white-space:normal;text-align:right}#cmdk .cprice{width:auto;min-width:76px}#cmdk .cmdf{display:none}}

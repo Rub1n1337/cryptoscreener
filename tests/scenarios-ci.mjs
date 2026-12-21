@@ -1141,6 +1141,19 @@ scenario('sign-in-window', async () => {
   await until(A, () => !document.documentElement.classList.contains('locked') && !!document.querySelector('[data-fav]'), null, 'signed in', 30_000); eq([starts(), !!(await ls(A, 'sr_auth'))], [3, true], 'three codes, a session');
 });
 
+// Ctrl+K: what can be done with the coin found — its backtest, a level on its chart; the view opens the profile; Enter on a coin
+scenario('search-actions', async () => {
+  const ctx = await context(fakeServer()), A = await tab(ctx);
+  const find = async q => { await A.keyboard.press('Control+KeyK'); await A.keyboard.type(q); await A.waitForTimeout(500); }, pick = async t => { await A.click(`#cmdl .cmdi:has-text("${t}")`); await A.waitForTimeout(400); };
+  const sym = () => A.evaluate(async () => (await import('/app/market.js')).chartSym);
+  await find('eth'); eq(await A.evaluate(() => [...document.querySelectorAll('#cmdl .cmdg')].map(g => g.textContent).slice(0, 2)), ['Монеты', 'Разделы и действия'], 'the groups');
+  await pick('проверить ETH на истории'); eq(await A.evaluate(() => [location.hash, document.querySelector('#btTop').value, document.querySelector('#btCustom').value]), ['#backtest', 'custom', 'ETH'], 'the backtest of the coin found');
+  await find('sol'); await pick('Провести свой уровень'); eq([await sym(), await A.evaluate(() => document.querySelector('#cv').classList.contains('picking'))], ['SOLUSDT', true], 'a level on the coin found'); await A.keyboard.press('Escape');
+  await find('btc'); await pick('Вид: тема'); await drawer(A, '#profDlg'); await A.keyboard.press('Escape'); await drawer(A, '#profDlg', false);
+  await find('btc'); await A.keyboard.press('Enter'); await quiet(A); eq(await sym(), 'BTCUSDT', 'Enter opens the first coin');
+  await find('ничего нет'); ok(await A.evaluate(() => !!document.querySelector('.cmdempty')), 'nothing found says so'); await A.keyboard.press('Escape'); await quiet(A); ok(await A.evaluate(() => document.querySelector('#cmdk').classList.contains('hidden')), 'Esc closes');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();

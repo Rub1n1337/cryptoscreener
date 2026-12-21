@@ -6,6 +6,9 @@
     "hash": "#market",
     "do": [
       {
+        "eval": "'Notification' in window && Object.defineProperty(Notification, 'permission', { get: () => 'default' })"
+      },
+      {
         "eval": "localStorage.setItem('sr_snd', 'true')"
       },
       {

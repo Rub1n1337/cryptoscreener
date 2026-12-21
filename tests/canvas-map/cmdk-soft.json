@@ -1,0 +1,36 @@
+{
+  "title": "Ctrl+K при «Мягко»",
+  "wave": "11",
+  "about": "Стекло окна поиска в ступени «Мягко»: заливка, размытие, тени и тексты. Блик-градиент доски (верх окна светлее) не сверяется: вид стекла окон меняется только с «да» владельца, вопрос — в PLAN-V4.md, волна 11.",
+  "site": {
+    "hash": "#market",
+    "do": [
+      {
+        "eval": "document.documentElement.dataset.glass = '2'"
+      },
+      {
+        "eval": "document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK', ctrlKey: true }))"
+      },
+      {
+        "eval": "const i = document.querySelector('#cmdq'); i.value = 'tr'; i.dispatchEvent(new Event('input'))",
+        "wait": 1500
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "CmdKSoft",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"dim","what":"затемнение","board":"div:has(+ .gwin)","site":"#cmdk","props":["bg"]},
+    {"id":"win","what":"окно","board":".gwin","site":"#cmdk .cmdbox","props":["x","y","w","h","radius","bg","blur","shadows","color"]},
+    {"id":"i0","what":"выбранная строка","board":".gwin >> .it >> nth=0","site":"#cmdl .cmdi >> nth=0","rel":"win","props":["x","y","w","h","bg"]},
+    {"id":"g","what":"группа","board":".gwin >> .cgh >> nth=0","site":"#cmdl .cmdg >> nth=0","props":["color"]},
+    {"id":"u","what":"/USDT","board":".gwin >> .it >> nth=0 >> span:text-is(\"/USDT\")","site":"#cmdl .cmdi >> nth=0 >> .cq","props":["color"]},
+    {"id":"h","what":"подсказка","board":".gwin >> .it >> nth=4 >> :scope > span","site":"#cmdl .cmdi >> nth=4 >> .ch","props":["color"]},
+    {"id":"s","what":"значок","board":".gwin >> .it >> nth=4 >> svg","site":"#cmdl .cmdi >> nth=4 >> svg","props":["w"]}
+  ],
+  "known": []
+}

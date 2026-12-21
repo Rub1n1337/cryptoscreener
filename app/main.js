@@ -7,7 +7,7 @@ import {CHANGELOG} from './changes.js';
 // shared helpers and the account (wave 1 of docs/PLAN-UNTANGLE-modules.md): account.js awaits the profile at its top level, so
 // everything below, which reads the settings, starts after the profile's newer values are in storage
 import * as CORE from './core.js';
-import {$, SCAN_MS, load, save, PC, pal, fp, usd, cl, hm, dt, dur, base, pair, plainHtml, toast, api,
+import {$, SCAN_MS, load, save, PC, pal, fp, curH, coin, usd, cl, hm, dt, dur, base, pair, plainHtml, toast, api,
   beep, money, plural, isPhone, isSheet, layoutFix, coinQ, normQ, ago, liveTag, tickLive} from './core.js';
 import * as ACC from './account.js';
 import {LOCKED, KEYS, openAuth} from './account.js';
@@ -25,7 +25,7 @@ import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './jo
 import * as MK from './market.js';   // wave 7
 import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
-  setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta} from './market.js';
+  setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, coinBt, labelOf} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
 // settings both ways and compare
 if (new URLSearchParams(location.search).get('history') === 'off') HS.config({off:true});
@@ -491,20 +491,21 @@ const showCh = () => { go('market'); if (bexp) setExp(false, true); if (isSheet(
 const openMore = async sel => { if (!await openMine()) return; $('.bmore').open = true; focusEl(sel); };
 const editActive = async sel => { if (!await openMine()) return; openForm(activeProfile()); focusEl(sel); };
 const CMD_PAGES = [
-  {label:'Рынок', hint:'сканер и график', kw:['рынок', 'market', 'сканер', 'scanner'], run:() => go('market')},
-  {label:'Стакан', hint:'заявки на покупку и продажу у цены, вживую', kw:['стакан', 'book', 'стен', 'заявк'],
+  {label:'Рынок', ico:'market', hint:'сканер и график', kw:['рынок', 'market', 'сканер', 'scanner'], run:() => go('market')},
+  {label:'Стакан', ico:'book', hint:'заявки на покупку и продажу у цены, вживую', kw:['стакан', 'book', 'стен', 'заявк'],
     run:() => { go('market'); if (isSheet()) { setCmode('ob'); openSheet(); } else showOb(); }},
-  {label:'Журнал общего бота', hint:'один бот для всех, 24/7', kw:['журнал', 'общий', 'shared', 'journal'], run:() => { setJMode('shared'); save('sr_jmode', jMode); go('journal'); }},
-  {label:'Мой бот', hint:'профили и журнал', kw:['мой', 'бот', 'my', 'bot', 'личн'], run:openMine},
-  {label:'Бэктест', hint:'проверка на истории', kw:['бэктест', 'backtest', 'история', 'тест'], run:() => go('backtest')},
-  {label:'Учёба', hint:'как проверить идею, не обманывая себя', kw:['учёба', 'учеба', 'урок', 'обучен', 'learn', 'курс', 'теори'], run:() => { setLearnPath(''); go('learn'); }},
-  {label:'Словарь', hint:'термины уроков и сайта', kw:['словарь', 'термин', 'glossary', 'что значит'], run:() => { setLearnPath('gloss'); go('learn'); }},
-  {label:'Как это работает', hint:'справка', kw:['справка', 'help', 'помощь'], run:() => go('help')},
-  {label:'Что нового', hint:'обновления сайта', kw:['новое', 'обновлен', 'changelog', 'версия'], run:() => go('changes')},
-  {label:'Правовая информация', hint:'условия, данные, контакты', kw:['правов', 'условия', 'конфиденц', 'privacy', 'terms', 'данные', 'cookie', 'контакт', 'владел'], run:() => go('legal')},
+  {label:'Журнал общего бота', ico:'journal', hint:'один бот для всех, 24/7', kw:['журнал', 'общий', 'shared', 'journal'], run:() => { setJMode('shared'); save('sr_jmode', jMode); go('journal'); }},
+  {label:'Мой бот', ico:'journal', hint:'профили и журнал', kw:['мой', 'бот', 'my', 'bot', 'личн'], run:openMine},
+  {label:'Бэктест', ico:'backtest', hint:'проверка на истории', kw:['бэктест', 'backtest', 'история', 'тест'], run:() => go('backtest')},
+  {label:'Учёба', ico:'learn', hint:'как проверить идею, не обманывая себя', kw:['учёба', 'учеба', 'урок', 'обучен', 'learn', 'курс', 'теори'], run:() => { setLearnPath(''); go('learn'); }},
+  {label:'Словарь', ico:'learn', hint:'термины уроков и сайта', kw:['словарь', 'термин', 'glossary', 'что значит'], run:() => { setLearnPath('gloss'); go('learn'); }},
+  {label:'Как это работает', ico:'help', hint:'справка', kw:['справка', 'help', 'помощь'], run:() => go('help')},
+  {label:'Что нового', ico:'changes', hint:'обновления сайта', kw:['новое', 'обновлен', 'changelog', 'версия'], run:() => go('changes')},
+  {label:'Правовая информация', ico:'doc', hint:'условия, данные, контакты', kw:['правов', 'условия', 'конфиденц', 'privacy', 'terms', 'данные', 'cookie', 'контакт', 'владел'], run:() => go('legal')},
 ];
+const LV_CMD = 'Провести свой уровень на графике', VIEW_CMD = 'Вид: тема, стекло, навигация';
 const CMD_SETTINGS = [
-  {label:'Профиль: вход через Telegram', kw:['профиль', 'вход', 'войти', 'аккаунт', 'выйти', 'login', 'telegram', 'телеграм'], run:() => openAuth()},
+  {label:'Профиль: вход через Telegram', ico:'user', hint:'в профиле', kw:['профиль', 'вход', 'войти', 'аккаунт', 'выйти', 'login', 'telegram', 'телеграм'], run:() => openAuth()},
   {label:'Плечо', kw:['плечо', 'leverage', 'lev'], run:() => editActive('#pfLev')},
   {label:'Риск на сделку', kw:['риск', 'risk', 'rm', 'мани'], run:() => editActive('#pfRisk')},
   {label:'RR — тейк к стопу', kw:['rr', 'тейк', 'take', 'стоп', 'stop', 'соотношен'], run:() => editActive('#bform [data-for=pfRR] .on')},
@@ -518,19 +519,20 @@ const CMD_SETTINGS = [
   {label:'Новый профиль', kw:['новый', 'создать', 'new', 'профиль', 'profile'], run:async () => { if (!await openMine()) return; openForm(null); focusEl('#pfName'); }},
   {label:'Добавить профиль по ссылке', kw:['импорт', 'import', 'ссылк', 'добавить', 'поделить', 'share'], run:async () => { if (await openMine()) importByLink(); }},
   {label:'Настройки канала: модель, N, k', kw:['модель', 'канал', 'боллинджер', 'bollinger', 'сигма', 'sigma', 'ширина'], run:() => { showCh(); if ($('#sheet').classList.contains('hidden')) $('#cset').click(); focusEl('#method'); }},
-  {label:'Бэктест за год', kw:['бэктест', 'backtest', 'история', 'год', '365'], run:() => { go('backtest'); $('#btDays').value = '365'; btEstimate(); focusEl('#btRun'); }},
-  {label:'Уведомления браузера', kw:['уведомлен', 'notification', 'колокол', 'push'], run:() => focusEl('#ntf')},
-  {label:'Звук сигнала', kw:['звук', 'sound', 'beep'], run:toggleSound},
+  {label:'Бэктест за год', ico:'backtest', kw:['бэктест', 'backtest', 'история', 'год', '365'], run:() => { go('backtest'); $('#btDays').value = '365'; btEstimate(); focusEl('#btRun'); }},
+  {label:'Уведомления браузера', ico:'bell', kw:['уведомлен', 'notification', 'колокол', 'push'], run:() => focusEl('#ntf')},
+  {label:'Звук сигнала', ico:'vol', kw:['звук', 'sound', 'beep'], run:toggleSound},
   {label:'Светлая или тёмная тема', kw:['тема', 'theme', 'светл', 'тёмн', 'темн', 'dark', 'light'], run:() => setTheme(themeNow() === 'light' ? 'dark' : 'light', {clientX:0, clientY:0})},
-  {label:'Профиль: тема, навигация, стекло и уведомления', kw:['вид', 'стекло', 'жидкое', 'прозрачн', 'glass', 'настройк', 'уведомл', 'навигац', 'рейка', 'меню', 'вкладки', 'слева', 'сверху'], run:() => openAuth()},
-  {label:'Провести свой уровень на графике', kw:['уровень', 'level', 'линия', 'line', 'алерт', 'alert', 'оповещ'], run:() => { showCh(); setLevelMode(true); }},
+  {label:VIEW_CMD, hint:'в профиле', kw:['вид', 'профиль', 'стекло', 'жидкое', 'прозрачн', 'glass', 'настройк', 'уведомл', 'навигац', 'рейка', 'меню', 'вкладки', 'слева', 'сверху'], run:() => openAuth()},
+  {label:LV_CMD, ico:'level', hint:'L', kw:['уровень', 'level', 'линия', 'line', 'алерт', 'alert', 'оповещ'], run:() => { showCh(); setLevelMode(true); }},
   {label:'Второй таймфрейм: показать или убрать', when:() => !isPhone(), kw:['второй', 'таймфрейм', 'два', '2 тф', 'mtf', 'старш'], run:() => { showCh(); setTf2(!tf2On); focusEl(tf2On ? '#cv2' : '#cv'); }},
-  {label:'График во весь экран', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график', 'графики', 'бета', 'ликвидац', 'футпринт', 'сделк'], run:() => { go('market'); expandOb(); }},
+  {label:'График во весь экран', ico:'full', hint:'F', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график', 'графики', 'бета', 'ликвидац', 'футпринт', 'сделк'], run:() => { go('market'); expandOb(); }},
 ];
 let cmdItems = [], cmdIdx = 0, cmdBack = null;
 const recentGet = () => load('sr_recent', []);
 const recentAdd = id => save('sr_recent', [id, ...recentGet().filter(x => x !== id)].slice(0, 5));
-const cmdCoin = r => ({id:'c:' + r.sym, label:pair(r.sym), hint:`${fp(r.price)}${r.label ? ' · ' + r.label : ''}`, run:() => openCoin(r.sym)});
+// a coin's row: logo, what is happening with it, the price
+const cmdCoin = r => ({id:'c:' + r.sym, sym:r.sym, run:() => openCoin(r.sym), hint:r.rev ? `<span class="tag ${r.side === 'low' ? 'loc' : 'upc'}${r.score < S.minScore ? ' weak' : ''}">${labelOf(r)}</span>` : r.label ? `<span class="cst">${labelOf(r)}</span>` : '—', px:curH(fp(r.price))});
 function cmdBuild(raw) {
   const q = raw.trim().toLowerCase(), qs = q ? [...new Set([q, layoutFix(q)])] : [];
   const hit = (label, kw = []) => qs.some(x => label.toLowerCase().includes(x) || kw.some(k => k.startsWith(x) || (x.length >= 3 && k.includes(x))));
@@ -550,24 +552,27 @@ function cmdBuild(raw) {
   const inside = rows.filter(r => !starts.includes(r) && qs.some(x => x.length >= 2 && b(r).includes(x)));
   const coins = [...starts, ...inside].slice(0, 8).map(cmdCoin);
   if (coins.length) groups.push(['Монеты', coins]);
-  const pg = pages.filter(p => hit(p.label, p.kw)); if (pg.length) groups.push(['Разделы', pg]);
-  const st = CMD_SETTINGS.filter(s => (!s.when || s.when()) && hit(s.label, s.kw)).map(s => ({...s, id:'s:' + s.label, hint:'настройка'}));
-  if (st.length) groups.push(['Настройки', st]);
-  const pr = BP.profiles.filter(p => hit(p.name, ['профиль', 'profile'])).map(p => ({id:'p:' + p.id, label:`Профиль «${p.name}»`,
+  // sections, settings and bot profiles in one group; with a coin found, first what can be done with it
+  const act = pages.filter(p => hit(p.label, p.kw)), own = [];
+  if (coins.length) { const sym = coins[0].sym, S1 = l => CMD_SETTINGS.find(s => s.label === l);
+    own.push({id:'a:bt', ico:'backtest', label:`Бэктест · проверить ${base(sym)} на истории`, run:() => coinBt(sym)},
+      {...S1(LV_CMD), id:'s:' + LV_CMD, run:() => { openCoin(sym); setLevelMode(true); }}, {...S1(VIEW_CMD), id:'s:' + VIEW_CMD}); }
+  const st = CMD_SETTINGS.filter(s => (!s.when || s.when()) && hit(s.label, s.kw)).map(s => ({...s, id:'s:' + s.label, hint:s.hint || 'настройка'}));
+  const pr = BP.profiles.filter(p => hit(p.name, ['профиль', 'profile'])).map(p => ({id:'p:' + p.id, ico:'user', label:`Профиль «${p.name}»`,
     hint:p.id === activeProfile().id ? 'сейчас выбран' : 'торговать по нему', run:async () => { if (await openMine()) pickProfile(p.id); }}));
-  if (pr.length) groups.push(['Профили', pr]);
+  const all = [...own, ...act, ...st.filter(s => !own.some(o => o.id === s.id)), ...pr];
+  if (all.length) groups.push(['Разделы и действия', all]);
   // «Учёба»: lessons by title, terms by title and their words (learn.js — loaded by the first query, cmdRender draws again)
   if (LEARN && q.length >= 2) {
-    const ls = LEARN.flatMap(m => m.lessons.filter(l => hit(l.title)).map(l => ({id:`l:${m.id}/${l.id}`, label:l.title, hint:`урок · ${m.title}`,
+    const ls = LEARN.flatMap(m => m.lessons.filter(l => hit(l.title)).map(l => ({id:`l:${m.id}/${l.id}`, ico:'learn', label:l.title, hint:`урок · ${m.title}`,
       run:() => { setLearnPath(m.id + '/' + l.id); go('learn'); }}))).slice(0, 6);
-    if (ls.length) groups.push(['Уроки', ls]);
-    const gs = GLOSS.filter(g => hit(g.t, g.kw)).map(g => ({id:'t:' + g.id, label:g.t, hint:'словарь', run:() => { setLearnPath('gloss/' + g.id); go('learn'); }})).slice(0, 6);
-    if (gs.length) groups.push(['Словарь', gs]);
+    const gs = GLOSS.filter(g => hit(g.t, g.kw)).map(g => ({id:'t:' + g.id, ico:'Aa', label:g.t, hint:'термин', run:() => { setLearnPath('gloss/' + g.id); go('learn'); }})).slice(0, 6);
+    if (ls.length + gs.length) groups.push(['Учёба и словарь', [...ls, ...gs]]);
   }
   // nothing matched: maybe a coin outside the scanner's list — offer to open its chart
   const sym = qs.find(x => /^[a-z0-9]{2,12}$/.test(x));
   if (!groups.length && sym) { const s = sym.toUpperCase() + 'USDT';
-    groups.push(['Монеты', [{id:'c:' + s, label:`Открыть график ${pair(s)}`, hint:'монеты нет в списке сканера', run:() => openCoin(s)}]]); }
+    groups.push(['Монеты', [{id:'c:' + s, ico:'candle', label:`Открыть график ${pair(s)}`, hint:'монеты нет в списке сканера', run:() => openCoin(s)}]]); }
   return groups;
 }
 function cmdRender() {
@@ -576,7 +581,7 @@ function cmdRender() {
   let i = 0;
   $('#cmdl').innerHTML = cmdItems.length
     ? groups.map(([g, items]) => `<div class="cmdg">${g}</div>` + items.map(it => { const n = i++;
-        return `<button id="cmdo${n}" class="cmdi${n === cmdIdx ? ' on' : ''}" role="option" aria-selected="${n === cmdIdx}" data-i="${n}" tabindex="-1"><span class="ct">${it.label}</span><span class="ch">${it.hint || ''}</span></button>`; }).join('')).join('')
+        return `<button id="cmdo${n}" class="cmdi${n === cmdIdx ? ' on' : ''}" role="option" aria-selected="${n === cmdIdx}" data-i="${n}" tabindex="-1">${it.sym ? `${coin(it.sym)}<span class="cq">/USDT</span>` : `${it.ico === 'Aa' ? '<span class="caa" aria-hidden="true">Aa</span>' : `<svg class="i"><use href="#i-${it.ico || 'tune'}"/></svg>`}<span class="ct">${it.label}</span>`}<span class="ch">${it.hint || ''}</span>${it.px ? `<span class="mono cprice">${it.px}</span>` : ''}<kbd aria-hidden="true">Enter</kbd></button>`; }).join('')).join('')
     : `<div class="cmdempty">Ничего не нашлось. Попробуйте монету (btc, sol) или слово: «плечо», «риск», «бэктест», «профиль».</div>`;
   $('#cmdl .cmdi.on')?.scrollIntoView({block:'nearest'});
   $('#cmdq').setAttribute('aria-activedescendant', cmdItems.length ? 'cmdo' + cmdIdx : '');
@@ -590,6 +595,7 @@ function cmdRun(i) { const it = cmdItems[i]; if (!it) return; cmdClose(); if (/^
 $('#cmdbtn').onclick = cmdOpen;
 if (/Mac|iPhone|iPad/.test(navigator.platform)) {
   $('#cmdbtn').title = $('#cmdbtn').title.replace('Ctrl K', '⌘K'); $('#cmdbtn kbd').textContent = '⌘K';
+  $('#cmdAny').textContent = $('#cmdAny').textContent.replace('Ctrl K', '⌘K');
   document.querySelectorAll('.mk-find').forEach(f => { f.title = f.title.replace('Ctrl K', '⌘K'); f.querySelector('kbd').textContent = '⌘K'; });
 }
 $('#cmdq').oninput = () => { cmdIdx = 0; cmdRender();
