@@ -170,7 +170,8 @@ if (MOTION) {
       for (const a of r.actions) {
         const red = [...a.doubles.map(x => 'animates twice — ' + x), ...a.restarts.map(x => 'animation restarts on a rebuilt block — ' + x),
           ...a.stacked.map(x => 'entrance inside an entrance — ' + x),
-          ...a.shifts.filter(s => s.v > 0.05 && !s.swap).map(s => `layout shift ${s.v} — ${s.src.join(', ')}`),
+          // «Стекло» insets the phone's list by the board (8 px a side): switching the step moves the list on purpose, nothing else may
+          ...a.shifts.filter(s => s.v > 0.05 && !s.swap && !(/^glass /.test(a.label) && s.src.every(x => /^#(mtable|tb)\b/.test(x)))).map(s => `layout shift ${s.v} — ${s.src.join(', ')}`),
           ...(a.label === 'scan' && rate === 1 ? a.longTasks.filter(t => t.d > 200).map(t => `long task ${t.d} ms`) : []),
           ...(a.err ? ['error ' + a.err] : [])];
         red.forEach(x => lines.push(`- ${a.label}: ${x}`));
