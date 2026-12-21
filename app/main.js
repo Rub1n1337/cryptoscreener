@@ -358,7 +358,8 @@ function alignNums(tb) {
   const head = tb.closest('table')?.tHead?.rows[0];
   for (let c = 0; c < cols; c++) {
     const vals = rows.map(r => r.cells[c]?.textContent.trim()).filter(v => v && v !== '—');
-    const num = vals.length > 0 && vals.filter(isNum).length / vals.length > 0.8;
+    // a coin's name is text even when it starts with a digit: «0G» alone in «Избранное» sent the whole «Монета» column to the right
+    const num = vals.length > 0 && !rows.some(r => r.cells[c]?.querySelector('.coin')) && vals.filter(isNum).length / vals.length > 0.8;
     rows.forEach(r => r.cells[c]?.classList.toggle('n', num));
     head?.cells[c]?.classList.toggle('n', num);
   }

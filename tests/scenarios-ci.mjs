@@ -565,6 +565,27 @@ scenario('card-tf', async () => {
   await click(A, '#cmode [data-cm=ch]'); await A.waitForTimeout(400); eq(await ws(), [false], '«Разбор»: the book is closed');
 });
 
+// the owner's list 21.12, (4) and (8): one favourite named with a digit («0G») sent «Монета» to the right (alignNums took it for a
+// number); the arrow in the head and in the chip «Сортировка: …» say one direction on every tab, with rows and without
+scenario('market-table', async () => {
+  const A = await tab(await context(fakeServer()));
+  await A.setViewportSize({ width: 1440, height: 1000 }); await click(A, '#mtabs [data-mt=sig]'); await A.waitForTimeout(400);
+  const cls = await A.evaluate(async () => {
+    const tb = document.querySelector('#tb'), tr = tb.rows[0].cloneNode(true); tr.querySelector('.coin').textContent = '0G';
+    tb.replaceChildren(tr); await new Promise(r => setTimeout(r, 400));
+    const n = s => document.querySelector(s).classList.contains('n');
+    return { coin: n('#tb .mc-coin'), head: n('#mhead th[data-s=sym]'), price: n('#tb .mc-px') };
+  });
+  eq(cls, { coin: false, head: false, price: true }, 'a name that starts with a digit stays text, the price a number');
+  const arrows = () => A.evaluate(() => ({ head: { asc: '↑', desc: '↓' }[document.querySelector('#mhead th.sorted')?.dataset.dir], chip: /[↑↓]/.exec(document.querySelector('#fchips:not(.hidden) [data-unset=sort]')?.textContent || '')?.[0] }));
+  await click(A, '#mtabs [data-mt=vol]'); await quiet(A); eq(await arrows(), { head: '↓' }, '«Объём»: its usual order, no chip');
+  await click(A, '#mhead th[data-s=vol]'); await quiet(A); eq(await arrows(), { head: '↑', chip: '↑' }, 'the other direction');
+  await A.evaluate(() => { const s = document.querySelector('#fside'); s.value = 'low'; s.dispatchEvent(new Event('change')); }); await quiet(A);
+  await click(A, '#mtabs [data-mt=sig]'); await quiet(A); await click(A, '#mtabs [data-mt=vol]'); await quiet(A);
+  eq(await arrows(), { head: '↑', chip: '↑' }, 'back on «Объём» with «Только LONG»');
+  await click(A, '#fchips [data-unset=sort]'); await quiet(A); eq(await arrows(), { head: '↓' }, 'the chip brings the usual order back');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();
