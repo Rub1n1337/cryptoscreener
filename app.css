@@ -501,63 +501,136 @@ i.wv{display:block;height:10px}
 .doc{line-height:1.6}.doc p,.doc li{max-width:820px}.doc h3{color:var(--text);font-size:18px;margin:26px 0 8px}.doc h3:first-child{margin-top:0}
 .doc code{background:var(--s3);padding:1px 6px;border-radius:var(--r-s);font-size:12px}
 .doc li{margin:5px 0}
-/* «Учёба» (renderLearn): the list of modules and a lesson. On a phone it has no tab of its own: «Справка» switches to it (.hsw) */
+/* «Учёба» (renderLearn), v4 wave 10: the boards Learn (all widths), LessonDesk, LearnPhone; the check — tests/canvas-map/learn.json.
+   #learn[data-v]: list — the modules, lesson, sub — a module's lessons, the dictionary, the sources */
 .hsw{display:none}.hsw a.tab{color:var(--mute);text-decoration:none;justify-content:center}.hsw a.tab.on{color:var(--text)}
-.lmods{display:grid;gap:12px}
-.lmh{display:flex;gap:12px;align-items:flex-start}.lmt{flex:1;min-width:0}
-.lnum{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accbg);color:var(--acc-t);font-weight:600;font-variant-numeric:tabular-nums}
-.lmod h3{margin:3px 0 4px;font-size:18px;text-wrap:balance}.lmod .lead{margin:0;color:var(--mute);max-width:760px;text-wrap:pretty;line-height:1.5}
-.lprog{flex:0 0 auto;white-space:nowrap;font-size:12px;color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums;margin-top:6px}
-.llist{list-style:none;margin:10px 0 0;padding:0 0 0 44px;display:grid;gap:2px}
-.lmod.soon{background:transparent}.lmod.soon .lnum{background:var(--s2);color:var(--mute)}.lmod.soon .llist li{padding:3px 0;color:var(--mute);font-size:14px}
-.lrow{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;margin-left:-10px;border-radius:var(--r-s);color:var(--text);text-decoration:none;transition:background var(--dur-1) var(--ease)}
-.lrow:hover{background:var(--s2)}.lrow .lt{flex:1;min-width:0;text-wrap:pretty}
-.ln{flex:0 0 1.3em;color:var(--faint);font-variant-numeric:tabular-nums;text-align:right}
-.lm{color:var(--faint);font-size:12px;white-space:nowrap}
-.lck{flex:0 0 18px;color:var(--lo-t)}.lck .i{width:18px;height:18px;display:block}
-.lgo{margin-bottom:12px}.lgo a{color:var(--text);font-weight:600}
-.lsk{display:grid;gap:10px}.lsk i{height:14px}.lsk i:first-child{width:40%;height:18px}.lsk i:nth-child(2){width:75%}.lsk i:nth-child(3){width:60%}.lsk i:nth-child(4){width:65%}
-.lgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
-.ltoc{position:sticky;top:calc(var(--top-h) + 12px)}
-.ltoc summary{list-style:none;display:flex;gap:8px;align-items:baseline;justify-content:space-between;font-weight:600;font-size:14px;padding:2px 10px 6px;text-wrap:balance}
-.ltoc summary::-webkit-details-marker{display:none}
-.ltoc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.ltoc a{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px;border-radius:var(--r-s);color:var(--mute);text-decoration:none;font-size:14px;line-height:1.35;transition:background var(--dur-1) var(--ease)}
-.ltoc a:hover{background:var(--s2);color:var(--text)}.ltoc a[aria-current]{background:var(--s3);color:var(--text)}.ltoc a .lt{flex:1;min-width:0;text-wrap:pretty}
-.ltoc .lck{width:16px;height:16px;flex-basis:16px}
-.ltoc .lall{margin-top:6px}.ltoc .lall .i{width:14px;height:14px}
-.lart{min-width:0}.lart h2{margin:0 0 12px;font-size:24px;line-height:1.25;text-wrap:balance}.lart h2:focus{outline:none}.lart h2:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:var(--r-s)}
-.lmeta{font-size:12px;margin-bottom:6px}
-.lart .tablewrap{margin:10px 0 14px;max-width:820px}.ltab :is(td,th):not(:first-child){text-align:right;white-space:nowrap}.lart table td,.lart table th{font-variant-numeric:tabular-nums}
-/* lesson schemes (learn.js fig): inline SVG, colours only through tokens, so both themes; ≤ 400 wide so the labels stay text-sized */
-.lfig{margin:16px 0 20px;max-width:420px;padding:14px 10px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--s2)}.lfig svg{display:block;width:100%;height:auto;overflow:visible}
-.lfig figcaption{margin:10px 2px 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--mute);text-wrap:pretty}
+@media(max-width:700px){.hsw{display:flex}.hsw .tab{flex:1}}
+#learn .phead{align-items:flex-end;gap:var(--sp4) var(--sp6);margin:0 0 var(--sp8)}#learn:not([data-v=list]) .phead{display:none}
+#learn .phead h2{font-size:var(--fs-32);line-height:normal;font-weight:500}
+#learn .phead p{display:block;margin:10px 0 0;max-width:640px;font-size:var(--fs-15);line-height:1.5}
+.lchips{display:flex;gap:var(--sp2);margin-left:auto}
+:is(.lchips,.lterms) a{display:inline-flex;align-items:center;padding:7px 14px;border-radius:var(--r-pill);background:var(--s2);color:var(--text);font-size:var(--fs-13);line-height:normal;text-decoration:none;transition:background var(--dur-1) var(--ease)}
+.lterms a{padding:7px 12px;background:var(--s1);color:var(--mute)}
+#learn :is(.lgo,.lcard,.lrow,.lchips a,.lterms a):active{box-shadow:inset 0 0 0 100px var(--prs)}
+.lgo{display:flex;align-items:center;gap:var(--sp5);margin-bottom:var(--sp8);padding:18px 22px;border-radius:var(--r);background:var(--s1);color:var(--text);line-height:normal;text-decoration:none}
+.lgx{display:flex;flex-direction:column;gap:var(--sp1);flex:1;min-width:0}.lgc{font-size:var(--fs-12);color:var(--faint)}.lgt{font-size:var(--fs-18);font-weight:500;text-wrap:balance}
+.lgb{flex:none;display:inline-flex;align-items:center;justify-content:center;height:var(--hc-l);padding:0 18px;border-radius:var(--r-pill);background:var(--acc);color:var(--on-acc);font-size:var(--fs-14);font-weight:500}
+.lcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp4)}
+.lcard{display:flex;flex-direction:column;gap:14px;min-height:170px;box-sizing:border-box;padding:var(--sp5);border-radius:var(--r);background:var(--s1);color:var(--text);line-height:normal;text-decoration:none}
+.lch{display:flex;justify-content:space-between;gap:10px;font-size:var(--fs-12);color:var(--faint);font-variant-numeric:tabular-nums}
+.lct{font-size:var(--fs-18);font-weight:500;line-height:1.3;text-wrap:balance}.lcp{flex:1;font-size:var(--fs-13);line-height:1.5;color:var(--mute);text-wrap:pretty}
+.lbar{display:block;flex:none;height:3px;border-radius:var(--r-pill);background:var(--s3);overflow:hidden}.lbar i{display:block;height:100%;border-radius:inherit;background:var(--acc)}
+.lcard .lbar i{border-radius:0}
+@media(hover:hover){:is(.lgo,.lcard,.lrow):hover{background:linear-gradient(var(--hov),var(--hov)),var(--s1)}.lchips a:hover{background:var(--s3)}.lterms a:hover{background:var(--s2);color:var(--text)}}
+.lsk i{height:14px}.lsk i:first-child{width:30%}.lsk i:nth-child(2){width:75%;height:18px}
+.lgs{display:flex;flex-direction:column;gap:var(--sp3);margin-top:var(--sp8)}.lgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp1) var(--sp3);line-height:normal}
+.lgh h3{margin:0;font-size:var(--fs-15);font-weight:500}.lgh p{margin:0;font-size:var(--fs-13);color:var(--faint)}
+.lterms{display:flex;flex-wrap:wrap;gap:var(--sp2)}
+/* a module's lessons, the dictionary, the sources: one column */
+.lsub{max-width:820px}.lsub h2,.lart h2{margin:0;font-weight:500;letter-spacing:-.01em;line-height:normal;text-wrap:balance}
+.lsub h2{font-size:var(--fs-32)}:is(.lsub,.lart) h2:focus{outline:none}:is(.lsub,.lart) h2:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:var(--r-s)}
+.lsub>.lbar{margin-bottom:var(--sp5)}.lsl{margin:10px 0 var(--sp5);max-width:640px;font-size:var(--fs-15);line-height:1.5;color:var(--mute);text-wrap:pretty}
+.lback{display:inline-block;font-size:var(--fs-12);line-height:normal;color:var(--faint);text-decoration:none}.lsub>.lback{margin-bottom:var(--sp5)}
+@media(hover:hover){.lback:hover{color:var(--text)}}
+@media(pointer:coarse){#learn .lback{padding:12px 12px 12px 0;margin-block:-12px}#learn .lsub>.lback{margin-bottom:var(--sp2)}}
+.lmeta{font-size:var(--fs-12);line-height:normal;color:var(--faint);font-variant-numeric:tabular-nums}
+.llist{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp2)}
+.lrow{display:flex;align-items:center;gap:var(--sp3);min-height:var(--hc-row);box-sizing:border-box;padding:var(--sp2) var(--sp4);border-radius:var(--r);background:var(--s1);color:var(--text);font-size:var(--fs-15);line-height:1.4;text-decoration:none}
+.lrow .lt{flex:1;min-width:0;text-wrap:pretty}.lm{color:var(--faint);font-size:var(--fs-12);white-space:nowrap}
+:is(.lrow,.ltoc li a)>i{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line2);font-size:10px;font-style:normal;line-height:normal;color:var(--on-acc)}
+.ltoc a[aria-current]>i{box-shadow:inset 0 0 0 1.5px var(--acc)}:is(.lrow,.ltoc li a).dn>i{background:var(--lo);box-shadow:none}
+/* a lesson: the module's list 260 px beside it from 1024, a bar over it below that */
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}.ltoc{display:none}
+.ltm{margin-bottom:10px;font-size:var(--fs-15);line-height:normal;font-weight:500;text-wrap:balance}.ltoc .lbar{margin-bottom:18px}
+.ltoc ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ltoc li a{display:flex;align-items:center;gap:10px;padding:7px 0;color:var(--faint);font-size:var(--fs-13);line-height:normal;text-decoration:none;transition:color var(--dur-1) var(--ease)}
+.ltoc li a:is(:hover,[aria-current]){color:var(--text)}.ltoc>.lback:last-child{margin-top:var(--sp4)}
+.lph{position:sticky;top:var(--top-h);z-index:5;display:flex;align-items:center;gap:6px;height:56px;box-sizing:border-box;padding:0 var(--sp2);background:var(--bg)}
+.lph a{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-pill);color:var(--mute)}.lph a svg.i{width:20px;height:20px;stroke-width:var(--lw-icon)}
+.lpt{display:flex;min-width:0;margin-right:auto;font-size:var(--fs-13);line-height:normal;color:var(--faint);white-space:nowrap}.lpt span:first-child{overflow:hidden;text-overflow:ellipsis}.lpt span:last-child{flex:none;white-space:pre}
+.lph .lbar{flex:0 1 auto;width:64px;margin-right:var(--sp3)}
+.lart{position:relative;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:22px;padding:var(--sp6) 0 var(--sp10);line-height:1.7;color:var(--mute);font-size:var(--fs-15)}
+#learn .lart>*{margin-block:0;max-width:680px;width:100%;box-sizing:border-box}
+#learn .lart :is(p,li){text-wrap:pretty}#learn .lart li{margin:var(--sp1) 0}#learn .lart>:is(ul,ol){padding-left:var(--sp5)}
+#learn .lart>h2{font-size:34px;line-height:normal;color:var(--text)}#learn .lart>h3{margin-top:var(--sp1);font-size:var(--fs-18);line-height:var(--lh-18);font-weight:500}
+#learn .lart>.lmeta{line-height:normal}
+#learn .lart b{font-weight:500;color:var(--text)}
+#learn .lart .tablewrap{max-width:680px}.ltab :is(td,th):not(:first-child){text-align:right;white-space:nowrap}.lart table :is(td,th){font-variant-numeric:tabular-nums}
+.lart .lp{display:none}
+.lkey{padding:var(--sp4) 18px;border-left:2px solid var(--acc);border-radius:var(--r);background:var(--s1);line-height:1.6}
+/* lesson schemes (learn.js fig): inline SVG, colours only through tokens, so both themes; not wider than 440, so the labels stay text-sized */
+.lfig{display:flex;flex-direction:column;gap:10px;margin-inline:0}.lfig svg{display:block;width:100%;max-width:440px;height:auto;overflow:visible}
+.lfig figcaption{order:-1;font-size:var(--fs-12);line-height:1.5;color:var(--faint);text-wrap:pretty}
 .lfig text{font-family:var(--sans);font-size:13px;fill:var(--mute)}.lfig .t2{fill:var(--text);font-weight:600}.lfig .sm2{font-size:12px}.lfig .tu{fill:var(--up-t)}.lfig .tl{fill:var(--lo-t)}
 .lfig .fu{fill:var(--up)}.lfig .fl{fill:var(--lo)}.lfig .fa{fill:var(--acc)}.lfig .fm{fill:var(--mid)}.lfig .bg{fill:var(--s3)}.lfig .band{fill:var(--c-band)}.lfig .zone{fill:var(--accbg)}
 .lfig .su{stroke:var(--up)}.lfig .sl{stroke:var(--lo)}.lfig .sa{stroke:var(--acc);stroke-linecap:round}.lfig .sm{stroke:var(--mid)}.lfig .ax{stroke:var(--c-axis)}.lfig .pr{stroke:var(--c-price)}.lfig .dash{stroke-dasharray:4 3}
-/* «Главное»: the lesson in three lines, before the text */
-.lkey{margin:4px 0 18px;padding:10px 14px 10px 16px;border-left:3px solid var(--acc);border-radius:0 var(--r-s) var(--r-s) 0;background:var(--s2);max-width:820px;font-size:14px;line-height:1.5}
-.lkey h3{margin:0 0 4px!important;font-size:13px!important;color:var(--acc-t)!important;font-weight:600}.lkey ul{margin:0;padding-left:18px}.lkey li{margin:2px 0;text-wrap:pretty}
-/* «Источники»: a reference list in small type at the end, as papers keep one */
-.lsrc{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);max-width:820px;font-size:12px;line-height:1.5;color:var(--mute)}
-.lsrc h3{margin:0 0 6px!important;font-size:13px!important;color:var(--mute)!important;font-weight:600}
-.lsrc ol{margin:0;padding-left:18px;display:grid;gap:6px}.lsrc li{max-width:none;text-wrap:pretty}.lsrc a{color:var(--text)}.lsrc .lsn{color:var(--faint)}
-.ltry{margin-top:22px;padding:14px 16px;border:1px solid var(--line2);border-radius:var(--r);background:var(--s2);max-width:820px}
-.ltry h3{margin:0 0 6px!important}.ltry p{margin:0 0 4px}
-.lta{display:grid;gap:10px;margin-top:10px}.lta>div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.lta .mute{font-size:13px;text-wrap:pretty}
-.lend{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--line);max-width:820px}
-.lend #lDone[aria-pressed=true]{color:var(--lo-t)}.lnext{margin-left:auto;color:var(--text)}
-@media(max-width:700px){.hsw{display:flex}.hsw .tab{flex:1}#learn .phead p{display:block;font-size:13px}   /* phones hide page leads; this one carries «не финансовый совет» */
-  .lgrid{grid-template-columns:minmax(0,1fr);gap:12px}.ltoc{position:static;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:8px 6px}
-  .ltoc summary{cursor:pointer;min-height:36px;align-items:center;padding:4px 8px}.ltoc summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 3px 0;flex:0 0 auto}
-  .ltoc details[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px}.ltoc ol{margin-top:4px}
-  .llist{padding-left:0}.lart h2{font-size:20px}.lnext{margin-left:0}.lend>*{flex:1 1 100%}.lend #lDone{justify-content:center}}
-@media(min-width:701px) and (max-width:1000px){.lgrid{grid-template-columns:minmax(0,1fr)}.ltoc{position:static}}   /* a narrow window: the module's list above the lesson */
+/* the questions: after an answer the right one gets ✓, a wrong pick ✕ — not colour alone */
+.lchk{display:grid;gap:22px;line-height:1.45}
+.lq{margin:0;padding:0;border:0;min-width:0}
+.lq legend{float:left;width:100%;padding:0 0 10px;font-size:var(--fs-14);font-weight:500;color:var(--text);text-wrap:pretty}   /* float: inside the card, not on its border */
+.lqa{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#learn .lqa button{height:auto;min-height:var(--hc-touch);padding:var(--sp3) 14px;gap:10px;justify-content:flex-start;border:0;border-radius:var(--r);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text);font-size:var(--fs-14);font-weight:400;line-height:1.3;text-align:left;white-space:normal}
+@media(hover:hover){#learn .lqa button:not(.ok,.no):hover{background:linear-gradient(var(--hov),var(--hov)),var(--s1)}}
+#learn .lqa button.ok{background:var(--lo-tint);box-shadow:inset 0 0 0 1px var(--lo)}.lqa button.ok::before{content:"✓";color:var(--lo)}
+#learn .lqa button.no{background:var(--up-tint);box-shadow:inset 0 0 0 1px var(--up)}.lqa button.no::before{content:"✕";color:var(--up)}
+.lqw{margin:10px 0 0;font-size:var(--fs-14);line-height:1.5}.lqw:empty{display:none}
+/* the last line: «Проверьте сами» with what to look at, the next lesson, the mark */
+.lend{display:flex;align-items:flex-start;gap:10px;padding-top:var(--sp2);border-top:1px solid var(--line);line-height:1.45}
+.ltry{flex:1;min-width:0;display:grid;gap:var(--sp3);justify-items:start}.ltry>div{display:grid;gap:var(--sp1);justify-items:start}
+#learn .ltn{margin:0;font-size:var(--fs-13);color:var(--faint);text-wrap:pretty}
+#learn :is(.ltry button,.lnext,[id=lDone]){display:inline-flex;align-items:center;justify-content:center;height:auto;min-height:38px;box-sizing:border-box;padding:var(--sp1) 18px;border:0;border-radius:var(--r-pill);background:var(--s2);color:var(--text);font-size:var(--fs-14);line-height:1.3;font-weight:500;text-decoration:none}
+#learn .ltry button{display:block;text-align:left}
+@media(hover:hover){#learn .ltry button:hover{background:var(--s3)}#learn .lon .lnext:hover{background:var(--acc-h)}}
+.lon{flex:none;display:grid;justify-items:end;gap:var(--sp2);margin-left:auto}#learn .lon .lnext{background:var(--acc);color:var(--on-acc);white-space:nowrap}
+#learn #lDone{background:none;box-shadow:inset 0 0 0 1px var(--line2);color:var(--mute);font-weight:400}#learn #lDone[aria-pressed=true]{color:var(--lo-t)}
+/* «Источники»: a reference list in small type at the end, as papers keep one; the page of all of them (#learn/src) in the text's size */
+.lsrc{padding-top:var(--sp3);border-top:1px solid var(--line);font-size:var(--fs-12);line-height:1.5}
+.lsrc h3{margin:0 0 6px;font-size:var(--fs-13);font-weight:500;color:var(--mute)}
+.lsrc ol{margin:0;padding-left:18px;display:grid;gap:6px}:is(.lsrc,.lsrcs) a{color:var(--text)}.lsn{color:var(--faint)}
+.lsrcs{margin:0;padding-left:var(--sp6);display:grid;gap:var(--sp4);font-size:var(--fs-14);line-height:1.5;color:var(--mute)}
+@media(min-width:1024px){
+  .lgrid{grid-template-columns:260px minmax(0,1fr)}.lph{display:none}
+  .ltoc{position:sticky;top:var(--top-h);display:block;height:calc(100dvh - var(--top-h));box-sizing:border-box;overflow-y:auto;padding:var(--sp10) var(--sp7);border-right:1px solid var(--line);scrollbar-width:thin}
+  .ltoc>.lback{display:block}.ltoc>.lback:first-child{margin-bottom:14px}
+  .lart{padding:var(--sp12) var(--sp16)}
+}
+html:has(#learn:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* as on «Рынок» (owner 15.12) and «Журнал»: the boards have no scrollbar */
+/* beside the rail the page is the board's <main>: no gutter of .wrap */
+@media(min-width:768px){
+  :root[data-nav=rail]:not(.locked) .wrap:has(>#learn:not(.hidden)){max-width:none;padding:0}
+  :root[data-nav=rail]:not(.locked) #learn{padding:var(--sp7) var(--sp7) var(--sp10)}
+  :root[data-nav=rail]:not(.locked) #learn[data-v=lesson]{padding:0}
+  :root[data-nav=rail]:not(.locked) #learn .lph{padding:0 var(--sp4)}
+}
+@media(min-width:768px) and (max-width:1023.98px){:root[data-nav=rail]:not(.locked) .lart{padding-inline:var(--sp7)}}
+@media(min-width:1440px){:root[data-nav=rail]:not(.locked) #learn:not([data-v=lesson]){padding:var(--sp10) var(--sp14)}}
+@media(max-width:1023.98px){.lcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  /* a lesson takes the whole screen: its own bar instead of the site's two (canvas LearnPhone) */
+  body[data-pg=learn]:has(#learn[data-v=lesson]) header.top{display:none}
+  .wrap:has(>#learn[data-v=lesson]:not(.hidden)){padding:0 0 var(--sp6)}
+  #learn .lph{top:0}
+  .lart{gap:var(--sp4);padding:6px var(--sp5) 0;font-size:var(--fs-16);line-height:1.6}.lart>.lmeta,.lart .lw{display:none}.lart .lp{display:inline}
+  #learn .lart>h2{font-size:var(--fs-26);line-height:1.2}
+  .lkey{display:flex;flex-direction:column;gap:var(--sp2);padding:14px var(--sp4);border-left:0}
+  #learn .lkey b{font-size:var(--fs-12);line-height:normal;color:var(--faint)}.lkt{font-size:var(--fs-15);line-height:1.5;color:var(--text)}
+  .lfig{padding:14px var(--sp4);border-radius:var(--r);background:var(--s1)}
+  .lchk{gap:var(--sp4)}.lq{padding:14px var(--sp4);border-radius:var(--r);background:var(--s1)}
+  .lq legend{padding:0 0 14px;line-height:normal}.lqa{grid-template-columns:minmax(0,1fr);gap:var(--sp2)}
+  #learn .lqa button{padding:var(--sp2) 14px;border-radius:6px;background:transparent;border:1px solid var(--line2);box-shadow:none}
+  #learn .lqa button.ok{border-color:var(--lo);background:var(--lo-tint)}#learn .lqa button.no{border-color:var(--up);background:var(--up-tint)}
+  .ltry{flex:none}.ltry,.ltry>div{justify-items:stretch}#learn .ltry button{min-height:var(--hc-touch);text-align:center}.ltry .ltn{text-align:center}
+  .lend{padding-top:var(--sp4)}.lon{flex:1;justify-items:stretch;margin:0}#learn .lon .lnext{min-height:var(--hc-xl)}#learn #lDone{min-height:var(--hc-touch)}
+  /* the overview has no phone board: the same parts in one column */
+  #learn .phead{margin-bottom:var(--sp5)}#learn :is(.phead,.lsub) h2{font-size:var(--fs-26)}#learn .phead p{font-size:var(--fs-14)}
+  .lchips{margin-left:0}.lchips a{min-height:var(--hc-touch);box-sizing:border-box}.lterms a{min-height:40px;box-sizing:border-box}
+  .lgo{flex-direction:column;align-items:stretch;gap:14px;margin-bottom:var(--sp4);padding:var(--sp4)}.lgb{height:var(--hc-xl)}
+  .lcards{grid-template-columns:minmax(0,1fr);gap:var(--sp3)}.lcard{min-height:0;gap:10px;padding:var(--sp4)}.lgs{margin-top:var(--sp6)}
+}
 @media(min-width:701px) and (max-width:1120px){.top .tab[data-t=learn] .tt{display:none}.top .tab[data-t=learn]{padding:0 10px}}
 .gloss{display:grid;grid-template-columns:210px 1fr;gap:8px 18px;font-size:13px}.gloss b{color:var(--text)}.gloss span{color:var(--mute)}
 .gloss+.glall{margin:8px 0 0;font-size:13px}.glall a{display:inline-flex;align-items:center;min-height:36px}
 /* a term in a lesson (learn.js <dfn data-term>): a dotted underline; a hint under it on hover, a tap or Enter (learnTip) */
-.lart{position:relative}
 /* the vertical padding only widens the tap area to 36+ px (an inline box's padding doesn't move the lines); the highlight stays on the text */
 .lart dfn[data-term]{font-style:normal;text-decoration:underline dotted var(--mute);text-underline-offset:3px;cursor:help;padding:9px 0;background-clip:content-box;transition:background var(--dur-1) var(--ease)}
 .lart dfn[data-term]:hover,.lart dfn[aria-expanded=true]{background-color:var(--accbg)}.lart dfn[data-term]:focus{outline:none}
@@ -565,23 +638,11 @@ i.wv{display:block;height:10px}
 .ltip{position:absolute;z-index:30;display:grid;gap:4px;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-s);background:var(--s1);box-shadow:var(--shadow);font-size:14px;line-height:1.45;text-wrap:pretty;
   opacity:0;transition:opacity var(--dur-1) var(--ease)}.ltip.open{opacity:1;transition-duration:var(--dur-2)}
 .ltip b{color:var(--text)}.ltip span{color:var(--mute)}.ltip a{display:inline-flex;align-items:center;gap:4px;min-height:36px;color:var(--acc-t);font-weight:600;justify-self:start}
-/* «Проверьте себя»: answers are buttons; after one, the right answer gets ✓, a wrong pick ✕ — not colour alone */
-.lchk{margin-top:22px;max-width:820px}.lchk>h3{margin:0 0 6px!important}
-.lq{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);min-width:0}
-.lq legend{float:left;width:100%;padding:0;font-weight:600;color:var(--text);line-height:1.45;text-wrap:pretty}   /* float: inside the card, not on its border */
-.lqa{clear:both;display:grid;gap:6px;padding-top:8px}
-.lqa button{height:auto;min-height:40px;padding:8px 12px;justify-content:flex-start;text-align:left;font-weight:400;line-height:1.4;white-space:normal}
-.lqa button::before{content:"";flex:0 0 16px;font-weight:600;text-align:center}
-.lqa button.ok{border-color:var(--ok-line);color:var(--lo-t)}.lqa button.ok::before{content:"✓"}
-.lqa button.no{border-color:var(--bad-line);color:var(--up-t)}.lqa button.no::before{content:"✕"}
-.lqw{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--mute);text-wrap:pretty}.lqw:empty{display:none}.lqw b{color:var(--text)}
 /* «Словарь» (#learn/gloss): every term, a filter, the lessons that use it */
-.lgl{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 14px}.lgl a{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--text)}
-.lgpage{max-width:900px}.lgpage h2{margin:0 0 8px;font-size:24px;text-wrap:balance}.lgpage h2:focus{outline:none}
 .lgq{width:100%;max-width:360px;margin:6px 0 14px}
 .gdl{margin:0;display:grid;gap:2px}.gdl>div{padding:10px 12px;border-radius:var(--r-s);scroll-margin-top:90px}.gdl>div:focus{outline:none}.gdl>div:focus-visible{outline:2px solid var(--focus)}
 .gdl dt{font-weight:600;color:var(--text)}.gdl dd{margin:2px 0 0;color:var(--mute);line-height:1.5;text-wrap:pretty}
-.gdl .gu{display:block;margin-top:4px;font-size:12px;color:var(--faint)}.gdl .gu a{color:var(--mute)}
+.gu{display:block;margin-top:4px;font-size:12px;color:var(--faint)}.gu a{color:var(--mute)}
 .cl-item{border-left:2px solid var(--line2);padding:2px 0 2px 18px;margin:0 0 22px;position:relative}
 .cl-item::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:var(--s3);border:2px solid var(--line2)}   /* border-box: * {} doesn't reach ::before, and a 14 px dot sat 2 px off the line */
 .cl-item:first-child::before{background:var(--acc);border-color:var(--acc)}

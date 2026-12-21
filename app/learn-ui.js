@@ -1,7 +1,7 @@
 // «Учёба» and «Что нового» (docs/PLAN-UNTANGLE-modules.md, wave 3): the list of modules, a lesson, the dictionary, the terms' hints,
 // «Проверьте сами», the help page's glossary; the changelog page. The texts are learn.js and changelog.js, loaded on the first open.
 // What ran at load in the page is start(), called by the page at the same place as before.
-import {$, load, save, toast, plural, isPhone} from './core.js';
+import {$, load, save, toast, plural} from './core.js';
 import {fits} from './account.js';
 import {CHANGELOG} from './changes.js';
 import {btBusy, btFill, runBacktest, fmtDay} from './backtest.js';
@@ -9,7 +9,7 @@ import {btBusy, btFill, runBacktest, fmtDay} from './backtest.js';
 // the page's own functions and values this code needs: given by start() as wrappers, since some are declared further down the page
 const hooks = {};
 
-// ---------- «Учёба»: #learn — the modules, #learn/<module>/<lesson> — a lesson ----------
+// ---------- «Учёба»: #learn — the modules, #learn/<module> — its lessons, #learn/<module>/<lesson> — a lesson ----------
 // The texts are in learn.js (MODULES: {id, title, lead, lessons:[{id, title, min, body, try, check}], soon}), loaded on the first
 // open like changelog.js, so the site's first load doesn't carry them; the version in the address keeps a deploy from serving
 // the old file. Progress: sr_learn = {done:{'test/costs': 'YYYY-MM-DD'}, last:'test/costs'}, written only by «Пройдено»
@@ -30,39 +30,54 @@ function learnLesson(path = learnPath) {
   const [mi, li] = path.split('/'), m = LEARN?.find(x => x.id === mi), i = m && li ? m.lessons.findIndex(x => x.id === li) : -1;
   return i < 0 ? null : {m, l:m.lessons[i], i, key:m.id + '/' + m.lessons[i].id};
 }
+const nbPct = s => s.replace(/ %/g, '\u00a0%');   // «95 %» on one line
 const learnMin = n => `≈ ${n} мин`;
 const learnDoneN = (m, P) => m.lessons.filter(l => P.done[m.id + '/' + l.id]).length;
+const learnPct = (m, P) => Math.round(learnDoneN(m, P) / m.lessons.length * 100);
+const lbar = p => `<span class="lbar" aria-hidden="true"><i style="width:${p}%"></i></span>`;
+const LBACK = '<a class="lback" href="#learn">← Учёба</a>';
+// the terms shown under the modules (canvas «Учёба»), the rest behind «Словарь»
+const LTERMS = ['range', 'sigma', 'score', 'hl', 'r', 'tpsl', 'timestop', 'pf', 'drawdown', 'liq', 'funding', 'value', 'overfit', 'survivorship', 'lookahead'];
 function learnList() {
-  const P = learnProg(), ready = LEARN.filter(m => m.lessons.length), soon = LEARN.filter(m => !m.lessons.length);
+  const P = learnProg(), ready = LEARN.filter(m => m.lessons.length);
   // where to go on: the lesson after the last one marked, or the first not marked
-  const all = ready.flatMap(m => m.lessons.map(l => ({m, l, key:m.id + '/' + l.id}))), li = all.findIndex(x => x.key === P.last);
+  const all = ready.flatMap(m => m.lessons.map((l, i) => ({m, l, i, key:m.id + '/' + l.id}))), li = all.findIndex(x => x.key === P.last);
   const next = [...all.slice(li + 1), ...all.slice(0, li + 1)].find(x => !P.done[x.key]);
-  const row = (m, l, j) => { const k = m.id + '/' + l.id, d = P.done[k];
-    return `<li><a class="lrow" href="#learn/${k}"><span class="ln">${j + 1}</span><span class="lt">${l.title}</span><span class="lm">${learnMin(l.min)}</span>`
-      + `<span class="lck${d ? '' : ' no'}" title="${d ? 'Пройдено' : 'Не пройдено'}">${d ? '<svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">пройдено</span>' : ''}</span></a></li>`; };
-  const mod = m => { const n = LEARN.indexOf(m) + 1, d = learnDoneN(m, P);
-    return `<section class="panel lmod${m.lessons.length ? '' : ' soon'}" aria-labelledby="lm-${m.id}"><div class="lmh"><span class="lnum" aria-hidden="true">${n}</span>`
-      + `<div class="lmt"><h3 id="lm-${m.id}"><span class="sr">Модуль ${n}. </span>${m.title}</h3><p class="lead">${m.lead}</p></div>`
-      + (m.lessons.length ? `<span class="lprog">${d} из ${m.lessons.length}</span>` : '<span class="tag">скоро</span>') + '</div>'
-      + (m.lessons.length ? `<ol class="llist">${m.lessons.map((l, j) => row(m, l, j)).join('')}</ol>`
-        : `<ul class="llist">${(m.soon || []).map(t => `<li>${t}</li>`).join('')}</ul>`) + '</section>'; };
-  return (next && Object.keys(P.done).length ? `<div class="banner info lgo"><svg class="i"><use href="#i-learn"/></svg><div>Продолжить: <a href="#learn/${next.key}">${next.l.title}</a> <span class="mute">· модуль «${next.m.title}»</span></div></div>` : '')
-    + `<nav class="lgl" aria-label="Учёба"><a href="#learn/gloss"><svg class="i"><use href="#i-book"/></svg>Словарь терминов</a></nav>`
-    + `<div class="lmods">${ready.map(mod).join('')}${soon.map(mod).join('')}</div>`;
+  const card = m => { const n = LEARN.indexOf(m) + 1;
+    return `<a class="lcard" href="#learn/${m.id}"><span class="lch"><span class="lcn">Модуль ${n}</span><span class="lcd">${learnDoneN(m, P)} из ${m.lessons.length}</span></span>`
+      + `<span class="lct">${m.title}</span><span class="lcp">${m.lead}</span>${lbar(learnPct(m, P))}</a>`; };
+  return (next && Object.keys(P.done).length ? `<a class="lgo" href="#learn/${next.key}"><span class="lgx"><span class="lgc">Продолжить · «${next.m.title}», урок ${next.i + 1} из ${next.m.lessons.length}</span>`
+      + `<span class="lgt">${next.l.title}</span></span><span class="lgb">Открыть урок</span></a>` : '')
+    + `<div class="lcards">${ready.map(card).join('')}</div>`
+    + `<section class="lgs" aria-labelledby="lgsH"><div class="lgh"><h3 id="lgsH">Словарь</h3><p>${GLOSS.length} ${plural(GLOSS.length, ['термин', 'термина', 'терминов'])} · у каждого — объяснение, у многих — уроки, где он встречается</p></div>`
+    + `<div class="lterms">${LTERMS.map(glossBy).filter(Boolean).map(g => `<a href="#learn/gloss/${g.id}">${g.t}</a>`).join('')}</div></section>`;
 }
-// «Источники» under a lesson: references from learn.js (our file, not the network's). A plain link to the work's page is a
-// navigation, which the CSP's connect-src doesn't govern; a new tab with noopener noreferrer so the page can't reach back
-// A reference list as papers keep one: small type at the very end, «Authors (year). Title. Journal.», then our one line about it
-const learnSrc = s => s?.length ? `<section class="lsrc" aria-labelledby="lSrcH"><h3 id="lSrcH">Источники</h3><ol>`
-  + s.map(w => `<li>${w.a} (${w.y}). ${w.url ? `<a href="${w.url}" target="_blank" rel="noopener noreferrer">${w.t}<span class="sr"> (откроется в новой вкладке)</span></a>` : w.t}. <i>${w.j}</i>. <span class="lsn">${w.n}</span></li>`).join('')   // a book with no stable page: the title alone
-  + '</ol></section>' : '';
+// #learn/<module>: its lessons with their length and marks — where a module's card and a phone lesson's «‹» lead
+function learnModule(m) {
+  const P = learnProg(), n = LEARN.indexOf(m) + 1;
+  return `<div class="lsub">${LBACK}<div class="lmeta">Модуль ${n} · ${learnDoneN(m, P)} из ${m.lessons.length}</div><h2 id="lTitle" tabindex="-1">${m.title}</h2><p class="lsl">${m.lead}</p>${lbar(learnPct(m, P))}`
+    + `<ol class="llist">${m.lessons.map((l, j) => { const d = P.done[m.id + '/' + l.id];
+      return `<li><a class="lrow${d ? ' dn' : ''}" href="#learn/${m.id}/${l.id}"><i aria-hidden="true">${d ? '✓' : ''}</i><span class="lt">${j + 1}. ${l.title}${d ? '<span class="sr"> (пройдено)</span>' : ''}</span><span class="lm">${learnMin(l.min)}</span></a></li>`; }).join('')}</ol></div>`;
+}
+// a work as a paper's reference list writes it: «Authors (year). Title. Journal.», then our one line about it. Our file's links, not
+// the network's; a plain link is a navigation, which the CSP's connect-src doesn't govern; noopener so the page can't reach back
+const learnRef = w => `${w.a} (${w.y}). ${w.url ? `<a href="${w.url}" target="_blank" rel="noopener noreferrer">${w.t}<span class="sr"> (откроется в новой вкладке)</span></a>` : w.t}. <i>${w.j}</i>. <span class="lsn">${w.n}</span>`;   // a book with no stable page: the title alone
+const learnSrc = s => s?.length ? `<section class="lsrc" aria-labelledby="lSrcH"><h3 id="lSrcH">Источники</h3><ol>${s.map(w => `<li>${learnRef(w)}</li>`).join('')}</ol></section>` : '';
+// «Источники» (#learn/src): every work the lessons rest on, once, with the lessons that use it
+function learnSources() {
+  const by = new Map();
+  for (const m of LEARN) for (const l of m.lessons) for (const w of l.src || []) { if (!by.has(w)) by.set(w, []); by.get(w).push(`<a href="#learn/${m.id}/${l.id}">${l.title}</a>`); }
+  const list = [...by].sort(([a], [b]) => a.a.localeCompare(b.a, 'ru') || a.y - b.y);
+  return `<div class="lsub">${LBACK}<h2 id="lTitle" tabindex="-1">Источники</h2><p class="lsl">Работы, на которые опираются уроки. Краткое содержание — своими словами.</p>`
+    + `<ol class="lsrcs">${list.map(([w, u]) => `<li>${learnRef(w)}<span class="gu">В уроках: ${u.join(', ')}</span></li>`).join('')}</ol></div>`;
+}
 // «Проверьте себя»: the lesson's questions (learn.js CHECKS). The answers come in an order shuffled by the lesson and question
 // (the same every time, so the right one isn't always first); a tap marks the pick, the right answer and shows why. Nothing is stored
 const learnOrder = (seed, n) => { let h = 7; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const o = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; };
-const learnCheck = (l, key) => l.check?.length ? `<section class="lchk" aria-labelledby="lChkH"><h3 id="lChkH">Проверьте себя</h3>`
-  + l.check.map((q, qi) => `<fieldset class="lq" data-q="${qi}"><legend>${qi + 1}. ${q.q}</legend><div class="lqa">`
-    + learnOrder(key + '/' + qi, q.a.length).map(ai => `<button type="button" data-a="${ai}" aria-pressed="false">${q.a[ai]}</button>`).join('')
+const learnCheck = (l, key) => l.check?.length ? `<section class="lchk" aria-labelledby="lChkH"><h3 id="lChkH" class="sr">Проверьте себя</h3>`
+  + l.check.map((q, qi) => `<fieldset class="lq" data-q="${qi}"><legend>${q.q}</legend><div class="lqa">`
+    + learnOrder(key + '/' + qi, q.a.length).map(ai => `<button type="button" data-a="${ai}" aria-pressed="false">${nbPct(q.a[ai])}</button>`).join('')
     + '</div><p class="lqw" aria-live="polite"></p></fieldset>').join('') + '</section>' : '';
 function learnAnswer(b, x) {
   const fs = b.closest('.lq'), q = x.l.check[+fs.dataset.q], a = +b.dataset.a, ok = a === q.ok;
@@ -74,8 +89,7 @@ function learnGloss() {
   const uses = {};
   for (const m of LEARN) for (const l of m.lessons) for (const t of new Set([...l.body.matchAll(/data-term="([^"]+)"/g)].map(r => r[1]))) (uses[t] ||= []).push(`<a href="#learn/${m.id}/${l.id}">${l.title}</a>`);
   const list = [...GLOSS].sort((a, b) => a.t.localeCompare(b.t, 'ru'));
-  return `<nav class="lgl" aria-label="Учёба"><a href="#learn"><svg class="i"><use href="#i-back"/></svg>Все модули</a></nav>`
-    + `<article class="panel doc lgpage"><h2 id="lTitle" tabindex="-1">Словарь</h2><p class="mute">Термины уроков и сайта простыми словами. В уроках термин подчёркнут пунктиром: наведите или нажмите, чтобы увидеть объяснение.</p>`
+  return `<article class="lsub">${LBACK}<h2 id="lTitle" tabindex="-1">Словарь</h2><p class="lsl">Термины уроков и сайта простыми словами. В уроках термин подчёркнут пунктиром: наведите или нажмите, чтобы увидеть объяснение.</p>`
     + `<input type="search" id="lgq" class="lgq" placeholder="Найти термин" aria-label="Найти термин" autocomplete="off">`
     + `<dl class="gdl">${list.map(g => `<div id="g-${g.id}" tabindex="-1" data-s="${[g.t, g.d, ...(g.kw || [])].join(' ').toLowerCase()}"><dt>${g.t}</dt><dd>${g.d}`
       + (uses[g.id] ? `<span class="gu">В уроках: ${uses[g.id].join(', ')}</span>` : '') + '</dd></div>').join('')}</dl>`
@@ -111,27 +125,36 @@ function learnTerms(box) {
     d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-expanded', 'false'); d.setAttribute('aria-label', d.textContent + ' — что это'); });
 }
 function learnPage(x) {
-  const {m, l, i, key} = x, P = learnProg(), n = LEARN.indexOf(m) + 1, done = P.done[key], nx = m.lessons[i + 1];
-  const toc = m.lessons.map((y, j) => { const k = m.id + '/' + y.id;
-    return `<li><a href="#learn/${k}"${j === i ? ' aria-current="page"' : ''}><span class="ln">${j + 1}</span><span class="lt">${y.title}</span>${P.done[k] ? '<svg class="i lck" aria-label="пройдено"><use href="#i-check"/></svg>' : ''}</a></li>`; }).join('');
-  const tries = (l.try || []).map((t, j) => `<div><button data-ltry="${j}"${t.primary ? ' class="primary"' : ''}><svg class="i"><use href="#i-play"/></svg>${t.label}</button>${t.note ? `<span class="mute">${t.note}</span>` : ''}</div>`).join('');
-  // a phone: the module's list folds at the top; wider: it stands beside the lesson, always open
-  return `<div class="lgrid"><nav class="ltoc" aria-label="Уроки модуля"><details${isPhone() ? '' : ' open'}><summary>Модуль ${n} · ${m.title} <span class="lprog">${learnDoneN(m, P)} из ${m.lessons.length}</span></summary>`
-    + `<ol>${toc}</ol><a class="lall" href="#learn"><svg class="i"><use href="#i-back"/></svg>Все модули</a><a class="lall" href="#learn/gloss"><svg class="i"><use href="#i-book"/></svg>Словарь</a></details></nav>`
-    + `<article class="panel doc lart"><div class="lmeta faint">Модуль ${n} · урок ${i + 1} из ${m.lessons.length} · ${learnMin(l.min)}</div>`
-    + `<h2 id="lTitle" tabindex="-1">${l.title}</h2>`
-    + (l.key?.length ? `<aside class="lkey" aria-labelledby="lKeyH"><h3 id="lKeyH">Главное</h3><ul>${l.key.map(k => `<li>${k}</li>`).join('')}</ul></aside>` : '') + l.body
-    + (tries ? `<div class="ltry"><h3>Проверьте сами</h3>${l.tryLead ? `<p>${l.tryLead}</p>` : ''}<div class="lta">${tries}</div></div>` : '')
-    + learnCheck(l, key) + learnSrc(l.src)
-    + `<div class="lend"><button id="lDone" aria-pressed="${!!done}" title="${done ? `Отмечено ${fmtDay(Date.parse(done))}. Нажмите, чтобы снять отметку` : 'Отметка сохраняется в профиле'}">${done ? '<svg class="i"><use href="#i-check"/></svg>Пройдено' : 'Отметить пройденным'}</button>`
-    + (nx ? `<a class="lnext" href="#learn/${m.id}/${nx.id}">Дальше: <b>${nx.title}</b></a>` : `<a class="lnext" href="#learn">Все модули</a>`) + '</div></article></div>';
+  const {m, l, i, key} = x, P = learnProg(), done = P.done[key], nx = m.lessons[i + 1], pct = learnPct(m, P), N = m.lessons.length;
+  const toc = m.lessons.map((y, j) => { const k = m.id + '/' + y.id, d = P.done[k];
+    return `<li><a href="#learn/${k}"${d ? ' class="dn"' : ''}${j === i ? ' aria-current="page"' : ''}><i aria-hidden="true">${d ? '✓' : ''}</i><span>${y.title}${d ? '<span class="sr"> (пройдено)</span>' : ''}</span></a></li>`; }).join('');
+  // the words before the button's name differ by width (canvas LessonDesk / LearnPhone); a name with its own colon takes a dash
+  const tries = (l.try || []).map((t, j) => `<div><button data-ltry="${j}">${j ? '' : `<span class="lw">Проверьте сами — </span><span class="lp">Проверить${t.label.includes(':') ? ' —' : ':'} </span>`}${t.label}</button>${t.note ? `<span class="ltn">${t.note}</span>` : ''}</div>`).join('');
+  // from 1024 the module's list stands beside the lesson; narrower, a bar over it leads back to the module (canvas LearnPhone)
+  return `<div class="lgrid"><nav class="ltoc" aria-label="Уроки модуля">${LBACK}<div class="ltm">${m.title}</div>${lbar(pct)}<ol>${toc}</ol><a class="lback" href="#learn/gloss">Словарь</a></nav>`
+    + `<nav class="lph" aria-label="Модуль"><a href="#learn/${m.id}" aria-label="К модулю «${m.title}»"><svg class="i"><use href="#i-back"/></svg></a><div class="lpt"><span>${m.title}</span><span> · ${i + 1} из ${N}</span></div>${lbar(pct)}</nav>`
+    + `<article class="doc lart"><div class="lmeta">Урок ${i + 1} из ${N}</div><h2 id="lTitle" tabindex="-1">${l.title}</h2>`
+    + (l.key?.length ? `<aside class="lkey" aria-label="Главное"><b>Главное<span class="lw">.</span></b> <span class="lkt">${nbPct(l.key.join(' '))}</span></aside>` : '') + l.body
+    + learnCheck(l, key)
+    + `<div class="lend">${tries ? `<div class="ltry">${tries}${l.tryLead ? `<p class="ltn">${l.tryLead}</p>` : ''}</div>` : ''}<div class="lon">`
+    + (nx ? `<a class="lnext" href="#learn/${m.id}/${nx.id}" title="${nx.title}">Следующий урок →</a>` : `<a class="lnext" href="#learn">Все модули</a>`)
+    + `<button id="lDone" aria-pressed="${!!done}" title="${done ? `Отмечено ${fmtDay(Date.parse(done))}. Нажмите, чтобы снять отметку` : 'Отметка сохраняется в профиле'}">${done ? '<svg class="i"><use href="#i-check"/></svg>Пройдено' : 'Отметить пройденным'}</button></div></div>`
+    + learnSrc(l.src) + '</article></div>';
+}
+// the canvas puts «Проверить» before the questions on a phone and in the last line beside «Следующий урок» wider: the block itself
+// moves, so Tab goes the way the eye does and an answered question stays answered when the width changes
+const learnMq = matchMedia('(max-width:700px)');
+function learnPlace() {
+  const t = $('#learnBody .ltry'), end = $('#learnBody .lend'), q = $('#learnBody .lchk');
+  if (!t) return;
+  if (learnMq.matches) (q || end).before(t); else end.prepend(t);
 }
 function renderLearn() {
   const box = $('#learnBody');
   if (!LEARN) {
     if (box.querySelector('.lsk')) return;   // already loading: drawn again, the placeholders' wave would start over (motion.js)
     // loading: the list's shape in grey; an error says so with a retry (the texts are a file of this site, not the network's)
-    box.innerHTML = '<div class="lmods" aria-busy="true" aria-label="Загружаю уроки">' + '<div class="panel lmod lsk"><i class="wv"></i><i class="wv"></i><i class="wv"></i><i class="wv"></i></div>'.repeat(2) + '</div>';
+    box.innerHTML = '<div class="lcards" aria-busy="true" aria-label="Загружаю уроки">' + '<div class="lcard lsk"><i class="wv"></i><i class="wv"></i><i class="wv"></i></div>'.repeat(6) + '</div>';
     loadLearn().then(() => { if (hooks.page() === 'learn') renderLearn(); }, () => {
       if (hooks.page() !== 'learn') { box.innerHTML = ''; return; }   // the next visit loads afresh
       box.innerHTML = '<div class="banner bad"><svg class="i"><use href="#i-bad"/></svg><div><b>Не удалось загрузить уроки.</b> Проверьте интернет и попробуйте ещё раз. <div style="margin-top:8px"><button id="lRetry">Повторить</button></div></div></div>';
@@ -140,17 +163,17 @@ function renderLearn() {
     return;
   }
   tipHide();
-  const gl = /^gloss(\/|$)/.test(learnPath);
-  let x = gl ? null : learnLesson();
-  if (learnPath && !x && !gl) { learnPath = ''; hooks.setHash(); }  // a lesson that isn't (or no longer is) there, or a module alone: the list
-  box.innerHTML = gl ? learnGloss() : x ? learnPage(x) : learnList();
-  learnTerms(box);
+  const gl = /^gloss(\/|$)/.test(learnPath), src = learnPath === 'src', x = gl || src ? null : learnLesson(), mod = !x && LEARN.find(m => m.id === learnPath && m.lessons.length);
+  if (learnPath && !x && !mod && !gl && !src) { learnPath = ''; hooks.setHash(); }  // a lesson that isn't (or no longer is) there: the list
+  box.innerHTML = gl ? learnGloss() : src ? learnSources() : x ? learnPage(x) : mod ? learnModule(mod) : learnList();
+  $('#learn').dataset.v = x ? 'lesson' : learnPath ? 'sub' : 'list';   // the page's own head is the overview's; a phone's lesson takes the whole screen
+  learnTerms(box); learnPlace();
   hooks.setTitle();
   // a new lesson opened from a link inside the page: the keyboard goes on from its title, not from the top of the document;
   // a term of the dictionary (#learn/gloss/<id>, from a hint or the search): scrolled to, focused and flashed
   const term = gl && learnPath.split('/')[1], te = term && $('#g-' + term);
   if (te) setTimeout(() => { te.scrollIntoView({block:'center'}); te.focus({preventScroll:true}); te.classList.remove('flash'); void te.offsetWidth; te.classList.add('flash'); }, 50);
-  else if (learnShown != null && learnShown !== learnPath && (x || gl)) $('#lTitle').focus({preventScroll:true});
+  else if (learnShown != null && learnShown !== learnPath && learnPath) $('#lTitle').focus({preventScroll:true});
   learnShown = learnPath;
   if (gl) $('#lgq').oninput = e => { const q = e.target.value.trim().toLowerCase(); let n = 0;
     box.querySelectorAll('.gdl>div').forEach(d => { const on = !q || d.dataset.s.includes(q); d.hidden = !on; n += on; }); $('#lgnone').hidden = n > 0; };
@@ -232,6 +255,7 @@ $('#learnBody').addEventListener('click', e => {
   if (d) { if (tipFor === d && !hoverable.matches) tipHide(); else tipShow(d); }   // a mouse closes it by leaving, Esc or a click elsewhere
 });
 // the terms' hints: a mouse shows one on hover (and keeps it while the pointer is on the hint); keys and taps toggle it
+learnMq.addEventListener('change', learnPlace);
 const learnBox = $('#learnBody'), hoverable = matchMedia('(hover:hover)');
 learnBox.addEventListener('mouseover', e => { if (!hoverable.matches) return;
   const d = e.target.closest('dfn[aria-expanded]'); if (d) tipLater(() => tipShow(d)); else if (e.target.closest('#lTip')) clearTimeout(tipTimer); });
