@@ -145,8 +145,10 @@ function btFold(on) {
   if (!on) { if (sec.classList.contains('bt-fold')) { sec.classList.remove('bt-fold'); $('#btSumEdit').setAttribute('aria-expanded', 'true'); } return; }
   const r = btRes, s = r.settings, days = Math.round(r.days);
   $('#btSumT').textContent = M.STRATEGIES[s.strategy] || M.STUDY[s.strategy] || '';
-  $('#btSumS').textContent = [s.custom ? `${s.custom.length} ${plural(s.custom.length, ['монета', 'монеты', 'монет'])} · свой список` : `Топ-${s.top} ${s.pit ? 'на каждый момент' : 'по сегодняшнему'}`,
-    r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, s.tf, `риск ${+(s.risk * 100).toFixed(1)}%`,
+  // in the form's own words (canvas Backtest768: «Топ-50 честно · 3 года · 4ч · риск 1% · тейк 1 : 2»)
+  const opt = (id, v) => [...$(id).options].find(o => o.value === v)?.textContent.split(' — ')[0] ?? v;
+  $('#btSumS').textContent = $('#btSumS').title = [s.custom ? `${s.custom.length} ${plural(s.custom.length, ['монета', 'монеты', 'монет'])} · свой список` : `Топ-${s.top} ${opt('#btPit', s.pit ? 'pit' : 'now')}`,
+    r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, opt('#btTf', s.tf), `риск ${+(s.risk * 100).toFixed(1)}%`,
     ...(s.strategy === 'fib' ? [] : [s.rr ? `тейк 1 : ${s.rr}` : 'тейк к центру'])].join(' · ');
   sec.classList.add('bt-fold'); $('#btSumEdit').setAttribute('aria-expanded', 'false');
 }
@@ -219,10 +221,11 @@ function btEstimate() {
   const stale = btStale();
   if (btBusy) return;   // the status line is the run's
   const s = btSettings(), per = btPeriod(), days = per.days || 0, bars = days * 864e5 / TFMS[s.tf] + 450;
-  if (stale) { btSay(' '); $('#btStatus').innerHTML = '<b style="color:var(--acc-t)">Настройки изменены — результат ниже ещё для прежних.</b> Нажмите «Запустить», чтобы пересчитать.'; return; }
-  if (btRes) { btSay(btRes.status || '', true); return; }   // back to the settings of the result on screen
+  // what stops a run is told first, over a faded result too
   if (s.custom && !s.custom.length) { btSay('Впишите монеты через запятую, например: BTC, ETH, SOL.'); return; }
   if (per.err) { btSay(per.err); return; }
+  if (stale) { btSay(' '); $('#btStatus').innerHTML = '<b style="color:var(--acc-t)">Настройки изменены — результат ниже ещё для прежних.</b> Нажмите «Запустить», чтобы пересчитать.'; return; }
+  if (btRes) { btSay(btRes.status || '', true); return; }   // back to the settings of the result on screen
   // with stored history (history.js) a coin is one file a month from R2 (r2.dev gives ~35 files a second) and one request for
   // the newest candles; without it ~1000 candles a request at the throttle's pace. Measured 09.11: 1h, a year, 209 coins —
   // 83 s with stored history, 185 s without. The index is asked once; the estimate redraws when it comes. The honest pool is
@@ -256,7 +259,11 @@ async function runBacktest() {
   // the second click of a double click on «Запустить» lands on «Остановить»: within half a second of the start it is not a stop
   if (btBusy) { if (btCtl && performance.now() - btCtl.t > 500) { btCtl.stop = true; btLock(true); $('#btStatus').textContent = 'Останавливаю…'; } return; }
   const ctl = btCtl = {stop:false, t:performance.now()}, stop = () => { if (ctl.stop) throw STOPPED; };
+  // the keyboard's place: a pressed button is locked during the calculation, hidden or drawn anew by the run, and the browser then drops
+  // the focus to the page's top. From the start's buttons it goes to «Остановить», at the end — to «Запустить» (its folded twin)
+  const kb = $('#backtest').contains(document.activeElement), kbE = $('#btEmpty').contains(document.activeElement);
   btBusy = true; btButton(true); btSay('Беру список пар…'); $('#btStatus').classList.add('busy'); btShow();
+  if (kbE) $('#btStop').focus({preventScroll:true});
   const bar = x => { $('#btBar').style.width = Math.round(x * 100) + '%'; }; bar(0);
   const s = btSettings(), per = btPeriod(), days = per.days, tfms = TFMS[s.tf];
   const st = $('#btStatus'); let ok = false;
@@ -334,11 +341,12 @@ async function runBacktest() {
   } catch (e) {
     st.textContent = e === STOPPED ? 'Остановлено. Загруженная история сохранилась — следующий запуск продолжит с неё.' : 'Ошибка: ' + btErr(e);
   }
-  if (document.activeElement === $('#btStop')) $('#btRun').focus({preventScroll:true});   // the button under the keyboard goes away
   btBusy = false; btCtl = null; btButton(false); btLock(false); $('#btStatus').classList.remove('busy'); btShow();
   // the form may have changed while the run was on: then the result is for the settings before the change, and says so;
   // after a stop or an error the line keeps its message, only the fading follows the form
   if (ok) { btFold(true); btEstimate(); } else btStale();
+  const f = document.activeElement;
+  if (kb && (!f || f === document.body || !f.getClientRects().length)) [$('#btRun'), $('#btSumRun')].find(b => b.getClientRects().length)?.focus({preventScroll:true});
   setTimeout(btCacheShow, 1500);   // the files of this run are still being written to the cache
 }
 function groupRow(name, list) {
@@ -414,11 +422,13 @@ function btVerdictShow() {
     ok = false; t = 'Итог может быть завышен: монеты выбраны вручную';
     act = `<p>Бэктест не знает, почему в списке именно они. Если их выбрали сейчас — потому что они в топе или на них стратегия выигрывала, — в список не попали монеты, которые тогда были в топе, а потом упали, а живой бот год назад так выбрать не мог. Без поправки: ${rr(st.expR)} на сделку${st.n < 30 ? `, и сделок всего ${st.n} — для выводов мало` : ''}.</p><button class="primary" data-honest="${n}">Сравнить с честным топ-${n} на каждый момент</button>`;
   }
+  const kb = $('#btVerdict').contains(document.activeElement);   // «Прервать» / «Сравнить» are drawn anew: the keyboard stays in the block
   $('#btTrust').className = 'btv' + (ok ? ' ok' : act ? ' warn' : '');
   // the answer, then the three checks in a row (canvas «Бэктест»): what each needs and what it got; green only when it passes.
   // Why — in «Подробнее» in the block's corner, with the held-out share and its table
   $('#btVerdict').innerHTML = `<div class="btv-h"><i></i>Можно ли верить</div><div class="btv-t">${t}</div>${act && `<div class="btv-a">${act}</div>`}${btChecks(r, {sf, so, name, overfit, dsr})}`;
   $('#btWhy').innerHTML = `${x && `<div class="btrand">${x}</div>`}${rk ? btRandLine(r) : ''}${btDsrLine(r)}`;
+  if (kb) ($('#btVerdict button') || $('#btTrust .btwhy>summary')).focus({preventScroll:true});
 }
 // one cell per check: the name, the result (green only when it passes) and what it needs; the comparison with random entries
 // keeps its progress, «Прервать» and «Сравнить» here (#btRandN is updated by btRandom between redraws)
@@ -431,7 +441,7 @@ function btChecks(r, {sf, so, name, overfit, dsr}) {
     : cell(L, '—', false, 'не посчитать для этих настроек');
   // a plus on the held-out part after no plus on the fitting part proves nothing: not green (audit J1, 21.12)
   const hold = cell(`<span title="${name[1]} периода">Отложенный период</span>`, so.n ? rr(so.expR) : '—', so.n > 0 && so.expR > 0 && sf.expR > 0 && !overfit,
-    so.n ? `подбор ${rr(sf.expR)}${overfit ? ' — подгонка' : sf.expR > 0 ? '' : ' — без плюса'}` : 'в нём нет сделок');
+    so.n ? !sf.n ? 'в подборе нет сделок' : `подбор ${rr(sf.expR)}${overfit ? ' — подгонка' : sf.expR > 0 ? '' : ' — без плюса'}` : 'в нём нет сделок');
   const s = M.sharpeOf(r.trades.map(t => t.r)), N = r.tries || 1;
   const tries = cell('С поправкой на перебор', dsr ? pc(dsr.p) : '—', !!dsr && dsr.p * 100 >= RAND_BAR,
     dsr ? `${N} ${plural(N, ['вариант', 'варианта', 'вариантов'])} настроек` : !s || s.n < 30 ? 'мало сделок для оценки' : 'нет плюса — проверять нечего');
@@ -482,10 +492,14 @@ function btRandom(r = btRes) {
   setTimeout(slice, 0);
 }
 // the balance chart with the band of random entries (it comes with the comparison) and the start of the held-out part
+const NO_TRADES = 'Сделок нет — сигналов с такой силой за период не было';
 function btChartShow() {
   const r = btRes, hold = +$('#btHold').value || 0.3, end = r.to + TFMS[r.settings.tf];
+  if (!r.trades.length) { $('#btChart').innerHTML = `<div class="hempty">${NO_TRADES}</div>`; return; }
+  const kb = $('#btChart').contains(document.activeElement);
   $('#btChart').innerHTML = equityChart({start:r.start, balance:r.balance, closed:r.trades}, end, 'bt', {band:r.rand?.band, cut:end - hold * (end - r.from)})
-    + (r.trades.length ? `<div class="btleg"><span><i class="l1"></i>баланс стратегии</span>${r.rand === null ? '' : `<span title="В этих границах держались 90% случайных прогонов: те же монеты, число сделок и выходы, но моменты и стороны входа случайные${r.rand?.stopped ? '. Сравнение прервано' : ''}"><i class="l2"></i>разброс ${RAND_RUNS} случайных входов</span>`}<span><i class="l3"></i>отложенный период (${btParts(r).name[1]})</span></div>` : '');
+    + `<div class="btleg"><span><i class="l1"></i>баланс стратегии</span>${r.rand === null ? '' : `<span title="В этих границах держались 90% случайных прогонов: те же монеты, число сделок и выходы, но моменты и стороны входа случайные${r.rand?.stopped ? '. Сравнение прервано' : ''}"><i class="l2"></i>разброс ${RAND_RUNS} случайных входов</span>`}<span><i class="l3"></i>отложенный период (${btParts(r).name[1]})</span></div>`;
+  if (kb) $('#btChart .hchart').focus({preventScroll:true});
   eqRestore('bt');
 }
 function renderBacktest() {
@@ -577,6 +591,8 @@ $('#btSave').onclick = async () => {
   const s = btSettings(), usesReg = s.regimeOnly !== 'any' || s.strategy === 'switch';
   // a study idea is not in M.STRATEGIES: a profile would fall back to the default strategy (cleanProfile, the bot's oneOf)
   if (M.isStudy(s)) return toast('Учебные стратегии бот не торгует', 'Сохранить можно настройки рабочей стратегии.', 'info');
+  // an empty «Свой список» would become a profile without coins (its link — a top-150 one, cleanProfile)
+  if (s.custom && !s.custom.length) return toast('Список монет пуст', 'Впишите монеты через запятую, например: BTC, ETH, SOL.', 'info');
   // the profile keeps how the market regime was tested — the flat / impulse border and BTC alone or BTC+ETH+SOL — and the bot
   // reads it the same way, on the profile's timeframe
   const name = await ask({title:'Сохранить как профиль бота', text:'Под этим названием профиль появится в «Мой бот» — там его можно выбрать для торговли.',
@@ -588,6 +604,12 @@ $('#btSave').onclick = async () => {
       ...(s.fixedRisk ? {fixedRisk:true} : {}), ...(usesReg ? {erMax, ...(s.regimeSrc === 'btc' ? {regimeSrc:'btc'} : {})} : {})}});
   toast(`Профиль «${hooks.cleanName(name)}» добавлен`, 'Журнал → Мой бот: нажмите на него, чтобы бот торговал по этим правилам', 'ok', () => hooks.goMine());
 };
+// two selects in one field, each as wide as its value: a click on the field's free part opens the last one shown
+document.querySelectorAll('#backtest .btduo').forEach(d => d.addEventListener('click', e => {
+  if (e.target !== d) return;
+  const s = [...d.querySelectorAll('select')].filter(x => x.getClientRects().length).pop();
+  s.focus(); try { s.showPicker(); } catch { /* no showPicker (Safari): the focus only */ }
+}));
 $('#btRun').onclick = runBacktest;
 // the folded form's line: «Запустить снова» is the form's «Запустить» (a second click during a run stops it, as there)
 // #btRun is disabled while the calculation runs (it can't be stopped) and while stopping: then this one does nothing either
@@ -656,7 +678,7 @@ btTradesP = tradesPanel({
   viewKey:'bt', period:() => btRes ? [btRes.from, btRes.to] : null,   // days outside the run are drawn without a fill
   trades:() => btRes && btRes.trades.map(x => ({...M.normTrade(x), score:x.snap?.score ?? null})), score:true,
   open:id => { const x = btRes?.trades.find(t => String(t.id) === String(id)); if (x) showTrade(x, {isOpen:false, who:'бэктест', set:btRes.settings}); },
-  noneText:'Сделок нет — сигналов с такой силой за период не было'});
+  noneText:NO_TRADES});
 // the backtest opens on the rules that held up over a year (the shared bot trades by the same), not on a setup that loses
 $('#btDays').value = '60'; btFromProf(hooks.firstPreset()); btShow();
 document.fonts?.ready.then(btFit);   // measured in the site's font

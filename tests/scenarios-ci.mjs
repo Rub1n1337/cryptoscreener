@@ -865,6 +865,44 @@ scenario('backtest-heldout', async () => {
   eq(await held(.4, .1), [false, 'подбор +0.40R — подгонка'], 'the held-out part is far worse');
 });
 
+// the independent check of wave 9 (22.12): the keyboard's place through a run, a stop and the comparison; a run without trades; the
+// lists' words by the boards; an empty list of coins is not saved as a profile
+scenario('backtest-check', async () => {
+  const ctx = await context(fakeServer()); let hang = false; const held = [];
+  await ctx.route(/\/klines/, (r, q) => hang ? void held.push(r) : r.fallback());
+  const A = await btTab(ctx), at = () => A.evaluate(() => document.activeElement.id || document.activeElement.tagName), txt = s => A.evaluate(s => document.querySelector(s).textContent.replace(/\s+/g, ' ').trim(), s);
+  const setV = (id, v) => A.evaluate(([id, v]) => { const e = document.querySelector(id); e.value = v; e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); }, [id, v]);
+  // the empty list: nothing is asked, the reason is said
+  await setV('#btTop', 'custom'); await setV('#btCustom', ''); await click(A, '#btSave');
+  await until(A, () => /Список монет пуст/.test(document.body.innerText), null, 'the empty list is refused');
+  await setV('#btTop', '50');
+  // Enter on «Запустить», then on «Остановить»: the focus is back on «Запустить»
+  hang = true; await A.focus('#btRun'); await A.keyboard.press('Enter');
+  await until(A, () => /^(Беру|Загружаю)/.test(document.querySelector('#btStatus').textContent), null, 'the count');
+  await A.focus('#btStop'); await A.waitForTimeout(600); await A.keyboard.press('Enter'); hang = false; for (const r of held.splice(0)) await r.fallback();
+  await until(A, () => /^Остановлено/.test(document.querySelector('#btStatus').textContent), null, 'stopped');
+  eq(await at(), 'btRun', 'the focus after a stop');
+  await A.keyboard.press('Enter'); await btDone(A);
+  eq(await at(), 'btRun', 'the focus after a run');
+  // no trades: the chart and the list say the same, the fitting part has no «—»
+  await A.evaluate(async () => { const { btRes: r, renderBacktest } = await import('/app/backtest.js'); window.T0 = r.trades; r.trades = []; renderBacktest(); });
+  eq([await txt('#btChart'), await txt('#btTrades')], Array(2).fill('Сделок нет — сигналов с такой силой за период не было'), 'a run without trades');
+  await A.evaluate(async () => {
+    const { btRes: r, renderBacktest } = await import('/app/backtest.js'), d = r.to - r.from;
+    r.trades = Array.from({ length: 6 }, (_, i) => ({ id: 'x' + i, sym: i < 4 ? 'BTCUSDT' : 'ETHUSDT', side: 'LONG', entry: 64120, exit: 65000.5, sl: 63000, tp: 66000, qty: .0634, size: 4065, risk: 100, fees: 1, hold: 288e5, reason: 'тейк',
+      time: r.to - d * .1, tclose: r.to - d * .1 + 288e5 + i, r: i ? 1 : -1, pnl: i ? 100 : -100 }));
+    renderBacktest(); });
+  eq(await A.evaluate(() => document.querySelectorAll('#btVerdict .btchk-s')[1].textContent), 'в подборе нет сделок', 'the fitting part without trades');
+  eq(await A.evaluate(() => { const c = [...document.querySelector('#btTrades tr.row').cells].map(x => x.textContent.trim()); return [/^\d\d\.\d\d \d\d:\d\d$/.test(c[0]), c[3], c[7]]; }), [true, '64 120', '8ч'], 'the date, the price and the duration of a row');
+  await click(A, '#btRes [data-v=win]'); await click(A, '#btView [data-v=coins]'); await click(A, '#btCoins tr.crow');
+  eq([await txt('#btShown'), /^Все \d сдел\S+ (BTC|ETH) — без фильтра «Прибыльные», новые сверху$/.test(await txt('#btCoins .csub-cap'))], ['Показано 2 из 2 монетСбросить', true], 'the coins: what is shown, the opened coin');
+  await click(A, '#btView [data-v=list]'); await click(A, '#btRes [data-v=loss]'); await A.fill('#btq', 'ETH');
+  await until(A, () => /Сбросить фильтры/.test(document.querySelector('#btTrades').textContent), null, 'the search and the filter find nothing');
+  // narrower than 1024 the form folds into the line of the run's settings, in the form's words; «Запустить снова» keeps the focus
+  await A.setViewportSize({ width: 768, height: 1000 }); await click(A, '#btSumEdit'); await A.focus('#btRun'); await A.keyboard.press('Enter'); await btDone(A);
+  eq([await at(), /^Топ-50 честно · 60 дней · 4ч · риск \d%/.test(await txt('#btSumS'))], ['btSumRun', true], 'the folded form');
+});
+
 // v4 wave 8: every field of the profile form — loaded, changed, saved, the same after F5 and on the server; what the form does not
 // show (its own flat / impulse border) and a value it has no option for stay as they were
 const PROF = (set = {}, x = {}) => ({ id: 'p1', name: 'Первый', coins: { mode: 'top', top: 50 }, ...x, set: { method: 'log', N: 210, k: 3, tf: '1h', minScore: 60, strategy: 'revert', rr: 2, risk: 0.01, lev: 3, minWidth: 0, maxHL: 0, longOnly: false, coinErMax: 0,

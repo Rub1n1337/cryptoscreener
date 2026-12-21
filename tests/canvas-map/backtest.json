@@ -28,7 +28,22 @@
     { "id": "sec-3", "what": "заголовок «Деньги и выход»", "board": "main >> section >> nth=0 >> div:text-is('Деньги и выход')", "site": "#btForm .btsec h4 >> nth=2", "rel": "sec-1", "props": ["y", "text"] },
     { "id": "field", "what": "первое поле (стратегия)", "board": "main >> section >> nth=0 >> .fl .in >> nth=0", "site": "#btStrat", "rel": "sec-1", "props": ["x", "y", "w", "h", "radius", "bg", "border"] },
     { "id": "run", "what": "кнопка «Запустить»", "board": "main >> button:has-text('Запустить')", "site": "#btRun", "rel": "form", "props": ["x", "w", "h", "radius", "bg", "fs", "fw", "color"] },
-    { "id": "res", "what": "колонка итогов", "board": "main >> section.bt-res", "site": "#backtest .bt-r", "props": ["x", "y", "w"] }
+    { "id": "res", "what": "колонка итогов", "board": "main >> section.bt-res", "site": "#backtest .bt-r", "props": ["x", "y", "w"] },
+    {"id":"pre-2","what":"вторая готовая настройка","board":"main >> .bt-sub >> :scope > span >> nth=2","site":"#btForm .btpre > button >> nth=1","rel":"form","props":["h","bg","fs","text"]},
+    {"id":"pre-3","what":"третья готовая настройка","board":"main >> .bt-sub >> :scope > span >> nth=3","site":"#btForm .btpre > button >> nth=2","rel":"form","props":["h","bg","fs","text"]},
+    {"id":"l-1","what":"подпись «Идея входа»","board":"main >> section >> nth=0 >> .fl >> nth=0","site":"#btStratL","rel":"sec-1","props":["x","y","fs","fw","color"]},
+    {"id":"f-ch","what":"поле «Канал»","board":"main >> section >> nth=0 >> .fl .in >> nth=1","site":"#btMethod","rel":"sec-1","props":["x","y","w","h","border"]},
+    {"id":"f-n","what":"поле N","board":"main >> section >> nth=0 >> .fl .in >> nth=2","site":"#btN","rel":"sec-1","props":["x","y","w","h","border"]},
+    {"id":"f-k","what":"поле k","board":"main >> section >> nth=0 >> .fl .in >> nth=3","site":"#btK","rel":"sec-1","props":["x","y","w","h","border"]},
+    {"id":"hint-s","what":"строка об идее","board":"main >> section >> nth=0 >> div:text-matches('^В боковике')","site":"#btStratHint","rel":"sec-1","props":["x","y","fs","color","text"]},
+    {"id":"l-top","what":"подпись «Монеты»","board":"main >> section >> nth=0 >> .fl >> nth=4","site":"#btForm .btduo >> nth=0 >> label > span >> nth=0","rel":"sec-1","props":["x","y","fs","fw","color"]},
+    {"id":"l-days","what":"подпись «Период»","board":"main >> section >> nth=0 >> .fl >> nth=5","site":"#btForm .btduo >> nth=1 >> label > span >> nth=0","rel":"sec-1","props":["x","y","fs","fw","color"]},
+    {"id":"f-duo1","what":"поле «Монеты» (два списка)","board":"main >> section >> nth=0 >> .fl .in >> nth=4","site":"#btForm .btduo >> nth=0","rel":"sec-1","props":["x","b","w"]},
+    {"id":"f-duo2","what":"поле «Период» (два списка)","board":"main >> section >> nth=0 >> .fl .in >> nth=5","site":"#btForm .btduo >> nth=1","rel":"sec-1","props":["x","b","w"]},
+    {"id":"f-dep","what":"поле «Депозит»","board":"main >> section >> nth=0 >> .fl .in >> nth=6","site":"#btStart","rel":"sec-1","props":["x","y","w","h","border"]},
+    {"id":"f-risk","what":"поле «Риск»","board":"main >> section >> nth=0 >> .fl .in >> nth=7","site":"#btRisk","rel":"sec-1","props":["x","y","w","h","border"]},
+    {"id":"f-rr","what":"поле «Тейк»","board":"main >> section >> nth=0 >> .fl .in >> nth=8","site":"#btRR","rel":"sec-1","props":["x","y","w","h","border"]},
+    {"id":"fold","what":"строка «Фильтры входа»","board":"main >> section >> nth=0 >> div:text-matches('^Фильтры входа') >> nth=-1","site":"#btAdv > summary","rel":"sec-1","props":["x","w","fs","color"]}
   ],
   "known": []
 }
