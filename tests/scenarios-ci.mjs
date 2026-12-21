@@ -985,6 +985,33 @@ scenario('bot-form-leave', async () => {
   await click(A, '#bnew'); await drawer(A, '#bform'); await A.evaluate(() => { const b = document.querySelector('#pfSave'); b.click(); b.click(); }); await quiet(A);
   eq((await ls(A, 'sr_bot')).profiles.length, 3, 'one new profile');
 });
+// a profile → the backtest: every value the same as in the profile, those the form has no option for too (Топ-150 became Топ-100
+// without a word until 22.12). Both ways in («В бэктест», «Проверить в бэктесте»), the run, back to a profile; a timeframe the
+// backtest doesn't have is named in the message
+scenario('backtest-from-profile', async () => {
+  const odd = PROF({ minWidth: 4, risk: 0.0125, rr: 2.5, timeStop: 30, maxHL: 30, coinErMax: 0.25, lev: 4, regimeOnly: 'flat' }, { id: 'p2', name: 'Свои числа', coins: { mode: 'top', top: 150 } });
+  const ctx = await context(fakeServer(), botSeed('browser', PROF({}, { coins: { mode: 'top', top: 150 } }), odd, PROF({ tf: '1d' }, { id: 'p3', name: 'Дневной' }))), A = await tab(ctx, '#journal');
+  const F = ['btTop', 'btW', 'btRisk', 'btRR', 'btTS', 'btHL', 'btCoinER', 'btLev', 'btER'];
+  const form = () => A.evaluate(F => F.map(i => document.querySelector('#' + i).selectedOptions[0]?.textContent.replace(/ \(.*/, '') ?? null), F), tops = () => A.evaluate(() => [...document.querySelector('#btTop').options].map(o => o.value).join());
+  const there = () => until(A, () => !document.querySelector('#backtest').classList.contains('hidden'), null, 'the backtest'), back = async () => { await A.evaluate(() => { location.hash = '#journal'; }); await until(A, () => !document.querySelector('#journal').classList.contains('hidden'), null, 'the journal'); await quiet(A); };
+  await click(A, '#blist [data-pb=p1]'); await there();
+  eq([(await form())[0], await tops()], ['Топ-150', '20,50,100,150,200,custom'], '«В бэктест»: the number of coins, in its place in the list');
+  await back(); await click(A, '#blist [data-pe=p2]'); await drawer(A, '#bform'); await click(A, '#pfTest'); await there();
+  eq(await form(), ['Топ-150', '≥ 4%', '1.3%', '1 : 2.5', '30 свечей', 'T½ ≤ 30', 'пропускать ER ≥ 0.25', '4×', '< 0.20'], '«Проверить в бэктесте»: the form\'s values');
+  await back(); await click(A, '#blist [data-pb=p2]'); await there();
+  eq(await form(), ['Топ-150', '≥ 4%', '1.25%', '1 : 2.5', '30 свечей', 'T½ ≤ 30', 'пропускать ER ≥ 0.25', '4×', '< 0.20'], 'values without an option');
+  // the run takes them, and a profile saved from the backtest gets them back
+  await A.evaluate(() => { const d = document.querySelector('#btDays'); d.value = '7'; d.dispatchEvent(new Event('change', { bubbles: true })); });
+  await click(A, '#btRun'); await btDone(A);
+  eq(await A.evaluate(async () => { const s = (await import('/app/backtest.js')).btRes.settings; return [s.top, s.minWidth, s.risk, s.rr, s.timeStop, s.maxHL, s.coinErMax, s.lev, s.erMax]; }), [150, 4, 0.0125, 2.5, 30, 30, 0.25, 4, 0.2], 'the run\'s settings');
+  await click(A, '#btSave'); await confirm(A); await quiet(A);
+  const p = (await ls(A, 'sr_bot')).profiles.at(-1); eq([p.coins, p.set.risk, p.set.timeStop, p.set.erMax], [{ mode: 'top', top: 150 }, 0.0125, 30, 0.2], 'saved as a profile');
+  // the next profile: no foreign options; the timeframe the backtest doesn't have is said
+  await back(); await click(A, '#blist [data-pb=p3]'); await there();
+  eq([(await form())[0], await tops(), await A.evaluate(() => document.querySelectorAll('#backtest option[data-own]').length)], ['Топ-50', '20,50,100,200,custom', 1], 'the next profile: only its own border of the regime');
+  await until(A, () => /Таймфрейм 1d в бэктесте недоступен — взят 15m/.test(document.body.innerText), null, 'the timeframe is named');
+});
+
 // a phone: the system's «Назад» with unsaved edits asks, and works again after «Отмена»
 scenario('bot-form-phone', async () => {
   const ctx = await context(fakeServer(), botSeed(), UID1, true), A = await tab(ctx, '#journal'), shut = () => A.evaluate(() => document.querySelector('#bform').classList.contains('hidden'));

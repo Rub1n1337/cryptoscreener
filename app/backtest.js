@@ -104,14 +104,25 @@ function btSettings() {
           // the starting balance, and the stake of the risk: the balance (compounding, as the bots trade) or the start (fixedRisk)
           start:clamp(Math.round(+$('#btStart').value) || 10000, 100, 1e7), ...($('#btComp').checked ? {} : {fixedRisk:true})};
 }
+// rules may hold a value the form has no option for (Топ-150, a risk of 1.5%, T½ ≤ 30): it gets one of its own, in its place in the
+// list, until the next rules are put in (as pfSet in bot.js). Before 22.12 the coins went to the nearest option without a word,
+// the other fields came out empty and ran as their defaults
+const BT_OWN = {btTop:v => 'Топ-' + v, btRR:v => '1 : ' + v, btRisk:v => v + '%', btLev:v => v + '×', btW:v => `≥ ${v}%`, btHL:v => 'T½ ≤ ' + v, btCoinER:v => 'пропускать ER ≥ ' + v,
+  btTS:v => `${v} ${plural(+v, ['свеча', 'свечи', 'свечей'])}`, btER:v => '< ' + (+v).toFixed(Math.max(2, (v.split('.')[1] || '').length))};
+function btSet(id, val) {
+  const e = $('#' + id), v = String(val);
+  e.querySelectorAll('option[data-own]').forEach(o => o.remove());
+  if (![...e.options].some(o => o.value === v)) { const o = new Option(BT_OWN[id](v), v); o.dataset.own = ''; e.insertBefore(o, [...e.options].find(x => !(+x.value < +v)) || null); }
+  e.value = v;
+}
 function btFill(s) {
-  $('#btMethod').value = s.method; $('#btN').value = s.N; $('#btK').value = s.k; $('#btTf').value = TFMS[s.tf] && !['5m', '1d', '1w'].includes(s.tf) ? s.tf : '15m'; $('#btMin').value = s.minScore; $('#btHL').value = String(s.maxHL || 0); hlOpts('#btHL', $('#btTf').value);
-  $('#btStrat').value = s.strategy || 'revert'; $('#btLong').checked = !!s.longOnly; $('#btW').value = String(s.minWidth || 0);
+  $('#btMethod').value = s.method; $('#btN').value = s.N; $('#btK').value = s.k; $('#btTf').value = TFMS[s.tf] && !['5m', '1d', '1w'].includes(s.tf) ? s.tf : '15m'; $('#btMin').value = s.minScore; btSet('btHL', s.maxHL || 0); hlOpts('#btHL', $('#btTf').value);
+  $('#btStrat').value = s.strategy || 'revert'; $('#btLong').checked = !!s.longOnly; btSet('btW', s.minWidth || 0);
   // the take comes from the rules: a mark «2 was put in automatically» left by a study idea would turn it back to «к центру»
-  $('#btRR').value = String(s.rr || 0); delete $('#btRR').dataset.auto; $('#btRisk').value = String(Math.round((s.risk ?? M.RISK) * 1000) / 10); $('#btLev').value = String(s.lev ?? 1);
-  $('#btER').value = String(s.erMax ?? 0.15); $('#btReg').value = s.regimeOnly || (s.flatOnly ? 'flat' : 'any');
+  btSet('btRR', s.rr || 0); delete $('#btRR').dataset.auto; btSet('btRisk', Math.round((s.risk ?? M.RISK) * 1e4) / 100); btSet('btLev', s.lev ?? 1);
+  btSet('btER', s.erMax ?? 0.15); $('#btReg').value = s.regimeOnly || (s.flatOnly ? 'flat' : 'any');
   $('#btSrc').value = s.regimeSrc || 'majors';   // the bot always reads the regime from BTC+ETH+SOL
-  $('#btTS').value = String(s.timeStop ?? 48); $('#btSlots').value = String(M.slotsOf(s)); $('#btCoinER').value = String(s.coinErMax || 0);
+  btSet('btTS', s.timeStop ?? 48); $('#btSlots').value = String(M.slotsOf(s)); btSet('btCoinER', s.coinErMax || 0);
   $('#btComp').checked = !s.fixedRisk;   // the starting balance stays as the user set it
   btEstimate();
 }
@@ -148,7 +159,7 @@ function btFold(on) {
   // in the form's own words (canvas Backtest768: «Топ-50 честно · 3 года · 4ч · риск 1% · тейк 1 : 2»)
   const opt = (id, v) => [...$(id).options].find(o => o.value === v)?.textContent.split(' — ')[0] ?? v;
   $('#btSumS').textContent = $('#btSumS').title = [s.custom ? `${s.custom.length} ${plural(s.custom.length, ['монета', 'монеты', 'монет'])} · свой список` : `Топ-${s.top} ${opt('#btPit', s.pit ? 'pit' : 'now')}`,
-    r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, opt('#btTf', s.tf), `риск ${+(s.risk * 100).toFixed(1)}%`,
+    r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, opt('#btTf', s.tf), `риск ${+(s.risk * 100).toFixed(2)}%`,
     ...(s.strategy === 'fib' ? [] : [s.rr ? `тейк 1 : ${s.rr}` : 'тейк к центру'])].join(' · ');
   sec.classList.add('bt-fold'); $('#btSumEdit').setAttribute('aria-expanded', 'false');
 }
@@ -328,7 +339,7 @@ async function runBacktest() {
     const miss = s.pit ? [] : traded.filter(x => !hist[x]?.length && !failed.includes(x));   // a coin of the wider pool without history simply never makes the top
     const goneN = gone.filter(x => hist[x]?.length).length;
     st.textContent = `Готово: ${coinsLabel(btRes)}${goneN ? `, из них ${goneN} уже сняты с Binance` : ''}, ${per.custom ? per.label + ' (UTC)' : `${dt(btRes.from)} → ${dt(btRes.to + tfms)}`}, расчёт ${Math.round(performance.now() - t0)} мс.`
-      + ` ${btIdea(s)}${s.longOnly ? ', только LONG' : ''} · ${s.strategy === 'fib' ? '' : `RR ${s.rr ? '1:' + s.rr : 'к центру'} · `}старт $${money(s.start)} · риск ${(s.risk * 100).toFixed(1)}%${s.fixedRisk ? ` от старта ($${money(s.start * s.risk)} со сделки)` : ' от баланса (сложный процент)'} · плечо до ${s.lev}× · `
+      + ` ${btIdea(s)}${s.longOnly ? ', только LONG' : ''} · ${s.strategy === 'fib' ? '' : `RR ${s.rr ? '1:' + s.rr : 'к центру'} · `}старт $${money(s.start)} · риск ${(s.risk * 100).toFixed(2).replace(/0$/, '')}%${s.fixedRisk ? ` от старта ($${money(s.start * s.risk)} со сделки)` : ' от баланса (сложный процент)'} · плечо до ${s.lev}× · `
       + (btOwn(s) ? s.tf : `${METHOD_NAME[s.method]} (${s.N}, ${s.k}), ${s.tf}, сила ≥ ${s.minScore}${s.maxHL ? `, T½ ≤ ${s.maxHL}` : ''}${s.minWidth ? `, ширина ≥ ${s.minWidth}%` : ''}`) + `, ${s.timeStop ? 'тайм-стоп ' + s.timeStop : 'без тайм-стопа'}.`;
     // what makes the result incomplete goes to «Можно ли верить» (btWarnShow), the status line keeps the run's summary
     btRes.warn = [
@@ -418,7 +429,7 @@ function btVerdictShow() {
   // (Oct 2026: a list "of coins that were always in the top" made $228k a year with green here; the honest top-20 with the same
   // rules made $10.8k). A plus is never green; the comparison with the honest top of about the same size is one click away
   else if (s.custom && st.expR > 0) {
-    const tops = [...$('#btTop').options].map(o => +o.value).filter(Boolean), n = tops.reduce((a, b) => Math.abs(b - s.custom.length) < Math.abs(a - s.custom.length) ? b : a);
+    const tops = [...$('#btTop').options].filter(o => !('own' in o.dataset)).map(o => +o.value).filter(Boolean), n = tops.reduce((a, b) => Math.abs(b - s.custom.length) < Math.abs(a - s.custom.length) ? b : a);
     ok = false; t = 'Итог может быть завышен: монеты выбраны вручную';
     act = `<p>Бэктест не знает, почему в списке именно они. Если их выбрали сейчас — потому что они в топе или на них стратегия выигрывала, — в список не попали монеты, которые тогда были в топе, а потом упали, а живой бот год назад так выбрать не мог. Без поправки: ${rr(st.expR)} на сделку${st.n < 30 ? `, и сделок всего ${st.n} — для выводов мало` : ''}.</p><button class="primary" data-honest="${n}">Сравнить с честным топ-${n} на каждый момент</button>`;
   }
@@ -564,7 +575,7 @@ function btFromProf(p) {   // fill the backtest form from a profile: rules and c
   btFill(hooks.profSet(p));   // as the bot trades it: a profile without its own flat / impulse border uses the bot's (it was always 0.15 here)
   const c = p.coins || {};
   if (c.mode === 'list' && c.list?.length) { $('#btTop').value = 'custom'; $('#btCustom').value = c.list.map(s => s.replace(/USDT$/, '')).join(', '); }
-  else { const tops = [...$('#btTop').options].map(o => +o.value).filter(Boolean), want = +(c.top || 50); $('#btTop').value = String(tops.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a)); }
+  else btSet('btTop', +(c.top || 50));
   btEstimate();
 }
 function profToBacktest(p, who) {
