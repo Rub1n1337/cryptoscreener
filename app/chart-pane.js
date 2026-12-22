@@ -6,6 +6,7 @@
 // The page around the charts (toolbar, windows, the list, chips; «Стакан» and «Развернуть») stays in beta.js: it fills `ui`
 // with its functions and changes the shared state below through put(). Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
+import {lazy} from './core.js';
 
 let K = null;                       // toolkit from app/main.js, window.__sr.kit (renderChart, attachZoom, api, fp, …)
 const $ = s => document.querySelector(s);
@@ -925,8 +926,8 @@ export function put(o) {
     layout = layout, link = link, hoverT = hoverT, tool = tool, ruler = ruler, loopOn = loopOn, under = under, bookWant = bookWant} = o);
 }
 // the live part: loaded once, on the first chart that needs it; every chart then has its methods
-let live = false, liveP = null;
-export const loadLive = () => liveP ||= import('./chart-live.js').then(m => { m.install(Pane); live = true; redrawAll(); }, e => { liveP = null; throw e; });
+let live = false;
+export const loadLive = lazy(q => import('./chart-live.js' + q).then(m => { m.install(Pane); live = true; redrawAll(); }));
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, WS, WSF_PUB, WSF_MKT,
   sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,

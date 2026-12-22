@@ -380,6 +380,37 @@ await check('waitRe', async () => {
   } finally { await ctx.close(); }
 });
 
+// 22.12: a chart file that didn't load is asked again — by «Повторить», by the next press — and by its own address (some browsers
+// remember a module that failed). until(…) reads the page; the numbers of the card and the chart come over the fixture
+await check('retry', async () => {
+  const {ctx, page} = await open(browser, W, true, null); const asked = {ch:[], beta:[], live:[]}, down = {ch:true, beta:true, live:true};
+  for (const [k, f] of [['ch', 'app/chart-ch.js'], ['beta', 'beta.js'], ['live', 'app/chart-live.js']])
+    await page.route(u => u.pathname === '/' + f, r => { asked[k].push(new URL(r.request().url()).search); return down[k] ? r.abort() : r.fallback(); });
+  try {
+    await page.goto(BASE + '/index.html#market');
+    const err = () => document.querySelector('#cv').parentElement.classList.contains('err');
+    ok(await until(page, err), 'no «Не загрузилось» over the card without its chart');
+    ok(/Нет связи с сайтом/.test(await page.textContent('#chartNote')), 'reason: ' + await page.textContent('#chartNote'));
+    down.ch = false; await page.click('#chartRetry');
+    const drawn = () => { const w = document.querySelector('#cv').parentElement, c = document.querySelector('#cv');
+      if (w.classList.contains('err') || w.classList.contains('first') || w.dataset.wait || !c.width) return false;
+      return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean); };
+    ok(await until(page, drawn), 'the card has no chart after «Повторить»: ' + JSON.stringify(asked));
+    ok(/^\?r=\d+$/.test(asked.ch.at(-1)), 'chart-ch.js by the address that failed: ' + asked.ch);   // before it: the preload, the import
+    await page.click('#cExp');
+    ok(await until(page, () => /Графики не загрузились/.test(document.querySelector('#toasts').textContent)), 'no word of the full screen that did not load');
+    ok(await until(page, () => document.querySelector('#cExp').offsetParent), 'the card did not come back');
+    down.beta = false; await page.click('#cExp');
+    ok(await until(page, () => document.querySelector('#bPanes canvas')?.width), 'the full screen did not open at the second press');
+    ok(asked.beta.at(-1) === '?r=1', 'beta.js: ' + JSON.stringify(asked.beta));
+    // the engine's live part: two loads of one page
+    await page.exposeFunction('liveUp', () => { down.live = false; });
+    const live = await page.evaluate(async () => { const m = await import('/app/chart-pane.js'); const a = await m.loadLive().then(() => 1, () => 0); await window.liveUp(); return [a, await m.loadLive().then(() => 1, () => 0)]; });
+    ok(live[0] === 0 && live[1] === 1 && /^\?r=\d+$/.test(asked.live.at(-1)), 'chart-live.js: ' + JSON.stringify([live, asked.live]));
+    return JSON.stringify(asked);
+  } finally { await ctx.close(); }
+});
+
 await browser.close();
 srv.close();
 const bad = RESULTS.filter(r => !r.ok);

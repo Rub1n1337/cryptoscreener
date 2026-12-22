@@ -4,7 +4,7 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, load, save, PC, fp, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
+import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
   hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, grab} from './core.js';
 import {nextEvents, TFL} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
@@ -530,7 +530,7 @@ let whyCopy = () => {};   // the full screen's panel «Разбор» (startLive
 // keeps the old chart below (sr_chart0) until ?chart=1 — the way back until 4.0 (docs/PLAN-V4.md §3.3). sr_chart1 (Г2's key to
 // the new one) is no longer read. Its controller once loaded (startCharts)
 const CHNEW = (() => { try { const q = new URLSearchParams(location.search).get('chart'); if (q === '0') localStorage.setItem('sr_chart0', '1'); if (q === '1') localStorage.removeItem('sr_chart0'); return localStorage.getItem('sr_chart0') !== '1'; } catch { return true; } })();
-let chx = null;
+let chx = null, chStart = null;
 if (!CHNEW) cmode = 'ch';   // the book under the chart is the new chart's: the old one opens the full screen instead (setCmode)
 async function loadChart(sym) {
   if (sym && sym !== chartSym) { chartView = null; chart2View = null; }
@@ -546,7 +546,7 @@ async function loadChart(sym) {
   const other = chart?.sym !== want, fresh = chartOf !== chartId();
   if (fresh) { cardTitle(want, 'загрузка…'); cardWait(want, other); }
   if (chart && other && !CHNEW) wrap.dataset.wait = 'Загружаю график…';   // the new «Канал» says it of its own candles
-  if (CHNEW) chx?.load();
+  if (CHNEW) chx ? chx.load() : chStart?.();   // its file didn't load: the minute's refresh and «Повторить» try again
   try {
     const K = await klines(want, S.tf, Math.min(1000, S.candles + S.N + 5));
     if (req !== chartReq) return; // a newer request superseded this one
@@ -1110,9 +1110,10 @@ function expandOb() {
   if (document.body.classList.contains('sheet')) history.replaceState({bexp:bexpTok}, ''); else history.pushState({bexp:bexpTok}, '');
   setExp(true);
 }
+const betaLoad = lazy(q => import('../beta.js' + q));
 async function betaOpen() {
   try {
-    betaMod ||= await import('../beta.js'); betaPause = betaMod.pause;
+    betaMod = await betaLoad(); betaPause = betaMod.pause;
     if (!betaWhere() || betaBgPaused) return;   // left while beta.js was loading: start no streams out of sight
     const f = fullCh; fullCh = null;   // once: later calls must not undo a coin or timeframe picked there
     betaMod.open(window.__sr.kit, f?.sym, f?.tf);
@@ -1469,13 +1470,16 @@ const expand = expandOb;
 if (CHNEW) {
   // the new «Канал»: fresh canvases with the same ids (so styles, level mode and Ctrl+K find them) and none of the old handlers
   for (const id of ['cv', 'cv2']) { const o = $('#' + id); o.replaceWith(o.cloneNode()); }
-  if (!LOCKED) import('./chart-ch.js').then(m => {
+  const chLoad = lazy(q => import('./chart-ch.js' + q));
+  chStart = () => chLoad().then(m => {
+    if (chx) return;
     chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && !bexp, ob:() => cmode === 'ob', src:cardSrc, fail:chartFail,
       walls:nearWalls, plain:isPhone, price:() => !isPhone() || document.body.classList.contains('sheet-full'),
       sig:() => cardSig(chartSym, S.tf),   // the label's ▲ / ▼
       layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand});
     drawChart();
-  }, e => { toast('Не удалось загрузить новый график', String(e?.message || e), 'bad'); });
+  }, () => chartFail(new Error('нет связи с сайтом')));
+  if (!LOCKED) chStart();
 } else {
 cv.onmousemove = e => { hoverI = hoverIndex(chartGeo, cv, e); hoverY = e.clientY - cv.getBoundingClientRect().top; drawChartSoon(); };
 cv.onmouseleave = () => { hoverI = null; hoverY = null; drawChartSoon(); };
@@ -1563,7 +1567,7 @@ document.addEventListener('visibilitychange', () => {   // armed once: a repeate
 // readHash: the address's coin. Another coin opens in its default view, as from the table (until 3.4 a link or «Назад» kept the
 // previous coin's zoom: loadChart resets the view only when it is given another coin, and here the coin was already set)
 export const setChartSym = s => { if (s !== chartSym) { chartView = null; chart2View = null; } chartSym = s; };
-export const loadBeta = async () => betaMod ||= await import('../beta.js');   // the lessons' «Проверьте сами»
+export const loadBeta = async () => betaMod = await betaLoad();   // the lessons' «Проверьте сами»
 
 export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
