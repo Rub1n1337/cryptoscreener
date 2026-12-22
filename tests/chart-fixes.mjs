@@ -161,15 +161,15 @@ async function chartChecks(which) {
       // drawHeatHover: cell at 50 000
       p.sel = new Set(['heat']); p.fine = 50; p.hc = {cols:[[geo.e, new Map([[500, 12345]])]], top:12345, at:performance.now(), key:'x'};
       let g = spy(); p.drawHeatHover(g, geo, geo.e, geo.Y(50000));
-      out.hoverTexts = g.texts; out.hoverExpect = core.fpRaw(50000);
+      out.hoverTexts = g.texts; out.hoverExpect = core.fp(50000);
       // drawBook hover: row at 50 000
       p.sel = new Set(['dom']); p.tw = 0; p.aw = 0; p.rc = 100; p.hits = []; p.far = null;
       p.book = {ok:true, id:1, minB:1, maxA:1e9, cov:5000, bids:new Map([[89900, 10], [89500, 20]]), asks:new Map([[90100, 10], [90500, 20]])};
       p.bookY = geo.Y(50000);
       g = spy(); p.drawBook(g, geo);
       out.bookHover = g.texts.filter(t => t.includes('–')).slice(0, 3);
-      out.bookHoverExpect = `${core.fpRaw(50000)} – ${core.fpRaw(55000)}`;
-      out.bookHoverOld = `${core.fpRaw(90000)} – ${core.fpRaw(95000)}`;
+      out.bookHoverExpect = `${core.fp(50000)} – ${core.fp(55000)}`;
+      out.bookHoverOld = `${core.fp(90000)} – ${core.fp(95000)}`;
       return out;
     }, {which, setup:MINI_SETUP});
   } finally { await ctx.close(); }
