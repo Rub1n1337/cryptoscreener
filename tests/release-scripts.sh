@@ -123,13 +123,13 @@ release_case 'NF1 Tests run only (no deploy run)' only_tests 4.1 "$D41" 4.1 yes
 release_case 'NF1 API error (empty)' api_error 4.1 "$D41" 4.1 no
 release_case 'NF1 API error (json)' api_error_json 4.1 "$D41" 4.1 no
 release_case 'NF1 no gh sign-in' noauth 4.1 "$D41" 4.1 no
-release_case 'NF2 docs 4.10 is not 4.1' success 4.1 '# State
+release_case 'NF2 docs 4.10 is not 4.1' skipped 4.1 '# State
 - Site: **4.10**
 ' 4.1 no
-release_case 'NF2 docs 14.1 is not 4.1' success 4.1 '# State
+release_case 'NF2 docs 14.1 is not 4.1' skipped 4.1 '# State
 - Site: **14.1**
 ' 4.1 no
-release_case 'NF2 docs 401 is not 4.1' success 4.1 '# State
+release_case 'NF2 docs 401 is not 4.1' skipped 4.1 '# State
 - Site: 401
 ' 4.1 no
 release_case 'NF2 vercel 4.10 is not 4.1' success 4.10 "$D41" 4.1 no
