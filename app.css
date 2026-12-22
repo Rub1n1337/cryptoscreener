@@ -378,7 +378,7 @@ th:hover{color:var(--text)}th.sorted{color:var(--acc)}th[data-dir=desc]::after{c
   th.n[data-s]:not([data-dir=asc]):not([data-dir=desc]):hover::after{content:none}th.n[data-s]:not([data-dir=asc]):not([data-dir=desc]):hover::before{content:"↕";position:absolute;margin-left:-11px;color:var(--faint);font-weight:400}}
 td{padding:9px 8px;border-bottom:1px solid var(--row-line);white-space:nowrap}
 tr:last-child td{border-bottom:0}
-tr.row{cursor:pointer;transition:background var(--dur-1) var(--ease)}@media(hover:hover){tr.row:hover{background:var(--s2)}}
+tr.row{cursor:pointer;transition:background var(--dur-1) var(--ease)}@media(hover:hover){tr.row:hover{background:var(--s2)}}tr.row:not(.sel):active{background:var(--s3)}
 /* a touch screen: the row answers the finger while it is on it (PLAN-V4-ALIVE п. 6) — no sticky hover left after the tap; a short
    delay keeps a flick of the list from flashing the rows it passes (core.js's touchstart listener turns :active on in iOS Safari) */
 @media(hover:none){tr.row{-webkit-tap-highlight-color:transparent}tr.row:active{background:var(--s2);transition-delay:60ms}:root[data-theme=light] tr.row:active{background:var(--s3)}}   /* light: --s2 is almost the page */
@@ -1618,7 +1618,7 @@ html.win-open{overflow:hidden}
 /* the tabs carry a class: a class-less button takes the glass rules (a reflection sweep on hover, a 100 px press fill whose
    box-shadow transition grew into the gold underline — the «yellow animation» on a tap); a tab change only moves the selection */
 .mk-tabs button{height:32px;padding:0;border:0;border-radius:0;background:none;color:var(--faint);font-weight:400;box-shadow:inset 0 -2px 0 transparent;transition:none}
-@media(hover:hover){.mk-tabs button:hover{color:var(--text)}}
+@media(hover:hover){.mk-tabs button:hover{color:var(--text)}.mk-tabs button:hover:not([aria-selected=true]){box-shadow:inset 0 -2px 0 var(--line2)}}
 .mk-tabs button[aria-selected=true]{color:var(--text);font-weight:500;box-shadow:inset 0 -2px 0 var(--acc)}
 .mk-tabs button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .mk-ttf{height:32px;border-radius:var(--r-pill);padding:0 var(--sp3);font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:var(--sp1)}
@@ -1667,6 +1667,10 @@ html.win-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.mkp.open{animation:none}}
 /* the filters' windows on a computer (canvas Popovers): lists with a tick; a phone keeps its sheet of chips */
 @media(min-width:701px){
+  /* canvas MarketEvents, MarketTf, MoodStates: the events, the table's timeframe, «Как считается» */
+  :is(#evPop,#ttfPop){padding:14px}:is(#evPop,#ttfPop) .mkp-h b{font-size:var(--fs-13);line-height:17px}#evPop{width:360px}#evPop .mkp-h{margin-bottom:10px}#evPop .mk-evr{line-height:17px}#evPop .mk-evr+.mk-evr{margin-top:4px}#evPop .mk-evr :is(.mono,.faint){font-size:var(--fs-12);line-height:15px}#evPop .mk-evn{margin-top:4px;line-height:1.45}
+  #ttfPop{width:300px}#ttfPop .mkp-h{margin-bottom:10px}#ttfPop .mk-tfg{gap:6px;margin-bottom:10px}#ttfPop .mk-tfg button{height:34px;min-height:0;border:0;border-radius:var(--r-s);background:var(--s1);font-size:var(--fs-12);font-weight:400;color:var(--mute)}#ttfPop .mk-tfg [aria-pressed=true]{background:var(--accbg);color:var(--text);box-shadow:inset 0 0 0 1px var(--acc)}#ttfPop p{font-size:var(--fs-12);line-height:1.45}
+  #howPop{padding:16px 18px}#howPop .mkp-h{margin-bottom:12px}#howPop .mkp-h b{font-size:var(--fs-15)}#howPop .mkp-b{line-height:1.5;color:var(--mute)}#howPop p{margin:0 0 12px}#howPop p:last-child{margin:0}#howPop p b{font-weight:500;color:var(--text)}#howPop .mk-dl{grid-template-columns:92px 1fr;gap:6px 10px;margin:0 0 12px}#howPop .mk-dl dt{font-family:var(--mono);color:inherit}
   :is(#fPop,#qPop){width:310px;padding:6px}:is(#fPop,#qPop)>.mkp-h{display:none}
   .mk-op{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:36px;min-height:0;padding:0 10px;border:0;border-radius:var(--r-s);background:transparent;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute);text-align:left}
   .mk-op[aria-pressed=true]{background:var(--s2);color:var(--text)}.mk-op .i{width:16px;height:16px;margin-left:auto;color:var(--acc)}.mk-op .cnt{margin-left:auto;font:400 var(--fs-12)/1 var(--mono);color:var(--faint)}
@@ -1850,7 +1854,8 @@ html.win-open{overflow:hidden}
 .rad-hint{grid-area:hint;margin:0;font-size:var(--fs-12);color:var(--faint);line-height:1.5}
 .rad-tip{position:fixed;z-index:30;width:196px;box-sizing:border-box;padding:10px 12px;border-radius:var(--r);background:var(--s3,var(--s2));box-shadow:0 0 0 1px var(--line2),0 16px 40px -12px var(--shd);
   display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12);color:var(--mute);pointer-events:none}
-.rad-tip .rad-ch b{font-size:var(--fs-14)}.rad-tn{color:var(--faint)}
+:root[data-theme=light] .rad-tip{--s3:var(--s1)}:root:not([data-theme=light]) .rad-tip{--faint:#8B9098}.rad-tip>*{line-height:15px}.rad-tip .rad-ch{line-height:18px}.rad-tip .rad-ch .tag{padding:1px 7px;line-height:15px}
+.rad-tip .rad-ch b{font-size:var(--fs-14);line-height:18px}.rad-tn{color:var(--faint)}
 /* canvas MarketRadarWin: the column at the right */
 @media(min-width:701px){
   #radWin .radbox{row-gap:14px}.rad-h h3{line-height:23px}.rad-sub{line-height:15px;margin-top:2px}#radWin .rad-x{width:32px;height:32px;min-height:0;background:var(--s2)}
@@ -2072,7 +2077,7 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
 .tcal{display:flex;flex-direction:column;gap:var(--sp3);padding-top:var(--sp2)}
 .tcal-head{display:flex;align-items:center;gap:var(--sp1);flex-wrap:wrap}
 .tcal-head .tcal-nav{border-radius:999px}.tcal-nav[data-cal="-1"] svg.i{transform:rotate(90deg)}.tcal-nav[data-cal="1"] svg.i{transform:rotate(-90deg)}
-.tcal-m{min-width:150px;text-align:center;font-size:var(--fs-18);font-weight:500}
+.tcal-m{min-width:150px;text-align:center;font-size:var(--fs-18);line-height:23px;font-weight:500}
 .tcal-sum{margin-left:auto;display:flex;align-items:baseline;gap:var(--sp4);font-size:var(--fs-13);color:var(--mute)}.tcal-sum .num{font-size:var(--fs-18)}
 .tcal-body{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp6)}
 @media(min-width:1440px){.tcal-body{grid-template-columns:minmax(0,1fr) 420px}}
@@ -2101,14 +2106,33 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .tcal-dayp:has(.tcal-dh){background:var(--s2);border-radius:var(--r);padding:var(--sp4) var(--sp4) var(--sp2)}.tcal-dayp:has(.tcal-dh)>*{background:transparent}
 .tcal-dh{display:flex;align-items:flex-start;gap:var(--sp2);padding-bottom:var(--sp2)}.tcal-dh>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .tcal-dh b{font-size:var(--fs-15);font-weight:500}.tcal-dh span,.tcal-ss{font-size:var(--fs-13);color:var(--mute)}
+/* canvas TradesCal: the month — its head, days and the line under them — is one column, the day's panel beside it from the very top (1440) or under it */
+.tcal-v{display:flex;flex-direction:column;gap:1px;min-width:0}.tcal-td{display:none}.tcal-w{justify-content:flex-end}.td-h{display:none}
+@media(min-width:701px){
+  .tcal{gap:10px;padding:0}.tcal-body{display:contents}.tcal>.tcal-f{padding:0;display:flex;flex-wrap:wrap;gap:0 16px;line-height:15px}.tcal-dayp{order:1;margin-top:14px}
+  .tcal-head{gap:6px}.tcal-head .tcal-nav{width:36px;height:36px;min-height:0;border:0;background:none;box-shadow:none;color:var(--mute)}.tcal-sum .num{font-family:var(--mono)}
+  .tcal-empty{padding:18px 22px}.tcal-empty button{font-weight:400}
+  .tcal-dn{line-height:15px}.tcal-p{line-height:18px}.tcal-n{line-height:15px}.tcal-h{line-height:15px}
+  .tcal-d.none{background:var(--s1)}.tcal-d.none.out{background:transparent;box-shadow:none}.tcal-d.none.today{box-shadow:inset 0 0 0 1.5px var(--acc)}.tcal-w{background:var(--s2)}
+  .tcal-dayp>*,.tcal-dayp:has(.tcal-dh){background:var(--s1)}.tcal-dayp:has(.tcal-dh){padding:16px 18px 8px}.tcal-dh{gap:10px;padding-bottom:10px}.tcal-dh b{line-height:19px}.tcal-dh>div>span{line-height:17px}.tcal-dh .icon{width:36px;height:36px;min-height:0;border:0;background:none;color:var(--mute)}
+  .tcal-dayp .tcal-f{padding:10px 0 6px;line-height:15px}.tcal-dayp .tcal-pick{padding:18px}.tday-h{line-height:15px}
+}
+@media(min-width:1440px){
+  .tcal{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto auto 1fr;gap:10px 24px;align-items:start}.tcal>.tcal-head,.tcal .tcal-gw,.tcal>.tcal-f{grid-column:1}
+  .tcal-dayp{grid-column:2;grid-row:1/4;margin:0}.tcal-td{display:block;position:absolute;top:8px;right:10px;font-size:var(--fs-12);line-height:15px;color:var(--acc)}
+}
 /* a day's trades beside / under the month: a row of five like the list's (canvas TradesCal); a phone's sheet — two lines (TradesCalPhone) */
 .tday-h,.tday-r{display:grid;grid-template-columns:1.25fr .85fr 1.05fr 1fr .8fr;align-items:center}
 .tday-h{padding-bottom:6px;font-size:var(--fs-12);color:var(--faint)}.tday-h>span:nth-child(n+4){text-align:right}
 .tday-r{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1.25fr .85fr 1.05fr 1fr .8fr;align-items:center;min-height:39px;border-top:1px solid var(--line);font-size:var(--fs-13);cursor:pointer}
 @media(hover:hover){.tday-r:hover{background:var(--hov)}}.tday-r:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .tday-r>*{min-width:0}.tday-r .coin i{width:20px;height:20px;font-size:11px}.tday-r .coin b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:701px) and (max-width:1439.98px){.tcal-dayp :is(.tday-h,.tday-r){grid-template-columns:1.3fr .8fr .9fr .7fr 1fr .8fr}.tcal-dayp .td-h{display:block}.tcal-dayp .tday-r .td-h{font-family:var(--mono);color:var(--faint)}.tcal-dayp .tday-h>.td-h{text-align:left}}
 .td-w,.td-r{color:var(--mute)}.td-w i{display:none;font-style:normal}.td-p,.td-r{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
-#tcalSheetB .tday-r{grid-template-columns:auto auto minmax(0,1fr) auto;gap:0 6px;min-height:56px;font-size:var(--fs-14)}
+/* the day's sheet (canvas TradesCalPhone): the day and its total under the handle, the cross at the right */
+  #tcalSheet .navbox{padding-bottom:calc(20px + env(safe-area-inset-bottom))}#tcalSheet .navh{gap:0;padding:0}#tcalSheet .grab{height:22px;margin:0}#tcalSheet .grab::before{width:36px;height:4px;margin-left:-18px;background:var(--line2);opacity:1}
+  #tcalSheet .navh h3{font-size:var(--fs-18);line-height:23px}#tcalSheet .navh{position:relative}#tcalSheet .navh .icon{position:absolute;top:16px;right:-10px;width:44px;height:44px;border:0;background:none}#tcalSheet .tcal-ss{padding:2px 0 8px;line-height:17px}
+  #tcalSheetB .tday-r{align-content:center;grid-template-columns:auto auto minmax(0,1fr) auto;gap:0 6px;min-height:56px;font-size:var(--fs-14);line-height:18px}
 #tcalSheetB .tday-r .coin{display:contents}#tcalSheetB .tday-r .coin i{grid-row:1/3;grid-column:1;width:24px;height:24px;margin-right:4px}#tcalSheetB .tday-r .coin b{grid-area:1/2}
 #tcalSheetB .td-s{grid-area:1/3;justify-self:start}#tcalSheetB .td-w{grid-area:2/2/3/4;font-size:var(--fs-12);color:var(--faint)}#tcalSheetB .td-w i{display:inline}#tcalSheetB .td-p{grid-area:1/4}#tcalSheetB .td-r{grid-area:2/4;font-size:var(--fs-12);color:var(--faint)}
 .tcal-pick{padding:var(--sp4);font-size:var(--fs-13);color:var(--mute);line-height:1.5}
@@ -2120,7 +2144,7 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
   .tcal-head{justify-content:center}.tcal-m{min-width:0;flex:1;font-size:var(--fs-16)}.tcal-head .tcal-nav{width:var(--hc-touch);height:var(--hc-touch)}
   .tcal-sum{margin:0;width:100%;justify-content:center;gap:var(--sp2);font-size:var(--fs-12)}.tcal-sum .num{font-size:var(--fs-12)}
   .tcal-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
-  .tcal-h{padding:0;text-align:center}.tcal-wh,.tcal-w,.tcal-dayp,.tcal-n,.tcal-d .tcal-p{display:none}
+  .tcal-h{padding:0;text-align:center}.tcal-wh,.tcal-w,.tcal-dayp,.tcal-v,.tcal-n,.tcal-d .tcal-p{display:none}
   /* no gap: the page's button{gap:7px} squeezed the result line to 11 px and cut it; tighter sides — «+1.2k» fits from 320 */
   .tcal-d{height:52px;padding:5px 2px 5px 3px}button.tcal-d{gap:0}
   .tcal-c{display:block;position:absolute;top:5px;right:2px;min-width:14px;height:14px;padding:0 2px;box-sizing:border-box;border-radius:999px;background:var(--bg);color:var(--mute);font-size:11px;line-height:14px;text-align:center}
@@ -2241,7 +2265,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   #journal :is(#jclosed,#jcoins) td.tbl-empty{height:auto;padding:28px 24px;border:0;text-align:center;font-size:var(--fs-14)}#jclosedP td.tbl-empty button{margin-top:12px}
   :is(#jhead,#jchead) th:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--r-sm)}
   /* the row under the pointer: its fill goes 8 px beyond the words, they don't stand on its edge */
-  @media(hover:hover){#jclosed tr.row:hover{box-shadow:-8px 0 var(--s2),8px 0 var(--s2)}}
+  @media(hover:hover){#jclosed tr.row:hover{box-shadow:-8px 0 var(--s2),8px 0 var(--s2)}}#jclosed tr.row:active{box-shadow:-8px 0 var(--s3),8px 0 var(--s3)}
   /* closed trades: a trade's numbers in one line, as in the backtest; a narrower window leaves out what is in its card (the size, the fee, the
      time held; then the prices). «PnL до ком.» is in the card only */
   #jlistW :is(table,thead,tbody){display:block;width:100%}
@@ -2421,6 +2445,7 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
   .btduo{position:relative;display:flex;min-width:0}.btduo::before{content:"";position:absolute;left:0;right:0;bottom:0;height:36px;box-sizing:border-box;border:1px solid var(--line2);border-radius:6px;background:var(--s1)}
   .btduo label{position:relative}.btduo label+label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .btform .fields .btduo label select{width:var(--w,60px)!important;box-sizing:content-box;padding:0;border:0;border-radius:4px;background:none;text-overflow:clip}
+  @media(hover:hover){.btform .fields :is(select,input:not([type=checkbox])):hover:not(:disabled){border-color:var(--faint)}}.btform .fields :is(select,input:not([type=checkbox])):active:not(:disabled){border-color:var(--mute)}   /* board Interact: a field's frame a step lighter under the pointer, one more when pressed */
   @supports(-moz-appearance:none){.btform input[type=number]:not(:hover,:focus){-moz-appearance:textfield}}   /* Firefox: the arrows on hover, as in Chrome */
   .btduo{cursor:pointer}.btform .btduo select:focus-visible{outline-offset:1px}
   .btform .btduo label:first-child select{margin-left:12px}.btform .btduo label+label{flex-direction:row;align-items:flex-end;gap:0}.btduo label+label::before{content:"·";align-self:flex-end;width:16px;font-size:14px;line-height:36px;text-align:center;color:var(--text)}.btduo:has(#btPit) label+label::before{content:"";width:5px}
@@ -2500,7 +2525,7 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
   .bt-r{box-sizing:border-box;min-height:calc(100dvh - var(--top-h) - 61px);padding:22px 28px 24px;box-shadow:-1px 0 0 var(--line)}
 }
 @media(min-width:1024px){   /* the sections in tabs on top: the page's own edges, as its title and the trades */
-  :root:not([data-nav=rail]) #btForm{padding-left:0}:root:not([data-nav=rail]) .bt-r{padding-right:0}
+  @media(max-width:1099.98px){:root:not([data-nav=rail]) #btForm{padding-left:0}:root:not([data-nav=rail]) .bt-r{padding-right:0}}
 }
 @media(min-width:1024px){   /* «Показано N из M» at the right of the filters */
   #btTradesP #btShown{position:absolute;top:43px;right:0;height:32px;margin:0;gap:6px;color:var(--faint)}#btShown .mute{color:inherit}#btShown .mute::after{content:" ·"}#btShown b{font-weight:400}
@@ -3456,7 +3481,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   .rad-coin.tip{flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px}.rad-coin.tip b{font-size:var(--fs-14);line-height:18px;font-weight:500}.rad-coin.tip span{font-size:var(--fs-13);line-height:1.45;color:var(--mute)}
   .rad-coin .coin{flex:none;display:block}.rad-coin .coin b{display:none}.rad-coin .coin i{width:32px;height:32px;margin:0;background:var(--s3);font-size:var(--fs-12)}
   .rad-ct{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.rad-ct>span{font-size:var(--fs-12);line-height:16px;color:var(--faint);white-space:nowrap}.rad-ct>b{font-size:var(--fs-15);line-height:19px;font-weight:500}.rad-ct .rad-ch{line-height:19px}
-  .rad-ct .rad-ch{flex-wrap:wrap;gap:3px 8px}.rad-ct .tag.loc:not(.weak){background:var(--lo-tint);color:var(--lo)}.rad-ct .tag.upc:not(.weak){background:var(--up-tint);color:var(--up)}
+  .rad-ct .rad-ch{flex-wrap:wrap;gap:3px 6px}.rad-ct .tag.loc:not(.weak){background:var(--lo-tint);color:var(--lo)}.rad-ct .tag.upc:not(.weak){background:var(--up-tint);color:var(--up)}
   .rad-ct .rad-ch .tag{padding:2px 8px;font-weight:500;font-size:var(--fs-12);line-height:16px}
   #radWin .rad-go{flex:none;height:44px;padding:0 18px;border:0;font-size:var(--fs-14);font-weight:500}#radWin .rad-go:not(.primary){background:var(--s3);color:var(--text);box-shadow:none}
   .rad-coin.heap{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden}.rad-hh{display:flex;align-items:baseline;gap:8px;padding:12px 16px 10px}.rad-hh b{font-size:var(--fs-14);line-height:18px;font-weight:500}.rad-hh span{font-size:var(--fs-12);color:var(--faint)}
@@ -3567,7 +3592,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   .tcal{gap:10px;padding:0}.tcal .tcal-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}.tcal-head .tcal-nav{grid-row:1/3}.tcal-head .tcal-nav:first-child{grid-column:1}.tcal-head .tcal-nav:not(:first-child){grid-column:3}.tcal-head :is(.tcal-m,.tcal-sum){grid-column:2}.tcal-head .tcal-sum{width:auto;margin:-3px 0 0;flex-wrap:wrap}.tcal-head{margin:3px -10px 2px;gap:0 0;position:relative}.tcal-m{line-height:20px}.tcal-sum{gap:0 4px;line-height:15px;color:var(--mute)}.tcal-sum .num{font-family:var(--mono)}.tcal-sum>span+span::before{content:"· "}
   .tcal-h{padding:0;line-height:15px}.tcal-d{padding:5px 4px 5px 5px}.tcal-c{top:5px;right:4px;padding:0 3px}.tcal-dn{line-height:14px}.tcal-pk{letter-spacing:-.02em;font-family:var(--mono);line-height:16px}
   .tcal-d.none{background:var(--s1)}.tcal-d.none.out{background:transparent;box-shadow:none}.tcal-d.out.today{box-shadow:inset 0 0 0 1.5px var(--acc)}.tcal-f{padding:0;line-height:1.45}
-  .tcal-empty{left:8px;right:8px;top:45%;width:auto;max-width:none;transform:translateY(-50%);padding:16px;border-radius:var(--r-l);background:var(--s3)}.tcal-empty button{height:44px;padding:0 18px;border:0;background:var(--s2);font-size:var(--fs-14);font-weight:400}
+  .tcal-empty b{line-height:19px}.tcal-empty span{line-height:1.45}.tcal-empty{left:8px;right:8px;top:45%;width:auto;max-width:none;transform:translateY(-50%);padding:16px;border-radius:var(--r-l);background:var(--s3)}.tcal-empty button{height:44px;padding:0 18px;border:0;background:var(--s2);font-size:var(--fs-14);font-weight:400}
 }
 @media(max-width:359.98px){.tcal-d{padding:4px 3px}.tcal-c{top:4px;right:3px;padding:0 1.5px}}
 /* a question on a phone (ConfirmSheetPhone): what it is about, line by line, the two buttons one over the other */
@@ -3716,4 +3741,29 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #bWork .bmain .bbody,#bWork[data-side=on] .bmain .bbody{margin-right:0}#bWork[data-side=on] .bmain .bbody{margin-right:300px}#bWork .bside{top:45px;bottom:0}
   #bInd .ind-quick{display:none}
   .bpop{max-height:calc(100dvh - 12px);overflow-y:auto}#bWork .bpop.pm{width:320px}#bWork .bpop.pm:not(.hidden){display:flex;flex-direction:column;gap:10px}
+}
+/* board Interact: the search fields of the closed trades answer the pointer like every field */
+@media(hover:hover){:is(#jfilters,#btFilters) .search input:hover{box-shadow:inset 0 0 0 1px var(--faint)}}:is(#jfilters,#btFilters) .search input:active{box-shadow:inset 0 0 0 1px var(--mute)}
+/* the tabs on top (canvas MarketTop): words without icons, the bot's state in words, no frame round the tools; the magnifier only where the page has no search field */
+@media(min-width:768px){
+  :root:not([data-nav=rail]):not(.locked) .top .tgroup{gap:0;padding:0;border:0;background:none;box-shadow:none}
+  :root:not([data-nav=rail]):not(.locked) .top .tgroup :is(#ntf,#cmdbtn){width:40px;height:40px;min-width:40px;border-radius:var(--r-pill)}:root:not([data-nav=rail]):not(.locked) .top #ntf svg.i{width:18px;height:18px}
+  :root:not([data-nav=rail]):not(.locked) body[data-pg=market] .top #cmdbtn{display:none}
+}
+@media(min-width:1100px){
+  :root:not([data-nav=rail]):not(.locked){--top-h:60px}
+  :root:not([data-nav=rail]):not(.locked) .topin{max-width:none;height:60px;padding:0 20px;gap:6px}:root:not([data-nav=rail]):not(.locked) .brand{margin-right:12px}:root:not([data-nav=rail]):not(.locked) .top #acct{margin-right:-3px}:root:not([data-nav=rail]):not(.locked) .top #acct::before{width:30px;height:30px}
+  :root:not([data-nav=rail]):not(.locked) .top :is(.tabs,.tools,.tgroup){display:contents}
+  :root:not([data-nav=rail]):not(.locked) .top .tab{flex:none;order:1;height:36px;padding:0 14px;gap:8px;font-size:var(--fs-14);font-weight:400}:root:not([data-nav=rail]):not(.locked) .top .tab svg.i{display:none}:root:not([data-nav=rail]):not(.locked) .top .tab .tt{display:inline}
+  :root:not([data-nav=rail]):not(.locked) .top .tab:is([data-t=help],[data-t=changes]){order:3;margin:0;padding:0 14px;font-size:var(--fs-13)}:root:not([data-nav=rail]):not(.locked) .top .tab[data-t=help] .tt,:root:not([data-nav=rail]):not(.locked) .top .tab[data-t=changes] .ts{display:none}:root:not([data-nav=rail]):not(.locked) .top .tab[data-t=help] .ts{display:inline}
+  :root:not([data-nav=rail]):not(.locked) .top #navMore{display:none}
+  :root:not([data-nav=rail]):not(.locked) .top #ver{font-size:0;padding:0;min-width:0;background:none}:root:not([data-nav=rail]):not(.locked) .top #ver:not(.fresh){display:none}:root:not([data-nav=rail]):not(.locked) .top #ver.fresh::after{margin:0;vertical-align:middle}
+  :root:not([data-nav=rail]):not(.locked) .top #guardPill{order:2;width:auto;min-width:0;height:36px;margin:0 12px 0 auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute);white-space:nowrap}
+  :root:not([data-nav=rail]):not(.locked) .top #guardPill #guardTxt{position:static;width:auto;height:auto;margin:0;clip-path:none;display:inline;font-size:var(--fs-12);white-space:nowrap}:root:not([data-nav=rail]):not(.locked) .top #guardPill::after{content:attr(data-n);margin-left:-4px}:root:not([data-nav=rail]):not(.locked) .top #guardPill .dot{width:6px;height:6px}
+  :root:not([data-nav=rail]):not(.locked) .top .tgroup>*{order:4}:root:not([data-nav=rail]):not(.locked) .top #acct{margin-left:3px}
+  /* the pages keep the rail's margins: 28 px, dividers from edge to edge */
+  :root:not([data-nav=rail]):not(.locked) .wrap:has(>:is(#market,#journal,#backtest):not(.hidden)){max-width:none;overflow-x:clip}:root:not([data-nav=rail]):not(.locked) .wrap:has(>#market:not(.hidden)){padding-top:0}
+  :root:not([data-nav=rail]):not(.locked) :is(#market,#journal,#backtest){--jx:var(--sp7);--bx:var(--sp7);width:100vw;margin-left:calc(-1 * var(--sp4))}
+  :root:not([data-nav=rail]):not(.locked) #market .mk-head{height:61px;box-sizing:border-box;padding:0 var(--sp7);gap:var(--sp4);border-bottom:1px solid var(--line)}:root:not([data-nav=rail]):not(.locked) #market .mk-head h2{line-height:normal}:root:not([data-nav=rail]):not(.locked) #market .mk-find{height:34px}
+  :root:not([data-nav=rail]):not(.locked) #learn:not([data-v=lesson]){padding-inline:12px}
 }

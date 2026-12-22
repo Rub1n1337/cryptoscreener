@@ -2,35 +2,12 @@
   "title": "Полный график на телефоне",
   "wave": "12",
   "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
-  "site": {
-    "hash": "#coin/BTC",
-    "ready": "!!document.querySelector('#cExp')",
-    "do": [
-      {
-        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
-      },
-      {
-        "eval": "document.querySelector('#cExp').click()",
-        "wait": 1500
-      },
-      {
-        "click": "#bSetBtn"
-      },
-      {
-        "click": "[data-set=ch]",
-        "wait": 700
-      }
-    ]
-  },
+  "site": {"hash":"#coin/BTC","ready":"!!document.querySelector('#cExp')","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"},{"eval":"document.querySelector('#cExp').click()","wait":1500},{"click":"#bSetBtn"},{"click":"[data-set=ch]","wait":700}]},
   "variants": [
-    {
-      "board": "ChartPhone",
-      "theme": "dark"
-    },
-    {
-      "board": "ChartPhoneLight",
-      "theme": "light"
-    }
+    {"board":"ChartPhone","theme":"dark"},
+    {"board":"ChartPhoneLight","theme":"light"},
+    {"board":"ChartPhoneFut","theme":"dark","do":[{"click":"#bSetBtn","wait":400},{"click":"[data-set=liq]","wait":1200}]},
+    {"board":"ChartPhoneVol","theme":"dark","do":[{"click":"#bSetBtn","wait":400},{"click":"[data-set=vol]","wait":1200}]}
   ],
   "rows": [
     {"id":"a1","what":"«BTC/USDT»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#bCoinBtn>span:nth-of-type(1)>span:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
@@ -49,7 +26,7 @@
     {"id":"a10","what":"«Объём»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>span:nth-of-type(3)>span:nth-of-type(1)","site":"#bPhChips>button:nth-of-type(3)","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a10b","what":"плашка «Объём»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>span:nth-of-type(3)","site":"#bPhChips>button:nth-of-type(3)","props":["x","y","w","h","radius","bg"]},
     {"id":"a11","what":"«RSI 14»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>span:nth-of-type(4)>span:nth-of-type(1)","site":"#bPhChips>button:nth-of-type(4)","glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a11b","what":"плашка «RSI 14»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>span:nth-of-type(4)","site":"#bPhChips>button:nth-of-type(4)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a11b","notIn":["ChartPhoneFut"],"what":"плашка «RSI 14»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>span:nth-of-type(4)","site":"#bPhChips>button:nth-of-type(4)","props":["x","y","w","h","radius","bg"]},
     {"id":"a12","what":"«Индикаторы»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(1)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"ind\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a13","what":"«Рисование»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(2)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"draw\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a14","what":"«Разбор»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(3)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"why\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},

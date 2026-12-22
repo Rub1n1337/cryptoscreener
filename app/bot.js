@@ -856,7 +856,8 @@ function renderGuard() {
   // with all well only a dot is shown, so the words go to the tooltip and to screen readers
   // `sub`: the second line, shown only in the rail with names (1440+), as on the canvas
   const pill = (state, txt, sub = '', alert = '') => { const b = $('#guardPill'), t = (sub ? `${txt}. ${sub.replace(/\.$/, '')}` : txt) + ' — подробности';
-    b.className = 'pill ' + state; $('#guardTxt').textContent = txt; $('#guardSub').textContent = sub; b.title = t; b.setAttribute('aria-label', t);
+    b.className = 'pill ' + state; $('#guardTxt').textContent = txt; $('#guardSub').textContent = sub; b.title = t;
+    const n = /Открытых позиций нет/.test(sub) ? 0 : /Открыто позиций: (\d+)/.exec(sub)?.[1]; b.dataset.n = n == null ? '' : `· ${n} ${plural(+n, ['позиция', 'позиции', 'позиций'])}`;   // the tabs on top say it in one line (canvas MarketTop) b.setAttribute('aria-label', t);
     // a phone's «Рынок»: trouble is a line in words under the header (canvas MarketAlertPhone); with the bot silent its card is gone, as on the board
     const bad = state === 'bad', say = bad || state === 'idle'; $('#botAlert').classList.toggle('hidden', !say); $('#botAlert').classList.toggle('bad', bad);
     $('#botAlertT').textContent = say ? alert || txt : ''; document.body.classList.toggle('bot-bad', bad); };

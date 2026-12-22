@@ -1,0 +1,24 @@
+{
+  "title": "Меню сверху (вид «сверху»)",
+  "wave": "13",
+  "about": "Слова о боте разные у доски и фикстуры, поэтому правая часть сверяется по размерам и цветам. Между колокольчиком и профилем на других страницах — лупа: поля поиска там нет. Стекло выключено.",
+  "site": {"hash":"#market","ready":"document.querySelectorAll('#tb tr.row').length >= 10","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'; document.documentElement.dataset.nav = 'top'","wait":600}]},
+  "variants": [
+    {"board":"MarketTop","theme":"dark"}
+  ],
+  "rows": [
+    {"id":"bar","what":"полоса","board":"nav >> nth=0","site":"header.top","props":["x","y","w","h"]},
+    {"id":"logo","what":"логотип","board":"nav >> nth=0 >> svg >> nth=0","site":".brand svg","props":["x","y","w","h"]},
+    {"id":"t1","what":"«Рынок»","board":"nav >> nth=0 >> a.tnav >> nth=0","site":"nav.tabs > .tab >> nth=0","props":["x","y","w","h","bg","radius","fs","fw","color"]},
+    {"id":"t2","what":"«Журнал»","board":"nav >> nth=0 >> a.tnav >> nth=1","site":"nav.tabs > .tab >> nth=1","props":["x","y","w","h","bg","radius","fs","fw","color"]},
+    {"id":"t3","what":"«Бэктест»","board":"nav >> nth=0 >> a.tnav >> nth=2","site":"nav.tabs > .tab >> nth=2","props":["x","y","w","h","bg","radius","fs","fw","color"]},
+    {"id":"t4","what":"«Учёба»","board":"nav >> nth=0 >> a.tnav >> nth=3","site":"nav.tabs > .tab >> nth=3","props":["x","y","w","h","bg","radius","fs","fw","color"]},
+    {"id":"t5","what":"«Справка»","board":"nav >> nth=0 >> a.tnav >> nth=4","site":"nav.tabs > .tab >> nth=4","props":["h","fs","fw","color"]},
+    {"id":"t6","what":"«Что нового»","board":"nav >> nth=0 >> a.tnav >> nth=5","site":"nav.tabs > .tab >> nth=5","props":["h","fs","fw","color"]},
+    {"id":"bot","what":"бот","board":"nav >> nth=0 >> div:has-text('Общий бот') >> nth=-1","site":"#guardPill","props":["fs","color"]},
+    {"id":"bell","what":"колокольчик","board":"nav >> nth=0 >> button.ib","site":"#ntf","props":["x","y","w","h","radius","color"]},
+    {"id":"h1","what":"«Рынок» в шапке","board":"main h1, h1 >> nth=0","site":"#market .mk-head h2","props":["x","y","fs","fw","color"]},
+    {"id":"q","what":"поиск в шапке","board":"header >> button:has-text('Ctrl K') >> nth=0","site":"#mkFind","props":["r","y","w","h","radius"]}
+  ],
+  "known": []
+}

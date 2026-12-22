@@ -1,4 +1,4 @@
-// node tests/scenarios-ci.mjs [--only=name] <url>: scenario tests of the bug kinds that kept coming back and that smoke and the
+// node tests/scenarios-ci.mjs [--only=name,name] <url>: scenario tests of the bug kinds that kept coming back and that smoke and the
 // screenshots don't see (docs/LESSONS.md «Состояние, вкладки, асинхронность»; docs/PLAN-DEV-QUALITY.md item 7):
 //   - two tabs of one browser (one context: shared localStorage, storage events, Web Locks): a change in one shows in the other,
 //     and the other's next save doesn't write its older copy back (favourites, settings, events read, sound, the browser bot's
@@ -1324,7 +1324,7 @@ scenario('phone-sheets', async () => {
   const all = await rows(); await A.evaluate(() => scrollTo(0, 0)); await A.tap('#more'); await until(A, () => document.querySelector('#fPop').classList.contains('open'), null, 'the filters'); await quiet(A);
   await tapAt(A, 195, 70); eq([await cls(A, '#fPop', 'open'), await coinOpen()], [false, false], 'the dim closes the filters');
   await A.tap('#more'); await quiet(A); await A.locator('#fPop button:has-text("от 80")').tap(); await quiet(A); ok(await rows() < all, 'the filter works');
-  await A.locator('#fPop .mk-quiet:has-text("Сбросить")').tap(); await quiet(A); eq(await rows(), all, '«Сбросить» gives all the coins'); await A.goBack(); await until(A, () => !document.querySelector('#fPop').classList.contains('open'), null, '«Назад» closes the filters');
+  await A.locator('#fPop .mkp-h .mk-quiet:has-text("Сбросить")').tap(); await quiet(A); eq(await rows(), all, '«Сбросить» gives all the coins'); await A.goBack(); await until(A, () => !document.querySelector('#fPop').classList.contains('open'), null, '«Назад» closes the filters');
   // the radar: a side's chip and its table
   await A.evaluate(async () => { const { rows } = await import('/app/market.js'); rows[1].pB = 1.05; });
   await A.tap('#c1r'); await drawer(A, '#radWin'); await quiet(A); await A.tap('#radLg [data-rz=hi]'); await quiet(A);
@@ -1388,11 +1388,38 @@ scenario('channel-window', async () => {
   await click(A, '#cset'); await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); eq(await op(), false, 'another section');
 });
 
+// 22.12: the computer's windows by the boards — «Фильтры» as lists, the table's timeframe, the events, one indicator's settings, a
+// calendar day; and a head of the table sorts once per key (it was sorted twice: the order did not change)
+scenario('computer-windows', async () => {
+  const ctx = await context(fakeServer(), { sr_jmode: 'shared' }), t0 = Date.now() - 5 * 864e5;
+  await ctx.route(/rest\/v1\/trades/, r => json(r, [12, -7, 30].map((pnl, i) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t0 + i * 864e5, topen: t0 + i * 864e5, tclose: t0 + i * 864e5 + 36e5 }))));
+  const A = await tab(ctx), open = s => cls(A, s, 'open'), rows = () => A.evaluate(() => document.querySelectorAll('#tb tr.row').length), all = await rows();
+  await click(A, '#more'); eq(await open('#fPop'), true, '«Фильтры» open');
+  await A.locator('#fPop .mk-op').nth(1).click(); await quiet(A); const few = await rows();
+  eq([few < all, await A.evaluate(() => document.querySelectorAll('#fPop .mk-op[aria-pressed=true]').length >= 1)], [true, true], 'a zone filters the table, its row is ticked');
+  eq((await A.evaluate(() => document.querySelector('#fShow').textContent)).replace(/\D/g, ''), String(few), '«Показать N» counts the rows');
+  await click(A, '#fPop .mkp-f [data-fclear]'); await quiet(A); eq(await rows(), all, '«Сбросить»'); await A.keyboard.press('Escape'); eq(await open('#fPop'), false, 'Esc');
+  await click(A, '#mtabs [data-mt=vol]'); await quiet(A); const dir = () => A.evaluate(() => document.querySelector('#mhead th.sorted')?.dataset.dir);
+  const d0 = await dir(); await A.evaluate(() => document.querySelector('#mhead th[data-s=vol]').focus()); await A.keyboard.press('Enter'); await quiet(A); eq([d0, await dir()], ['desc', 'asc'], 'one key, one turn of the order');
+  await click(A, '#ttf'); eq(await open('#ttfPop'), true, 'the timeframe'); await click(A, '#ttfG [data-ttf="1h"]'); await quiet(A); eq((await ls(A, 'sr_settings')).tf, '1h', '1ч is chosen');
+  await A.keyboard.press('Escape'); await click(A, '#evNext'); eq([await open('#ttfPop'), await open('#evPop')], [false, true], 'one window at a time');
+  eq(await A.evaluate(() => [document.querySelector('#evList .mk-evr span').textContent, /общий бот/.test(document.querySelector('#evList').textContent)]), ['Закрытие свечи 1ч', false], 'the shared bot decides on 4h only');
+  await A.keyboard.press('Escape');
+  await click(A, '#cExp'); await until(A, () => !!document.querySelector('.bchips [data-lchip]'), null, 'the full screen'); await A.waitForTimeout(500);
+  const id = await A.evaluate(() => document.querySelector('.bchips [data-lchip]').dataset.lchip), ind = async () => (await ls(A, 'sr_binds'))?.[0]?.ind || await ls(A, 'sr_bind');
+  await click(A, `.bchips [data-lchip="${id}"]`); await until(A, id => !!document.querySelector(`#bPop:not(.hidden) [data-rm="${id}"]`), id, 'its settings');
+  await click(A, `#bPop [data-hide="${id}"]`); eq(await A.evaluate(id => [document.querySelector(`#bPop [data-hide="${id}"]`).getAttribute('aria-pressed'), document.querySelector(`.bchips [data-lchip="${id}"]`).classList.contains('off')], id), ['true', true], 'the eye hides it');
+  await click(A, `#bPop [data-rm="${id}"]`); await A.waitForTimeout(300); eq([(await ind()).includes(id), await A.evaluate(() => document.querySelector('#bPop').classList.contains('hidden'))], [false, true], '«Убрать с графика» and the window goes');
+  await A.evaluate(() => { location.hash = '#journal'; }); await until(A, () => !!document.querySelector('#jclosed tr.row'), null, 'the journal'); await click(A, '#jview [data-v=cal]'); await A.waitForTimeout(300);
+  await A.evaluate(() => document.querySelector('#jcalW [data-calgo]')?.click()); await A.locator('#jcalW .tcal-d[data-day]').first().click(); eq(await A.evaluate(() => document.querySelectorAll('#jcalW .tday-r').length > 0), true, 'a day shows its trades');
+  await click(A, '#jcalW [data-calx]'); eq(await A.evaluate(() => [document.querySelectorAll('#jcalW .tday-r').length, document.activeElement.matches('.tcal-d')]), [0, true], 'the cross closes it, the keyboard stays on the day');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();
 note('### Scenarios (two tabs, reload, sign-in, bot buttons)');
-for (const s of SC.filter(s => !ONLY || s.name === ONLY)) {
+for (const s of SC.filter(s => !ONLY || ONLY.split(',').includes(s.name))) {
   const t = Date.now(); let err = null;
   try { await s.fn(); } catch (e) { err = e; }
   // the scenario's contexts (a failed one returns none): their page errors fail it too, and are said with its failure

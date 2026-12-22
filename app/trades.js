@@ -50,7 +50,7 @@ const tradeBtn = x => `<button type="button" role="listitem" class="csub-r" data
   <span>${reasonTag(x.reason)}</span><span class="mute cx-h">${durL(x.hold)}</span><span class="${cl(x.pnl)}"><b>${usd(x.pnl)}</b></span><span class="${cl(x.r)}">${rr(x.r)}</span></button>`;
 // a day's trade (the calendar): the coin first — the day is known from the panel's title (canvas TradesCal, TradesCalPhone)
 const dayBtn = x => `<button type="button" role="listitem" class="tday-r" data-id="${x.id}" title="Закрыта ${dt(x.tclose)}. Открыть карточку сделки">
-  ${coin(x.sym)}<span class="td-s ${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span><span class="td-w">${x.reason || '—'}<i> · ${dur(x.hold)}</i></span>
+  ${coin(x.sym)}<span class="td-s ${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span><span class="td-w">${x.reason || '—'}<i> · ${dur(x.hold)}</i></span><span class="td-h">${durL(x.hold)}</span>
   <span class="td-p${x.pnl > 0 ? ' pos' : ''}">${usd(x.pnl)}</span><span class="td-r">${rr(x.r)}</span></button>`;
 
 // a phone's day: a sheet from the bottom on the window layer (one for both sections; «Назад», the handle and a tap beside close it)
@@ -165,11 +165,11 @@ function tradesPanel(cfg) {
         wp += p; wn += t.length;
         cells.push(t.length
           ? `<button type="button" class="tcal-d ${tone(p)}${st.day === k ? ' on' : ''}${today ? ' today' : ''}" data-day="${k}" aria-pressed="${st.day === k}"
-              aria-label="${d} ${MONG[Mo]}: ${sdel(t.length)}, ${usd(p)}"><span class="tcal-dn">${d}</span><span class="tcal-c" aria-hidden="true">${t.length}</span>
-              <span class="tcal-p num">${usd0(p)}</span><span class="tcal-pk num" aria-hidden="true">${usdK(p)}</span><span class="tcal-n">${sdel(t.length)}</span></button>`
-          : `<div class="tcal-d none${out ? ' out' : ''}${today ? ' today' : ''}"${today ? ' title="Сегодня"' : ''}><span class="tcal-dn">${d}</span></div>`);
+              aria-label="${d} ${MONG[Mo]}: ${sdel(t.length)}, ${usd(p)}"><span class="tcal-dn">${d}</span>${today ? '<span class="tcal-td">сегодня</span>' : ''}<span class="tcal-c" aria-hidden="true">${t.length}</span>
+              <span class="tcal-pk num" aria-hidden="true">${usdK(p)}</span><span class="tcal-v"><span class="tcal-p num">${usd0(p)}</span><span class="tcal-n">${sdel(t.length)}</span></span></button>`
+          : `<div class="tcal-d none${out ? ' out' : ''}${today ? ' today' : ''}"${today ? ' title="Сегодня"' : ''}><span class="tcal-dn">${d}</span>${today ? '<span class="tcal-td">сегодня</span>' : ''}</div>`);
       }
-      cells.push(`<div class="tcal-w">${wn ? `<span class="tcal-p num ${cl(wp)}">${usd0(wp)}</span><span class="tcal-n">${sdel(wn)}</span>` : ''}</div>`
+      cells.push(`<div class="tcal-w">${wn ? `<span class="tcal-v"><span class="tcal-p num ${cl(wp)}">${usd0(wp)}</span><span class="tcal-n">${sdel(wn)}</span></span>` : ''}</div>`
         + (wn ? `<div class="tcal-wl">Неделя · <span class="num ${cl(wp)}">${usd0(wp)}</span> · ${sdel(wn)}</div>` : ''));
     }
     // a month without trades says so, and where the nearest earlier trades are
@@ -188,9 +188,9 @@ function tradesPanel(cfg) {
         <div class="tcal-sum"><span class="num ${cl(mP)}">${mt.length ? usd(mP) : '$0.00'}</span><span>${sdel(mt.length)}</span>${mt.length ? `<span>${Math.round(mW / mt.length * 100)}% прибыльных</span>` : ''}</div></div>
       <div class="tcal-body"><div class="tcal-gw"><div class="tcal-grid">${wd}${cells.join('')}</div>${empty}</div>
         <div class="tcal-dayp">${sel ? `<div class="tcal-dh"><div><b>${dayTitle(st.day)}</b><span>${daySum(sel)}</span></div>
-            <button type="button" class="icon" data-calx aria-label="Закрыть день"><svg class="i"><use href="#i-x"/></svg></button></div><div class="tday-h" aria-hidden="true"><span>Монета</span><span>Сторона</span><span>Выход</span><span>PnL</span><span>R</span></div>${dayList(sel)}<div class="tcal-f">Клик по сделке — карточка с графиком</div>`
+            <button type="button" class="icon" data-calx aria-label="Закрыть день"><svg class="i"><use href="#i-x"/></svg></button></div><div class="tday-h" aria-hidden="true"><span>Монета</span><span>Сторона</span><span>Выход</span><span class="td-h">Длит.</span><span>PnL</span><span>R</span></div>${dayList(sel)}<div class="tcal-f">Клик по сделке — карточка с графиком</div>`
           : `<div class="tcal-pick">${mt.length ? 'Выберите день — здесь появятся его сделки. Каждая открывается карточкой с графиком.' : 'Выберите месяц со сделками.'}</div>`}</div></div>
-      <div class="tcal-f">${isPhone() ? 'В клетке — итог дня в $ после комиссий и число сделок. Нажмите на день — его сделки.' : 'Итог дня — после комиссий; дни — по вашему времени. Клик по дню — его сделки.'}</div>`;
+      <div class="tcal-f">${isPhone() ? 'В клетке — итог дня в $ после комиссий и число сделок. Нажмите на день — его сделки.' : '<span>Итог дня — после комиссий; дни — по вашему времени</span><span>Клик по дню — его сделки</span>'}</div>`;
   }
 
   function render() {

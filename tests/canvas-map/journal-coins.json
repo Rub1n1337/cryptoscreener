@@ -1,0 +1,21 @@
+{
+  "title": "Журнал · закрытые сделки «По монетам» на компьютере",
+  "wave": "13",
+  "about": "На доске список — половина страницы рядом с бэктестом прежней раскладки; владелец 22.12 выбрал закрытые сделки на всю ширину (вариант A), поэтому места не сверяются, только размеры, шрифты и цвета. Порядок на сайте по числу сделок — «Сделок» ярче. Стекло выключено.",
+  "site": {"hash":"#journal","ready":"!!document.querySelector('#jcards .hbal .hv')?.textContent","do":[{"eval":"document.querySelector('#jview [data-v=coins]').click()","wait":400}]},
+  "variants": [
+    {"board":"JournalCoins","theme":"dark"}
+  ],
+  "rows": [
+    {"id":"co-t","what":"«Закрытые сделки»","board":"main >> :text-matches('^(Закрытые сделки|Сделки бэктеста)$') >> nth=-1","site":"#jclosedP .ptitle","props":["fs","fw","color"]},
+    {"id":"co-view","what":"переключатель вида","board":"main >> [aria-label='Вид'] >> nth=0","site":"#jview","props":["radius","bg","pad"]},
+    {"id":"co-q","what":"поиск монеты","board":"main >> [aria-label='Результат'] >> xpath=preceding-sibling::div","site":"#jfilters .search input","props":["h","radius","bg","ring"]},
+    {"id":"co-f","what":"фильтр результата","board":"main >> [aria-label='Результат']","site":"#jres","props":["radius","bg","pad"],"tol":{"px":3}},
+    {"id":"co-h2","what":"«Сделок»","board":"main >> span:text-is('Сделок')","site":"#jchead th >> nth=1","props":["fs"]},
+    {"id":"co-h3","what":"колонка «Прибыльных»","board":"main >> div:has(> span:text-is('Прибыльных')) >> :scope > span >> nth=2","site":"#jchead th >> nth=2","props":["fs","color"]},
+    {"id":"co-h4","what":"колонка «Убыточных»","board":"main >> div:has(> span:text-is('Прибыльных')) >> :scope > span >> nth=3","site":"#jchead th >> nth=3","props":["fs","color"]},
+    {"id":"co-h5","what":"колонка «PnL»","board":"main >> div:has(> span:text-is('Прибыльных')) >> :scope > span >> nth=4","site":"#jchead th >> nth=4","props":["fs","color"]},
+    {"id":"co-h6","what":"колонка «R»","board":"main >> div:has(> span:text-is('Прибыльных')) >> :scope > span >> nth=5","site":"#jchead th >> nth=5","props":["fs","color"]}
+  ],
+  "known": []
+}

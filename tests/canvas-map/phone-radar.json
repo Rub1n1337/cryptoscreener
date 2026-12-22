@@ -2,40 +2,36 @@
   "title": "Радар на телефоне",
   "wave": "12",
   "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
-  "site": {
-    "hash": "#market",
-    "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
-    "do": [
-      {
-        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
-      },
-      {
-        "click": "#c1r",
-        "wait": 900
-      }
-    ]
-  },
+  "site": {"hash":"#market","ready":"document.querySelectorAll('#tb tr.row').length >= 10","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"},{"click":"#c1r","wait":900}]},
   "variants": [
-    {
-      "board": "RadarPhoneHint",
-      "theme": "dark"
-    },
-    {
-      "board": "RadarPhoneHintLight",
-      "theme": "light"
-    }
+    {"board":"RadarPhoneHint","theme":"dark"},
+    {"board":"RadarPhoneHintLight","theme":"light"},
+    {"board":"RadarPhonePick","theme":"dark","do":[{"eval":"{const c=[...document.querySelectorAll('#radSvg .rd-dots [data-sym]')].map(c=>{const b=c.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2,s:c.classList.contains('rd-hi')}}),n=q=>c.filter(r=>Math.hypot(r.x-q.x,r.y-q.y)<22).length;const q=c.filter(q=>q.s).sort((a,b)=>n(a)-n(b))[0];document.elementFromPoint(q.x,q.y).dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:q.x,clientY:q.y}))}","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"RadarPhonePickLight","theme":"light","do":[{"eval":"{const c=[...document.querySelectorAll('#radSvg .rd-dots [data-sym]')].map(c=>{const b=c.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2,s:c.classList.contains('rd-hi')}}),n=q=>c.filter(r=>Math.hypot(r.x-q.x,r.y-q.y)<22).length;const q=c.filter(q=>q.s).sort((a,b)=>n(a)-n(b))[0];document.elementFromPoint(q.x,q.y).dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:q.x,clientY:q.y}))}","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"RadarPhoneHeap","theme":"dark","do":[{"eval":"{const c=[...document.querySelectorAll('#radSvg .rd-dots [data-sym]')].map(c=>{const b=c.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2,s:c.classList.contains('rd-hi')}}),n=q=>c.filter(r=>Math.hypot(r.x-q.x,r.y-q.y)<22).length;const q=[...c].sort((a,b)=>n(b)-n(a))[0];document.elementFromPoint(q.x,q.y).dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:q.x,clientY:q.y}))}","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"RadarPhoneHeapLight","theme":"light","do":[{"eval":"{const c=[...document.querySelectorAll('#radSvg .rd-dots [data-sym]')].map(c=>{const b=c.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2,s:c.classList.contains('rd-hi')}}),n=q=>c.filter(r=>Math.hypot(r.x-q.x,r.y-q.y)<22).length;const q=[...c].sort((a,b)=>n(b)-n(a))[0];document.elementFromPoint(q.x,q.y).dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:q.x,clientY:q.y}))}","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"RadarPhoneZone","theme":"dark","do":[{"eval":"document.querySelector('#radLg [data-rz=hi]').click()","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"RadarPhoneZoneLight","theme":"light","do":[{"eval":"document.querySelector('#radLg [data-rz=hi]').click()","wait":400},{"eval":"document.activeElement.blur()","wait":50}]}
   ],
-  "tol": {
-    "px": 3
-  },
+  "tol": {"px":3},
   "rows": [
     {"id":"a1","what":"«Радар»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#radT","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a2","what":"кнопка «Закрыть радар»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>a:nth-of-type(1)","site":"#radX","props":["x","y","w","h","radius","bg"]},
-    {"id":"a6","what":"«← дешевле обычного»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#radWin>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a7","what":"«дороже →»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#radWin>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a8","what":"«Пунктир — граница канала. Нажмите на точ»","board":":is(.v4d,.v4l)>div:nth-of-type(5)","site":"#radWin>div:nth-of-type(1)>p:nth-of-type(1)>span:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a9","what":"«Точка — монета»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>span:nth-of-type(1)","site":"#radCoin>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a9b","what":"плашка «Точка — монета»","board":":is(.v4d,.v4l)>div:nth-of-type(7)","site":"#radCoin","props":["x","y","w","h","radius","bg"]},
-    {"id":"a10","what":"«Слева — дешевле своей обычной цены, спра»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>span:nth-of-type(2)","site":"#radCoin>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+    {"id":"a6","what":"«← дешевле обычного»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#radWin>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"],"in":["RadarPhoneHint","RadarPhoneHintLight"]},
+    {"id":"a7","what":"«дороже →»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#radWin>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"],"in":["RadarPhoneHint","RadarPhoneHintLight"]},
+    {"id":"a8","what":"«Пунктир — граница канала. Нажмите на точ»","board":":is(.v4d,.v4l)>div:nth-of-type(5)","site":"#radWin>div:nth-of-type(1)>p:nth-of-type(1)>span:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"],"in":["RadarPhoneHint","RadarPhoneHintLight"]},
+    {"id":"a9","what":"«Точка — монета»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>span:nth-of-type(1)","site":"#radCoin>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"],"in":["RadarPhoneHint","RadarPhoneHintLight"]},
+    {"id":"a9b","what":"плашка «Точка — монета»","board":":is(.v4d,.v4l)>div:nth-of-type(7)","site":"#radCoin","props":["x","y","w","h","radius","bg"],"in":["RadarPhoneHint","RadarPhoneHintLight"]},
+    {"id":"a10","what":"«Слева — дешевле своей обычной цены, спра»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>span:nth-of-type(2)","site":"#radCoin>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"],"in":["RadarPhoneHint","RadarPhoneHintLight"]},
+    {"id":"p","what":"карточка монеты","board":":is(.v4d,.v4l)>div:nth-of-type(7)","site":"#radCoin","props":["x","w","h","radius","bg","pad"],"in":["RadarPhonePick","RadarPhonePickLight"]},
+    {"id":"p1","what":"монета","board":":is(.v4d,.v4l)>div:nth-of-type(7)>span:nth-of-type(2)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#radCoin .rad-ch b >> nth=0","rel":"p","props":["x","y","fs","fw","color"],"in":["RadarPhonePick","RadarPhonePickLight"]},
+    {"id":"p2","what":"«Открыть»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>a","site":"#radCoin [data-ro], #radCoin button","rel":["p",null],"props":["r","h","bg","radius","text","fs","fw","color"],"in":["RadarPhonePick","RadarPhonePickLight"]},
+    {"id":"z","what":"карточка зоны","board":":is(.v4d,.v4l)>div:nth-of-type(7)","site":"#radCoin","props":["x","w","h","radius","bg","pad"],"in":["RadarPhoneZone","RadarPhoneZoneLight"]},
+    {"id":"z1","what":"зона","board":":is(.v4d,.v4l)>div:nth-of-type(7)>span>span:nth-of-type(1)","site":"#radCoin b","rel":"z","props":["x","y","fs","fw","color"],"in":["RadarPhoneZone","RadarPhoneZoneLight"]},
+    {"id":"z2","what":"«В таблице»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>a","site":"#radCoin button","rel":["z",null],"props":["r","h","bg","radius","text","fs","fw","color"],"in":["RadarPhoneZone","RadarPhoneZoneLight"]},
+    {"id":"k","what":"список кучки","board":":is(.v4d,.v4l)>div:nth-of-type(7)","site":"#radCoin","props":["x","w","radius","bg"],"in":["RadarPhoneHeap","RadarPhoneHeapLight"]},
+    {"id":"k1","what":"«Здесь N монет»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>div>span:nth-of-type(1)","site":"#radCoin .rad-hh b","rel":"k","props":["x","y","fs","fw","color"],"in":["RadarPhoneHeap","RadarPhoneHeapLight"]},
+    {"id":"k2","what":"«выберите нужную»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>div>span:nth-of-type(2)","site":"#radCoin .rad-hh span","rel":"k","props":["y","text","fs","fw","color"],"in":["RadarPhoneHeap","RadarPhoneHeapLight"]},
+    {"id":"k3","what":"строка монеты","board":":is(.v4d,.v4l)>div:nth-of-type(7)>a:nth-of-type(1)","site":"#radCoin .rad-hl2 > * >> nth=0","rel":"k","props":["x","y","w","h"],"in":["RadarPhoneHeap","RadarPhoneHeapLight"]}
   ]
 }

@@ -7,7 +7,13 @@
     {"board":"Popovers","theme":"dark","do":[{"click":"#more","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
     {"board":"PopoversQ","file":"Popovers","theme":"dark","do":[{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"click":"#qPop [data-v=\"60\"]","wait":200},{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
     {"board":"PopoversLight","theme":"light","do":[{"click":"#more","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
-    {"board":"PopoversLightQ","file":"PopoversLight","theme":"light","do":[{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"click":"#qPop [data-v=\"60\"]","wait":200},{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"eval":"document.activeElement.blur()","wait":50}]}
+    {"board":"PopoversLightQ","file":"PopoversLight","theme":"light","do":[{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"click":"#qPop [data-v=\"60\"]","wait":200},{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"MarketEvents","theme":"dark","do":[{"click":"#evNext","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"MarketEventsLight","theme":"light","do":[{"click":"#evNext","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"MarketTf","theme":"dark","do":[{"click":"#ttf","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"MarketTfLight","theme":"light","do":[{"click":"#ttf","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"MoodStates","theme":"dark","do":[{"click":"#c1how","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"MoodStatesLight","theme":"light","do":[{"click":"#c1how","wait":400},{"eval":"document.activeElement.blur()","wait":50}]}
   ],
   "rows": [
     {"id":"w","what":"окно","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop","site":"#fPop","props":["w","bg","radius","pad"],"in":["Popovers","PopoversLight"]},
@@ -20,7 +26,25 @@
     {"id":"s","what":"«Показать N»","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop .btn >> nth=1","site":"#fShow","props":["h","radius","bg","pad","fs","fw","color"],"in":["Popovers","PopoversLight"]},
     {"id":"q","what":"окно «Сила»","board":"div:has(> .cap:text(\"над таблицей\")) .pop","site":"#qPop","props":["w","h","bg","radius","pad"],"in":["PopoversQ","PopoversLightQ"]},
     {"id":"q1","what":"значение","board":"div:has(> .cap:text(\"над таблицей\")) .pop .op >> nth=0","site":"#qPop .mk-op >> nth=0","rel":"q","props":["x","y","w","h","text","fs","fw","color"],"in":["PopoversQ","PopoversLightQ"]},
-    {"id":"q4","what":"выбранное","board":"div:has(> .cap:text(\"над таблицей\")) .pop .op.on","site":"#qPop .mk-op[aria-pressed=true]","rel":"q","props":["x","y","w","h","bg","radius","fs","fw","color"],"in":["PopoversQ","PopoversLightQ"]}
+    {"id":"q4","what":"выбранное","board":"div:has(> .cap:text(\"над таблицей\")) .pop .op.on","site":"#qPop .mk-op[aria-pressed=true]","rel":"q","props":["x","y","w","h","bg","radius","fs","fw","color"],"in":["PopoversQ","PopoversLightQ"]},
+    {"id":"e","what":"окно событий","board":".pop[aria-label=\"Ближайшие события\"]","site":"#evPop","props":["w","bg","radius","pad"],"in":["MarketEvents","MarketEventsLight"]},
+    {"id":"e0","what":"заголовок","board":".pop[aria-label=\"Ближайшие события\"] > div >> nth=0","site":"#evPop .mkp-h b","rel":"e","props":["x","y","text","fs","fw","color"],"in":["MarketEvents","MarketEventsLight"]},
+    {"id":"e1","what":"событие","board":".pop[aria-label=\"Ближайшие события\"] > div >> nth=1 >> :scope > span >> nth=0","site":"#evList .mk-evr >> nth=0 >> span >> nth=0","rel":"e","props":["x","y","fs","fw","color"],"in":["MarketEvents","MarketEventsLight"]},
+    {"id":"e2","what":"через сколько","board":".pop[aria-label=\"Ближайшие события\"] > div >> nth=1 >> :scope > span >> nth=1","site":"#evList .mk-evr >> nth=0 >> span >> nth=1","rel":"e","props":["r","y","font","fs","fw","color"],"in":["MarketEvents","MarketEventsLight"]},
+    {"id":"e3","what":"пояснение","board":".pop[aria-label=\"Ближайшие события\"] > div >> nth=1 >> :scope > span >> nth=2","site":"#evList .mk-evr >> nth=0 >> span >> nth=2","rel":"e","props":["x","y","text","fs","fw","color"],"in":["MarketEvents","MarketEventsLight"]},
+    {"id":"e4","what":"время","board":".pop[aria-label=\"Ближайшие события\"] > div >> nth=1 >> :scope > span >> nth=3","site":"#evList .mk-evr >> nth=0 >> span >> nth=3","rel":"e","props":["r","y","fs","fw","color"],"in":["MarketEvents","MarketEventsLight"]},
+    {"id":"e5","what":"второе событие","board":".pop[aria-label=\"Ближайшие события\"] > div >> nth=2 >> :scope > span >> nth=0","site":"#evList .mk-evr >> nth=1 >> span >> nth=0","rel":"e","props":["x","y","fs","fw","color"],"in":["MarketEvents","MarketEventsLight"]},
+    {"id":"t","what":"окно таймфрейма","board":".pop[aria-label=\"Таймфрейм таблицы\"]","site":"#ttfPop","props":["w","bg","radius","pad"],"in":["MarketTf","MarketTfLight"]},
+    {"id":"t0","what":"заголовок","board":".pop[aria-label=\"Таймфрейм таблицы\"] > div >> nth=0","site":"#ttfPop .mkp-h b","rel":"t","props":["x","y","text","fs","fw","color"],"in":["MarketTf","MarketTfLight"]},
+    {"id":"t1","what":"кнопка","board":".pop[aria-label=\"Таймфрейм таблицы\"] button >> nth=0","site":"#ttfG button >> nth=0","rel":"t","props":["x","y","w","h","bg","radius","text","fs","fw","color"],"in":["MarketTf","MarketTfLight"]},
+    {"id":"t4","what":"выбранная","board":".pop[aria-label=\"Таймфрейм таблицы\"] button >> nth=3","site":"#ttfG button >> nth=3","rel":"t","props":["x","y","w","h","bg","radius","text","fs","fw","color"],"in":["MarketTf","MarketTfLight"]},
+    {"id":"t5","what":"пояснение","board":".pop[aria-label=\"Таймфрейм таблицы\"] > div >> nth=2","site":"#ttfPop p","rel":"t","props":["x","y","fs","fw","color"],"in":["MarketTf","MarketTfLight"]},
+    {"id":"h","what":"окно «Как считается»","board":".win[aria-label^=\"Как считается\"]","site":"#howPop","props":["w","bg","radius","pad"],"in":["MoodStates","MoodStatesLight"]},
+    {"id":"h0","what":"заголовок","board":".win[aria-label^=\"Как считается\"] > div >> nth=0","site":"#howPop .mkp-h b","rel":"h","props":["x","y","text","fs","fw","color"],"in":["MoodStates","MoodStatesLight"]},
+    {"id":"h1","what":"первый абзац","board":".win[aria-label^=\"Как считается\"] > div >> nth=1","site":"#howPop p >> nth=0","rel":"h","props":["x","y","text","fs","fw","color"],"in":["MoodStates","MoodStatesLight"]},
+    {"id":"h2","what":"«ниже 35%»","board":".win[aria-label^=\"Как считается\"] > div >> nth=2 >> span >> nth=0","site":"#howPop dt >> nth=0","rel":"h","props":["x","y","text","font","fs","fw","color"],"in":["MoodStates","MoodStatesLight"]},
+    {"id":"h3","what":"«Распродажа»","board":".win[aria-label^=\"Как считается\"] > div >> nth=2 >> span >> nth=1","site":"#howPop dd >> nth=0","rel":"h","props":["x","y","text","fs","fw","color"],"in":["MoodStates","MoodStatesLight"]},
+    {"id":"h4","what":"«Сильный разворот»","board":".win[aria-label^=\"Как считается\"] > div >> nth=5 >> b","site":"#howPop p >> nth=2 >> b","rel":"h","props":["x","text","fs","fw","color"],"in":["MoodStates","MoodStatesLight"]}
   ],
   "known": []
 }

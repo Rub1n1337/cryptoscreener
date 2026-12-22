@@ -45,13 +45,11 @@ const whenIn = (t, now) => { const w = dayWord(t, now); return w === 'сегод
 export function nextEvents(tf, now = Date.now(), redraw) {
   askFunding(redraw);
   const out = [], ce = candleEnd(tf, now);
-  if (ce) out.push({k:'candle', at:ce, short:`свеча ${TFL[tf] || tf} через <b class="mono">${left(ce - now)}</b>`, name:`Закрытие свечи ${TFL[tf] || tf}`,
-    sub:'Таблица, сигналы и боты решают по закрытой свече', left:left(ce - now), ps:'общий бот решает по ней'});
-  if (fund && fund.t > now) out.push({k:'fund', at:fund.t, short:`фандинг через <b class="mono">${left(fund.t - now)}</b>`, name:'Фандинг BTC на фьючерсах',
-    sub:isFinite(fund.rate) ? `Прошлая ставка ${(fund.rate * 100).toFixed(4)}%` : 'Ставка фьючерсов Binance', left:left(fund.t - now), pn:'Фандинг', ps:'фьючерсы Binance', pw:isFinite(fund.rate) ? `${(fund.rate * 100).toFixed(4)}%`.replace('-', '−') : ''});
+  if (ce) out.push({k:'candle', at:ce, short:`свеча ${TFL[tf] || tf} через <b class="mono">${left(ce - now)}</b>`, name:`Закрытие свечи ${TFL[tf] || tf}`, left:left(ce - now), ps:tf === '4h' ? 'общий бот решает по ней' : 'по ней считаются сигналы таблицы'});
+  if (fund && fund.t > now) out.push({k:'fund', at:fund.t, short:`фандинг через <b class="mono">${left(fund.t - now)}</b>`, name:'Фандинг BTC', left:left(fund.t - now), pn:'Фандинг', ps:'фьючерсы Binance, прошлая ставка', pw:isFinite(fund.rate) ? `${(fund.rate * 100).toFixed(4)}%`.replace('-', '−') : ''});
   const fed = FOMC.find(t => t > now - 2 * 36e5), cpi = CPI.find(t => t > now - 2 * 36e5);
-  if (fed) out.push({k:'fed', at:fed, short:`ФРС ${dayWord(fed, now)}`, name:'Решение ФРС по ставке', sub:'Заявление в 14:00 по Нью-Йорку; рынок часто резко движется', left:fed > now ? left(fed - now) : 'идёт', ps:'бывают резкие движения', far:fed - now > 7 * 864e5});
-  if (cpi) out.push({k:'cpi', at:cpi, short:`инфляция США ${dayWord(cpi, now)}`, name:'Инфляция в США (CPI)', sub:'Отчёт в 08:30 по Нью-Йорку', left:cpi > now ? left(cpi - now) : 'вышел', pn:'Инфляция США', ps:'индекс потребительских цен', far:cpi - now > 7 * 864e5});
+  if (fed) out.push({k:'fed', at:fed, short:`ФРС ${dayWord(fed, now)}`, name:'Решение ФРС по ставке', left:fed > now ? left(fed - now) : 'идёт', ps:'бывают резкие движения', far:fed - now > 7 * 864e5});
+  if (cpi) out.push({k:'cpi', at:cpi, short:`инфляция США ${dayWord(cpi, now)}`, name:'Инфляция США', left:cpi > now ? left(cpi - now) : 'вышел', pn:'Инфляция США', ps:'индекс потребительских цен', far:cpi - now > 7 * 864e5});
   return out.sort((a, b) => a.at - b.at).map(e => ({...e, when:when(e.at), in:inWord(e.at, now) || e.left, pw:e.pw ?? whenIn(e.at, now)}));
 }
 // when the official dates run out (they were typed for 2026–2027), the list says so instead of silently showing nothing

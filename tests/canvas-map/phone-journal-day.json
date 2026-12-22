@@ -1,0 +1,27 @@
+{
+  "title": "Календарь журнала на телефоне: день открыт, пустой месяц",
+  "wave": "13",
+  "about": "Дни и сделки разные: сверяются места, размеры, шрифты и цвета. Стекло выключено.",
+  "site": {"hash":"#journal","ready":"!!document.querySelector('#jclosed tr.row')","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"},{"eval":"document.querySelector('#jview [data-v=cal]').click()","wait":700}]},
+  "variants": [
+    {"board":"CalJ390Day","theme":"dark","do":[{"eval":"document.querySelector('#jcalW [data-calgo]').click()","wait":400},{"eval":"document.querySelector('#jcalW .tcal-d.pos').click()","wait":700},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"CalJ320DayLight","theme":"light","do":[{"eval":"document.querySelector('#jcalW [data-calgo]').click()","wait":400},{"eval":"document.querySelector('#jcalW .tcal-d.pos').click()","wait":700},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"CalJ390Empty","theme":"dark"}
+  ],
+  "rows": [
+    {"id":"s","what":"лист дня","board":".sheet[role=dialog]","site":"#tcalSheet .navbox","props":["x","w","radius","bg"],"in":["CalJ390Day","CalJ320DayLight"]},
+    {"id":"s1","what":"день","board":".sheet[role=dialog] >> :scope > div >> nth=1 >> :scope > div >> :scope > div >> nth=0","site":"#tcalSheetT","rel":"s","props":["x","y","fs","fw","color"],"in":["CalJ390Day","CalJ320DayLight"]},
+    {"id":"s2","what":"его итог","board":".sheet[role=dialog] >> :scope > div >> nth=1 >> :scope > div >> :scope > div >> nth=1","site":"#tcalSheet .tcal-ss","rel":"s","props":["x","y","fs","fw","color"],"in":["CalJ390Day","CalJ320DayLight"]},
+    {"id":"x","what":"закрыть","board":".sheet[role=dialog] >> button[aria-label=\"Закрыть\"]","site":"#tcalSheetX","rel":"s","props":["x","y","w","h","color"],"in":["CalJ390Day","CalJ320DayLight"]},
+    {"id":"t","what":"сделка","board":".sheet[role=dialog] >> :scope > div >> nth=2","site":"#tcalSheet .tday-r >> nth=0","rel":"s","props":["x","y","w","h"],"in":["CalJ390Day","CalJ320DayLight"]},
+    {"id":"t1","what":"монета","board":".sheet[role=dialog] >> :scope > div >> nth=2 >> b","site":"#tcalSheet .tday-r b >> nth=0","rel":"t","props":["x","y","fs","fw","color"],"in":["CalJ390Day","CalJ320DayLight"]},
+    {"id":"t2","what":"выход","board":".sheet[role=dialog] >> :scope > div >> nth=2 >> :scope > div >> nth=0 >> :scope > div >> nth=1","site":"#tcalSheet .td-w >> nth=0","rel":"t","props":["x","y","fs","fw","color"],"in":["CalJ390Day","CalJ320DayLight"]},
+    {"id":"t3","what":"итог","board":".sheet[role=dialog] >> :scope > div >> nth=2 >> .mono >> nth=0","site":"#tcalSheet .td-p >> nth=0","rel":"t","props":["r","y","font","fs","fw"],"in":["CalJ390Day","CalJ320DayLight"]},
+    {"id":"t4","what":"R","board":".sheet[role=dialog] >> :scope > div >> nth=2 >> .mono >> nth=1","site":"#tcalSheet .td-r >> nth=0","rel":"t","props":["r","y","font","fs","fw","color"],"in":["CalJ390Day","CalJ320DayLight"]},
+    {"id":"e","what":"пустой месяц","board":"div[style*=\"left: 8px; right: 8px\"]","site":".tcal-empty","props":["x","w","bg","radius","pad"],"in":["CalJ390Empty"]},
+    {"id":"e1","what":"заголовок","board":"div[style*=\"left: 8px; right: 8px\"] >> :scope > div >> nth=0","site":".tcal-empty b","rel":"e","props":["y","fs","fw","color"],"in":["CalJ390Empty"]},
+    {"id":"e2","what":"пояснение","board":"div[style*=\"left: 8px; right: 8px\"] >> :scope > div >> nth=1","site":".tcal-empty > span","rel":"e","props":["y","text","fs","fw","color"],"in":["CalJ390Empty"]},
+    {"id":"e3","what":"кнопка","board":"div[style*=\"left: 8px; right: 8px\"] >> button","site":".tcal-empty button","rel":"e","props":["y","h","bg","radius","fs","fw","color"],"in":["CalJ390Empty"]}
+  ],
+  "known": []
+}

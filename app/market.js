@@ -1219,10 +1219,8 @@ function renderEvents() {
   const strip = near.map((e, i) => `<span class="${i ? 'ev-x' : 'ev-1'}">${i ? '<i aria-hidden="true">·</i>' : ''}${e.short}</span>`).join('') + (E.length > 1 ? `<span class="ev-more"><i aria-hidden="true">·</i>ещё ${E.length - 1}</span>` : '');
   if (strip !== evShown) { evShown = strip; $('#evNextT').innerHTML = strip || 'события'; }
   if (!$('#evPop').classList.contains('open')) return;
-  const ph = isPhone();   // the phone's shorter words (canvas EventsCalPhone)
-  $('#evList').innerHTML = E.map(e => ph ? `<div class="mk-evr"><span>${e.pn || e.name}</span><span class="mono">${e.in}</span><span class="faint">${e.ps}</span><span class="faint">${e.pw}</span></div>`
-    : `<div class="mk-evr"><span>${e.name}</span><span class="mono">${e.left}</span><span class="faint">${e.sub}</span><span class="faint">${e.when}</span></div>`).join('')
-    + `<p class="faint mk-evn">${E.some(e => e.k === 'fed') ? '' : 'Календарь ФРС на следующий год ещё не внесён. '}Даты ФРС и инфляции — из официальных календарей${ph ? '' : ' федерального резерва и бюро статистики США'}. Время — вашего устройства.</p>`;
+  $('#evList').innerHTML = E.map(e => `<div class="mk-evr"><span>${e.pn || e.name}</span><span class="mono">${e.in}</span><span class="faint">${e.ps}</span><span class="faint">${e.pw}</span></div>`).join('')
+    + `<p class="faint mk-evn">${E.some(e => e.k === 'fed') ? '' : 'Календарь ФРС на следующий год ещё не внесён. '}Даты ФРС и инфляции — из официальных календарей. Время — вашего устройства.</p>`;
 }
 // the bot's line and the events stay one line (canvas 07.12): «последняя сделка» goes when the line has no room for it
 function fitStrip() {
