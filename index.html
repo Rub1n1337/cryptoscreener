@@ -604,8 +604,8 @@
 
   <!-- BACKTEST -->
   <section id="backtest" class="hidden">
-    <div class="phead bhd"><div><h2>Бэктест</h2><p>История Binance с комиссией и проскальзыванием</p></div></div>
-    <div class="btsum" id="btSum" role="group" aria-label="Что проверяем"><span class="btsum-t"><b id="btSumT"></b><span id="btSumS"></span></span><button id="btSumEdit" aria-controls="btForm" aria-expanded="false">Изменить</button><button class="primary" id="btSumRun">Запустить снова</button></div>
+    <div class="phead bhd"><div><h2>Бэктест</h2><span class="bhd-p">история Binance · с комиссиями</span><p>История Binance с комиссией и проскальзыванием</p></div></div>
+    <div class="btsum" id="btSum" role="group" aria-label="Что проверяем"><span class="btsum-t"><b id="btSumT"></b><span id="btSumS"></span></span><button id="btSumTr" aria-haspopup="dialog">Сделки</button><button id="btSumEdit" aria-controls="btForm" aria-expanded="false">Изменить</button><button class="primary" id="btSumRun">Запустить снова</button></div>
     <div class="bt-cols"><div class="bt-l" id="btForm">
     <div class="fgroup btform">
       <div class="btpre" role="group" aria-label="Подставить готовые настройки"><span class="faint">Подставить</span><button id="btShared" title="Правила общего бота — те же, по которым он торгует: проверить их на истории">общий бот</button><button id="btProf" title="Правила и монеты профиля, по которому торгует «Мой бот»">мой профиль</button><button id="btMine" title="Настройки «Рынка»: канал и таймфрейм с этой вкладки">«Рынок»</button></div>
@@ -683,6 +683,7 @@
         <div id="btWarn"></div>
       </div>
       <div id="btCards"></div>
+      <div id="btSet" role="group" aria-label="Что проверяли"></div>
       <div class="btbars" id="btBars"></div>
       <details class="btfold btmore2" id="btMore"><summary><span>Ещё числа и разбивки</span></summary>
       <div id="btStats"></div>
@@ -693,7 +694,7 @@
     </div>
     </div></div>
     <div id="btTail" class="hidden">
-      <div class="panel" id="btTradesP"><div class="ptitle">Сделки бэктеста <span id="btHintL">· клик по строке — карточка сделки<span class="sorthint">, по заголовку — сортировка</span></span><span id="btHintC" class="hidden">· клик по монете — все её сделки<span class="sorthint">, по заголовку — сортировка</span></span></div>
+      <div class="panel" id="btTradesP"><div class="ptitle"><button class="bt-back" id="btTrX" aria-label="К результату"><svg class="i"><use href="#i-chev"/></svg></button>Сделки бэктеста <span id="btHintL">· клик по строке — карточка сделки<span class="sorthint">, по заголовку — сортировка</span></span><span id="btHintC" class="hidden">· клик по монете — все её сделки<span class="sorthint">, по заголовку — сортировка</span></span></div>
         <div class="filters hidden" id="btFilters">
           <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="btq" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" aria-label="Поиск монеты в сделках бэктеста"></div>
           <div class="seg mini" id="btRes" role="group" aria-label="Результат"><button class="tab on" data-res data-v="" aria-pressed="true">Все</button><button class="tab" data-res data-v="win" aria-pressed="false" title="Сделки в плюсе после комиссий; в сводке — монеты с PnL больше нуля">Прибыльные</button><button class="tab" data-res data-v="loss" aria-pressed="false" title="Остальные: в минусе или в ноль после комиссий">Убыточные</button></div>

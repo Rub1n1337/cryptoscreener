@@ -3,7 +3,7 @@
 // tests/backtest-audit.js. What ran at load in the page is start(), called by the page at the same place as before.
 import * as M from '../supabase/functions/_shared/math.js';
 import * as HS from '../history.js';
-import {$, load, save, usd, rr, cl, dt, dur, base, toast, api, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix} from './core.js';
+import {$, load, save, usd, rr, cl, dt, dur, base, toast, api, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
 import {showTrade, equityChart, balH, eqRestore} from './journal.js';
 import {tradesPanel} from './trades.js';
 const { TFMS, clamp } = M;
@@ -161,6 +161,11 @@ function btFold(on) {
   $('#btSumS').textContent = $('#btSumS').title = [s.custom ? `${s.custom.length} ${plural(s.custom.length, ['монета', 'монеты', 'монет'])} · свой список` : `Топ-${s.top} ${opt('#btPit', s.pit ? 'pit' : 'now')}`,
     r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, opt('#btTf', s.tf), `риск ${+(s.risk * 100).toFixed(2)}%`,
     ...(s.strategy === 'fib' ? [] : [s.rr ? `тейк 1 : ${s.rr}` : 'тейк к центру'])].join(' · ');
+  // a phone (BacktestPhone): the same three groups of the form, each opens it at its own field
+  $('#btSet').innerHTML = `<span>Что проверяли</span>` + [['btStrat', 'Идея входа', $('#btSumT').textContent],
+    ['btTop', 'Монеты и период', [s.custom ? 'свой список' : `Топ-${s.top}`, r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, opt('#btTf', s.tf)].join(' · ')],
+    ['btStart', 'Деньги и выход', [`$${Math.round(r.start).toLocaleString('ru')}`, `${+(s.risk * 100).toFixed(2)}%`, ...(s.strategy === 'fib' ? [] : [s.rr ? `1 : ${s.rr}` : 'к центру'])].join(' · ')]]
+    .map(([k, t, v]) => `<button data-bs="${k}"><b>${t}</b><span>${v}</span><i aria-hidden="true">›</i></button>`).join('');
   sec.classList.add('bt-fold'); $('#btSumEdit').setAttribute('aria-expanded', 'false');
 }
 // one line under «Идея входа»: what the chosen idea does (as wants / modeOf in math.js)
@@ -348,18 +353,18 @@ async function runBacktest() {
       ...(miss.length ? [['info', `Не найдены на Binance: ${miss.map(base).join(', ')}.`]] : []),
       ...(HS.isOff() ? [['info', 'История загружена только с Binance (?history=off).']] : [])];
     btRes.status = st.textContent; btShow(); btTradesP.newData(); renderBacktest(); ok = true; btRandom();
-    if (isPhone()) $('#btOut').scrollIntoView({block:'start'});   // on a phone the result is below the form — go there
   } catch (e) {
     st.textContent = e === STOPPED ? 'Остановлено. Загруженная история сохранилась — следующий запуск продолжит с неё.' : 'Ошибка: ' + btErr(e);
   }
   btBusy = false; btCtl = null; btButton(false); btLock(false); $('#btStatus').classList.remove('busy'); btShow();
   // the form may have changed while the run was on: then the result is for the settings before the change, and says so;
   // after a stop or an error the line keeps its message, only the fading follows the form
-  if (ok) { btFold(true); btEstimate(); } else btStale();
+  if (ok) { btFold(true); btEstimate(); if (isPhone() && !$('#backtest').classList.contains('hidden')) window.scrollTo({top:0, behavior:'instant'}); } else btStale();
   const f = document.activeElement;
   if (kb && (!f || f === document.body || !f.getClientRects().length)) [$('#btRun'), $('#btSumRun')].find(b => b.getClientRects().length)?.focus({preventScroll:true});
   setTimeout(btCacheShow, 1500);   // the files of this run are still being written to the cache
 }
+function btTradesClose() { const p = $('#btTradesP'); if (!p.classList.contains('pg')) return; p.classList.remove('pg'); winClosed(p); if (matchMedia('(hover:hover)').matches) $('#btSumTr').focus({preventScroll:true}); }
 function groupRow(name, list) {
   const g = M.journalStats(10000, list);
   // data-l: the column's name, shown over the number when the table is a card (phone)
@@ -444,17 +449,17 @@ function btVerdictShow() {
 // one cell per check: the name, the result (green only when it passes) and what it needs; the comparison with random entries
 // keeps its progress, «Прервать» and «Сравнить» here (#btRandN is updated by btRandom between redraws)
 function btChecks(r, {sf, so, name, overfit, dsr}) {
-  const x = r.rand, rk = x?.rank, pc = p => Math.round(p * 100) + '%', L = 'Против случайных входов';
+  const x = r.rand, rk = x?.rank, pc = p => Math.round(p * 100) + '%', L = 'Против случайных<i class="bw"> входов</i>';
   const cell = (l, v, ok, sub) => `<div class="btchk"><span class="btchk-l">${l}</span><span class="btchk-v${ok ? ' pos' : ''}">${v}</span><span class="btchk-s">${sub}</span></div>`;
   const rand = rk ? cell(L, `лучше ${Math.floor(rk.pct)}%`, rk.pct >= RAND_BAR, `нужно ≥ ${RAND_BAR}%`)
     : x?.stopped ? cell(L, 'прервано', false, '<button data-rgo>Сравнить</button>')
     : x ? cell(L, `<span id="btRandN">${x.done}</span> из ${x.runs}`, false, 'считаю… <button data-rstop>Прервать</button>')
     : cell(L, '—', false, 'не посчитать для этих настроек');
   // a plus on the held-out part after no plus on the fitting part proves nothing: not green (audit J1, 21.12)
-  const hold = cell(`<span title="${name[1]} периода">Отложенный период</span>`, so.n ? rr(so.expR) : '—', so.n > 0 && so.expR > 0 && sf.expR > 0 && !overfit,
+  const hold = cell(`<span title="${name[1]} периода">Отложенный<i class="bw"> период</i></span>`, so.n ? rr(so.expR) : '—', so.n > 0 && so.expR > 0 && sf.expR > 0 && !overfit,
     so.n ? !sf.n ? 'в подборе нет сделок' : `подбор ${rr(sf.expR)}${overfit ? ' — подгонка' : sf.expR > 0 ? '' : ' — без плюса'}` : 'в нём нет сделок');
   const s = M.sharpeOf(r.trades.map(t => t.r)), N = r.tries || 1;
-  const tries = cell('С поправкой на перебор', dsr ? pc(dsr.p) : '—', !!dsr && dsr.p * 100 >= RAND_BAR,
+  const tries = cell('<i class="bw">С поправкой на</i><i class="bp">За</i> перебор', dsr ? pc(dsr.p) : '—', !!dsr && dsr.p * 100 >= RAND_BAR,
     dsr ? `${N} ${plural(N, ['вариант', 'варианта', 'вариантов'])} настроек` : !s || s.n < 30 ? 'мало сделок для оценки' : 'нет плюса — проверять нечего');
   return `<div class="btchecks">${rand}${hold}${tries}</div>`;
 }
@@ -519,10 +524,10 @@ function renderBacktest() {
   btShow(); btStale();
   btVerdictShow();
   const {fit, out, name} = btParts(r), chg = r.balance / r.start - 1, days = Math.round(r.days);
-  const num = (t, v, tip) => `<div title="${tip}"><span class="tl">${t}</span><b>${v}</b></div>`;
+  const num = (t, v, tip, c = '') => `<div title="${tip}"><span class="tl">${t}</span><b${c}>${v}</b></div>`;
   $('#btCards').innerHTML = `<div class="hero"><div class="htop">
       <div class="hbal"><div class="t">Итоговый баланс · ${r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`}</div><div class="hv" title="$${money(r.balance)} — после комиссий, старт $${money(r.start)}">${balH(r.balance)}</div></div>
-      <div class="hside">${num('Сделок', st.n, `${st.win} в плюс, ${st.loss} в минус`)}${num('Средний', rr(st.expR), 'Средний итог сделки в рисках (R) после комиссий: +1R — заработали столько, сколько рисковали. Больше 0 — правила в плюсе')}
+      <div class="hside">${num('Сделок', st.n, `${st.win} в плюс, ${st.loss} в минус`)}${num('Средний', rr(st.expR), 'Средний итог сделки в рисках (R) после комиссий: +1R — заработали столько, сколько рисковали. Больше 0 — правила в плюсе', st.expR > 0 ? ' class="ph-pos"' : '')}
         ${num('Винрейт', st.wr == null ? '—' : st.wr.toFixed(0) + '%', 'Доля прибыльных сделок. Сама по себе мало что говорит: при тейке вдвое дальше стопа хватает и 35%')}${num('Просадка', st.maxDD.toFixed(1) + '%', 'Самое большое падение баланса от предыдущего пика, а не от старта')}</div>
     </div><div id="btChart"></div></div>`;
   btChartShow();
@@ -624,8 +629,14 @@ document.querySelectorAll('#backtest .btduo').forEach(d => d.addEventListener('c
 $('#btRun').onclick = runBacktest;
 // the folded form's line: «Запустить снова» is the form's «Запустить» (a second click during a run stops it, as there)
 // #btRun is disabled while the calculation runs (it can't be stopped) and while stopping: then this one does nothing either
-$('#btSumRun').onclick = () => { if (!$('#btRun').disabled) runBacktest(); };
+$('#btSumRun').onclick = () => { if ($('#btRun').disabled) return; if (isPhone() && !btBusy) window.scrollTo({top:0, behavior:'instant'}); runBacktest(); };   // a phone: the run's line is at the top
 $('#btStop').onclick = () => { if (btBusy) runBacktest(); };
+// a phone: the trades are a page of their own over the result (BacktestTradesPhone), on the window layer; «Назад» closes it
+$('#btSumTr').onclick = () => { const p = $('#btTradesP'); if (!btRes || p.classList.contains('pg')) return; p.classList.add('pg'); winOpen(p, p, btTradesClose, null); $('#btTrX').focus({preventScroll:true}); };
+$('#btTrX').onclick = btTradesClose;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#btTradesP'))) { e.preventDefault(); btTradesClose(); } });
+matchMedia('(max-width:700px)').addEventListener('change', btTradesClose);
+$('#btSet').onclick = e => { const k = e.target.closest('[data-bs]')?.dataset.bs; if (!k) return; btFold(false); $('#' + k).closest('.btsec').scrollIntoView({block:'start'}); $('#' + k).focus({preventScroll:true}); };
 $('#btSumEdit').onclick = () => { btFold(false); $('#btStrat').focus(); };
 // the held-out share is only a view of the same trades: the result on screen is redrawn, not rerun, and stays fresh
 $('#btHold').onchange = () => { if (btRes) renderBacktest(); };
@@ -695,4 +706,4 @@ $('#btDays').value = '60'; btFromProf(hooks.firstPreset()); btShow();
 document.fonts?.ready.then(btFit);   // measured in the site's font
 }
 
-export {parseCoins, fmtDay, btBusy, btRes, btHist, btFill, btEstimate, runBacktest, renderBacktest, btCacheShow, profToBacktest, start};
+export {parseCoins, fmtDay, btBusy, btRes, btHist, btFill, btEstimate, runBacktest, renderBacktest, btCacheShow, profToBacktest, btTradesClose, start};

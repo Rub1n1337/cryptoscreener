@@ -3533,7 +3533,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 @media(max-width:359.98px){#jcalW,#btCalW{margin:0 -4px}#journal #jopen td.jm2{white-space:normal}}
 /* the calendar at the board's measures */
 @media(max-width:700px){
-  .tcal{gap:10px;padding:0}.tcal-head .tcal-sum{width:calc(100% - 88px);margin:-10px auto 0;flex-wrap:wrap}.tcal-head{margin:2px -10px 0;gap:0 0;position:relative}.tcal-m{line-height:20px}.tcal-sum{position:static;margin-top:-10px;gap:4px;line-height:15px;color:var(--mute)}.tcal-sum .num{font-family:var(--mono)}.tcal-sum>span+span::before{content:"· "}
+  .tcal{gap:10px;padding:0}.tcal .tcal-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}.tcal-head .tcal-nav{grid-row:1/3}.tcal-head .tcal-nav:first-child{grid-column:1}.tcal-head .tcal-nav:not(:first-child){grid-column:3}.tcal-head :is(.tcal-m,.tcal-sum){grid-column:2}.tcal-head .tcal-sum{width:auto;margin:1px 0 0;flex-wrap:wrap}.tcal-head{margin:2px -10px 0;gap:0 0;position:relative}.tcal-m{line-height:20px}.tcal-sum{gap:0 4px;line-height:15px;color:var(--mute)}.tcal-sum .num{font-family:var(--mono)}.tcal-sum>span+span::before{content:"· "}
   .tcal-h{padding:0;line-height:15px}.tcal-d{padding:5px 4px 5px 5px}.tcal-c{top:5px;right:4px;padding:0 3px}.tcal-dn{line-height:14px}.tcal-pk{letter-spacing:-.02em;font-family:var(--mono);line-height:16px}
   .tcal-d.none{background:var(--s1)}.tcal-d.none.out{background:transparent;box-shadow:none}.tcal-d.out.today{box-shadow:inset 0 0 0 1.5px var(--acc)}.tcal-f{padding:0;line-height:1.45}
   .tcal-empty{left:8px;right:8px;top:45%;width:auto;max-width:none;transform:translateY(-50%);padding:16px;border-radius:var(--r-l);background:var(--s3)}.tcal-empty button{height:44px;padding:0 18px;border:0;background:var(--s2);font-size:var(--fs-14);font-weight:400}
@@ -3544,4 +3544,56 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #dlg .dlgbox{padding:0 16px calc(26px + env(safe-area-inset-bottom))}#dlg h3{margin:4px 0 0;font-size:19px;line-height:24px;font-weight:500}#dlg p{margin:12px 0 0;font-size:var(--fs-14);line-height:1.55;color:var(--mute)}
   #dlgR:not(.hidden){display:block;margin-top:12px;border-bottom:1px solid var(--line)}#dlgR>div{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:var(--fs-14);line-height:18px}#dlgR b{font-weight:500}#dlgR .num{font-family:var(--mono)}
   #dlg .dlga{gap:8px;margin-top:20px}#dlg .dlga button{height:50px;border:0;font-size:var(--fs-15);font-weight:500}#dlg .dlga button:not(.primary,.danger){background:var(--s3)}
+}
+
+/* ---------- the backtest on a phone (BacktestPhone, BacktestTradesPhone, BacktestCoinsPhone, CalBt390; app/backtest.js): the answer first, what was
+   checked in three rows, «Сделки» and «Запустить снова» over the bottom bar; the trades are a page of their own ---------- */
+.bhd-p,.bp,#btSet,#btSumTr,.bt-back{display:none}.bw,.bp{font-style:normal}
+@media(max-width:700px){
+  .bw{display:none}.bp{display:inline}
+  body[data-pg=backtest] .topin .tools{display:none}.topin>.bhd>div{display:flex;flex:1;align-items:center;justify-content:space-between;gap:10px;min-width:0}.bhd-p{display:block;font-size:var(--fs-12);color:var(--faint);white-space:nowrap}
+  body[data-pg=backtest] .wrap{padding-top:4px}#backtest:not(.hidden){margin:0 6px}
+  #btForm .btform{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}#backtest .btcache{margin-top:20px}#btEmpty{margin-top:24px}#btForm .btsec{scroll-margin-top:var(--top-h)}
+  #btOut{gap:14px}.btv{gap:8px;padding:14px;border-radius:var(--r-l)}#btVerdict{gap:8px}
+  .btv-h{gap:5px;line-height:15px;font-weight:400;color:var(--mute)}.btv.ok .btv-h{color:var(--lo)}.btv-h i{width:7px;height:7px}.btwhy>summary{top:8px;right:8px}
+  .btchecks{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.btchk{gap:0}.btchk-l{line-height:15px}.btchk-v{font-size:var(--fs-13);line-height:17px}.btchk-s:not(:has(button)){display:none}.btwhy:not([open]){margin-top:-8px}
+  #btCards .hero{display:flex;flex-direction:column}#btCards .htop{display:contents}#btCards .hbal{order:1;display:flex;flex-direction:column;gap:4px}#btCards .t{line-height:15px}#btCards .hv{margin:0;font-size:36px;line-height:1;letter-spacing:-.01em;font-variant-numeric:normal}#btCards .hv .cur{font-weight:400;color:var(--faint);opacity:1;margin:0}#btCards .hv .cents{display:none}
+  #btCards #btChart{order:2;margin-top:14px}#btCards .jq{height:110px;border-radius:var(--r)}#btCards :is(.jq-t,.jq-dd,.jq-rnd,.jq-st,.haxis,.btleg){display:none}#btCards .jq-ln{stroke-width:1.6}
+  .jq-ar{display:block;fill:var(--text);fill-opacity:.04;stroke:none}#btCards .jq-ct{display:block;position:absolute;top:5px;margin-left:6px;font-size:10px;line-height:12px;color:var(--faint);pointer-events:none}
+  #btCards .hside{order:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}#btCards .hside>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+  #btCards .hside .tl{font-size:11px;line-height:14px;color:var(--faint);text-decoration:none}#btCards .hside b{font:400 var(--fs-16)/21px var(--mono);letter-spacing:normal;color:var(--text)}#btCards .hside b.ph-pos{color:var(--lo)}
+  #btSet:not(:empty){display:block}#btSet>span{display:block;padding-bottom:4px;font-size:var(--fs-12);line-height:15px;color:var(--faint)}
+  #btSet button{display:flex;align-items:center;gap:4px;width:100%;height:auto;min-height:43px;padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;font-size:var(--fs-14);line-height:18px;font-weight:400;text-align:left;color:var(--text)}
+  #btSet b{flex:none;font-weight:400}#btSet button span{flex:1;min-width:0;margin-left:12px;font-size:var(--fs-13);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--faint)}#btSet i{font-style:normal;font-size:var(--fs-13);color:var(--faint)}
+  /* the two buttons over the bottom bar, while there is a result */
+  #backtest .btsum,#backtest.bt-fold .btsum{display:none}
+  #backtest:has(#btOut:not(.hidden)) .btsum{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:39;display:flex;flex-wrap:nowrap;gap:8px;margin:0;padding:12px 16px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg)}
+  #backtest:has(#btOut:not(.hidden)){padding-bottom:69px}.btsum :is(.btsum-t,#btSumEdit){display:none}
+  .btsum button{height:44px;padding:0 8px;border:0;font-size:var(--fs-14);font-weight:500}#btSumTr{display:block;flex:1 1 0;background:var(--s2)}.btsum #btSumRun{flex:2 1 0}
+  /* the trades' own page */
+  #btTradesP{display:none}
+  #btTradesP.pg{position:fixed;inset:0;z-index:44;box-sizing:border-box;display:flex;flex-direction:column;margin:0;padding:env(safe-area-inset-top) 0 0;border:0;border-radius:0;background:var(--bg);box-shadow:none}
+  #btTradesP.pg .ptitle{flex:none;display:flex;align-items:center;height:56px;margin:0;padding:0 16px 0 6px;font-size:17px;line-height:1.2;font-weight:500}#btTradesP.pg .ptitle>span{display:none}
+  .bt-back{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--mute)}.bt-back svg.i{width:20px;height:20px;stroke-width:1.8;transform:rotate(90deg)}
+  #btTradesP.pg #btFilters{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:4px 16px 2px}#btTradesP.pg #btFilters.hidden{display:none}#btTradesP #btFilters>*{margin:0;order:4}#btTradesP #btFilters #btView{order:1}#btTradesP #btFilters #btRes{order:2}
+  #backtest #btTradesP .seg:is(#btView,#btRes) .tab{height:38px}#btTradesP[data-v=cal] #btRes,#btTradesP:not([data-v=cal]) :is(.search,.tp-res),#btFilters .tp-view,#btTradesP:not([data-v=list]) .tp-ls{display:none}
+  #btFilters :is(.tp-ls,.tp-cs){height:44px;margin-left:auto!important;padding:0 2px;background:none}
+  #btTradesP.pg #btShown{flex:none;align-self:flex-start;z-index:1;display:flex;align-items:center;gap:8px;height:44px;margin:-46px 0 2px 16px;padding:0;font-size:var(--fs-13)}#btTradesP.pg #btShown.hidden{display:none}#btShown .sh-w{display:none}#btTradesP #btShown :is(.mute,.mute b){font-weight:400;color:var(--faint)}
+  #btTradesP #btShown .chip{height:44px;padding:0 4px;border:0;background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute);text-decoration:underline;text-underline-offset:3px}#btTradesP[data-v=cal] #btShown{margin:0 0 0 16px}
+  #btTradesP.pg :is(#btListW,#btCoinsW,#btCalW):not(.hidden){flex:1;min-height:0;max-height:none;overflow:hidden auto;overscroll-behavior:contain;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding-bottom:env(safe-area-inset-bottom)}#btTradesP.pg #btCalW:not(.hidden){margin:0;padding:8px 16px 16px;border:0}
+  #backtest #btTrades tr.jday,#backtest #btTrades tr.jday td{display:none}
+  #backtest #btTrades tr.row,#backtest #btCoins tr.crow{display:flex;flex-wrap:wrap;align-items:baseline;gap:0;padding:11px 16px;border:0;border-bottom:1px solid var(--line);font-size:var(--fs-14)}
+  :is(#btTrades tr.row,#btCoins tr.crow)::before{content:"";order:5;flex:1 0 100%;height:3px}
+  #backtest #btTrades tr.row td,#backtest #btCoins tr.crow td{display:none;max-width:none;padding:0;border:0;font-size:var(--fs-14);line-height:18px;font-weight:400;overflow:visible}#btTrades .coin i,#btCoins .coin i{display:none}:is(#btTrades,#btCoins) .coin b{font-size:var(--fs-14);font-weight:500}
+  #backtest #btTrades tr.row td:is(:nth-child(1),:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(7),:nth-child(11),:nth-child(12)){display:block}
+  #backtest #btTrades td:nth-child(2){order:1;padding:0}#backtest #btTrades td:nth-child(3){order:2;margin-left:4px}#backtest #btTrades td:nth-child(7){order:3;flex:1;margin-left:4px;color:var(--mute)}#backtest #btTrades td:nth-child(7)::before{content:"· "}#btTrades td:nth-child(7) .tag{display:inline;padding:0;border-radius:0;background:none;box-shadow:none;font-size:inherit;font-weight:400;color:inherit}
+  #backtest #btTrades td:nth-child(11){order:4;font-family:var(--mono)}#btTrades td:nth-child(11) b{font-weight:400}
+  #backtest #btTrades tr.row td:is(:nth-child(1),:nth-child(4),:nth-child(5),:nth-child(12)){font-size:var(--fs-12);line-height:16px;letter-spacing:normal}
+  #backtest #btTrades td:nth-child(1){order:6;color:var(--faint)}#backtest #btTrades td:nth-child(1)::after{content:" · ";white-space:pre}#backtest #btTrades td:is(:nth-child(4),:nth-child(5)){order:7;font-family:var(--mono);color:var(--faint)}#backtest #btTrades td:nth-child(4)::before{content:none}
+  #backtest #btTrades td:nth-child(5){flex:1}#backtest #btTrades td:nth-child(5)::before{content:" → ";white-space:pre}#backtest #btTrades td:nth-child(12){order:8;font-family:var(--mono);color:var(--mute)}
+  #backtest #btCoins tr.crow td:not(.cchev){display:block}#btCoins .cn-p{display:none}#backtest #btCoins tr.crow td:first-child{order:1;flex:1}#backtest #btCoins td:nth-child(5){order:4;font-family:var(--mono)}#btCoins tr.crow td:nth-child(5) b{font-weight:400}
+  #backtest #btCoins tr.crow td:is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(6)){order:6;font:400 var(--fs-12)/16px var(--mono);color:var(--mute)}#backtest #btCoins tr.crow td:nth-child(4){flex:1}#backtest #btCoins tr.crow td:nth-child(6){order:8}#backtest #btCoins tr.crow td:nth-child(5)::before,#backtest #btCoins tr.crow td:nth-child(6)::before{content:none}
+  #backtest #btCoins tr.crow td:is(:nth-child(2),:nth-child(3),:nth-child(4))::before,#btCoins tr.crow td:is(:nth-child(3),:nth-child(4))::after{display:inline;font:400 var(--fs-12)/15px var(--sans);color:var(--faint);white-space:pre}
+  #backtest #btCoins tr.crow td:nth-child(2)::before{content:"сделок "}#backtest #btCoins tr.crow td:nth-child(3)::before{content:" · "}#btCoins tr.crow td:nth-child(3)::after{content:" в плюс, "}#backtest #btCoins tr.crow td:nth-child(4)::before{content:none}#btCoins tr.crow td:nth-child(4)::after{content:" в минус"}
+  #btCoins tr.csub{padding:0 16px 10px;background:var(--s1)}#btCoins tr.csub>td{background:none}#btCoins tr.crow.open{background:var(--s1)}#btCoins .csub-r .tag{padding:0;background:none;box-shadow:none;font:inherit;color:var(--mute)}
 }

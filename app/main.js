@@ -12,7 +12,7 @@ import {$, SCAN_MS, load, save, PC, pal, fp, coin, usd, cl, hm, dt, dur, base, p
 import * as ACC from './account.js';
 import {LOCKED, KEYS, openAuth} from './account.js';
 import * as BT from './backtest.js';   // wave 2
-import {btBusy, btRes, btHist, btEstimate, renderBacktest, btCacheShow, profToBacktest} from './backtest.js';
+import {btBusy, btRes, btHist, btEstimate, renderBacktest, btCacheShow, profToBacktest, btTradesClose} from './backtest.js';
 import * as LEARN_UI from './learn-ui.js';   // wave 3
 import {LEARN, GLOSS, loadLearn, learnPath, setLearnPath, learnLesson, renderLearn, renderChangelog, loadOldChangelog} from './learn-ui.js';
 import {renderChart, hoverIndex, priceAt, viewRange, wheelPx, wheelZoom, attachZoom, barAt} from './chart.js';   // wave 4 (for beta.js's kit)
@@ -103,6 +103,7 @@ function go(t, push = true) {
   // «open» out of sight and keep the page from scrolling)
   if (t !== 'market' && document.body.classList.contains('sheet')) closeSheet(true);
   ACC.closeAuth();   // «Назад» or a notification with the profile open: the section would change under it
+  if (t !== 'backtest') btTradesClose();   // so does a phone's page of the backtest's trades
   closeModal();   // an open trade card belongs to the section it was opened from («Назад», a toast, a link)
   if (t !== 'journal') drwLeave(LOCKED);
   page = t; document.body.dataset.pg = t;   // CSS: the market's heading in a phone's top bar shows only on the market
