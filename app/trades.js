@@ -1,6 +1,6 @@
 // «Закрытые сделки» (journal) and «Сделки бэктеста»: one view for both — the coin search, «Все / Прибыльные / Убыточные»,
 // three views of the same trades (the list, the month calendar, the summary by coin), sorting by the head (on a phone the
-// summary's sort is a select), the list in days, the first 300 rows and «Показать все», a coin's row opening all its trades.
+// summary's sort is a select), the list in days, the first 20 rows and «Показать ещё», a coin's row opening its trades.
 // The owner asked for the two to work the same (04.12) and picked the calendar's look «А · заливка» on the canvas (07.12).
 // The state is this visit's (a reload shows every trade), except the list's sort when cfg.sortKey names a stored key and the
 // chosen view (sr_tview, this device: a phone may want the list where a computer wants the calendar).
@@ -9,7 +9,7 @@
 // calendar shows the trades the search and the filter leave. Days are by the browser's clock, like the times in the rows (dt).
 import {$, coin, cl, usd, rr, fp, dt, dur, reasonTag, normQ, base, esc, savedSort, load, save, isPhone, plural, winOpen, winClosed} from './core.js';
 
-const ROWS = 300;   // a long 15m backtest drew thousands of rows at once and froze a phone for a moment
+const FIRST = 20, MORE = 50, C_FIRST = 10, C_MORE = 20;   // rows at once: a list of a thousand trades is 50 screens to get past (owner 22.12); a coin's own trades the same
 const C_SORTS = {sym:['Монета', 'А → Я', 'Я → А'], n:['Сделок'], win:['Прибыльных'], loss:['Убыточных'], pnl:['PnL'], r:['R']};
 const S_NAME = {tclose:'дата', sym:'монета', side:'сторона', entry:'вход', exit:'цена выхода', size:'размер', reason:'выход', hold:'длительность', gross:'PnL до комиссий', fee:'комиссия', pnl:'PnL', r:'R'};
 const L_SORTS = [['tclose:-1', 'Новые сначала'], ['tclose:1', 'Старые сначала'], ['pnl:-1', 'PnL: больше сначала'], ['pnl:1', 'PnL: меньше сначала'], ['r:-1', 'R: больше сначала'], ['r:1', 'R: меньше сначала'], ['score:-1', 'Сила: больше сначала'], ['sym:1', 'Монета: А → Я']];
@@ -83,13 +83,14 @@ function sheetWire() {
 // score — the list has the «Сила» column; sortKey — remember the list's sort (KEYS); daysBack — offer «Вернуть по дням»; noneText — the empty text (or a function that gives its HTML);
 // viewKey — this panel's name in sr_tview; period() — [from, to] of the days that can hold trades (the journal: up to now;
 // the backtest: its run), the rest are drawn without a fill; now — the calendar opens on the current month (the journal),
-// else on the last month with trades (a backtest that ended earlier)
+// else on the last month with trades (a backtest that ended earlier); bar — the bar over the list that sticks while it scrolls: gets a
+// month to choose (the list and the coins; the calendar has its arrows) and «Наверх»
 function tradesPanel(cfg) {
   const E = Object.fromEntries(Object.entries(cfg.el).map(([k, s]) => [k, $(s)]));
   const cols = cfg.score ? 13 : 12;
   let [sort, dir] = cfg.sortKey ? savedSort(cfg.sortKey, cfg.el.head, ['tclose', -1]) : ['tclose', -1];
   const v0 = load('sr_tview', {})?.[cfg.viewKey];
-  const st = {res:'', view:VIEWS.includes(v0) ? v0 : 'list', cSort:'n', cDir:-1, coin:null, all:false, list:[], month:null, day:null};
+  const st = {res:'', view:VIEWS.includes(v0) ? v0 : 'list', cSort:'n', cDir:-1, coin:null, n:FIRST, cn:C_FIRST, mon:'', list:[], month:null, day:null};
   sheetWire();
   // a phone (JournalPhone, CalJ390, CoinsOpen, BacktestTradesPhone): the result, the view and the order are chosen from quiet pills — a select under
   // the pill's own words, so its width follows the choice and the phone shows its own list
@@ -97,12 +98,29 @@ function tradesPanel(cfg) {
     l.innerHTML = `<span></span><select aria-label="${name}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`; return l; };
   const P = {res:pill('tp-res', 'Результат', [['', 'Все'], ['win', 'Прибыльные'], ['loss', 'Убыточные']]), view:pill('tp-view', 'Вид', [['list', 'Сделки'], ['cal', 'Календарь'], ['coins', 'По монетам']]),
     cs:pill('tp-cs', 'Порядок монет', []), ls:pill('tp-ls', 'Порядок сделок', L_SORTS.filter(o => cfg.score || !o[0].startsWith('score')))};
+  if (cfg.bar) P.mon = pill('tp-mon', 'Месяц', []);
   E.filters.append(...Object.values(P)); P.cs.querySelector('select').remove(); P.cs.append(E.csort);
   const say = (p, v, txt) => { const s = p.querySelector('select'); if (v != null) s.value = v; p.firstElementChild.textContent = txt && p === P.cs ? txt : (txt || s.selectedOptions[0]?.textContent || '') + ' ▾'; };   // the coins' order is «PnL ↓» (CoinsOpen)
+  const up = cfg.bar && document.createElement('button');
+  if (up) {
+    up.className = 'icon tp-up'; up.type = 'button'; up.title = 'Наверх'; up.setAttribute('aria-label', 'Наверх'); up.innerHTML = '<svg class="i"><use href="#i-chev"/></svg>'; up.onclick = () => scrollTo({top:0});
+    E.view.before(up);
+    // stk: the bar and the head have a background only while they stick (over the page's glow it would be a dark patch)
+    addEventListener('scroll', () => { const t = E.panel.getBoundingClientRect().top; E.panel.classList.toggle('stk', t < (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h')) || 0)); up.classList.toggle('on', t < -innerHeight / 2); }, {passive:true});
+  }
+  // the months that have trades, the newest first; one month — nothing to choose
+  const monName = i => MON[i % 12] + (Math.floor(i / 12) !== new Date().getFullYear() ? ' ' + Math.floor(i / 12) : '');
+  let monKey = null;
+  const months = all => {
+    const m = [...new Set(all.map(x => mIdx(x.tclose)))].sort((a, b) => b - a), k = m.join();
+    if (st.mon !== '' && !m.includes(st.mon)) st.mon = '';
+    if (k !== monKey) { monKey = k; P.mon.querySelector('select').innerHTML = '<option value="">Все месяцы</option>' + m.map(i => `<option value="${i}">${monName(i)}</option>`).join(''); }
+    P.mon.classList.toggle('hidden', m.length < 2); P.mon.classList.toggle('on', st.mon !== ''); say(P.mon, String(st.mon), st.mon === '' && isPhone() ? 'Месяц' : '');
+  };
   const day = t => new Date(t).toDateString();
   const dayLabel = t => { const d = new Date(t);
     return d.toLocaleDateString('ru', {day:'numeric', month:'long', weekday:'short', ...(d.getFullYear() !== new Date().getFullYear() && {year:'numeric'})}); };
-  const row = x => `<tr tabindex="0" class="row" data-kind="closed" data-id="${x.id}" title="Открыть карточку сделки"><td>${dtL(x.tclose)}</td><td>${coin(x.sym)}</td>
+  const row = x => `<tr tabindex="0" class="row" data-kind="closed" data-id="${x.id}" title="Открыть карточку сделки"><td><span class="d-d">${dtL(x.tclose).slice(0, -5)}</span>${dtL(x.tclose).slice(-5)}</td><td>${coin(x.sym)}</td>
     <td class="${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</td>${[x.entry, x.exit].map(p => { const s = px(p); return `<td${s.length > 9 ? ' class="long"' : ''}>${s}</td>`; }).join('')}<td class="hm">$${thou(x.size.toFixed(0))}</td>
     <td>${reasonTag(x.reason)}</td><td class="hm mute">${durL(x.hold)}</td><td class="hm ${cl(x.gross)}">${usd(x.gross)}</td><td class="hm neg">${usd(-x.fee)}</td>
     <td class="${cl(x.pnl)}"><b>${usd(x.pnl)}</b></td><td class="${cl(x.r)}">${rr(x.r)}</td>${cfg.score ? `<td class="hm">${x.score ?? '—'}</td>` : ''}</tr>`;
@@ -110,10 +128,10 @@ function tradesPanel(cfg) {
   // under them are shown where there is room (CoinsOpen: the backtest's list from 1100 px)
   const coinTrades = (all, sym) => {
     const t = all.filter(x => x.sym === sym).sort((a, b) => b.tclose - a.tclose);
-    const win = t.filter(x => x.pnl > 0).length;
-    return `<tr class="csub"><td colspan="7"><div class="csub-cap">Все ${sdel(t.length)} ${esc(base(sym))}${st.res ? ` — без фильтра «${st.res === 'win' ? 'Прибыльные' : 'Убыточные'}»` : ''}, новые сверху</div>
+    const win = t.filter(x => x.pnl > 0).length, left = t.length - st.cn;
+    return `<tr class="csub"><td colspan="7"><div class="csub-cap">${left > 0 ? `Последние ${st.cn} из ${sdel(t.length).replace(/сделки$/, 'сделок')}` : 'Все ' + sdel(t.length)} ${esc(base(sym))}${st.res ? ` — без фильтра «${st.res === 'win' ? 'Прибыльные' : 'Убыточные'}»` : ''}, новые сверху</div>
       <div class="csub-h" aria-hidden="true"><span>Закрыта</span><span>Сторона</span><span>Вход</span><span>Выход</span><span>Причина</span><span>Длит.</span><span>PnL</span><span>R</span></div>
-      <div class="csub-l" role="list">${t.map(tradeBtn).join('')}</div>
+      <div class="csub-l" role="list">${t.slice(0, st.cn).map(tradeBtn).join('')}</div>${left > 0 ? `<button type="button" class="csub-m" data-csmore>Показать ещё ${Math.min(C_MORE, left)}</button>` : ''}
       <div class="csub-f"><span>${win} в плюс · ${t.length - win} в минус · итог ${usd(t.reduce((a, x) => a + x.pnl, 0))}</span><span>${isPhone() ? 'Нажмите на сделку — карточка' : 'Клик по сделке — карточка с графиком'}</span></div></td></tr>`;
   };
   const coinRow = (g, all) => { const on = st.coin === g.sym;
@@ -187,10 +205,12 @@ function tradesPanel(cfg) {
     E.csort.classList.toggle('hidden', !coins); E.csort.value = `${st.cSort}:${st.cDir}`;
     [E.coinsW, E.hintC].forEach(e => e.classList.toggle('hidden', !coins)); [E.listW, E.hintL].forEach(e => e.classList.toggle('hidden', view !== 'list'));
     E.calW.classList.toggle('hidden', !cal);
-    const src = coins ? coinSums(all) : all, on = all.length > 0 && !!(q || st.res);
+    if (P.mon) months(all);
+    const tr = st.mon === '' || cal ? all : all.filter(x => mIdx(x.tclose) === st.mon);   // the calendar goes by its own month
+    const src = coins ? coinSums(tr) : tr, on = all.length > 0 && !!(q || st.res || (st.mon !== '' && !cal));
     const list = src.filter(x => (!q || base(x.sym).includes(q)) && (!st.res || (x.pnl > 0) === (st.res === 'win')));
     E.shown.classList.toggle('hidden', !on);
-    E.shown.innerHTML = on ? `<span class="mute"><span class="sh-w">Показано </span><b>${list.length}</b> из ${src.length}${coins ? ' ' + plural(src.length, ['монеты', 'монет', 'монет']) : ''}</span><button class="chip clear" data-tclear>Сбросить</button>` : '';
+    E.shown.innerHTML = on ? `<span class="mute"><span class="sh-w">Показано </span><b>${list.length.toLocaleString('ru')}</b> из ${(coins ? src : all).length.toLocaleString('ru')}${coins ? ' ' + plural(src.length, ['монеты', 'монет', 'монет']) : ''}</span><button class="chip clear" data-tclear>Сбросить</button>` : '';
     if (cal) { E.calW.innerHTML = calHtml(list, all); return; }
     // nothing left: what was looked for is named, so the trades don't look lost
     const kind = st.res === 'win' ? 'прибыльных ' : st.res === 'loss' ? 'убыточных ' : '';
@@ -199,28 +219,30 @@ function tradesPanel(cfg) {
     if (coins) {
       sortHead(cfg.el.chead, st.cSort, st.cDir);
       list.sort((a, b) => sortBy(st.cSort, st.cDir)(a, b) || b.n - a.n || a.sym.localeCompare(b.sym));
-      E.coins.innerHTML = list.map(g => coinRow(g, all)).join('') || empty(7);
+      E.coins.innerHTML = list.map(g => coinRow(g, tr)).join('') || empty(7);
       return;
     }
     sortHead(cfg.el.head, sort, dir);
-    // the journal's list has no «Закрыта» head on a computer (canvas) and no heads at all on a phone: the way back to the days is said here
-    if (cfg.daysBack && all.length && !(sort === 'tclose' && dir < 0)) {
+    // a phone has no heads: the way back to the days is said here
+    if (cfg.daysBack && isPhone() && all.length && !(sort === 'tclose' && dir < 0)) {
       E.shown.classList.remove('hidden');
       E.shown.insertAdjacentHTML('beforeend', `<span class="mute">Порядок: ${S_NAME[sort] || sort} ${dir < 0 ? '↓' : '↑'}</span><button class="chip clear" data-tdays>Вернуть по дням</button>`);
     }
     st.list = list.sort((a, b) => sortBy(sort, dir)(a, b) || b.tclose - a.tclose);
     // in the usual order (newest first) the trades come in days, each headed with its count and result: a log of what each
     // day brought. Sorted by anything else there are no days to group by
-    const shown = st.all ? list : list.slice(0, ROWS), byDay = sort === 'tclose' && dir < 0, days = {};
+    const shown = list.slice(0, st.n), byDay = sort === 'tclose' && dir < 0, days = {};
     if (byDay) for (const x of list) { const g = days[day(x.tclose)] ||= {n:0, pnl:0}; g.n++; g.pnl += x.pnl; }
     let last = '';
     const dayRow = x => { if (!byDay || day(x.tclose) === last) return ''; last = day(x.tclose); const g = days[last];
       return `<tr class="jday"><td colspan="${cols}">${isPhone() ? dayLabel(x.tclose).replace(/^[^,]+, /, '') : `${dayLabel(x.tclose)} · ${sdel(g.n)}`} · <span class="${cl(g.pnl)}">${usd(g.pnl)}</span></td></tr>`; };
+    E.list.toggleAttribute('data-days', byDay);
     E.list.innerHTML = shown.map(x => dayRow(x) + row(x)).join('')
-      + (shown.length < list.length ? `<tr class="btmore"><td colspan="${cols}"><button data-tmore>Показать все ${list.length.toLocaleString('ru')} ${plural(list.length, ['сделку', 'сделки', 'сделок'])}</button></td></tr>` : '')
+      + (shown.length < list.length ? `<tr class="btmore"><td colspan="${cols}"><span class="mute">Показано ${shown.length.toLocaleString('ru')} из ${list.length.toLocaleString('ru')}</span><button data-tmore>Показать ещё ${Math.min(MORE, list.length - shown.length)}</button></td></tr>` : '')
       || empty(cols);
   }
-  const reset = () => { E.q.value = ''; st.res = ''; st.coin = null; st.all = false; };
+  const first = () => { st.n = FIRST; };   // another choice: from its first rows
+  const reset = () => { E.q.value = ''; st.res = ''; st.mon = ''; st.coin = null; first(); };
   // wiring: one listener per role, all redraw only this panel (the balance above stays as it is)
   E.csort.innerHTML = Object.entries(C_SORTS).flatMap(([k, [t, up = 'меньше сначала', dn = 'больше сначала']]) =>
     (k === 'sym' ? [[1, up], [-1, dn]] : [[-1, dn], [1, up]]).map(([d, w]) => `<option value="${k}:${d}">${t}: ${w}</option>`)).join('');
@@ -229,23 +251,25 @@ function tradesPanel(cfg) {
   const cSortBy = (k, d) => { st.cSort = k; st.cDir = d; render(); };
   document.querySelectorAll(cfg.el.chead + ' th[data-s]').forEach(th => th.onclick = () => { const k = th.dataset.s; cSortBy(k, st.cSort === k ? -st.cDir : firstDir(k)); });
   E.csort.onchange = e => { const [k, d] = e.target.value.split(':'); cSortBy(k, +d); };   // phones: the summary is cards, without a head to sort by
-  P.res.onchange = e => { st.res = e.target.value; render(); };
+  P.res.onchange = e => { st.res = e.target.value; first(); render(); };
+  if (P.mon) P.mon.onchange = e => { st.mon = e.target.value === '' ? '' : +e.target.value; st.coin = null; first(); render(); };
   P.view.onchange = e => setView(e.target.value);
   P.ls.onchange = e => { const [k, d] = e.target.value.split(':'); sort = k; dir = +d; if (cfg.sortKey) save(cfg.sortKey, [sort, dir]); render(); };
   const setView = v => { st.view = v; save('sr_tview', {...load('sr_tview', {}), [cfg.viewKey]:v}); render(); };
   let qT = 0;
-  E.q.oninput = () => { clearTimeout(qT); qT = setTimeout(render, 120); };
+  E.q.oninput = () => { clearTimeout(qT); first(); qT = setTimeout(render, 120); };
   E.q.onkeydown = e => { if (e.key === 'Escape' && e.target.value) { e.preventDefault(); clearTimeout(qT); e.target.value = ''; render(); } };
   E.panel.addEventListener('click', e => {
     const r = e.target.closest('[data-res]'), v = e.target.closest('[data-view]'), dEl = e.target.closest('.tcal-d[data-day]');
     let focus = null;   // what keeps the keyboard's place after the redraw
-    if (r) st.res = r.dataset.v;
+    if (r) { st.res = r.dataset.v; first(); }
     else if (v) { setView(v.dataset.v); return; }
-    else if (e.target.closest('[data-tclear]')) { clearTimeout(qT); E.q.value = ''; st.res = ''; if (!isPhone()) E.q.focus({preventScroll:true}); }
+    else if (e.target.closest('[data-tclear]')) { clearTimeout(qT); E.q.value = ''; st.res = ''; st.mon = ''; first(); if (!isPhone()) E.q.focus({preventScroll:true}); }
     else if (e.target.closest('[data-tdays]')) { sort = 'tclose'; dir = -1; if (cfg.sortKey) save(cfg.sortKey, [sort, dir]); if (!isPhone()) E.q.focus({preventScroll:true}); }
-    else if (e.target.closest('[data-tmore]')) { st.all = true; focus = `tr.row[data-id="${CSS.escape(String(st.list[ROWS].id))}"]`; }   // the button goes away: on to the first new row
+    else if (e.target.closest('[data-tmore]')) { focus = `tr.row[data-id="${CSS.escape(String(st.list[st.n].id))}"]`; st.n += MORE; }   // the button goes away: on to the first new row
+    else if (e.target.closest('[data-csmore]')) { focus = `.csub-r:nth-child(${st.cn + 1})`; st.cn += C_MORE; }
     else if (e.target.closest('.csub-r,.tday-r')) { cfg.open(e.target.closest('.csub-r,.tday-r').dataset.id); return; }
-    else if (e.target.closest('tr.crow')) { const s = e.target.closest('tr.crow').dataset.coin; st.coin = st.coin === s ? null : s; focus = `tr.crow[data-coin="${CSS.escape(s)}"]`; }
+    else if (e.target.closest('tr.crow')) { const s = e.target.closest('tr.crow').dataset.coin; st.coin = st.coin === s ? null : s; st.cn = C_FIRST; focus = `tr.crow[data-coin="${CSS.escape(s)}"]`; }
     else if (e.target.closest('tr.row[data-id]')) { cfg.open(e.target.closest('tr.row').dataset.id); return; }
     else if (e.target.closest('[data-cal]')) { const d = +e.target.closest('[data-cal]').dataset.cal; st.month += d; st.day = null; focus = `[data-cal="${d}"]:not(:disabled)`; }
     else if (e.target.closest('[data-calgo]')) { st.month = +e.target.closest('[data-calgo]').dataset.calgo; st.day = null; focus = '[data-cal]:not(:disabled)'; }
@@ -263,7 +287,7 @@ function tradesPanel(cfg) {
     render();
     if (focus) E.panel.querySelector(focus)?.focus({preventScroll:true});
   });
-  return {render, reset, newData:() => { st.all = false; st.coin = null; st.month = null; st.day = null; }};
+  return {render, reset, newData:() => { first(); st.coin = null; st.month = null; st.day = null; }};
 }
 
 export {tradesPanel, coinSums, sortBy, sortHead};

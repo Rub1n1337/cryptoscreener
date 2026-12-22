@@ -30,7 +30,7 @@
     }
   ],
   "rows": [
-    {"id":"a4","what":"«Закрытые сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#jclosedP>div:nth-of-type(1)","glyphs":true,"props":["fs","fw","color"]},
+    {"id":"a4","what":"«Закрытые сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#jclosedP .ptitle","glyphs":true,"props":["fs","fw","color"]},
     {"id":"a5","what":"«Сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#jview>button[data-v=\"list\"]","rel":[null,"a4"],"glyphs":true,"props":["y","fs","fw","color"]},
     {"id":"a5b","what":"плашка «Сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)","site":"#jview","rel":[null,"a4"],"props":["y","h","radius","bg"]},
     {"id":"a6","what":"«Календарь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#jview>button[data-v=\"cal\"]","rel":[null,"a4"],"glyphs":true,"props":["y","fs","fw","color"]},

@@ -91,7 +91,7 @@ const profById = id => BP.profiles.find(p => p.id === id) || BP.profiles[0];
 // The regime is read from BTC, ETH and SOL, or from BTC alone when the profile was backtested that way (regimeSrc, since 2.35)
 const profSet = p => ({...PROFILE_DEF, ...p.set, regimeSrc:p.set?.regimeSrc === 'btc' ? 'btc' : 'majors', erMax:p.set?.erMax ?? BP.erMax});
 const profSummary = p => { const s = profSet(p);
-  return `${s.tf} · ${METHOD_NAME[s.method]} ${s.N}/${s.k} · ${M.STRATEGIES[s.strategy]}${s.longOnly ? ', только LONG' : ''} · сила ≥ ${s.minScore} · RR ${s.rr ? '1:' + s.rr : 'к центру'} · риск ${(s.risk * 100).toFixed(1)}%${s.fixedRisk ? ' от старта' : ''} · плечо до ${s.lev}×`
+  return `${TF_SHORT[s.tf] || s.tf} · ${METHOD_NAME[s.method]} ${s.N}/${s.k} · ${M.STRATEGIES[s.strategy]}${s.longOnly ? ', только LONG' : ''} · сила ≥ ${s.minScore} · RR ${s.rr ? '1:' + s.rr : 'к центру'} · риск ${(s.risk * 100).toFixed(1)}%${s.fixedRisk ? ' от старта' : ''} · плечо до ${s.lev}×`
     + (s.minWidth ? ` · ширина ≥ ${s.minWidth}%` : '') + (s.maxHL ? ` · T½ ≤ ${s.maxHL}` : '') + (s.coinErMax ? ` · без трендовых монет` : '')
     + (s.regimeOnly === 'flat' ? ` · только когда ${s.regimeSrc === 'btc' ? 'BTC' : 'BTC, ETH, SOL'} во флэте` : s.regimeOnly === 'impulse' ? ' · только в импульсе' : '')
     + (s.regimeSrc === 'btc' && (s.strategy === 'switch' || s.regimeOnly === 'impulse') ? ' · режим рынка по BTC' : '')

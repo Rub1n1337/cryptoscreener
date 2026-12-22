@@ -250,7 +250,7 @@ function renderJournalNow() {
        ${equityChart(D)}
      </div>
      ${st.n ? `<div class="statrow">
-       ${card('Сделок', st.n, `открыто ${D.open.length} из ${slots}`, '', (cutN ? `Всего закрыто ${st.n + cutN}, в браузере хранятся последние ${JMAX}. ` : '') + 'Сколько сделок закрыто за всё время и сколько позиций открыто сейчас из возможных')}
+       ${card('Сделок', st.n.toLocaleString('ru'), `открыто ${D.open.length} из ${slots}`, '', (cutN ? `Всего закрыто ${st.n + cutN}, в браузере хранятся последние ${JMAX}. ` : '') + 'Сколько сделок закрыто за всё время и сколько позиций открыто сейчас из возможных')}
        ${card('Винрейт', st.wr == null ? '—' : st.wr.toFixed(0) + '%', `${st.win} в плюс · ${st.loss} в минус`, '', 'Доля прибыльных сделок')}
        ${card(ph ? 'Средний' : 'Средний результат', rr(st.expR) + trend, other ? `у общего бота ${rr(other.expR)}` : 'на сделку', cl(st.expR), lately + 'Средний итог сделки в R после комиссий. R — риск одной сделки: сумма, которую она теряет, если сработал стоп; +1R — заработали столько же. Больше 0 — у стратегии есть преимущество. Главная цифра журнала')}
        ${card('Profit factor', st.pf == null ? '—' : st.pf.toFixed(2), 'прибыли / убытки', '', 'Сумма прибылей, делённая на сумму убытков. Больше 1 — в плюсе')}
@@ -450,7 +450,7 @@ closedP = tradesPanel({
   el:{panel:'#jclosedP', filters:'#jfilters', q:'#jq', res:'#jres', view:'#jview', csort:'#jcsort', shown:'#jshown', coinsW:'#jcoinsW', coins:'#jcoins tbody',
     chead:'#jchead', listW:'#jlistW', list:'#jclosed', head:'#jhead', hintL:'#jhintL', hintC:'#jhintC', calW:'#jcalW'},
   trades:() => journalData()?.closed.map(M.normTrade) ?? null, open:id => openTrade('closed', id), sortKey:'sr_jsort', daysBack:true,
-  viewKey:'j', now:true, period:() => [-Infinity, Date.now()],
+  viewKey:'j', now:true, bar:true, period:() => [-Infinity, Date.now()],
   // canvas States. «Мой бот» — what makes it trade: the buttons press those of its card, so its rules and guards stay in one place
   noneText:() => {
     const mine = hooks.jMode() === 'mine', srv = hooks.BP().where === 'server', on = srv ? hooks.SB_MINE()?.on : hooks.J().on;

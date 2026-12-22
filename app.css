@@ -426,7 +426,7 @@ i.wv{display:block;height:10px}
 @media(prefers-reduced-motion:reduce){:root{--wave:linear-gradient(var(--s3),var(--s3))}}
 .slow{color:var(--faint);font-size:var(--fs-12);line-height:1.45}.slow:empty{display:none}
 #refresh.busy{color:var(--acc)}#refresh.busy svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.btmore td{text-align:center;padding:12px}.btmore button{width:100%;max-width:320px}
+.btmore td{text-align:center;padding:12px}#journal .btmore td,#btTradesP .btmore td{display:flex;align-items:center;justify-content:center;gap:16px;padding:18px 0 6px;border:0;font-size:var(--fs-13)}.btmore .mute{margin-right:16px;font-family:var(--sans)}.btmore button,.csub-m{height:36px;font-family:var(--sans);padding:0 18px;border:0;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);font-weight:500}.csub-m{display:block;margin:8px auto;background:var(--s3)}
 
 /* ---------- signal breakdown ---------- */
 .detail{margin-top:12px;background:var(--s2);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
@@ -2142,17 +2142,25 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   /* the two lists: no panel around them, the words on the page */
   :is(#jopenP,#jclosedP){position:relative;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
   :is(#jopenP,#jclosedP) .ptitle{margin:0 0 10px;font-size:var(--fs-13);line-height:normal;font-weight:500}
-  #jclosedP .ptitle{margin:0 0 6px;height:31px;display:flex;align-items:center}#jclosedP .ptitle>span{display:none}
+  /* the closed trades over the whole width (owner 22.12, not the board's half): the title, the filters and the view in one bar that sticks with
+     the head under it (--jb: its height) */
+  #jclosedP{--jb:56px}
+  .jbar{position:sticky;top:var(--top-h);z-index:6;box-sizing:border-box;min-height:var(--jb);display:flex;align-items:center;gap:16px;padding:12px 0}#jclosedP.stk :is(.jbar,#jlistW thead){background:var(--bg)}
+  #jclosedP .ptitle{flex:none;margin:0}#jclosedP .ptitle>span{display:none}
   #jcloseAll{position:absolute;top:-6px;right:0}
   :is(#jopenP,#jclosedP) .tablewrap{max-height:none;overflow:visible;border:0;border-radius:0;background:none}
-  #jclosedP #jfilters{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0;padding:4px 0 2px}
+  #jclosedP #jfilters{flex:1;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0}#jclosedP #jfilters.hidden{display:none}#jcsort{display:none}
   #journal :is(#jres,#jview){padding:3px;gap:2px;margin:0;border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none;flex:none}
   #journal :is(#jres,#jview) .tab{height:25px;min-height:0;padding:0 10px;border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:400;color:var(--mute)}
   #journal :is(#jres,#jview) .tab.on{background:var(--s3);color:var(--text);box-shadow:none}
-  #journal #jview{position:absolute;top:0;right:0}
-  #jfilters .search{flex:1 1 0;min-width:0;max-width:none;height:32px}
+  .tp-up{order:3;margin-left:auto;width:31px;height:31px;min-width:0;min-height:0;padding:0;border:0;border-radius:var(--r-pill);background:var(--s2);color:var(--mute);visibility:hidden;opacity:0;transition:opacity var(--dur-2) var(--ease)}
+  .tp-up.tp-up.on{visibility:visible;opacity:1;background:var(--s2);color:var(--mute)}.tp-up .i{width:14px;height:14px;transform:rotate(180deg)}@media(hover:hover){.tp-up.tp-up.on:hover{background:var(--s3);color:var(--text)}}#journal #jview{order:4}
+  .tp-s.tp-mon{position:relative;order:2;flex:none;display:flex;align-items:center;height:31px;padding:0 14px;border-radius:var(--r-pill);background:var(--s2);color:var(--mute);font-size:var(--fs-12);white-space:nowrap;cursor:pointer}
+  .tp-mon.on{background:var(--s3);color:var(--text)}.tp-mon select{position:absolute;inset:0;width:100%;height:100%;min-width:0;opacity:0;cursor:pointer}.tp-mon.hidden,[data-v=cal] .tp-mon{display:none}.tp-mon:has(:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+  @media(hover:hover){.tp-mon:hover{color:var(--text)}}
+  #jfilters .search{flex:0 1 220px;min-width:0;max-width:none;height:32px}
   #jfilters .search input{width:100%;height:32px;min-height:0;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-12)}
-  #jshown{margin:6px 0 0}
+  #jshown{margin:0 0 6px}
   #jmine>#btg{margin-top:0}
   /* an empty list keeps its head over a line, the words and the button in the middle (canvas «Сделки: загрузка и пустые экраны») */
   #jlistW:has(td.tbl-empty,.jerr) #jhead{padding-bottom:8px;border-bottom:1px solid var(--line)}
@@ -2160,18 +2168,26 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   :is(#jhead,#jchead) th:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--r-sm)}
   /* the row under the pointer: its fill goes 8 px beyond the words, they don't stand on its edge */
   @media(hover:hover){#jclosed tr.row:hover{box-shadow:-8px 0 var(--s2),8px 0 var(--s2)}}
-  /* closed trades: five columns of the board (coin, side, exit, PnL, R); the rest of a trade is in its card */
+  /* closed trades: a trade's numbers in one line, as in the backtest; a narrower window leaves out what is in its card (the size, the fee, the
+     time held; then the prices). «PnL до ком.» is in the card only */
   #jlistW :is(table,thead,tbody){display:block;width:100%}
-  #jlistW :is(#jhead,tr.row){display:grid;grid-template-columns:.9fr .7fr .8fr 1fr .8fr;align-items:center}
+  #jlistW{--jcol:104px 1.1fr .65fr 1fr 1fr .7fr}
+  #jlistW :is(#jhead,tr.row){display:grid;grid-template-columns:var(--jcol);column-gap:12px;align-items:center}
   #jlistW :is(#jhead th,tr.row td){display:none;padding:0;border:0;background:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
-  #jlistW :is(#jhead th,tr.row td):is(:nth-child(2),:nth-child(3),:nth-child(7),:nth-child(11),:nth-child(12)){display:block}
-  #jlistW :is(#jhead th,tr.row td):is(:nth-child(11),:nth-child(12)){text-align:right}
-  #jhead,#jcoins thead{position:static}
+  #jlistW :is(#jhead th,tr.row td):is(:nth-child(1),:nth-child(2),:nth-child(3),:nth-child(7),:nth-child(11),:nth-child(12)){display:block}
+  #jlistW :is(#jhead th,tr.row td):is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(8),:nth-child(10),:nth-child(11),:nth-child(12)){text-align:right}
+  #jlistW :is(#jhead th,tr.row td):nth-child(7){padding-left:20px}
+  @media(min-width:900px){#jlistW{--jcol:104px 1.1fr .65fr .95fr .95fr 1fr 1fr .7fr}#jlistW :is(#jhead th,tr.row td):is(:nth-child(4),:nth-child(5)){display:block}}
+  @media(min-width:1280px){#jlistW{--jcol:104px 1.1fr .65fr .95fr .95fr .8fr 1fr .55fr .75fr .95fr .65fr}#jlistW :is(#jhead th,tr.row td):is(:nth-child(6),:nth-child(8),:nth-child(10)){display:block}}
+  #jcoins thead{position:static}
+  #jlistW thead{position:sticky;top:calc(var(--top-h) + var(--jb));z-index:5}
+  :root[data-glass="3"] #jclosedP.stk :is(.jbar,#jlistW thead){background:var(--gl-page),var(--bg);background-attachment:fixed}
   #journal :is(#jhead,#jchead) th{position:static;font-size:var(--fs-12);font-weight:400;text-transform:none;letter-spacing:normal;color:var(--faint);background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
   #journal :is(#jhead,#jchead) th.sorted{color:var(--text)}
-  #jhead{padding:8px 0 2px}
+  #jhead{height:32px;border-bottom:1px solid var(--line)}
   #jclosed tr.row{height:39px;box-sizing:border-box;padding-bottom:6px;border-top:1px solid var(--line);font-size:var(--fs-13)}
-  #jclosed .coin i{display:none}
+  #jclosed .coin i{width:20px;height:20px}
+  #jclosed td:is(:nth-child(1),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(8),:nth-child(10)){font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--fs-13);color:var(--mute)}#jclosed td:nth-child(1){font-size:var(--fs-12)}
   #jclosed td:nth-child(7) .tag{display:inline;padding:0;border-radius:0;background:none;box-shadow:none;font-size:inherit;font-weight:400;color:var(--mute)}
   #jclosed tr.row td:is(:nth-child(11),:nth-child(12)),#jcoins tr.crow td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--fs-13)}
   #jclosed tr.row td:nth-child(11) b,#jcoins tr.crow td b{font-weight:400}#jcoins tr.crow td .coin b{font-weight:500}
@@ -2186,10 +2202,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   #jcoins th{height:30px;border:0}#jcoins tr:not(.csub)>:first-child{padding-left:0!important;text-align:left!important}#jcoins tr:not(.csub)>.cchev{width:22px;padding:0}
   #jcoins .coin i{display:none}
   #jcoins tr.csub>td{border-radius:0 0 var(--r-s) var(--r-s);padding:4px 10px 10px}
-  /* a coin's trades in half the width: the prices and the time held in a second line */
-  #jcoins .csub-r{grid-template-columns:92px 48px minmax(0,1fr) auto 56px;gap:2px 8px;font-size:var(--fs-12)}
-  #jcoins .csub-r>span:nth-child(3){grid-area:2/1/3/4;color:var(--faint)}#jcoins .csub-r>span:nth-child(5){grid-area:2/4/3/6;text-align:right;color:var(--faint)}
-  #jcoins .csub-r>span:nth-child(4){grid-area:1/3}#jcoins .csub-r>span:nth-child(6){grid-area:1/4}#jcoins .csub-r>span:nth-child(7){grid-area:1/5}
+  #jcoins .csub-r{grid-template-columns:104px 56px minmax(130px,1.4fr) minmax(76px,1fr) 56px 88px 56px;gap:8px;font-size:var(--fs-13)}#jcoins .csub-r>span:is(:nth-child(3),:nth-child(5)){color:var(--faint)}
   #jcoins .csub-r .tag{padding:0;background:none;font-size:inherit;font-weight:400;color:var(--mute)}#jcoins .csub-r .neg:nth-child(6){color:var(--text)}#jcoins .csub-r>span:nth-child(7){color:var(--mute)}#jcoins .csub-r b{font-weight:400}
   /* the row the arrows are on: the bar stands before the row, its first shown cell has no padding to hold it */
   #jcoins tr.crow:focus-visible>td:first-child{box-shadow:none;position:relative;overflow:visible}:is(#jclosed,#jopen) tr.row{position:relative}
@@ -2214,8 +2227,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   #jdesc>*{margin:0!important}
   #jdesc .bh-why{margin:0;padding:var(--sp4) 18px;border:0;border-radius:var(--r);background:var(--s1);color:var(--mute);line-height:1.5}
   #bwhy{display:flex;flex-direction:column;gap:12px}#bwhy:empty{display:none}#bwhy>*{margin:0!important}#jdesc .sprof{padding:14px 18px;flex-wrap:wrap;border:0;border-radius:var(--r);box-shadow:none}#jdesc .sprof>div:first-child{flex:1 1 300px!important}
-  /* the calendar takes the whole width under the open positions (canvas «Календарь сделок») */
-  #jclosedP:has([data-v=cal].on) .search{flex:0 0 260px}
+  @media(max-width:1099px){#jclosedP{--jb:94px}.jbar{flex-wrap:wrap;gap:8px 16px}#jclosedP #jfilters{flex:1 0 100%}#jclosedP .ptitle{line-height:31px}#journal #jview{position:absolute;top:12px;right:0}#jfilters .search{flex:1 1 120px}}
 }
 @media(min-width:768px){
   :root[data-nav=rail]:not(.locked) .wrap:has(>#journal:not(.hidden)){max-width:none;overflow-x:clip}
@@ -2223,10 +2235,9 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 }
 @media(min-width:1024px){
   #jcards .htop:has(.hne,.bhero,.jw-n){grid-template-columns:minmax(0,1fr) 360px}
-  #journal{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"h h" "p p" "c c" "o t" "d t" "m m";grid-template-rows:repeat(4,auto) 1fr auto}
-  #journal>:is(#jopenP,#jdesc){margin-right:14px}#journal>#jclosedP{margin-left:14px}
-  #journal:has(#jview [data-v=cal].on){grid-template-areas:"h h" "p p" "c c" "o d" "t t" "m m";grid-template-rows:none}
-  #journal:has(#jview [data-v=cal].on)>#jclosedP{margin-left:var(--jx)}#journal:has(#jview [data-v=cal].on)>#jdesc{margin-left:14px;margin-right:var(--jx);padding-top:26px}
+  #journal{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"h h" "p p" "c c" "o d" "t t" "m m"}   /* every view the same (owner 22.12): «Календарь» no longer moves the page */
+  #journal>#jopenP{margin-right:14px}#journal>#jdesc{margin-left:14px;padding-top:26px}
+  #journal:has(>#jdesc:empty)>#jopenP{grid-column:1/-1;margin-right:var(--jx)}
 }
 @media(min-width:1180px){   /* «По монетам»: the board's columns; the arrow of the opening row is the site's own */
   #jcoins{table-layout:fixed}#jcoins th:nth-child(1){width:18.5%}#jcoins th:nth-child(2){width:12%}#jcoins th:is(:nth-child(3),:nth-child(4)){width:16.5%}#jcoins th:nth-child(5){width:19%}#jcoins th:nth-child(6){width:13.5%}
@@ -3438,9 +3449,19 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #journal #jclosed td:nth-child(3){margin-left:4px;font-weight:400}#journal #jclosed td:nth-child(7){flex:1;margin-left:4px;color:var(--faint)}#journal #jclosed td:nth-child(7)::before{content:"· "}
   #journal #jclosed td:nth-child(7) .tag{display:inline;padding:0;border-radius:0;background:none;box-shadow:none;font-size:inherit;font-weight:400;color:inherit}
   #journal #jclosed td:nth-child(11){font-family:var(--mono);overflow:visible}#journal #jclosed td:nth-child(11) b{font-weight:400}#journal #jclosed td.neg:nth-child(11){color:var(--text)}
+  /* a trade's second line: the time (in days) or the date, how long it was held, its R (owner 22.12: a day's trades were told apart by nothing) */
+  #journal #jclosed tr.row{flex-wrap:wrap}#journal #jclosed tr.row td:is(:nth-child(1),:nth-child(8),:nth-child(12)){display:block;order:2;font:400 var(--fs-12)/17px var(--mono);color:var(--faint)}
+  #journal #jclosed tr.row td:nth-child(1){flex:none}#journal #jclosed tr.row td:nth-child(8){white-space:pre}#journal #jclosed td:nth-child(8)::before{content:" · "}#journal #jclosed tr.row td:nth-child(12){margin-left:auto}
+  #journal #jclosed tr.row::after{content:"";order:1;flex:0 0 100%;height:3px}#jclosed[data-days] .d-d{display:none}
+  .jbar{display:contents}.tp-up{display:none}#jclosed tr.row:focus-visible>td:first-child{box-shadow:none}
   #journal #jclosed tr:not(.row,.jday) td{padding:14px 0}#jlistW:has(tr.jsk) tr.jsk td>div{height:40px}
   /* the pills over the list: the coin, the result, the view; the calendar and the coins have the three views across the screen */
-  #journal #jfilters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;margin:0;padding:0 0 12px}#journal #jfilters.hidden{display:none}#jclosedP:not([data-v=list]) #jfilters{padding:10px 0}
+  #journal #jfilters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;margin:0;padding:0 0 12px}#journal #jfilters.hidden{display:none}#journal #jclosedP:not([data-v=list]) #jfilters{padding:10px 16px}
+  @media(max-width:360px){#journal #jfilters{column-gap:6px}#jfilters .tp-s{padding:0 10px}}
+  #journal #jfilters{position:sticky;top:var(--top-h);z-index:6;margin:0 -16px;padding:8px 16px}#jclosedP.stk #jfilters{background:var(--bg)}:root[data-glass="3"] #jclosedP.stk #jfilters{background:var(--gl-page-ph),var(--bg);background-attachment:fixed}
+  /* with a month to choose the search is a round button; touched, it takes the row */
+  #jclosedP[data-v=list] #jfilters:has(.tp-mon:not(.hidden)) .search:not(:focus-within):has(input:placeholder-shown){flex:0 0 40px!important}#jclosedP[data-v=list] #jfilters:has(.tp-mon:not(.hidden)) #jq:placeholder-shown:not(:focus){padding:0;color:transparent}#jclosedP[data-v=list] #jfilters:has(.tp-mon:not(.hidden)) #jq:not(:focus)::placeholder{color:transparent}
+  #jfilters:has(#jq:focus) .tp-s{display:none}[data-v=cal] .tp-mon,.tp-mon.hidden{display:none!important}
   #journal #jfilters>*{order:2;margin:0}#journal #jres,#journal #jclosedP[data-v=list] #jview,#jfilters .tp-ls{display:none}
   #jfilters .search,#btFilters .search{flex:1 1 0!important;min-width:0;max-width:none;height:40px}:is(#jfilters,#btFilters) .search svg.i{left:14px;width:14px;height:14px}
   :is(#jfilters,#btFilters) .search input{width:100%;height:40px;min-height:0;padding-left:36px;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:16px}:is(#jfilters,#btFilters) .search input::placeholder{font-size:var(--fs-13);color:var(--faint)}

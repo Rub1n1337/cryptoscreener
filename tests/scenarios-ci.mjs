@@ -190,7 +190,7 @@ scenario('tabs-favs-settings', async () => {
   // settings: the channel model in A, the candles on the chart in B
   await A.evaluate(() => { const s = document.querySelector('#method'); s.value = 'robust'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   await until(B, () => document.querySelector('#method').value === 'robust', null, 'tab B shows A\'s channel model');
-  const cn = await B.evaluate(() => { const r = document.querySelector('#cn'), v = String(Math.min(+r.max, +r.value + 20)); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); return +v; });
+  const cn = await B.evaluate(() => { const r = document.querySelector('#cnv'), v = String(Math.min(+r.max, +r.value + 20)); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); return +v; });
   await quiet(A);
   const s = await ls(A, 'sr_settings');
   eq([s.method, s.candles], ['robust', cn], 'sr_settings after a change in each tab');
@@ -203,7 +203,7 @@ scenario('tabs-favs-settings', async () => {
   await A.evaluate(() => document.querySelector('#prefTheme [data-th=light]').click());
   await until(A, () => localStorage.getItem('sr_theme') === 'light', null, 'theme saved');
   await A.reload(); await ready(A);
-  eq(await A.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#method').value, +document.querySelector('#cn').value,
+  eq(await A.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#method').value, +document.querySelector('#cnv').value,
     document.querySelector('[data-fav=BTCUSDT]')?.getAttribute('aria-pressed'), document.querySelector('[data-fav=ETHUSDT]')?.getAttribute('aria-pressed')]),
   ['light', 'robust', cn, 'true', 'true'], 'after a reload: theme, model, candles, favourites');
 });
@@ -806,17 +806,35 @@ scenario('journal-load', async () => {
   ctx.errors.length = 0;   // the failed request itself
 });
 
-// the closed trades sorted by a number: «Вернуть по дням» brings the days back and a reload keeps them
+// the closed trades sorted by a number: the head «Закрыта» brings the days back and a reload keeps them
 scenario('journal-by-days', async () => {
   const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'shared', sr_jsort: ['pnl', -1] }), t0 = Date.now() - 5 * 864e5;
   await ctx.route(/rest\/v1\/trades/, r => json(r, [12, -7, 30].map((pnl, i) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t0 + i * 864e5, topen: t0 + i * 864e5, tclose: t0 + i * 864e5 + 36e5 }))));
   const A = await tab(ctx, '#journal'), days = () => A.evaluate(() => [document.querySelectorAll('#jclosed tr.row').length, document.querySelectorAll('#jclosed tr.jday').length]);
-  await until(A, () => !!document.querySelector('[data-tdays]'), null, 'the way back is offered');
+  await until(A, () => !!document.querySelector('#jclosed tr.row'), null, 'the trades');
   eq(await days(), [3, 0], 'by PnL: no days');
-  await click(A, '[data-tdays]'); await quiet(A);
+  await click(A, '#jhead [data-s=tclose]'); await quiet(A);   // the head «Закрыта» (a phone has «Вернуть по дням»)
   eq([await days(), await ls(A, 'sr_jsort'), await A.evaluate(() => !!document.querySelector('[data-tdays]'))], [[3, 3], ['tclose', -1], false], 'by days again');
   await A.reload(); await ready(A);
   await until(A, () => document.querySelectorAll('#jclosed tr.jday').length === 3, null, 'a reload keeps the days');
+});
+
+// a long journal: twenty rows, then fifty more with the keyboard on the first new one; a month; another choice starts from the first rows
+scenario('journal-long', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'shared' }), now = Date.now();
+  await ctx.route(/rest\/v1\/trades/, r => json(r, Array.from({ length: 200 }, (_, i) => { const t = now - i * 9 * 36e5, pnl = i % 3 ? 12 : -7; return { id: 't' + i, sym: i % 2 ? 'BTCUSDT' : 'ETHUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t - 36e5, topen: t - 36e5, tclose: t }; })));
+  const A = await tab(ctx, '#journal'), rows = () => A.evaluate(() => document.querySelectorAll('#jclosed tr.row').length);
+  await until(A, () => !!document.querySelector('[data-tmore]'), null, 'more is offered');
+  eq(await rows(), 20, 'the first rows');
+  const id = await A.evaluate(() => { document.querySelector('[data-tmore]').click(); return document.activeElement.dataset.id; });
+  eq([await rows(), await A.evaluate(i => [...document.querySelectorAll('#jclosed tr.row')].findIndex(r => r.dataset.id === i), id)], [70, 20], 'fifty more, the keyboard on the first of them');
+  await A.selectOption('.tp-mon select', { index: 2 });
+  const m = await A.evaluate(() => new Set([...document.querySelectorAll('#jclosed tr.row td:first-child')].map(c => c.textContent.slice(3, 5))).size);
+  eq([m, await rows()], [1, 20], 'one month, from its first rows');
+  await click(A, '#jview [data-v=coins]'); await click(A, '#jcoins tr.crow');
+  eq(await A.evaluate(() => [document.querySelectorAll('#jcoins .csub-r').length, !!document.querySelector('[data-csmore]')]), [10, true], "a coin's first trades");
+  await click(A, '[data-csmore]'); eq(await A.evaluate(() => document.querySelectorAll('#jcoins .csub-r').length) > 10, true, 'the next ones');
+  await click(A, '#jview [data-v=cal]'); eq(await A.locator('.tp-mon').isVisible(), false, 'the calendar has its own months');
 });
 
 // «Учёба» (v4 wave 10): a module's card → its lessons → a lesson; an answer, the mark after a reload, a term's hint, «Проверьте сами»
