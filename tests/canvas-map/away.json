@@ -1,0 +1,36 @@
+{
+  "title": "«Пока вас не было»",
+  "wave": "11",
+  "about": "На доске Dialogs строка стоит среди окон: сверяется её вид, место на странице — нет. Числа — из фикстуры; без серверного бота вместо его сделок написано, что в браузере он не торговал.",
+  "site": {
+    "hash": "#market",
+    "do": [
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "localStorage.setItem('sr_seen', Date.now() - 60 * 864e5); document.dispatchEvent(new Event('visibilitychange')); 0",
+        "until": "!document.querySelector('#away').classList.contains('hidden')"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "Dialogs",
+      "theme": "dark"
+    },
+    {
+      "board": "DialogsLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"l","what":"строка","board":"div:has(> .cap:has-text(\"Пока вас не было\")) > div:last-child","site":"#away","props":["h","pad","gap","radius","bg","bw","ring","fs","color"]},
+    {"id":"i","what":"значок","board":"div:has(> .cap:has-text(\"Пока вас не было\")) > div:last-child > svg","site":"#away > .i","rel":"l","props":["x","y","w","h","color"]},
+    {"id":"t","what":"«Пока вас не было»","board":"div:has(> .cap:has-text(\"Пока вас не было\")) > div:last-child b >> nth=0","site":"#away b >> nth=0","rel":"l","props":["x","y","fs","fw","color","text"]},
+    {"id":"d","what":"сколько","board":"div:has(> .cap:has-text(\"Пока вас не было\")) > div:last-child > span >> nth=0 >> span >> nth=0","site":"#away div > span >> nth=0","rel":"l","props":["y","fs","color"]},
+    {"id":"n","what":"итог","board":"div:has(> .cap:has-text(\"Пока вас не было\")) > div:last-child .mono","site":"#away .num","rel":"l","props":["fs","font","color"]},
+    {"id":"x","what":"крестик","board":"div:has(> .cap:has-text(\"Пока вас не было\")) > div:last-child > span:last-child","site":"#away .away-x","props":["color"]}
+  ],
+  "known": []
+}

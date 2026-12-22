@@ -650,16 +650,16 @@ function renderAway() {
   if (!awaySince || !SJ?.closed || (BP.where === 'server' && UB && !SB_MINE)) { el.classList.add('hidden'); return; }   // until the journals are in
   const since = awaySince, sum = (D, who) => {
     const done = D.closed.filter(x => x.tclose > since), opened = (D.open || []).filter(p => p.time > since), net = done.reduce((a, x) => a + x.pnl, 0);
-    return `<b>${who}</b>: ${done.length ? `${done.length} ${plural(done.length, ['сделка закрыта', 'сделки закрыты', 'сделок закрыто'])}, итог <span class="${cl(net)}">${usd(net)}</span>` : 'сделок не закрывал'}${opened.length ? `, открыл ${opened.length}` : ''}`;
+    return `<b>${who}</b>: ${done.length ? `${done.length} ${plural(done.length, ['сделка закрыта', 'сделки закрыты', 'сделок закрыто'])}, итог <span class="num ${cl(net)}">${usd(net)}</span>` : 'сделок не закрывал'}${opened.length ? `, открыл ${opened.length}` : ''}`;
   };
   const lines = [sum(SJ, 'Общий бот')];
   if (BP.where === 'server' && SB_MINE) lines.push(sum(SB_MINE, 'Мой бот'));
   else if (el.dataset.fresh && J.on) lines.push('<span title="Чтобы бот торговал всегда — «Мой бот» → «На сервере 24/7»"><b>Мой бот</b> в браузере не торговал, пока сайт был закрыт</span>');
   el.innerHTML = `<svg class="i"><use href="#i-info"/></svg><div><b>Пока вас не было</b> <span class="faint">${dur(Date.now() - since)}</span> · ${lines.join(' · ')}`
-    + ` · <button class="linkbtn" data-away="j">Журнал →</button></div><button class="away-x" data-away="x" aria-label="Закрыть">×</button>`;
+    + `</div><button class="away-x" data-away aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button>`;
   el.classList.remove('hidden');
 }
-$('#away').onclick = e => { const b = e.target.closest('[data-away]'); if (!b) return; if (b.dataset.away === 'j') go('journal'); awaySince = 0; renderAway(); };
+$('#away').onclick = e => { const b = e.target.closest('[data-away]'); if (!b) return; awaySince = 0; renderAway(); };
 if (awayFresh) $('#away').dataset.fresh = '1';
 seenTick(); setInterval(seenTick, 6e4); document.addEventListener('visibilitychange', seenTick);
 

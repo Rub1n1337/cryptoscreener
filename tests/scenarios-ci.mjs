@@ -1190,6 +1190,14 @@ scenario('trade-card-load', async () => {
   await A.click('#bhero [data-act=off]'); await until(A, () => /паузе/.test(document.querySelector('#jclosed .nil').textContent) && !document.querySelector('[data-nil=server]'), null, 'paused: said, no server button');
 });
 
+// «Пока вас не было»: after a long absence one line with both bots; the cross closes it, and a reload doesn't bring it back
+scenario('away-line', async () => {
+  const ctx = await context(fakeServer(), { sr_seen: Date.now() - 14 * 36e5 }), A = await tab(ctx), seen = () => A.evaluate(() => document.querySelector('#away').getClientRects().length > 0);
+  await until(A, () => /Пока вас не было.*Общий бот.*Мой бот/.test(document.querySelector('#away').textContent), null, 'both bots are named'); ok(await seen(), 'the line is shown');
+  await A.click('#away .away-x'); eq(await seen(), false, 'the cross closes it');
+  await A.reload(); await quiet(A); await A.waitForTimeout(800); eq(await seen(), false, 'a reload does not bring it back');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();
