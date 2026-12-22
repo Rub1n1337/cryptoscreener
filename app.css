@@ -3270,7 +3270,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   .nv-me>i{font-style:normal;font-size:16px;color:var(--faint)}
   .nv-g{border-radius:var(--r-l);background:var(--s1);overflow:hidden}
   #navSheet .nv-g button{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;border-radius:0;font-size:var(--fs-15)}
-  #navSheet .nv-g button+button{height:53px;border-top:1px solid var(--line)}#navSheet .nv-g button{white-space:nowrap}@media(max-width:340px){#navSheet .nv-g button{gap:11px}}
+  #navSheet .nv-g button+button{height:53px;border-top:1px solid var(--line)}#navSheet .nv-g button{white-space:nowrap}@media(max-width:340px){#navSheet .nv-g button{gap:8px}#navSheet .nv-g svg.i{margin-right:6px}#navSheet .nv-g .dot{margin-right:12px}}
   .nv-g svg.i{flex:none;width:20px;height:20px;color:var(--mute);stroke-width:1.8}
   .nv-g .dot{flex:none;width:8px;height:8px;margin:0 6px;border-radius:50%;background:var(--faint);box-shadow:none}.nv-g .dot.ok{background:var(--lo)}.nv-g .dot.idle{background:var(--acc)}.nv-g .dot.bad{background:var(--up)}
   .nv-g .r{margin-left:auto;font-size:var(--fs-13);color:var(--faint);white-space:nowrap}.nv-g .r.on{color:var(--acc)}
