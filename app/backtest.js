@@ -248,11 +248,11 @@ function btEstimate() {
   const K = periodK(s.top), coins = !s.pit ? s.top : Math.round(Math.min(K * 9, K + 400) * Math.min(1, 0.3 + 0.7 * days / 365));
   const stored = !!histIdx?.s?.BTCUSDT?.[s.tf] && per.from - 450 * TFMS[s.tf] >= HS.monthStart(histIdx.from);
   const sec = Math.max(5, Math.round((stored ? coins * ((days / 30 + 1) * 0.03 + 0.03) : Math.ceil(bars / 1000) * coins * 0.09) / 5) * 5);
-  btSay(`Первый запуск займёт около ${sec < 60 ? sec + ' секунд' : Math.round(sec / 60) + ' мин'} — загружаем историю ${coins} ${coinsGen(coins)}. Повторные — мгновенно.`
+  btSay(''); $('#btEst').textContent = `Первый запуск загружает историю ~${sec < 60 ? sec + ' секунд' : Math.round(sec / 60) + ' мин'}, повторные — сразу.`
     + (sec > 180 ? ` Это долго: быстрее будет ${s.tf === '15m' ? 'на 1h или ' : ''}с меньшим числом монет или коротким периодом.` : '')
     // the run stops past ~3M candles (runBacktest, by the real pool); the pool here is a guess, and a coin rarely spans the whole
     // period (0.89 of coins × bars on 60 days of 4h, less on a year), so only a clear excess is told, before the downloads start
-    + (coins * bars * 0.6 > 3e6 ? ' Скорее всего, такой прогон не поместится в память вкладки: возьмите период короче, таймфрейм крупнее или меньше монет.' : ''));
+    + (coins * bars * 0.6 > 3e6 ? ' Скорее всего, такой прогон не поместится в память вкладки: возьмите период короче, таймфрейм крупнее или меньше монет.' : '');
 }
 // while the history loads, «Запустить» is «Остановить» (and so is the button by the count, #btStop): a year on a wide pool takes minutes. Each run has its own stop flag,
 // so the downloads of a stopped run end with their current request even if a new run has started; what was fully loaded stays
@@ -647,7 +647,7 @@ $('#btMine').onclick = () => {
   btFill(S); $('#btTop').value = '50'; btEstimate();
   toast('Подставлены настройки «Рынка»', `${$('#btTf').value}, канал ${S.N}/${S.k}, топ-50 монет.${btTfNote(S.tf)} Нажмите «Запустить».`, 'ok');
 };
-// an empty backtest offers a start: the shared bot's rules or the profile «Мой бот» trades by, checked at once on the period
+// an empty backtest offers a start (canvas States): the shared bot's rules or the settings of «Рынок», checked at once on the period
 // in the form (60 days by default — under a minute)
 $('#btEmpty').onclick = e => {
   const b = e.target.closest('[data-qs]'); if (!b || btBusy) return;
@@ -655,7 +655,7 @@ $('#btEmpty').onclick = e => {
   const S = hooks.S();
   let want = S.tf;
   if (b.dataset.qs === 'market') { btFill(S); $('#btTop').value = '50'; btEstimate(); }   // as «Подставить: настройки „Рынка“»
-  else { const p = b.dataset.qs === 'shared' ? hooks.sharedProf() : hooks.activeProfile(); want = p.set.tf; btFromProf(p); }
+  else { const p = hooks.sharedProf(); want = p.set.tf; btFromProf(p); }
   runBacktest();
   const note = btTfNote(want); if (note) toast(`Бэктест на ${$('#btTf').value}`, note.trim(), 'warn');
 };

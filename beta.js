@@ -569,7 +569,7 @@ export function bookOn() {
   renderBook();
 }
 function renderList() {
-  if (!K.rows.length) { setList('<div class="mute" style="padding:12px;font-size:13px">Загружаю монеты…</div>'); return; }
+  if (!K.rows.length) { setList('<div class="bli-sk" role="status" aria-label="Загружаю монеты"><i class="wv"></i><i class="wv"></i></div>'.repeat(8)); return; }
   fillSuggest(K.rows);
   const q = K.normQ(listQ), rows = q ? K.rows.filter(r => K.base(r.sym).includes(q)) : K.rows;
   if (!rows.length) { setList(`<div class="mute" style="padding:12px;font-size:13px">Монеты «${listQ.trim().replace(/[<>&"]/g, '')}» нет в списке «Рынка».</div>`); return; }

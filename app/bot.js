@@ -1000,7 +1000,7 @@ async function drwLeave(force) {
 async function formClose() { if (formAsk) return; formAsk = true; try { if (await formLeave()) formHide(); } finally { formAsk = false; } }
 // main button of the status card: pause / resume / move to the server
 // only the flag is written, not the journal: a step or a close in another tab neither undoes it nor is undone by it
-const setOn = v => { readOn(); if (BP.where === 'server' && UB && ubOn == null) ubWas = J.on; J.on = v; save('sr_jon', v); if (SB_MINE) SB_MINE.on = v; renderGuard(); renderBotPanel(); syncServerBot(v); };
+const setOn = v => { readOn(); if (BP.where === 'server' && UB && ubOn == null) ubWas = J.on; J.on = v; save('sr_jon', v); if (SB_MINE) SB_MINE.on = v; renderGuard(); renderBotPanel(); renderJournal(); syncServerBot(v); };
 const pickProfile = id => { if (BP.active === id && BP.mode === 'single') return; BP.active = id; BP.mode = 'single'; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot();
   toast(`Бот торгует по профилю «${profById(id).name}»`, BP.where === 'server' ? 'сервер подхватит его на следующей проверке — в течение минуты' : 'со следующей проверки рынка', 'ok'); };
 // the shared bot's rules as a profile, for showing them and for the backtest

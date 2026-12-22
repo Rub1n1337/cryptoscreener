@@ -833,6 +833,7 @@ scenario('backtest-states', async () => {
   const A = await btTab(ctx), st = () => A.evaluate(() => { const on = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; };
     return { empty: on('#btEmpty'), wait: on('#btSk'), stop: on('#btStop'), out: on('#btOut'), run: document.querySelector('#btRun').textContent }; });
   const start = { empty: true, wait: false, stop: false, out: false, run: 'Запустить' };
+  ok(await A.evaluate(() => /~\d+ (секунд|мин), повторные — сразу/.test(document.querySelector('#btEst').textContent)), 'how long the first run takes');
   eq(await st(), start, 'before a run');  hang = true;
   await click(A, '#btRun'); await until(A, () => /^(Беру|Загружаю)/.test(document.querySelector('#btStatus').textContent), null, 'the count');
   eq(await st(), { empty: false, wait: true, stop: true, out: false, run: 'Остановить' }, 'the first run');
@@ -1171,6 +1172,22 @@ scenario('help-search', async () => {
   eq(await A.evaluate(() => [document.querySelector('#helpToc .on').textContent, document.querySelectorAll('#help details[open]').length, scrollY > 500]), ['Методика', 1, true], 'the entry opens its section');
   await A.evaluate(() => { location.hash = '#market'; }); await quiet(A); await A.evaluate(() => { location.hash = '#help'; }); await quiet(A);
   eq(await A.evaluate(() => [document.querySelector('#helpToc .on').textContent, scrollY]), ['Как это работает', 0], 'opened again: from the top');
+});
+
+// the trade card's chart: a silhouette while the candles are on their way, the reason and «Повторить» when they didn't come;
+// an empty «Мой бот»: its buttons do what the card's buttons do
+scenario('trade-card-load', async () => {
+  const ctx = await context(fakeServer(), { sr_jmode: 'shared' }), t0 = Date.now() - 864e5; let mode = ''; const held = [];
+  await ctx.route(/rest\/v1\/trades/, r => json(r, [{ id: 't1', sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, topen: t0, tclose: t0 + 36e5 }]));
+  await ctx.route(/\/klines/, (r, q) => mode === 'hang' ? void held.push(r) : mode === 'fail' ? r.abort() : r.fallback());
+  const A = await tab(ctx); await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jclosed tr.row');
+  const st = () => A.evaluate(() => { const w = document.querySelector('#tcvW'); return [w.classList.contains('first'), w.dataset.wait || '', document.querySelector('#tcvRetry').getClientRects().length > 0]; });
+  mode = 'hang'; await A.click('#jclosed tr.row'); await A.waitForTimeout(300); eq(await st(), [true, 'Загружаю свечи…', false], 'on their way');
+  mode = 'fail'; for (const r of held.splice(0)) await r.abort(); await until(A, () => document.querySelector('#tcvW').classList.contains('err'), null, 'failed'); eq(await st(), [false, '', true], 'said with a button');
+  mode = ''; await A.click('#tcvRetry'); await until(A, () => !document.querySelector('#tcvW').matches('.err,.first'), null, 'came'); eq(await st(), [false, '', false], 'the chart');
+  await A.keyboard.press('Escape'); await A.click('.jm[data-m=mine]'); await A.waitForSelector('#jclosed .nil');
+  await A.click('[data-nil=prof]'); await A.waitForTimeout(300); ok(await A.evaluate(() => document.querySelector('#bprof').open), '«Выбрать профиль» opens the profiles');
+  await A.click('#bhero [data-act=off]'); await until(A, () => /паузе/.test(document.querySelector('#jclosed .nil').textContent) && !document.querySelector('[data-nil=server]'), null, 'paused: said, no server button');
 });
 
 // ---------- run ----------

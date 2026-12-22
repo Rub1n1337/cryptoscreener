@@ -79,7 +79,7 @@ function sheetWire() {
 
 // cfg: el — the panel's elements by role (ids stay as they were: tests, Ctrl+K and other modules read them);
 // trades() — the normalized closed trades (M.normTrade) or null while loading; open(id) — the trade card;
-// score — the list has the «Сила» column; sortKey — remember the list's sort (KEYS); daysBack — offer «Вернуть по дням»; noneText — the empty text;
+// score — the list has the «Сила» column; sortKey — remember the list's sort (KEYS); daysBack — offer «Вернуть по дням»; noneText — the empty text (or a function that gives its HTML);
 // viewKey — this panel's name in sr_tview; period() — [from, to] of the days that can hold trades (the journal: up to now;
 // the backtest: its run), the rest are drawn without a fill; now — the calendar opens on the current month (the journal),
 // else on the last month with trades (a backtest that ended earlier)
@@ -182,7 +182,7 @@ function tradesPanel(cfg) {
     if (cal) { E.calW.innerHTML = calHtml(list, all); return; }
     // nothing left: what was looked for is named, so the trades don't look lost
     const kind = st.res === 'win' ? 'прибыльных ' : st.res === 'loss' ? 'убыточных ' : '';
-    const empty = n => `<tr><td colspan="${n}" class="mute tbl-empty">${!all.length ? cfg.noneText
+    const empty = n => `<tr><td colspan="${n}" class="mute tbl-empty">${!all.length ? typeof cfg.noneText === 'function' ? cfg.noneText() : cfg.noneText
       : `${q ? `По запросу «${esc(E.q.value.trim())}» ${kind}${coins ? 'монет' : 'сделок'} нет` : `${kind[0].toUpperCase() + kind.slice(1)}${coins ? 'монет' : 'сделок'} нет`} <button data-tclear>Сбросить фильтр${q ? 'ы' : ''}</button>`}</td></tr>`;
     if (coins) {
       sortHead(cfg.el.chead, st.cSort, st.cDir);

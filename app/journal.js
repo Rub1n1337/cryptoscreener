@@ -3,7 +3,7 @@
 // called by the page at the same place as before. The journals themselves (J, SJ, SB_MINE), closing by hand and the reset are with
 // the bot, app/bot.js; the page hands them over in start(): an import here would close a circle (bot.js imports this module).
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, SLOW_MS, firstShow, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, reasonTag, METHOD_NAME, api, winOpen, winClosed} from './core.js';
+import {$, SLOW_MS, SLOW_TXT, netErr, firstShow, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, reasonTag, METHOD_NAME, api, winOpen, winClosed} from './core.js';
 import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {tradesPanel} from './trades.js';
@@ -265,6 +265,7 @@ const renderClosed = () => closedP?.render();
 
 // ---------- trade card ----------
 let tcard = null, zmT = null, cardReq = 0; // {d, opts}; the trade chart's zoom controls; the open card's request for candles
+let cardLoad = null, cardSlow = 0;
 function openTrade(kind, id) {
   const S = hooks.S(), SJ = hooks.SJ(), jMode = hooks.jMode();
   const D = journalData();
@@ -337,7 +338,11 @@ async function showTrade(raw, {isOpen, who, set: fallback}) {
   // chart; candles that come after the card was closed or another opened are dropped (they were drawn over the next card)
   const req = ++cardReq;
   tcard = null; renderChart($('#tcv'), null);
-  const cv = $('#tcv'), g = cv.getContext('2d'); cv.width = cv.clientWidth; cv.height = cv.clientHeight; g.fillStyle = PC.mute; g.font = '13px system-ui'; g.fillText('Загружаю свечи…', 16, 24);
+  // canvas «Загрузка»: a silhouette of candles with what is awaited under it; a failure — the reason and «Повторить» in its place
+  const W = $('#tcvW');
+  cardLoad = async () => {
+  W.classList.remove('err'); W.classList.add('first'); W.dataset.wait = 'Загружаю свечи…'; clearTimeout(cardSlow); cardSlow = setTimeout(() => { if (W.dataset.wait) W.dataset.wait = SLOW_TXT; }, SLOW_MS);
+  const ready = () => { clearTimeout(cardSlow); W.classList.remove('first'); delete W.dataset.wait; };
   try {
     const start = Math.floor(x.time / tfms) * tfms - (set.N + 120) * tfms, end = isOpen ? Date.now() : x.tclose + 40 * tfms;
     const K = await api(`/api/v3/klines?symbol=${x.sym}&interval=${tf}&startTime=${start}&limit=${Math.min(1000, Math.ceil((end - start) / tfms) + 1)}`);
@@ -355,11 +360,13 @@ async function showTrade(raw, {isOpen, who, set: fallback}) {
     if (!isOpen) marks.push({i:xi, price:x.exit, col:x.pnl > 0 ? PC.lo : PC.up, label:`выход · ${x.reason}`, below:sg > 0});
     const from0 = Math.max(set.N - 1, ei - 120);
     tcard = {d, minFrom:set.N - 1, defSpan:d.c.length - from0, view:null, opts:{levels, marks, zones:[{i0:ei, i1:xi, entry:x.entry, tp:x.tp, sl:x.sl}], live:isOpen, hoverI:null}};
-    drawCard();
+    ready(); drawCard();
   } catch (e) {
     if (req !== cardReq) return;
-    g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = PC.up; g.fillText('Не удалось загрузить свечи: ' + e.message, 16, 24);
+    ready(); W.classList.add('err'); const m = netErr(e); $('#tcvNote').textContent = m[0].toUpperCase() + m.slice(1) + '.';
   }
+  };
+  cardLoad();
 }
 function drawCard() {
   if (!tcard) return;
@@ -425,7 +432,15 @@ closedP = tradesPanel({
     chead:'#jchead', listW:'#jlistW', list:'#jclosed', head:'#jhead', hintL:'#jhintL', hintC:'#jhintC', calW:'#jcalW'},
   trades:() => journalData()?.closed.map(M.normTrade) ?? null, open:id => openTrade('closed', id), sortKey:'sr_jsort', daysBack:true,
   viewKey:'j', now:true, period:() => [-Infinity, Date.now()],
-  noneText:'Сделок пока нет. Пропуск сделок — норма: бот ждёт подтверждённых сигналов.'});
+  // canvas States. «Мой бот» — what makes it trade: the buttons press those of its card, so its rules and guards stay in one place
+  noneText:() => {
+    const mine = hooks.jMode() === 'mine', srv = hooks.BP().where === 'server', on = srv ? hooks.SB_MINE()?.on : hooks.J().on;
+    return `<div class="nil"><b>Сделок пока нет</b><p>${!mine ? 'Пропуск сделок — норма: бот ждёт подтверждённых сигналов.' : !on ? 'Бот на паузе и новых сделок не открывает.'
+      : 'Бот торгует по вашему профилю, как только появится подходящий сигнал.' + (srv ? '' : ' Чтобы он торговал и при закрытом сайте — включите сервер.')}</p>
+      ${mine ? `<div class="nil-a">${on && !srv ? '<button data-nil="server">На сервере 24/7</button>' : ''}<button data-nil="prof">Выбрать профиль</button></div>` : ''}</div>`; }});
+$('#jclosedP').addEventListener('click', e => { const b = e.target.closest('[data-nil]'); if (b) $(`#bhero [data-act="${b.dataset.nil}"]`)?.click(); });
+$('#tcvW').prepend(document.querySelector('.cvsk').cloneNode(true));   // the silhouette of candles, as in the coin's card
+$('#tcvRetry').onclick = () => cardLoad?.();
 }
 
 export {renderJournal, drawCard, drawCardSoon, capJournal, baseOf, openTrade, showTrade, closeModal, equityChart, balH, eqRestore, start};

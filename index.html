@@ -392,7 +392,7 @@
           <!-- the first load (app/chart-ch.js): the candles' silhouette of the canvas board «Загрузка» -->
           <div class="cvwrap first" data-wait="Загружаю график…"><svg class="cvsk" viewBox="0 0 452 252" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M4.9 88.7V134.4M14.7 80.8V118.7M24.6 74.3V111.2M34.4 75.4V106.3M44.2 84.6V115.5M54.0 91.3V119.8M63.9 103.9V141.2M73.7 117.4V148.2M83.5 122.0V168.0M93.3 136.5V176.0M103.2 144.8V174.9M113.0 141.6V162.4M122.8 137.4V167.0M132.7 130.8V166.2M142.5 123.8V161.4M152.3 121.6V141.9M162.1 128.3V160.0M172.0 130.9V168.4M181.8 138.5V158.1M191.6 128.9V156.8M201.4 120.5V151.7M211.3 104.8V143.4M221.1 108.9V151.6M230.9 126.4V155.4M240.7 129.5V172.7M250.6 135.9V167.3M260.4 132.8V164.8M270.2 137.1V175.1M280.0 132.4V165.1M289.9 107.3V149.9M299.7 120.1V143.4M309.5 126.4V155.0M319.3 119.6V170.7M329.2 137.8V178.7M339.0 143.9V175.7M348.8 119.0V159.2M358.7 121.0V157.3M368.5 115.8V150.4M378.3 111.3V138.9M388.1 124.8V149.7M398.0 111.3V139.9M407.8 128.7V171.1M417.6 138.2V164.0M427.4 138.4V168.5M437.3 112.7V160.2M447.1 116.8V142.3"/><path class="b" d="M3 107.6h3.9v17.4h-3.9zM12.8 96.8h3.9v8.9h-3.9zM22.6 90.7h3.9v4.1h-3.9zM32.4 90.7h3.9v1h-3.9zM42.3 93.2h3.9v11.6h-3.9zM52.1 106.8h3.9v7.2h-3.9zM61.9 116h3.9v6.2h-3.9zM71.7 124.2h3.9v11.2h-3.9zM81.6 137.4h3.9v15.9h-3.9zM91.4 155.3h3.9v1.9h-3.9zM101.2 154.9h3.9v2.3h-3.9zM111.1 148.9h3.9v4h-3.9zM120.9 146.9h3.9v1h-3.9zM130.7 146.9h3.9v1.1h-3.9zM140.5 133h3.9v15h-3.9zM150.4 133h3.9v1h-3.9zM160.2 134.1h3.9v15.3h-3.9zM170 146h3.9v3.5h-3.9zM179.8 146h3.9v1h-3.9zM189.7 139.4h3.9v5.9h-3.9zM199.5 133.5h3.9v3.9h-3.9zM209.3 123.6h3.9v7.9h-3.9zM219.1 123.6h3.9v13.4h-3.9zM229 139h3.9v1h-3.9zM238.8 140.5h3.9v16.5h-3.9zM248.6 149.8h3.9v7.2h-3.9zM258.4 143.7h3.9v4h-3.9zM268.3 143.7h3.9v14h-3.9zM278.1 143.5h3.9v14.2h-3.9zM287.9 127.3h3.9v14.2h-3.9zM297.7 127.3h3.9v4.1h-3.9zM307.6 133.5h3.9v2.6h-3.9zM317.4 138h3.9v14.3h-3.9zM327.2 154.3h3.9v15.2h-3.9zM337.1 152.7h3.9v16.9h-3.9zM346.9 133.4h3.9v17.3h-3.9zM356.7 133.4h3.9v8.5h-3.9zM366.5 134.1h3.9v7.8h-3.9zM376.4 129.9h3.9v2.3h-3.9zM386.2 129.9h3.9v1h-3.9zM396 130.2h3.9v4.3h-3.9zM405.8 136.6h3.9v14.9h-3.9zM415.7 153.5h3.9v1.4h-3.9zM425.5 146.6h3.9v8.4h-3.9zM435.3 129.3h3.9v15.2h-3.9zM445.1 129.3h3.9v7.4h-3.9z"/></svg><canvas id="cv" tabindex="0" aria-label="График цены. Стрелки — листать, плюс и минус — масштаб, End — к последней свече, L — свой уровень, T — второй таймфрейм"></canvas><div class="clg"><span><i class="u">—</i> верхняя</span><span>┈ обычная цена</span><span><i class="l">—</i> нижняя</span></div>
             <div class="cvh hidden" id="cvHint" role="status"><span>Нажмите на цену — встанет уровень, на уровень — уберётся</span><button>Отмена</button></div>
-            <div id="chartErr" role="status"><b><i></i>Не загрузилось</b><span id="chartNote"></span><button id="chartRetry">Повторить</button></div></div>
+            <div id="chartErr" class="cerr" role="status"><b><i></i>Не загрузилось</b><span id="chartNote"></span><button id="chartRetry">Повторить</button></div></div>
           <div id="tf2box" class="tf2 hidden"><div class="tf2head"><span>Второй таймфрейм</span><div class="seg mini" id="tf2seg"><button class="tab" data-tf2="15m">15м</button><button class="tab" data-tf2="1h">1ч</button><button class="tab" data-tf2="4h">4ч</button><button class="tab" data-tf2="1d">1д</button><button class="tab" data-tf2="1w">1н</button></div><span class="mute" id="tf2stat"></span></div>
             <div class="cvwrap"><canvas id="cv2" tabindex="0" aria-label="График монеты на втором таймфрейме"></canvas></div></div>
         </div>
@@ -654,9 +654,9 @@
       <div class="hero"><div class="htop"><div class="hbal"><div class="t">Итоговый баланс</div><div class="hv"><i class="wv"></i></div></div><div class="hside"><div><span class="tl">Сделок</span><i class="wv"></i></div><div><span class="tl">Средний</span><i class="wv"></i></div><div><span class="tl">Винрейт</span><i class="wv"></i></div><div><span class="tl">Просадка</span><i class="wv"></i></div></div></div><div class="wv btsk-q"></div></div>
       <div class="btsk-l"><i class="wv"></i><i class="wv"></i><i class="wv"></i><i class="wv"></i></div>
     </div>
-    <div class="banner info" id="btEmpty"><svg class="i"><use href="#i-info"/></svg><div><b>Выберите идею входа и нажмите «Запустить» — или начните с готового:</b>
-      <div class="acts"><button class="primary" data-qs="shared">Проверить правила общего бота</button><button data-qs="mine">Проверить мой профиль</button><button data-qs="market">Проверить настройки «Рынка»</button></div>
-      <span class="mute">Если результат в плюсе только на одном периоде — это случайность, а не преимущество. Проверьте на 30 и на 60 днях.</span></div></div>
+    <div class="nil" id="btEmpty"><b>Выберите, что проверить</b>
+      <p>Самое быстрое — правила общего бота. <span id="btEst"></span></p>
+      <div class="nil-a col"><button class="primary" data-qs="shared">Правила общего бота</button><button data-qs="market">Настройки «Рынка»</button></div></div>
     <div id="btOut" class="hidden">
       <div class="btv" id="btTrust">
         <div id="btVerdict"></div>
@@ -795,7 +795,7 @@
         <p>Кнопка поиска или <kbd>Ctrl</kbd> + <kbd>K</kbd>: наберите монету (btc, sol), раздел, настройку, урок или термин — например «плечо», «риск», «бэктест», «спред» — и нажмите Enter. У монеты видны её состояние и цена, а ниже — действия с ней: проверить на истории или провести свой уровень.</p>
       </div>
       <details class="hs" id="hGlossD"><summary>Словарь терминов <span>· что означает каждая цифра</span></summary>
-        <div class="gloss" id="hGloss" aria-busy="true"><span class="mute">Загружаю словарь…</span></div>
+        <div class="gloss" id="hGloss" aria-busy="true"></div>
         <p class="glall"><a href="#learn/gloss">Весь словарь — с терминами уроков</a></p>
       </details>
       <details class="hs"><summary>Методика <span>· для тех, кому интересны формулы</span></summary>
@@ -917,7 +917,8 @@
   <div class="mbox">
     <div class="mhead"><h2 id="mtitle">—</h2><span class="mute" id="mmeta"></span><button id="mclose" title="Закрыть (Esc)" aria-label="Закрыть карточку">✕</button></div>
     <div class="mgrid">
-      <div><div class="cvwrap"><canvas id="tcv" tabindex="0" aria-label="График сделки. Стрелки — листать, плюс и минус — масштаб"></canvas></div>
+      <div><div class="cvwrap" id="tcvW"><canvas id="tcv" tabindex="0" aria-label="График сделки. Стрелки — листать, плюс и минус — масштаб"></canvas>
+        <div class="cerr" role="status"><b><i></i>Не загрузилось</b><span id="tcvNote"></span><button id="tcvRetry">Повторить</button></div></div>
         <div class="zoomhint"><span class="hint-mouse">колёсико — масштаб · перетаскивание — прокрутка во времени · двойной клик — сброс</span><span class="hint-touch">два пальца — масштаб · свайп — время · двойное касание — сброс</span></div>
         <div class="legend">
           <span>▮ свечи</span><span><i style="border-color:var(--c-up)"></i>верхняя полоса</span><span><i style="border-color:var(--c-mid);border-top-style:dashed"></i>центр</span><span><i style="border-color:var(--c-lo)"></i>нижняя полоса</span>

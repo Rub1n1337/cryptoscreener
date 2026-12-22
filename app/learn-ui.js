@@ -18,10 +18,11 @@ const setLearnPath = p => { learnPath = p; };   // the page's readHash, the tab 
 const loadLearn = () => learnLoad ||= import('../learn.js?v=' + CHANGELOG[0].v).then(m => { LEARN = m.MODULES; GLOSS = m.GLOSS; }).catch(e => { learnLoad = null; throw e; });
 const glossBy = id => GLOSS?.find(g => g.id === id);
 // «Справка» → «Словарь терминов»: the entries of GLOSS marked help, in their order, filled on the first open
+const GL_SK = '<b class="wv"></b><span class="wv"></span>'.repeat(6);   // the terms on their way: rows of their size
 async function fillHelpGloss(now = false) {   // now — asked by the search, the block may be closed
   const box = $('#hGloss');
   if (now !== true && !$('#hGlossD').open || !box.hasAttribute('aria-busy')) return;
-  box.innerHTML = '<span class="mute">Загружаю словарь…</span>';
+  box.innerHTML = GL_SK;
   return loadLearn().then(() => { box.removeAttribute('aria-busy'); box.innerHTML = GLOSS.filter(g => g.help).map(g => `<b>${g.t}</b><span>${g.d}</span>`).join(''); },
     () => { box.innerHTML = '<span class="mute">Не удалось загрузить словарь. Проверьте интернет.</span><span><button id="hGlossR">Повторить</button></span>'; $('#hGlossR').onclick = fillHelpGloss; });
 }

@@ -475,7 +475,7 @@ let tbHover = false, tickRender = false, resortDue = false;
 const rowsHeld = () => isPhone() && $('#tb').getBoundingClientRect().top < innerHeight * 0.25;
 function renderTableNow() {
   // before the first scan: keep the skeleton; if it failed: say so and offer a retry, never an empty table
-  if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b>Не удалось загрузить монеты с Binance</b><span class="mute">${esc(scanErr[0].toUpperCase() + scanErr.slice(1))}. Повторим сами через минуту — или сейчас:</span><button data-retry>Повторить</button></div></td></tr>`; return; }
+  if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b><i></i>Binance не ответил</b><span class="mute">${esc(scanErr[0].toUpperCase() + scanErr.slice(1))}. Повторим сами через минуту.</span><button data-retry>Повторить сейчас</button></div></td></tr>`; return; }
   [sortKey, sortDir] = sortNow();
   if (!$('#mhead').children.length) renderHead();
   const fz = $('#fz').value, fl = $('#fl').value, pass = baseFilter();

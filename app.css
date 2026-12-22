@@ -424,7 +424,7 @@ tr.row:hover .gauge,tr.row:focus-visible .gauge{--ring:var(--s2)}tr.sel .gauge{-
 .tag.uo{background:transparent;color:var(--up-t);box-shadow:inset 0 0 0 1px var(--bad-line)}.tag.lout{background:transparent;color:var(--lo-t);box-shadow:inset 0 0 0 1px var(--ok-line)}
 .tag.tp{background:var(--lo-tint);color:var(--lo-t)}.tag.sl{background:var(--up-tint);color:var(--up-t)}.tag.ts{background:var(--s3);color:var(--tag-t)}
 td.tbl-empty{padding:28px 16px;text-align:center;white-space:normal;line-height:1.5;text-wrap:pretty}td.tbl-empty button{margin:8px auto 0;display:flex}   /* a long «why empty» wraps instead of widening the table */
-.tbl-err{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px;text-align:center;white-space:normal}.tbl-err button{margin-top:8px}
+.tbl-err{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:28px 16px;white-space:normal;font-size:var(--fs-14);line-height:1.5}.tbl-err b{display:flex;align-items:center;gap:8px;font-size:var(--fs-18);line-height:normal;font-weight:500}.tbl-err b i{width:8px;height:8px;border-radius:50%;background:var(--up)}
 /* the placeholder of what has not come yet (canvas «Загрузка», 15.12): one wave for every screen, in the size of what comes; still
    under reduced motion. An element of its own (<i class="wv">) or a class on the block whose hidden text gives the size */
 :root{--wave:linear-gradient(90deg,var(--s2),var(--s3),var(--s2))}
@@ -900,12 +900,12 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
 /* a coin that didn't load this minute keeps its previous numbers, dimmed (scan); the chart's load error with «Повторить» */
 tr.row.stale{opacity:.55}
 /* the reason and «Повторить» in the chart's place (canvas «Загрузка»: a dot, what is wrong, why, the button) */
-#chartErr{display:none}.cvwrap.err #chartErr{position:absolute;inset:0;border-radius:var(--r);background:var(--s1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp2);padding:var(--sp4);text-align:center}
+.cerr{display:none}.cvwrap.err .cerr{position:absolute;inset:0;border-radius:var(--r);background:var(--s1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp2);padding:var(--sp4);text-align:center}
 .cvwrap.err :is(canvas,.clg,.ctools){visibility:hidden}
-#chartErr b{display:inline-flex;align-items:center;gap:var(--sp2);font-size:var(--fs-13);font-weight:500}#chartErr b i{width:8px;height:8px;border-radius:50%;background:var(--up)}
-#chartNote{max-width:38ch;font-size:var(--fs-12);color:var(--mute);text-wrap:pretty}
-#chartErr button{height:36px;margin-top:var(--sp1);padding:0 var(--sp4);border:0;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);font-weight:500}@media(hover:hover){#chartErr button:hover{background:var(--hov)}}
-@media(pointer:coarse){#chartErr button{height:44px}}
+.cvwrap .cerr b{display:inline-flex;align-items:center;gap:var(--sp2);font-size:var(--fs-13);font-weight:500}.cvwrap .cerr b i{width:8px;height:8px;border-radius:50%;background:var(--up)}
+.cvwrap .cerr span{max-width:38ch;font-size:var(--fs-12);color:var(--mute);text-wrap:pretty}
+.cvwrap .cerr button{height:36px;margin-top:var(--sp1);padding:0 var(--sp4);border:0;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);font-weight:500}@media(hover:hover){.cvwrap .cerr button:hover{background:var(--hov)}}
+@media(pointer:coarse){.cvwrap .cerr button{height:44px}}
 /* a phone's live charts: «к последней свече» is an arrow (the full text pushed the toolbar over the indicator button), and
    open indicator chips take the chart's width */
 @media(max-width:700px){
@@ -2325,7 +2325,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 .btfold>summary::-webkit-details-marker{display:none}.btfold>summary>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btfold>summary::after{content:"▾";flex:none}.btfold[open]>summary::after{content:"▴"}.btfold[open]>summary{margin-bottom:10px}
 @media(hover:hover){.btfold>summary:hover{color:var(--text)}}
-#btEmpty .acts{margin-bottom:10px}@media(max-width:374.98px){#btEmpty .acts button{height:auto;min-height:40px;padding-top:6px;padding-bottom:6px;line-height:1.3}}
+
 .btacts{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--line)}#btRun{height:44px;font-size:var(--fs-14);font-weight:500}#btSave{height:var(--h);font-size:var(--fs-13)}
 /* the count of a run: words, «Остановить», the bar (TradesStates) */
 .btst{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}.btst.done{display:none}
@@ -2420,7 +2420,7 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
   .btform .btfold .fields{padding:6px 0 4px}
   .btform .btacts{padding-top:20px;border-top:0}#btSave{background:none;border-color:transparent;box-shadow:none;color:var(--mute);font-weight:400}
   .bt-r{padding:22px var(--bx) 24px;min-width:0}
-  .btst{margin-bottom:20px}#btEmpty{border:0;box-shadow:none;margin:0}
+  .btst{margin-bottom:20px}
   #btOut{display:flex;flex-direction:column;gap:20px}#btOut.hidden{display:none}
   :is(#btCards,.btsk) .htop{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;gap:12px 28px;margin:0 0 20px}
   :is(#btCards,.btsk) .t{font-size:12px;line-height:normal;font-weight:400;text-transform:none;letter-spacing:normal;color:var(--mute)}
@@ -3310,3 +3310,17 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 .dlaw ul{margin:0;padding-left:20px}.dlaw ul+p{margin-top:10px}.dlaw .hs>p:last-child{margin-bottom:0}.dpg.dlaw a{color:var(--acc)}
 @media(max-width:1023px){.dgrid:has(.dlaw):not(.hidden){grid-template-columns:minmax(0,1fr)}.dtoc:has(+.dlaw){padding-top:0}}
 .wrap>section{scroll-margin-top:120px}   /* the browser scrolls to a section named by the address: its heading went under the top bar */
+
+/* ---------- wave 11: nothing here yet (canvas States): what it is waiting for and the buttons that start it ---------- */
+.nil{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:380px;text-align:left}
+.nil b{font-size:var(--fs-18);line-height:normal;font-weight:500;color:var(--text)}.nil p{margin:0;font-size:var(--fs-14);line-height:1.5;color:var(--mute);text-wrap:pretty}
+.nil-a{display:flex;flex-wrap:wrap;gap:8px}
+:is(.nil-a,.tbl-err) button:not(.x){height:36px;margin:0;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s3);box-shadow:none;font-size:var(--fs-13);font-weight:500;color:var(--text);display:inline-flex;align-items:center;justify-content:center}
+.nil-a button[data-nil=prof]:not(.x){background:transparent;color:var(--mute);font-weight:400}
+.nil-a.col{flex-direction:column;width:260px;max-width:100%}.nil-a.col button:not(.x){height:40px}.nil-a button.primary:not(.x){background:var(--acc);color:var(--on-acc)}
+@media(hover:hover){.nil-a button:not(.primary,.x):hover,.tbl-err button:not(.x):hover{background:var(--s2);color:var(--text)}.nil-a button.primary:not(.x):hover{background:var(--acc-h)}}
+@media(pointer:coarse){:is(.nil-a,.tbl-err) button:not(.x),.nil-a.col button:not(.x){height:44px}}
+.bli-sk{display:flex;justify-content:space-between;padding:12px}.bli-sk i{height:14px;width:64px}.bli-sk i+i{width:48px}
+.gloss .wv{height:16px;border-radius:var(--r-s)}
+#jclosedP td.tbl-empty .nil-a button{margin:0}#journal #jclosed td.tbl-empty:has(.nil){padding:24px 0}
+#tcvW.first{border-radius:var(--r);background:var(--s1)}#tcvW.first canvas{visibility:hidden}#tcvW.first .cvsk{stroke:var(--s3);z-index:1}#tcvW.first .cvsk .b{fill:var(--s3)}#tcvW.first .ctools{visibility:hidden}#tcvW.first[data-wait]::after{text-align:center;top:calc(50% + 140px)}
