@@ -176,7 +176,9 @@ function radarPaint(svg, list) {
     if ((c.getAttribute('class') || '').replace(' rd-new', '') !== cls) c.setAttribute('class', cls + (isNew && !quiet ? ' rd-new' : ''));
     if (c.getAttribute('cx') !== x) c.setAttribute('cx', x);
     if (c.getAttribute('cy') !== y) c.setAttribute('cy', y);
-    c.setAttribute('r', sig ? 2.6 : edge ? 2.1 : 1.5);
+    // the big radar's dots are smaller than an enlarged small one's (canvas MarketRadarWin, RadarPhone): with 150 coins they stay apart
+    const R = svg.id !== 'radSvg' ? [2.6, 2.1, 1.5] : isPhone() ? [1.8, 1.25, 1] : [1.25, 0.95, 0.65];
+    c.setAttribute('r', R[sig ? 0 : edge ? 1 : 2]);
     if (sig && !wasSig && !quiet) radPing(g, x, y);
   }
   had.forEach(c => c.remove());   // gone from the list (filters of the scan, a coin delisted)
@@ -289,7 +291,7 @@ function radClose(then) {
 function radTip(e) {
   const T = $('#radTip'), d = e.target.closest?.('[data-sym]'), r = d && rows.find(x => x.sym === d.dataset.sym);
   if (!r || isPhone()) return T.classList.add('hidden');
-  T.innerHTML = `<div class="rad-ch">${radHead(r)}</div><div>${radLine(r)}</div><div class="rad-tn">нажмите — откроется карточка</div>`;
+  T.innerHTML = `<div class="rad-ch">${radHead(r).replace('сила ', '')}</div><div>${radLine(r)}</div><div class="rad-tn">нажмите — откроется карточка</div>`;
   const b = d.getBoundingClientRect(); T.classList.remove('hidden');
   T.style.left = Math.min(innerWidth - T.offsetWidth - 8, b.right + 12) + 'px'; T.style.top = (b.top + b.height / 2 - T.offsetHeight / 2) + 'px';
 }

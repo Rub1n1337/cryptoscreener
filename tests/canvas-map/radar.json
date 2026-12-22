@@ -1,0 +1,32 @@
+{
+  "title": "Радар на компьютере: окно и подсказка у точки",
+  "wave": "13",
+  "about": "Монеты у доски и фикстуры разные: точки не сверяются по местам, высота окна тоже (на доске кнопки зон в две строки). Светлая доска рисует окно серым, а остальные светлые доски и сайт — белым с серыми плашками: фоны в светлой теме не сверяются. Стекло выключено.",
+  "site": {"hash":"#market","ready":"document.querySelectorAll('#tb tr.row').length >= 10","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'","wait":300}]},
+  "variants": [
+    {"board":"MarketRadarWin","theme":"dark","do":[{"eval":"document.querySelector('#c1r').dispatchEvent(new MouseEvent('click'))","wait":900},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"MarketRadarWinLight","theme":"light","do":[{"eval":"document.querySelector('#c1r').dispatchEvent(new MouseEvent('click'))","wait":900},{"eval":"document.activeElement.blur()","wait":50}]}
+  ],
+  "rows": [
+    {"id":"w","what":"окно","board":"[role=dialog][aria-label=\"Радар\"]","site":"#radWin .radbox","props":["x","y","w","h","radius","pad"]},
+    {"id":"w-bg","what":"окно","board":"[role=dialog][aria-label=\"Радар\"]","site":"#radWin .radbox","props":["bg"],"in":["MarketRadarWin"]},
+    {"id":"b","what":"радар","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=0","site":".rad-big","props":["x","y","w","h"]},
+    {"id":"l1","what":"← дешевле обычного","board":"[role=dialog][aria-label=\"Радар\"] span:text-is(\"← дешевле обычного\")","site":".rad-l","props":["x","y","text","fs","fw","color"]},
+    {"id":"l2","what":"дороже →","board":"[role=dialog][aria-label=\"Радар\"] span:text-is(\"дороже →\")","site":".rad-r","props":["r","y","text","fs","fw","color"]},
+    {"id":"h","what":"«Радар»","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=0 >> :scope > span >> nth=0 >> span >> nth=0","site":"#radT","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"s","what":"монет, когда","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=0 >> :scope > span >> nth=0 >> span >> nth=1","site":"#radSub","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"x","what":"закрыть","board":"[role=dialog][aria-label=\"Радар\"] button[aria-label=\"Закрыть\"]","site":"#radX","props":["x","y","w","h","radius","color"]},
+    {"id":"x-bg","what":"закрыть","board":"[role=dialog][aria-label=\"Радар\"] button[aria-label=\"Закрыть\"]","site":"#radX","props":["bg"],"in":["MarketRadarWin"]},
+    {"id":"k","what":"«Дешевле N»","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=1 >> :scope > span >> nth=0","site":"#radLg .rad-k >> nth=0","props":["x","y","h","radius","pad","fs","fw","color"]},
+    {"id":"k-bg","what":"«Дешевле N»","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=1 >> :scope > span >> nth=0","site":"#radLg .rad-k >> nth=0","props":["bg"],"in":["MarketRadarWin"]},
+    {"id":"c","what":"монета","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=2","site":"#radCoin","props":["x","w","h","radius","pad"]},
+    {"id":"c-bg","what":"монета","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=2","site":"#radCoin","props":["bg"],"in":["MarketRadarWin"]},
+    {"id":"cn","what":"её имя","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=2 >> :scope > span >> nth=0 >> span >> nth=0","site":"#radCoin .rad-ch b","rel":"c","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"ct","what":"метка сигнала","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=2 >> :scope > span >> nth=0 >> span >> nth=1","site":"#radCoin .tag","props":["h","radius","fs","fw"]},
+    {"id":"cs","what":"сила","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=2 >> :scope > span >> nth=0 >> span >> nth=2","site":"#radCoin .rad-s","props":["font","fs","fw","color"]},
+    {"id":"cl","what":"где в диапазоне","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=2 >> :scope > span >> nth=1","site":"#radCoin .rad-cl","rel":"c","props":["x","y","fs","fw","color"]},
+    {"id":"go","what":"«Открыть карточку»","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=2 >> button","site":"#radCoin .rad-go","rel":"c","props":["x","y","w","h","bg","radius","text","fs","fw","color"]},
+    {"id":"n","what":"пояснение","board":"[role=dialog][aria-label=\"Радар\"] > div >> nth=1 >> :scope > div >> nth=3","site":"#radWin .rad-hint","props":["x","w","fs","fw","color"]}
+  ],
+  "known": []
+}
