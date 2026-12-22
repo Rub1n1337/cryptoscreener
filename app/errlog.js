@@ -32,6 +32,15 @@
     try { fetch(RPC, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}); } catch {}
   }
   addEventListener('error', e => { if (e.message) report(e.message, e.filename, e.lineno, e.colno, e.error?.stack); });
+  // a script or module that failed to load (404, a drop, a syntax error in it): the event is on the <script>, doesn't bubble
+  // and has no message; only the site's own scripts, and not while the browser is offline
+  addEventListener('error', e => {
+    const t = e.target;
+    if (!t || t.tagName !== 'SCRIPT' || navigator.onLine === false) return;
+    const src = t.src || '';
+    if (!src.startsWith(location.origin + '/')) return;
+    report('Script failed to load', src, 0, 0, null);
+  }, true);
   addEventListener('unhandledrejection', e => {
     const r = e.reason, stack = r?.stack ? String(r.stack) : '';
     report(r?.message ? (r.name ? r.name + ': ' : '') + r.message : String(r), (stack.match(/https?:\/\/[^\s)]+?(?=:\d+:\d+)/) || [''])[0], 0, 0, stack);
