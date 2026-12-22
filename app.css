@@ -1,7 +1,6 @@
 /* Sigma Radar's styles (moved out of index.html's <style> in wave 0 of docs/PLAN-UNTANGLE-modules.md). Colours only through the
    tokens below (:root = dark, :root[data-theme=light]); canvas code reads them via pal() into PC. Rules: docs/DESIGN-RULES.md */
-/* v4: Onest for text (variable, Fontsource subsets); Onest has no Greek, so σ, Σ, Δ come from Manrope's Greek subset (the only
-   Manrope face left; manrope-cyrillic / -latin stay in fonts/ until 4.0 for a rollback) */
+/* v4: Onest for text (variable, Fontsource subsets); Onest has no Greek, so σ, Σ, Δ come from Manrope's Greek subset */
 @font-face{font-family:Onest;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/onest-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Onest;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/onest-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Manrope;font-style:normal;font-weight:400 800;font-display:swap;src:url(/fonts/manrope-greek.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
@@ -146,7 +145,7 @@
   --gl-pane-ph:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 30%) padding-box,linear-gradient(rgba(12,13,16,.42),rgba(12,13,16,.42)) padding-box,
     linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 30%,rgba(255,255,255,.03)) border-box;
   --gl-in-s1:rgba(255,255,255,.035);--gl-in-s2:rgba(255,255,255,.06);--gl-in-s3:rgba(255,255,255,.10);--gl-in-ln:rgba(255,255,255,.07);--gl-in-ln2:rgba(255,255,255,.13);
-  
+
   /* --gl-pane's three layers again for the bands that hide what scrolls under them (the gold paler: the band's saturate() returns it) */
   --gl-band:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 60%),linear-gradient(rgba(12,13,16,.40),rgba(12,13,16,.40)),
     linear-gradient(150deg,rgba(255,255,255,.48),rgba(255,255,255,.10) 24%,rgba(255,255,255,.04) 60%,rgba(218,181,112,.34));
@@ -300,8 +299,6 @@ kbd{font:11px/1 var(--mono);color:var(--faint);border:1px solid var(--line2);bor
 .fgroup .fields{display:flex;flex-wrap:wrap;gap:10px}
 .fgroup label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mute)}
 .fgroup label.inline{flex-direction:row;align-items:center;height:var(--h);margin-top:19px}
-.factions{display:flex;flex-direction:column;gap:8px;justify-content:center;min-width:190px}
-.factions button.primary{height:44px;font-size:16px}
 
 /* ---------- cards ---------- */
 .cards{display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:14px}
@@ -324,7 +321,7 @@ kbd{font:11px/1 var(--mono);color:var(--faint);border:1px solid var(--line2);bor
   .cards:not(.auto){grid-template-columns:minmax(280px,1.4fr) repeat(4,minmax(0,1fr))}
   .cards>.card:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
   .cards>.card:first-child>:not(.radar){grid-column:1}
-  .cards>.card:first-child .meter{display:none}
+
   .radar{display:block;grid-column:2;grid-row:1/span 4;width:96px;height:96px;overflow:visible}
   .radar .rd-ring{fill:none;stroke:var(--line);stroke-width:.6}
   .radar .rd-band{fill:var(--s2);stroke:var(--c-grid);stroke-width:.6;stroke-dasharray:1.5 2.5}
@@ -332,9 +329,8 @@ kbd{font:11px/1 var(--mono);color:var(--faint);border:1px solid var(--line2);bor
   .radar .rd-sig{stroke:var(--acc);stroke-width:1.2;paint-order:stroke}
   .radar circle[data-sym]{cursor:pointer}.radar circle[data-sym]:hover{stroke:var(--text);stroke-width:1}
 }
-.meter{height:4px;background:var(--s3);border-radius:2px;margin-top:10px}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--lo),var(--acc),var(--up));border-radius:2px}
+
 [title]{cursor:help}button[title],select[title],input[title],tr[title],label[title]{cursor:pointer}
-.stats{font-size:13px;color:var(--mute);line-height:1.7}.stats b{color:var(--text);font-weight:600}
 
 /* ---------- chart ---------- */
 canvas{width:100%;display:block;background:var(--canvas);border-radius:var(--r);border:1px solid var(--line);touch-action:pan-y}
@@ -395,8 +391,7 @@ tr.row:focus{outline:none}tr.row:focus-visible{background:var(--s2)}tr.row:focus
 tr.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
 .coin{display:inline-flex;align-items:center;gap:8px}td .coin b{font-weight:500}   /* a row's ticker: the price and signal carry the weight */
 .coin i{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-style:normal;font-size:11px;font-weight:600;color:#fff;background:hsl(var(--h) 55% 38%);background:oklch(.5 .09 var(--h))}   /* oklch: every hue equally bright (in hsl yellow glared, blue sank) */
-@media (pointer:coarse){.favbtn{min-width:40px;min-height:40px;margin:-4px}}   /* the chart's star: a finger-sized target, the same place in the line */
-.favbtn{height:32px;width:32px;padding:0;border-radius:50%;font-size:18px;color:var(--faint);background:transparent;border-color:transparent}.favbtn:hover{color:var(--acc);background:var(--s2)}.favbtn.on{color:var(--acc)}
+
 .star{color:var(--faint);cursor:pointer;font-size:16px}.star{height:auto;padding:0;border:0;background:none;line-height:1;font-weight:400;min-width:0}   /* a button now (keyboard, screen readers); the touch padding below still wins */.star:hover{color:var(--mute)}.star.on{color:var(--acc)}
 /* one scale for the table and the signal breakdown: a thin track, tinted green below --a and red above --b (the channel's
    edges, or RSI 30 / 70), a mark in the middle; the dot wears a ring of the background it sits on (--ring) */
@@ -676,9 +671,9 @@ html:has(#learn:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* a
 
 /* ---------- progressive disclosure ---------- */
 #hdr{display:none}
-.fl{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mute)}.fl.inl{flex-direction:row;align-items:center;gap:8px;height:var(--h)}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mute)}
 div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
-.bstate{font-size:13px;margin-top:12px;padding:10px 12px;background:var(--s2);border:1px solid var(--line);border-radius:var(--r);line-height:1.55}
+
 .prof{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:6px;background:var(--s1)}
 .prof.on{border-color:var(--warn-line);background:linear-gradient(0deg,var(--accbg),var(--accbg)),var(--s1)}
 .prof b{font-size:14px}.prof .ps{font-size:12px;color:var(--mute);flex:1;min-width:0}.prof .pa{display:flex;gap:6px}.prof .pa button{height:30px;padding:0 10px;font-size:12px}
@@ -706,20 +701,13 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .bpop.help{width:min(380px,calc(100vw - 32px))}.hks{display:grid;gap:7px}.hk{display:grid;grid-template-columns:128px 1fr;gap:10px;font-size:12px;line-height:1.35}.hk b{font-weight:600}.hk span{color:var(--mute)}
 .ind-lbl{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin:-2px 0 10px;cursor:pointer}.ind-lbl input{accent-color:var(--blue)}
 .ind-chip{display:inline-flex;gap:6px;align-items:center}.ind-chip .i{width:14px;height:14px}.btools .tab .i,.ctools .i{width:17px;height:17px}.ctools .ct-yauto.show{width:auto;padding:0 9px;gap:5px;font-size:12px;font-weight:600}#bLay .tab .i{width:17px;height:17px}.sel-it button .i{width:15px;height:15px}
-@media(max-width:700px){.bchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.bchips::-webkit-scrollbar{display:none}.bchip,.bchip-t{flex:0 0 auto}.bchips .bchip{max-width:none}.bchip .s{max-width:96px}}
+@media(max-width:700px){.bchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.bchips::-webkit-scrollbar{display:none}}
 #bMktBtn.on{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}
 .bpop.fpp{width:min(380px,calc(100vw - 32px))}.fps{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-bottom:10px;font-size:12px;color:var(--mute)}.fps span{display:grid;gap:1px}.fps b{font-size:14px;color:var(--text);font-variant-numeric:tabular-nums}.fpr{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px;font-size:12px;padding:4px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.fpr span:not(:first-child){text-align:right}.fph{color:var(--faint);font-size:11px;border-top:0}
 .bmain{position:relative}#bLive{min-width:0;max-width:100%}#bLive .live{white-space:normal;align-items:flex-start;line-height:1.4}#bLive .live i{margin-top:5px;flex:0 0 auto}
-.bhead-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.bhead-r:empty{display:none}
-@media(max-width:700px){.bhead-r{align-items:flex-start}}
 
-.bchip-t,.bchip{display:inline-flex;align-items:center;gap:5px;height:26px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1);font-size:12px;color:var(--text)}
-.bchip-t{padding:0 8px;color:var(--mute);font-weight:600}.bchip-t .i{width:14px;height:14px}.bchip-t[aria-expanded=true]{color:var(--blue);border-color:var(--blue)}
-.bchip{padding:0 2px 0 8px;max-width:100%}.bchip b{font-weight:600;white-space:nowrap}.bchip .s{color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;font-variant-numeric:tabular-nums}
-.bchip button{width:22px;height:22px;padding:0;border:0;background:transparent;color:var(--faint);display:inline-grid;place-items:center}.bchip button:hover{color:var(--text);background:var(--s2)}.bchip button .i{width:13px;height:13px}
-.bchip.off{opacity:.5}.bchip.off b{text-decoration:line-through}
 /* 2 and 4 charts: the chips stay one line that scrolls sideways (the wheel scrolls it too), so they don't eat the chart's height */
-.bpanes:not([data-lay="1"]) .bchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.bpanes:not([data-lay="1"]) .bchip,.bpanes:not([data-lay="1"]) .bchip-t{flex:0 0 auto;max-width:none}.bpanes[data-lay="4"] .bchip .s{display:none}
+.bpanes:not([data-lay="1"]) .bchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
 .sel-cfg .pf{display:grid;gap:7px;font-size:12px;color:var(--mute)}.sel-cfg .pf>span{display:flex;justify-content:space-between;gap:8px}.sel-cfg .pf b{color:var(--blue);font-weight:600}
 .pseg{display:flex;gap:4px;flex-wrap:wrap}.pseg button{height:30px;padding:0 10px;font-size:12px;font-weight:600}.pseg button.on{background:var(--blue-fill);border-color:var(--blue-fill);color:#fff}
 .btools .tab{min-width:34px;padding:0 9px;font-weight:600}.btools i{width:1px;align-self:stretch;margin:4px 3px;background:var(--line2)}.btools .tab.on{background:var(--blue-fill);color:#fff}
@@ -777,7 +765,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .sel-cfg{flex:1 1 100%;display:grid;gap:12px;padding:8px 2px 2px;border-top:1px solid var(--line);margin-top:2px}
 .sel-cfg label{display:grid;gap:6px;font-size:12px;color:var(--mute)}.sel-cfg label>span{display:flex;justify-content:space-between;gap:8px}.sel-cfg b{color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sel-cfg input[type=range]{width:100%;accent-color:var(--blue);height:24px}
-.sel-it .sel-def{width:auto;height:32px;padding:0 12px;justify-self:start;border:1px solid var(--line);background:var(--s2);font-size:12px}
+
 .bl-h{padding:12px 10px 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}.bl-e{padding:4px 10px 8px;font-size:12px}
 @media(max-width:1100px){.bgrid{grid-template-columns:minmax(0,1fr)}.blist{max-height:none}}
 /* ---------- motion: short, soft, and off for people who asked their system for less motion ---------- */
@@ -846,7 +834,7 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
 @media(max-width:700px){
   #market .phead{margin-bottom:8px}#market .phead p{display:none}
   .intro ol li:not(:first-child),.intro li>i{display:none}
-  .cards>.card{min-width:0;padding:8px 9px}.cards .card .s,.cards .meter{display:none}
+  .cards>.card{min-width:0;padding:8px 9px}.cards .card .s{display:none}
   .cards .card .t{font-size:11px}.cards .card .v{font-size:18px;margin:2px 0 0}
   #market .grid{display:flex;flex-direction:column;align-items:stretch;gap:12px}
   #market .tpanel{order:-1;padding:10px}
@@ -987,7 +975,6 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 .evi.new .evt b::after{content:"новое";margin-left:8px;font-size:11px;font-weight:600;color:var(--blue);text-transform:uppercase;letter-spacing:.04em}
 .evempty{padding:22px 12px;text-align:center;color:var(--mute);font-size:13px}
 .evf{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}.evf button{height:32px;font-size:12px;flex:0 0 auto}
-@media(max-width:700px){.evp{top:62px;right:10px;width:calc(100vw - 20px)}}
 /* journal: change chips and the one-line takeaway */
 .dchip{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
 .dchip.pos{background:var(--lo-tint)}.dchip.neg{background:var(--up-tint)}
@@ -1040,8 +1027,7 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 .bh-err{font-size:13px;margin-top:8px;color:var(--up)}
 .bh-a{display:flex;gap:8px;flex-wrap:wrap}.bh-a button{height:40px;padding:0 16px}
 .bsec{margin:14px 0 0}.bsec .dbody{padding-top:4px}
-.linkbtn{display:inline;height:auto;padding:0;border:0;background:none;color:var(--blue);font:inherit;font-weight:500;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.linkbtn:hover{background:none;border:0;text-decoration-style:solid}
-@media (pointer:coarse){.linkbtn{padding:10px 4px;margin:-10px -4px}}   /* a finger-sized target; inline padding doesn't move the line */
+
 #bprof{scroll-margin-top:70px}
 .bsech{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.bsech h3{margin:0;font-size:16px}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 10px;max-width:820px}
@@ -1059,7 +1045,7 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 .btg{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1)}.btg p{margin:2px 0 0;font-size:12px;color:var(--mute)}.btg-i{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r-s);background:var(--accbg);color:var(--acc);flex:0 0 auto}.btg button{flex:0 0 auto}
 @media(max-width:560px){.btg{flex-wrap:wrap}.btg button{width:100%}}
 .bopt>div{flex:1 1 320px;min-width:0}.bopt b{font-size:14px}.bopt p{margin:3px 0 0;font-size:13px;color:var(--mute);max-width:640px}
-.tablewrap:not(.more) .hx{display:none}
+
 .hero{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:22px 24px 16px;margin-bottom:12px}
 .hero .t{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .hero .hv{font-size:40px;font-weight:600;letter-spacing:-.03em;margin:4px 0 8px;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -1124,7 +1110,7 @@ details.dis>.dbody{padding:0 16px 16px}
 .sdot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--lo)}.sdot.bad{background:var(--up)}.sdot.idle{background:var(--acc)}
 
 /* ---------- responsive ---------- */
-@media(max-width:1180px){.form{grid-template-columns:1fr 1fr}.factions{grid-column:1/-1;flex-direction:row}}
+@media(max-width:1180px){.form{grid-template-columns:1fr 1fr}}
 @media(max-width:1200px){.grid{grid-template-columns:1fr;align-items:stretch}}
 @media(max-width:1100px){.mgrid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(6,1fr)}.cards>.card{grid-column:span 2}.cards>.card:nth-child(-n+2){grid-column:span 3}}
 @media(max-width:860px){.brand span.bt{display:none}.pill .pt{display:none}}
@@ -1173,8 +1159,8 @@ details.dis>.dbody{padding:0 16px 16px}
 @media(max-width:560px){.live{white-space:normal;max-width:100%}.prof{flex-wrap:wrap}.prof .pa{width:100%;flex-wrap:wrap}.prof .pa button{flex:1 1 auto;white-space:nowrap}.bh-a{width:100%;flex-direction:column}.bh-a button{width:100%}#cv{height:360px}#tcv{height:420px}.comp{grid-template-columns:110px 1fr 56px}.gloss{grid-template-columns:1fr}.card .v{font-size:18px}}
 /* numbers right-aligned so digits line up (columns are marked by alignNums) */th.n,td.n{text-align:right}/* touch screens: controls at least 36-40px tall */@media (pointer:coarse){:root{--h:40px}.prof .pa button{height:36px}.seg .tab{height:38px}.seg.mini .tab{height:36px}.star{display:inline-block;padding:8px;margin:-8px}
   .pseg button,.bhint button,.ind-chip,.bh-why button{min-height:36px}.chipb{height:36px!important}.ind-it button{width:36px;height:36px}
-  .sel-it button,.bpop .pcols button{width:36px;height:36px}.bchip button{width:36px;height:36px;margin:-7px}   /* a bigger target, the chip keeps its size */
-  .bchip-t,.bchip{height:36px}.bpop h4 button{width:36px;height:36px}#bIndClear{min-height:36px}.ind-lbl{min-height:36px}
+  .sel-it button,.bpop .pcols button{width:36px;height:36px}
+  .bpop h4 button{width:36px;height:36px}#bIndClear{min-height:36px}.ind-lbl{min-height:36px}
   /* iOS zooms the page into any text field under 16px and leaves it zoomed */
   input:not([type=checkbox]):not([type=range]),select,textarea{font-size:16px!important}}
 /* ---------- glass (Lovable, the owner's pick): light sits on surfaces — a pearl top edge, a cool reflection, a darker
@@ -1271,7 +1257,7 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 @media(max-width:700px){.top .tools{flex:1 1 auto;min-width:0;justify-content:flex-end}.top .tools #guardPill:not(.ok,.load){flex:0 1 auto;min-width:0}}
 /* the signed-in profile (Lovable v5): the sign-in steps in the same dialog stay as they were */
 /* «Выкл» means no blur at all (less work for a weak device) */
-:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters,.sheetbar){backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters){backdrop-filter:none;-webkit-backdrop-filter:none}
 /* «reduce transparency» in the system: solid surfaces, no blur */
 @media(prefers-reduced-transparency:reduce){
   .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -1496,34 +1482,14 @@ html.win-open{overflow:hidden}
 :is(#navSheet,#tcalSheet) .navbox{width:min(440px,100%);padding:0 var(--sp4) var(--sp4)}
 .navh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp2);padding:var(--sp3) 0 var(--sp2);touch-action:none}
 .navh h3{margin:0;font-size:var(--fs-20);line-height:var(--lh-20);font-weight:500}
-.navl{display:flex;flex-direction:column;gap:2px}
-.navi{display:flex;align-items:center;gap:var(--sp3);width:100%;height:auto;min-height:var(--hc-row);padding:var(--sp2);border:0;border-radius:var(--r);background:transparent;color:var(--text);text-align:left;justify-content:flex-start;font-weight:400}
-@media (hover:hover){.navi:hover{background:var(--s2)}}
-.navt{display:flex;flex-direction:column;flex:1;min-width:0}
-.navt b{font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500;overflow-wrap:anywhere}
-.navt span{font-size:var(--fs-12);line-height:var(--lh-12);color:var(--mute);overflow-wrap:anywhere}
-.navic,.navav{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--s2);color:var(--mute)}
-.navav b{font-size:var(--fs-15);font-weight:600;color:var(--text)}
-.navic .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
-.navic .dot.ok{background:var(--lo)}.navic .dot.idle{background:var(--acc)}.navic .dot.bad{background:var(--up)}
-.navdot{display:none;flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc)}.navdot.on{display:block}
-.navg{margin:var(--sp3) var(--sp2) var(--sp1);font-size:var(--fs-12);color:var(--faint)}
-.navf{margin:var(--sp3) var(--sp2) 0;font-size:var(--fs-12);color:var(--faint)}
+
 @media(max-width:700px){
   :is(#navSheet,#tcalSheet) .navbox{width:100%;max-width:none;margin:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;max-height:calc(100dvh - 24px);overflow-y:auto;
     padding:0 var(--sp4) calc(var(--sp4) + env(safe-area-inset-bottom));animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease);box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd)}
   .navh{padding-top:0}
 }
 
-/* the events on a phone: a sheet from the bottom over a veil (the canvas «Лист событий»), the handle in .evtop; the window layer
-   gives it the history step. Wider: the popover under (or beside) the bell, no handle */
-@media(max-width:700px){
-  :root .evp{top:auto;left:0;right:0;bottom:0;width:auto;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:60;
-    border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding-bottom:env(safe-area-inset-bottom)}
-  :root .evp.open{box-shadow:0 0 0 100vmax var(--backdrop),0 -1px 0 var(--line2);animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease)}
-  .evtop{touch-action:none}
-  .evp .evl{max-height:none}
-}
+/* the events: a popover under (or beside) the bell; a phone — a page of its own («events on a phone» below) */
 @media (prefers-reduced-motion:reduce){.evp.open{animation:none!important;transition:none!important}}
 
 /* the bell's filters: Все / Сигналы / Боты / Уровни, with the number of unread in each */
@@ -2667,9 +2633,8 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .bside[data-tab=why] .bsw,.bside[data-tab=book] .bsb{display:block}
 .bside:not([data-tab=coins]) :is(#bListTabs,.bls,#bList){display:none}
 .bsw{font-size:var(--fs-13);overflow:auto;max-height:calc(64vh + 60px)}
-.bsw .bsw-h{font-size:var(--fs-15);font-weight:500}.bsw .bsw-px{margin:var(--sp1) 0 var(--sp3)}.bsw .bsw-px .cpx-v{font-size:var(--fs-24)}
+
 .bsw .detail,.bsw .cwalls{margin-top:var(--sp3)}
-.bsw .bsw-px{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp2)}
 
 /* v4 Г4: the price scale's buttons under a live chart («% log авто» of ChartFull's footer) — pressed reads as chosen, not gold
    (gold is left to own levels, the signal and the book's price); the draw sheet's toggles and actions; a phone's full screen
@@ -2677,19 +2642,19 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .ctools .ct-sc{width:auto;min-width:30px;padding:0 var(--sp2);font-size:var(--fs-12);font-weight:500}
 @media (pointer:coarse){.ctools .ct-sc{min-width:40px}}
 .ctools .ct-sc.on{color:var(--text);background:var(--s3);border-color:var(--line2)}
-.bpop .pdraw2{margin-top:var(--sp2);padding-top:var(--sp2);border-top:1px solid var(--line)}
+
 .bpop .pdate{display:flex;flex-direction:column;gap:var(--sp1)}.bpop .pdate input{height:var(--hc);font:inherit}
 
 /* v4 Г4: the full screen as on the ChartFull / ChartBook boards — a 48 px header (coin, market, «Свеча», indicators; undo, redo,
    layout, snapshot on the right), the drawing tools in a 48 px rail on the left (groups 10 px apart, the chosen one on --s3),
    a 36 px footer («История», «Перейти к дате», the clock, «% log авто»). The coin card and a phone keep their bar: the rail,
    the footer and the header's extras are off there, .bbody only wraps */
-.bbody{display:contents}.bfoot,#bHeadR,.bsnap,.bf-t,.bf-i{display:none}
+.bbody{display:contents}.bfoot,#bHeadR,.bf-t,.bf-i{display:none}
 @media(min-width:701px){
   #bWork .bmain{padding:0;overflow:hidden}
   #bWork .bbar{min-height:48px;margin:0;padding:var(--sp1) var(--sp2);gap:var(--sp1);border-bottom:1px solid var(--line)}
-  #bWork #bHeadR{display:flex;flex:none;flex-flow:row nowrap;gap:var(--sp1);margin-left:auto}#bWork .bbar-r{margin-left:0}#bWork .bsnap{display:inline-flex}
-  #bWork #bHeadR .pick-btn,#bWork .bsnap{width:var(--hc);padding:0;justify-content:center;background:none;border-color:transparent}
+  #bWork #bHeadR{display:flex;flex:none;flex-flow:row nowrap;gap:var(--sp1);margin-left:auto}#bWork .bbar-r{margin-left:0}
+  #bWork #bHeadR .pick-btn{width:var(--hc);padding:0;justify-content:center;background:none;border-color:transparent}
   #bWork .bf-t{display:inline}#bWork .bf-i{display:inline-block}
   #bWork .bbody{display:flex;min-height:0}
   #bWork #bTools{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;flex:none;padding:var(--sp2) 0;margin:0;border:0;border-right:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
@@ -2712,7 +2677,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
    first button there, the live line sits in the footer */
 @media(min-width:701px){
   #market.bx #bWork{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;background:var(--bg)}
-  #bWork .bwh{display:none}
+
   #bWork .bgrid{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0;align-items:stretch}
   #bWork .bmain{display:flex;flex-direction:column;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none;background:none}
   #bWork .bbody{flex:1;min-height:0}
@@ -2745,8 +2710,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .bpop.draw .phint{margin:var(--sp3) 0 0}
 .bpop.draw .pact button[aria-label]{flex:0 0 auto;width:var(--hc);padding:0;justify-content:center}
 /* a phone: % / log live in «Сколько истории» (the chart's row of buttons stays short) */
-.bpop .psc{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);margin-top:var(--sp3);font-size:var(--fs-12);color:var(--mute)}
-.bpop .psc .tab{min-width:44px}
+
 /* v4 Г4, owner 14.12 «как на доске» (ChartFull): the coin with its price in the header, «Тип графика», the chart's name and
    candle over the chart with small indicator labels under it, no − + ⟲ ? on the chart, the keys at the bottom of the panel */
 #bCoinBtn,#bCoinPx,#bTypeBtn,.bkeys{display:none}

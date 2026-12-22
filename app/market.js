@@ -8,7 +8,7 @@ import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm
   hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, grab} from './core.js';
 import {nextEvents, TFL} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
-import {renderChart, hoverIndex, priceAt, viewRange, perFrame, attachZoom, barAt} from './chart.js';
+import {priceAt, perFrame, barAt} from './chart.js';
 import {renderJournal, drawCardSoon} from './journal.js';
 import {SJ, BP, activeProfile, myOpen, runBot, mktReg} from './bot.js';
 const { TFMS, clamp, median, bands, rsi, parse } = M;
@@ -561,26 +561,20 @@ function renderTableNow() {
 
 // ---------- market chart ----------
 // the redraws at most once per frame (perFrame, app/chart.js)
-const drawChartSoon = perFrame(() => drawChart()), drawChart2Soon = perFrame(() => drawChart2());
+const drawChartSoon = perFrame(() => drawChart());
 const computeChartSoon = perFrame(() => computeChart());
-let chartSym = load('sr_chart', 'BTCUSDT'), chart = null, chartK = null, chartReq = 0, hoverI = null, hoverY = null, chartGeo = null, chartView = null, zm = null, lastPx = {};
+let chartSym = load('sr_chart', 'BTCUSDT'), chart = null, chartK = null, chartReq = 0, lastPx = {};
 let cmode = load('sr_cmode', 'ch') === 'ob' ? 'ob' : 'ch';   // what is under the card's chart: «Разбор» (ch) or «Стакан» (ob, setCmode)
 let chartOf = '';   // whose candles chartK holds: coin and timeframe. While they are not the card's, its numbers are not drawn (computeChart, renderDetail)
 const chartId = () => chartSym + '|' + S.tf;
 let bexp = false;   // «Развернуть»: the market at full width is the live charts' workspace (setExp; not kept over a reload)
 let whyCopy = () => {};   // the full screen's panel «Разбор» (startLive)
-// v4 Г3: the card's chart is the live charts' engine (app/chart-ch.js) for everyone; a device that opened the site with ?chart=0
-// keeps the old chart below (sr_chart0) until ?chart=1 — the way back until 4.0 (docs/PLAN-V4.md §3.3). sr_chart1 (Г2's key to
-// the new one) is no longer read. Its controller once loaded (startCharts)
-const CHNEW = (() => { try { const q = new URLSearchParams(location.search).get('chart'); if (q === '0') localStorage.setItem('sr_chart0', '1'); if (q === '1') localStorage.removeItem('sr_chart0'); return localStorage.getItem('sr_chart0') !== '1'; } catch { return true; } })();
-let chx = null, chStart = null;
-if (!CHNEW) cmode = 'ch';   // the book under the chart is the new chart's: the old one opens the full screen instead (setCmode)
+let chx = null, chStart = null;   // the card's chart: app/chart-ch.js on the live charts' engine, once loaded (startCharts)
 async function loadChart(sym) {
-  if (sym && sym !== chartSym) { chartView = null; chart2View = null; }
   chartSym = sym || chartSym; save('sr_chart', chartSym);
   if (hooks.page() === 'market') setHash();
   loadWalls();
-  const req = ++chartReq, want = chartSym, wrap = $('#cv').parentElement;
+  const req = ++chartReq, want = chartSym;
   chartFail(null);
   // another coin or timeframe: until its candles come, the previous one's chart and numbers must not pass for this one (on a phone
   // network that takes seconds): the title says what is loading, the old chart fades under «Загружаю график…» (.cvwrap[data-wait]),
@@ -588,15 +582,13 @@ async function loadChart(sym) {
   // the candles come (tests/motion.js, 07.12). Until 15.12 another timeframe kept the old levels and T½ under «разбор по 5м»
   const other = chart?.sym !== want, fresh = chartOf !== chartId();
   if (fresh) { cardTitle(want, 'загрузка…'); cardWait(want, other); }
-  if (chart && other && !CHNEW) wrap.dataset.wait = 'Загружаю график…';   // the new «Канал» says it of its own candles
-  if (CHNEW) chx ? chx.load() : chStart?.();   // its file didn't load: the minute's refresh and «Повторить» try again
+  chx ? chx.load() : chStart?.();   // the chart says of its own candles what it waits for; its file didn't load: the minute's refresh and «Повторить» try again
   try {
     const K = await klines(want, S.tf, Math.min(1000, S.candles + S.N + 5));
     if (req !== chartReq) return; // a newer request superseded this one
-    chartK = K; chartOf = chartId(); computeChart(); if (!CHNEW) { delete wrap.dataset.wait; wrap.classList.remove('first'); }
+    chartK = K; chartOf = chartId(); computeChart();
   } catch (e) {
     if (req !== chartReq) return;
-    if (wrap.dataset.wait && !CHNEW) { wrap.dataset.wait = 'Не удалось загрузить график'; wrap.classList.remove('first'); }
     // a minute's refresh that failed keeps the chart and its numbers (the line under the name says they are old); another coin or
     // timeframe that failed clears the previous one's numbers, and the reason with «Повторить» stands in the chart's place
     // (canvas «Загрузка»). The next minute tries again by itself
@@ -651,7 +643,7 @@ function computeChart() {
   const d = parse(chartK);
   // a coin with almost no candles (just listed, or none on this timeframe): no channel to draw — the scale would be ±Infinity
   if (d.c.length < 20) {
-    chart = null; const cv = $('#cv'); if (!CHNEW) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);   // the new «Канал» checks its own candles
+    chart = null;   // the chart checks its own candles
     cardTitle(chartSym, 'мало истории для графика'); $('#cpx').innerHTML = $('#csig').innerHTML = '';
     return renderDetail();
   }
@@ -668,16 +660,13 @@ function computeChart() {
   const px = fp(d.c[i]).replace(/^\$/, ''), dot = px.indexOf('.'), whole = dot < 0 ? px : px.slice(0, dot), big = d.c[i] >= 1 && dot > 0;
   $('#cpx').innerHTML = `<span class="cpx-v ${tickCls('c:' + chartSym, d.c[i])}"><span class="cur">$</span>${(big ? whole : px).replace(/^\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, ' '))}${big ? `<small>${px.slice(dot)}</small>` : ''}</span>`
     + (isFinite(ch) ? `<span class="cpx-c"><span class="cpx-ch mono">${chTxt(ch)}</span><span class="cpx-b">за 24ч</span></span>` : '');
-  if (tf2On && chart2?.sym === chartSym) fillTf2(chart2, chart2.tf, chartSym);   // the second timeframe with the same N, k, model
   drawChart(); renderDetail();
 }
 const botPositions = () => [...(SJ?.open || []).map(p => ({p, who:'общий'})), ...myOpen().map(p => ({p, who:'мой'}))];
-// by default show as many candles as fit as real candles (≈5 px each), within the history the user loads
 // room for the toolbar over the top-left of the canvas; on phones the toolbar sits above the canvas instead
 const chartTop = () => matchMedia('(max-width:700px)').matches ? 8 : 44;
 // the card's own charts have no toolbar: room for the line's names over the candles (canvas), none on a phone
 const cardTop = () => isPhone() ? 8 : 28;
-const chartDefSpan = () => Math.min(S.candles, Math.max(80, Math.round($('#cv').clientWidth / 5)));
 // the scale fits the channel, unless the channel is far wider than the candles in view (then they'd be a thin strip):
 // in that case the candles fill the plot and the channel borders are labelled at the edge
 function fitCandles(d, r) {
@@ -699,15 +688,7 @@ function posLayers(t) {
   }
   return {levels, zones};
 }
-function drawChart() {
-  if (CHNEW) return chx?.redraw();
-  if (!chart) return;
-  const {levels, zones} = posLayers(chart.t);
-  const r = viewRange(chart.c.length, chart.N - 1, chartView, chartDefSpan());
-  chartGeo = renderChart($('#cv'), chart, {from:r.from, to:r.to, levels, zones, ulevels:lvOf(chartSym), live:true, hoverI, hoverY, top:cardTop(), fitPrice:fitCandles(chart, r)});
-  drawChart2();   // the second timeframe follows every redraw (theme, positions, levels)
-  zm?.sync();   // show or hide «к последней свече»
-}
+const drawChart = () => chx?.redraw();   // both charts of the card
 
 // ---------- signal breakdown (shared by the market panel and the trade card) ----------
 function compsHtml(x, side, noChecks = false) {
@@ -985,7 +966,6 @@ const setFl = v => { $('#fl').value = v; document.querySelectorAll('#flseg .tab'
 function clearFilters() { for (const s of TF_FILTERS) $(s).selectedIndex = 0; $('#fs').value = ''; setFl(''); filtersChanged(); }
 function setSort(k, d) { MS = {...MS, [tabNow()]:[k, d]}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow(); renderTable(); }
 
-const cv = $('#cv');
 
 let fitCard = () => {};   // the card's height ≥ 1100 (startWiring)
 
@@ -1032,48 +1012,16 @@ function checkLevels(sym, prev, now) {
 }
 
 // ---------- second timeframe next to the main chart ----------
-const TF_NEXT = {'5m':'1h', '15m':'4h', '1h':'1d', '4h':'1d', '1d':'1w', '1w':'1d'};
-let tf2On = load('sr_tf2', false), tf2Pref = load('sr_tf2tf', null), chart2 = null, chart2View = null, chart2Geo = null, hover2 = null, hover2Y = null, tf2Req = 0, zm2 = null;
+let tf2On = load('sr_tf2', false), tf2Pref = load('sr_tf2tf', null);
 // on a phone there is none (owner 15.12: it went with its button; one left on by an earlier version would have no way off)
 const tf2Show = () => tf2On && !isPhone();
-const tf2Now = () => tf2Pref && tf2Pref !== S.tf ? tf2Pref : TF_NEXT[S.tf];   // never the same timeframe as the main chart
-async function loadTf2() {
-  if (!tf2Show() || LOCKED) return;   // signed out: no market requests before sign-in
-  if (CHNEW) return chx?.load();   // the new «Канал» loads its second chart itself
-  const tf = tf2Now(), want = chartSym, req = ++tf2Req;
-  document.querySelectorAll('#tf2seg .tab').forEach(b => b.classList.toggle('on', b.dataset.tf2 === tf));
-  try {
-    const K = await klines(want, tf, Math.min(1000, S.N + 400));
-    if (req !== tf2Req) return;
-    fillTf2(parse(K), tf, want);
-  } catch { if (req === tf2Req) $('#tf2stat').textContent = '· не удалось загрузить'; }
-}
-// the second chart's channel from its candles and the current N, k and model: on loading, and from computeChart, so a new k or
-// model shows on both charts at once (until 3.4 the second one kept the old channel until the next minute's refresh)
-function fillTf2(d, tf, want) {
-  const N = tf === '1d' || tf === '1w' ? Math.max(20, Math.min(S.N, d.c.length - 20)) : S.N;
-  if (d.c.length < N + 10) { chart2 = null; $('#tf2stat').textContent = `на ${tf} у монеты мало истории для канала`; renderChart($('#cv2'), null); return; }
-  chart2 = Object.assign(d, {sym:want, tf, N, B:bands(d.c, N, S.k, S.method), R:rsi(d.c)});
-  const i = d.c.length - 1, pB = (d.c[i] - chart2.B.lo[i]) / (chart2.B.up[i] - chart2.B.lo[i]);
-  $('#tf2stat').textContent = `· ${(pB * 100).toFixed(0)}% диапазона на ${tf}`;
-  drawChart2();
-}
-const chart2DefSpan = () => chart2 ? Math.min(chart2.c.length - chart2.N, Math.max(60, Math.round($('#cv2').clientWidth / 5))) : 100;
-function drawChart2() {
-  if (CHNEW) return;   // drawChart redraws both
-  if (!tf2On || !chart2 || chart2.sym !== chartSym) return;
-  const {levels, zones} = posLayers(chart2.t);
-  const r = viewRange(chart2.c.length, chart2.N - 1, chart2View, chart2DefSpan());
-  chart2Geo = renderChart($('#cv2'), chart2, {from:r.from, to:r.to, levels, zones, ulevels:lvOf(chartSym), live:true, hoverI:hover2, hoverY:hover2Y, top:cardTop()});
-  zm2?.sync();
-}
+function loadTf2() { if (tf2Show() && !LOCKED) chx?.load(); }   // signed out: no market requests before sign-in
 function setTf2(on) {
   tf2On = on; save('sr_tf2', on);
   $('#tf2box').classList.toggle('hidden', !on); $('#cpair').classList.toggle('two', on);
-  if (on) { chart2View = null; loadTf2(); } else if (CHNEW) chx?.load();   // off: the new «Канал» stops its second chart's stream
-  requestAnimationFrame(() => { drawChart(); drawChart2(); });   // in wide mode the main chart gets narrower
+  if (on) loadTf2(); else chx?.load();   // off: the second chart's stream stops
+  requestAnimationFrame(drawChart);   // in wide mode the main chart gets narrower
 }
-const cv2 = $('#cv2');
 
 // ---------- live charts (beta.js, loaded on first use): the full screen; the card's «Стакан» is the card's own chart with its book ----------
 // The closed «Бета» became the tab «Графики» in 2.88 and part of «Рынок» in 2.92–2.93 (the tab is gone; #charts and #beta
@@ -1091,7 +1039,6 @@ function betaSync() {
 // what is under the card's chart: «Разбор» or «Стакан» (remembered on this device). The chart, its timeframe and its settings are the
 // same in both (canvas MarketBook); the book's stream runs only in «Стакан» (app/chart-ch.js)
 function setCmode(m) {
-  if (m === 'ob' && !CHNEW) return expandOb();   // the old chart (?chart=0) has no book: the full screen has
   cmode = m; save('sr_cmode', m);
   $('#cpanel').classList.toggle('ob', m === 'ob');
   document.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === m); b.setAttribute('aria-pressed', String(b.dataset.cm === m)); });
@@ -1111,7 +1058,6 @@ function cardSrc(st) {
 }
 // the search's «Стакан»: the card in «Стакан», scrolled to its chart
 function showOb() {
-  if (!CHNEW) return expandOb();
   if (bexp) setExp(false, true);
   if (cmode !== 'ob') setCmode('ob');
   if (document.body.classList.contains('sheet')) $('#cpanel').scrollTo({top:0, behavior:'smooth'});
@@ -1139,7 +1085,7 @@ function setExp(on, own) {
   betaSync();
   if (on) { scrollTo({top:0, behavior:'instant'}); whyCopy(); }
   // the chart was hidden while expanded: a draw in that time found it 0 wide and left the old picture (and no hover geometry)
-  else { drawChartSoon(); drawCardSoon(); if (tf2On) drawChart2Soon(); }
+  else { drawChartSoon(); drawCardSoon(); }
 }
 // bexpTok marks this expansion's history entry: an entry left from before a reload carries another one. folding: «Свернуть»
 // went back and waits for popstate — a second press must not go back twice
@@ -1380,13 +1326,13 @@ $('#mkQs').addEventListener('scroll', fadeQs, {passive:true}); addEventListener(
 fadeQs();
 $('#N').oninput = e => { S.N = +e.target.value; $('#Nv').value = S.N; computeChartSoon(); };
 $('#k').oninput = e => { S.k = +e.target.value; $('#kv').value = S.k; computeChartSoon(); };
-$('#cn').oninput = e => { S.candles = +e.target.value; $('#cnv').value = S.candles; chartView = null; drawChartSoon(); };
+$('#cn').oninput = e => { S.candles = +e.target.value; $('#cnv').value = S.candles; drawChartSoon(); };
 $('#N').onchange = () => { loadChart(); rescanSoon(); };
 $('#k').onchange = rescanSoon;
 $('#cn').onchange = () => { save('sr_settings', S); loadChart(); };
 typed('#Nv', 'N', 0, () => { computeChartSoon(); $('#N').onchange(); });
 typed('#kv', 'k', 1, () => { computeChartSoon(); $('#k').onchange(); });
-typed('#cnv', 'candles', 0, () => { chartView = null; $('#cn').onchange(); });
+typed('#cnv', 'candles', 0, () => $('#cn').onchange());
 $('#method').onchange = e => { S.method = e.target.value; $('#mhint').textContent = METHOD_HINT[S.method]; computeChart(); rescanSoon(); };
 $('#tf').onchange = e => { S.tf = e.target.value; syncInputs(); loadChart(); rescanSoon(); };
 $('#top').onchange = e => { S.top = +e.target.value; rescanSoon(); };
@@ -1523,41 +1469,24 @@ $('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]'
 export function startCharts() {
 // the main chart's own keys (both charts): L — own level, T — second timeframe, F — the full screen (attachZoom's expand)
 const key = k => { if (k === 'l' || k === 'д') { setLevelMode(!levelMode); return true; } if (k === 't' || k === 'е') { setTf2(!tf2On); return true; } return false; };
-const expand = expandOb;
-if (CHNEW) {
-  // the new «Канал»: fresh canvases with the same ids (so styles, level mode and Ctrl+K find them) and none of the old handlers
-  for (const id of ['cv', 'cv2']) { const o = $('#' + id); o.replaceWith(o.cloneNode()); }
-  const chLoad = lazy(q => import('./chart-ch.js' + q));
-  chStart = () => chLoad().then(m => {
-    if (chx) return;
-    chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && !bexp, ob:() => cmode === 'ob', src:cardSrc, fail:chartFail,
-      walls:nearWalls, plain:isPhone, price:() => !isPhone() || document.body.classList.contains('sheet-full'),
-      sig:() => cardSig(chartSym, S.tf),   // the label's ▲ / ▼
-      layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand});
-    drawChart();
-  }, () => chartFail(new Error('нет связи с сайтом')));
-  if (!LOCKED) chStart();
-} else {
-cv.onmousemove = e => { hoverI = hoverIndex(chartGeo, cv, e); hoverY = e.clientY - cv.getBoundingClientRect().top; drawChartSoon(); };
-cv.onmouseleave = () => { hoverI = null; hoverY = null; drawChartSoon(); };
-zm = attachZoom(cv, {wheelGate:true, bare:true, state:() => chart && {n:chart.c.length, minFrom:chart.N - 1, defSpan:chartDefSpan(), view:chartView, geo:chartGeo},
-  set:v => { chartView = v; drawChartSoon(); }, expand, key, pick:e => pickLevel(e, chartGeo, $('#cv'))});
-$('#cv').addEventListener('contextmenu', e => dropLevelAt(e, chartGeo, $('#cv')));
-$('#cv2').addEventListener('contextmenu', e => dropLevelAt(e, chart2Geo, $('#cv2')));
-cv2.onmousemove = e => { hover2 = hoverIndex(chart2Geo, cv2, e); hover2Y = e.clientY - cv2.getBoundingClientRect().top; drawChart2Soon(); };
-cv2.onmouseleave = () => { hover2 = null; hover2Y = null; drawChart2Soon(); };
-zm2 = attachZoom(cv2, {wheelGate:true, bare:true, state:() => chart2 && {n:chart2.c.length, minFrom:chart2.N - 1, defSpan:chart2DefSpan(), view:chart2View, geo:chart2Geo},
-  set:v => { chart2View = v; drawChart2Soon(); }, pick:e => pickLevel(e, chart2Geo, cv2)});
-}
+const chLoad = lazy(q => import('./chart-ch.js' + q));
+chStart = () => chLoad().then(m => {
+  if (chx) return;
+  chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && !bexp, ob:() => cmode === 'ob', src:cardSrc, fail:chartFail,
+    walls:nearWalls, plain:isPhone, price:() => !isPhone() || document.body.classList.contains('sheet-full'),
+    sig:() => cardSig(chartSym, S.tf),   // the label's ▲ / ▼
+    layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand:expandOb});
+  drawChart();
+}, () => chartFail(new Error('нет связи с сайтом')));
+if (!LOCKED) chStart();
 
 $('#ulv').onclick = e => { const b = e.target.closest('[data-ulv]'); if (!b) return; const L = [...lvOf(chartSym)]; L.splice(+b.dataset.ulv, 1); setLv(L); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && levelMode) setLevelMode(false); });
-document.querySelectorAll('#tf2seg .tab').forEach(b => b.onclick = () => { tf2Pref = b.dataset.tf2; save('sr_tf2tf', tf2Pref); chart2View = null; loadTf2(); });
+document.querySelectorAll('#tf2seg .tab').forEach(b => b.onclick = () => { tf2Pref = b.dataset.tf2; save('sr_tf2tf', tf2Pref); loadTf2(); });
 if (tf2On) setTf2(true);
 }
 // ...and the live charts' switches (before the first scan)
 export function startLive() {
-try { localStorage.removeItem('sr_beta'); } catch {}
 $('#cpanel').addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (b && b.dataset.cm !== cmode) setCmode(b.dataset.cm); });
 $('#cpanel').classList.toggle('ob', cmode === 'ob');
 document.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === cmode); b.setAttribute('aria-pressed', String(b.dataset.cm === cmode)); });
@@ -1620,11 +1549,10 @@ document.addEventListener('visibilitychange', () => {   // armed once: a repeate
   else { clearTimeout(betaBgTimer); betaBgTimer = null; if (betaBgPaused) { betaBgPaused = false; betaSync(); } }
 });
 }
-// readHash: the address's coin. Another coin opens in its default view, as from the table (until 3.4 a link or «Назад» kept the
-// previous coin's zoom: loadChart resets the view only when it is given another coin, and here the coin was already set)
-export const setChartSym = s => { if (s !== chartSym) { chartView = null; chart2View = null; } chartSym = s; };
+// readHash: the address's coin
+export const setChartSym = s => { chartSym = s; };
 export const loadBeta = async () => betaMod = await betaLoad();   // the lessons' «Проверьте сами»
 
-export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
+export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
   tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, favTgl, renderCards, coinBt, labelOf, pxHtml};

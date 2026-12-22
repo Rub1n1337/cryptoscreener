@@ -8,7 +8,7 @@
 // The toolbar, the order book ladder and the note under the charts belong to the active pane (blue outline).
 import * as M from './supabase/functions/_shared/math.js';
 import {ui, put, K, $, clamp, TFMS, TFL, RANGES, MAXBARS, PHONE, sel, hidden, labels, PARAMS, ALLP,
-  BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, niceNum, durTxt, drw, mutate, undo, redo, panes, active, layout, link,
+  DOM_STEPS, cfg, C, fmtUsd, niceNum, durTxt, drw, mutate, undo, redo, panes, active, layout, link,
   tool, ruler, loopOn, under, act, redrawAll, Pane, calc, prefs, LINES, MAXOLD, lvOf, setLevels} from './app/chart-pane.js';
 
 // four charts don't fit a phone, upright or on its side (the "4" button is hidden by the same rule in app.css)
@@ -617,13 +617,6 @@ function renderList() {
 // ---------- indicator chips on every chart (like order-flow terminals): short name + key settings, hide / settings / remove ----------
 const SHORT = {mk:'Маркеры', act:'Динамика', tape:'Лента', fp:'Футпринт', liqheat:'Карта ликв.', obsum:'Σ стакана', liq:'Ликвидации', oi:'ОИ', dom:'Стакан', imb:'Дисбаланс', heat:'Тепл. карта', walls:'Стены', bubbles:'Пузыри', vol:'Объём', delta:'Дельта', cvd:'CVD', trades:'Сделки',
   dtint:'Подсв. дельты', vp:'Профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экр.', bb:'Канал', rsi:'RSI'};
-function chipSum(id, p) {
-  const stepTxt = () => !C('domStp') ? 'авто' : p?.base ? '$' + niceNum(p.base * DOM_STEPS[C('domStp') - 1]) : DOM_STEPS[C('domStp') - 1] + '×';
-  return {dom:() => `шаг ${stepTxt()} · ${C('domAnchor') ? 'круглые' : 'от цены'}${C('domUnit') ? ' · монеты' : ''}`,
-    imb:() => `±${C('imbRange')}%`, act:() => `за ${C('actWin')} с`, heat:() => `${['жёлто-синяя', 'покупка/продажа', 'моно'][C('heatScheme')]} · ${C('heatOp')}%`,
-    walls:() => `±${C('domRange')}% · ×${C('wallX')}${C('wallAlert') ? ' · увед. от $' + fmtUsd(C('wallAlert')) : ''}`, bubbles:() => `топ ${C('bubPct')}%`,
-    vwap:() => `с начала ${['дня', 'недели', 'месяца'][C('vwapPer')]}${C('vwapBand') ? ' · ±' + C('vwapBand') + 'σ' : ''}`,     mk:() => `${['покупки/продажи', 'перевес', 'объём'][C('mkMode')]} · топ ${C('mkTop')}%`,     vp:() => `${C('vpPx')}px · ${C('vpW')}%`, fp:() => C('fpStep') ? 'шаг $' + niceNum((p?.base || 0) * BOOK_STEPS[C('fpStep') - 1]) : 'шаг авто', bb:() => `${C('bbN')} / ${C('bbK')}σ`}[id]?.() || '';
-}
 let chipsOpen = true;   // kept: sr_bchips
 // the full screen's labels (ChartFull, ChartBook): an icon and the name; with 2 or 4 charts — short names in the chart's header (ChartGrid4).
 // The book's parts (dynamics, the tape, the imbalance, Σ) are one label with the book, as on the board
@@ -640,14 +633,9 @@ function renderChips() {
   if (box.innerHTML !== h) box.innerHTML = h;
 }
 function paneChips(p) {
-  const ids = [...p.sel].filter(id => SHORT[id]), hidden = p.hid, open = chipsOpen || ui.full();
-  const html = ui.full() ? chipIds(p).map(id => { const off = hidden.has(id); return `<button class="lchip${off ? ' off' : ''}" data-lchip="${id}" title="${esc(ITEMS.find(x => x.id === id).name)}: ${PARAMS[id] ? 'настройки' : 'в окне индикаторов'}${off ? ' (скрыт)' : ''}">${layout > 1 ? '' : `<svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg>`}${chipName(id)}</button>`; }).join('') : `<button class="bchip-t" data-chips aria-expanded="${open}" title="${open ? 'Свернуть' : 'Показать'} индикаторы">${ic('layers')}<span>${ids.length}</span></button>`
-    + (open ? ids.map(id => { const off = hidden.has(id), s = chipSum(id, p);
-      return `<span class="bchip${off ? ' off' : ''}" title="${esc(ITEMS.find(x => x.id === id).hint)}"><b>${SHORT[id]}</b>${s ? `<span class="s">${esc(s)}</span>` : ''}`
-        + `<button data-eye="${id}" aria-label="${off ? 'Показать' : 'Скрыть'}" title="${off ? 'Показать' : 'Скрыть'}">${ic(off ? 'eyeoff' : 'eye')}</button>`
-        + (PARAMS[id] ? `<button data-cfgc="${id}" aria-label="Настройки" title="Настройки">${ic('gear')}</button>` : '')
-        + `<button data-tog="${id}" aria-label="Убрать" title="Убрать">${ic('x')}</button></span>`; }).join('') : '');
-  const box = p.el.querySelector('.bchips'); box.classList.toggle('open', open); p.el.classList.toggle('chips-open', open); if (box.innerHTML !== html) box.innerHTML = html;
+  const hidden = p.hid;
+  const html = chipIds(p).map(id => { const off = hidden.has(id); return `<button class="lchip${off ? ' off' : ''}" data-lchip="${id}" title="${esc(ITEMS.find(x => x.id === id).name)}: ${PARAMS[id] ? 'настройки' : 'в окне индикаторов'}${off ? ' (скрыт)' : ''}">${layout > 1 ? '' : `<svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg>`}${chipName(id)}</button>`; }).join('');
+  const box = p.el.querySelector('.bchips'); if (box.innerHTML !== html) box.innerHTML = html;
 }
 function wireChips() {
   $('.bmain').addEventListener('click', e => {
@@ -891,7 +879,7 @@ export function open(kit, sym, tf = null) {
     const sc = K.load('sr_bscale', ''); prefs.scale = sc === 'log' || sc === 'pct' ? sc : ''; prefs.mag = !!K.load('sr_bmag', false); prefs.hide = !!K.load('sr_bdhide', false); syncDrawActs();
     const ct = K.load('sr_bctype', ''); setCtype(ct === 'bars' || ct === 'line' ? ct : '');
     // older single-chart settings become the first pane
-    if (!K.load('sr_bpanes', null)) K.save('sr_bpanes', [{sym:K.load('sr_bsym', 'BTCUSDT'), tf:K.load('sr_btf', '5m'), range:0}]);
+    if (!K.load('sr_bpanes', null)) K.save('sr_bpanes', [{sym:'BTCUSDT', tf:'5m', range:0}]);
     // book dynamics takes width the phone's book column doesn't have: on a phone it starts hidden (the eye in the chips brings it back)
     if (PHONE.matches && sel.has('act') && !K.load('sr_bactph', false)) K.save('sr_bhide', [...new Set([...K.load('sr_bhide', []), 'act'])]);
     K.save('sr_bactph', true);

@@ -23,7 +23,7 @@ import {tgLinked, J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, P
 import * as JOURNAL from './journal.js';   // wave 5
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
-import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon,
+import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
   tgSettings, setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, coinBt, labelOf, pxHtml} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
@@ -418,7 +418,7 @@ function rove(tb) {
   rs.forEach(r => r.tabIndex = r === cur ? 0 : -1);
 }
 document.addEventListener('focusin', e => { if (e.target.matches?.('tr.row[tabindex]')) rove(e.target.parentElement); });
-window.onresize = () => { drawChartSoon(); drawCardSoon(); if (tf2On) drawChart2Soon(); };
+window.onresize = () => { drawChartSoon(); drawCardSoon(); };
 // theme: dark by default, light on request; charts read the new tokens and redraw
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;

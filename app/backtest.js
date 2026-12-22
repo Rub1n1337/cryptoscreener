@@ -591,8 +591,6 @@ function profToBacktest(p, who) {
 // ---------- what ran at load (the page calls start() where the form's handlers used to be) ----------
 function start(h) {
   Object.assign(hooks, h);
-// the daily turnover of delisted pairs that the pool of 2.45–2.78 kept for the day (up to ~0.5 MB): nothing reads it now
-try { localStorage.removeItem('sr_delisted'); } catch {}
 // «Дополнительно» in the form stays open or closed as the user left it
 $('#btAdv').open = load('sr_btadv', false) === true; $('#btAdv').addEventListener('toggle', () => save('sr_btadv', $('#btAdv').open));
 $('#btCache').onclick = async () => {
