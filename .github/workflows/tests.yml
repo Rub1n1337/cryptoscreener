@@ -205,7 +205,7 @@ jobs:
           retention-days: 3
   baselines:
     needs: [visual, webkit]
-    if: always() && github.event_name == 'workflow_dispatch' && inputs.update_baselines
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.update_baselines && needs.visual.result == 'success' && needs.webkit.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
