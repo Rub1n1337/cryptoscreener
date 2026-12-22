@@ -1154,6 +1154,25 @@ scenario('search-actions', async () => {
   await find('ничего нет'); ok(await A.evaluate(() => !!document.querySelector('.cmdempty')), 'nothing found says so'); await A.keyboard.press('Escape'); await quiet(A); ok(await A.evaluate(() => document.querySelector('#cmdk').classList.contains('hidden')), 'Esc closes');
 });
 
+// «Справка»: the search leaves only the lines with the word and gives everything back; an entry of the list opens a folded section
+scenario('help-search', async () => {
+  const ctx = await context(fakeServer()), A = await tab(ctx);
+  await A.evaluate(() => { location.hash = '#help'; }); await quiet(A);
+  const seen = () => A.evaluate(() => ({secs: [...document.querySelectorAll('#help .hs')].filter(x => x.getClientRects().length).length, toc: document.querySelectorAll('#helpToc button:not(.hidden)').length,
+    open: document.querySelectorAll('#help details[open]').length, hid: document.querySelectorAll('#help .dpg .hidden:not(#helpNone)').length, none: !!document.querySelector('#helpNone').getClientRects().length}));
+  const all = {secs:12, toc:12, open:0, hid:0, none:false};
+  eq(await seen(), all, 'opened: every section');
+  await A.click('#helpQ'); await A.keyboard.type('спред'); await A.waitForTimeout(1200);
+  ok(await A.evaluate(() => [...document.querySelectorAll('#hGloss>b')].some(b => b.getClientRects().length) || document.querySelector('#hGlossD').classList.contains('hidden')), 'the terms are searched too');
+  let v = await seen(); ok(v.secs > 0 && v.secs < 12 && v.toc === v.secs && v.hid > 0, 'only the sections with the word');
+  await A.keyboard.press('Escape'); eq(await seen(), all, 'Esc gives everything back');
+  await A.keyboard.type('щщщщ'); v = await seen(); eq([v.secs, v.none], [0, true], 'nothing found says so'); await A.keyboard.press('Escape');
+  await A.click('#helpToc button:has-text("Методика")'); await A.waitForTimeout(300);
+  eq(await A.evaluate(() => [document.querySelector('#helpToc .on').textContent, document.querySelectorAll('#help details[open]').length, scrollY > 500]), ['Методика', 1, true], 'the entry opens its section');
+  await A.evaluate(() => { location.hash = '#market'; }); await quiet(A); await A.evaluate(() => { location.hash = '#help'; }); await quiet(A);
+  eq(await A.evaluate(() => [document.querySelector('#helpToc .on').textContent, scrollY]), ['Как это работает', 0], 'opened again: from the top');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();

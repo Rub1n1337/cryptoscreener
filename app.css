@@ -499,8 +499,6 @@ i.wv{display:block;height:10px}
 .doc li{margin:5px 0}
 /* «Учёба» (renderLearn), v4 wave 10: the boards Learn (all widths), LessonDesk, LearnPhone; the check — tests/canvas-map/learn.json.
    #learn[data-v]: list — the modules, lesson, sub — a module's lessons, the dictionary, the sources */
-.hsw{display:none}.hsw a.tab{color:var(--mute);text-decoration:none;justify-content:center}.hsw a.tab.on{color:var(--text)}
-@media(max-width:700px){.hsw{display:flex}.hsw .tab{flex:1}}
 #learn .phead{align-items:flex-end;gap:var(--sp4) var(--sp6);margin:0 0 var(--sp8)}#learn:not([data-v=list]) .phead{display:none}
 #learn .phead h2{font-size:var(--fs-32);line-height:normal;font-weight:500}
 #learn .phead p{display:block;margin:10px 0 0;max-width:640px;font-size:var(--fs-15);line-height:1.5}
@@ -672,7 +670,7 @@ html:has(#learn:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* a
 .ttiles:has(>div:nth-child(odd):last-child)>div:last-child{grid-column:span 2}   /* an odd tile out takes the whole row */
 .aside h4{margin:14px 0 8px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 .foot{text-align:center;color:var(--faint);font-size:12px;margin-top:18px}.foot.quiet{display:none}   /* v4: only when coins failed to load (tickFoot) */
-@media(pointer:coarse){.doc a{padding:10px 0}#help>p.faint a,.gate a[href="#legal"]{display:inline-flex;align-items:center;min-height:36px}}   /* a link inside text: the padding widens the tap area, not the line; the legal / Telegram links that replaced the footer: 36 px */
+@media(pointer:coarse){.doc a{padding:10px 0}.dfoot a,.gate a[href="#legal"]{display:inline-flex;align-items:center;min-height:36px}}   /* a link inside text: the padding widens the tap area, not the line; the legal / Telegram links that replaced the footer: 36 px */
 
 /* ---------- progressive disclosure ---------- */
 #hdr{display:none}
@@ -993,7 +991,6 @@ tr.row.stale{opacity:.55}
   :is(#jopen,#jclosed,#btTrades) tr:not(.row) td{display:block;padding:14px 12px;white-space:normal}
   .statrow .card{padding:11px 12px}.statrow .card .v{font-size:18px}
   .prof .ptech{display:none}
-  .steps{gap:8px}.step{padding:12px 14px}.step .n{display:inline-grid;width:22px;height:22px;font-size:12px;margin:0 8px 0 0;vertical-align:1px}.step b{display:inline;font-size:14px}.step p{margin-top:4px}
   /* forms (backtest, profile): an even two-column grid, every control full width */
   #backtest .fields{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
   #backtest .fields>*{min-width:0}
@@ -1168,13 +1165,7 @@ details.dis>summary::after{content:"";position:absolute;right:18px;top:19px;widt
 details.dis[open]>summary::after{transform:rotate(-135deg)}
 details.dis>summary .mute{font-weight:400;font-size:13px}
 details.dis>.dbody{padding:0 16px 16px}
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
-.step{background:var(--s2);border:1px solid var(--line);border-radius:var(--r);padding:16px}
-.step .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accbg);color:var(--acc-t);font-weight:600;font-size:13px;margin-bottom:10px}
-.step b{display:block;margin-bottom:4px;font-size:14px}.step p{margin:0;color:var(--mute);font-size:13px;line-height:1.5}
 .sdot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--lo)}.sdot.bad{background:var(--up)}.sdot.idle{background:var(--acc)}
-@media(max-width:900px){.steps{grid-template-columns:1fr 1fr}}
-@media(max-width:520px){.steps{grid-template-columns:1fr}}
 
 /* ---------- responsive ---------- */
 @media(max-width:1180px){.form{grid-template-columns:1fr 1fr}.factions{grid-column:1/-1;flex-direction:row}}
@@ -1261,13 +1252,13 @@ button.primary:hover,.authgo:hover{box-shadow:var(--glass-inset),0 4px 16px -6px
    help steps, banners: a faint sheen, a lit top edge, a soft drop. No blur — text, numbers and charts stay sharp. Coloured
    borders (banners, the welcome card, the chosen profile) keep their colour; tinted banners keep their tint */
 .panel{background:var(--panel-sheen),var(--s1)}
-.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.step{background-image:var(--panel-sheen)}
-.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.step{border-top-color:var(--glass-top)}
-.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner,.step{box-shadow:inset 0 1px 0 var(--glass-edge),0 10px 28px -20px var(--glass-drop)}
+.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad){background-image:var(--panel-sheen)}
+.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad){border-top-color:var(--glass-top)}
+.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner{box-shadow:inset 0 1px 0 var(--glass-edge),0 10px 28px -20px var(--glass-drop)}
 /* quiet by default (DESIGN-RULES п. 68): on the page a panel is its surface step and the lit top edge — no sheen, no drop.
    The full glass stays for «Стекло» (data-glass 3); what floats (menus, dialogs, toasts, the header) keeps it always */
-:root:not([data-glass="3"]) :is(.panel,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.step,.detail,.bhero,.thero){background-image:none}
-:root:not([data-glass="3"]) :is(.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner,.step){box-shadow:inset 0 1px 0 var(--glass-edge)}
+:root:not([data-glass="3"]) :is(.panel,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.detail,.bhero,.thero){background-image:none}
+:root:not([data-glass="3"]) :is(.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner){box-shadow:inset 0 1px 0 var(--glass-edge)}
 /* a card inside a card (the signal breakdown, the bot's hero, the trade card's head): only the lit edge */
 .detail,.bhero,.thero{background-image:var(--panel-sheen);box-shadow:inset 0 1px 0 var(--glass-shine)}
 /* fields sit a little into the glass: a soft shade under the top edge, the same cool rim as the buttons */
@@ -3269,3 +3260,47 @@ body>.intro.wait{visibility:hidden}
 html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}
 @media(hover:hover){.cl-h a:hover{color:var(--text)}}
 @media(max-width:767px){#changes{padding-top:6px}.cl-h{flex-wrap:wrap;gap:4px 12px}.cl-h h2,.dpg h2{font-size:var(--fs-26)}.cl-item{grid-template-columns:1fr;gap:8px;padding:16px 0}.cl-v{flex-direction:row;gap:10px;align-items:baseline}.cl-h a{display:inline-flex;align-items:center;min-height:44px}}
+
+/* ---------- wave 11: «Справка» and «Правовая информация» (canvas Help, Legal): the list of sections beside the text ---------- */
+.dgrid:not(.hidden){display:grid;grid-template-columns:200px minmax(0,760px);gap:56px;padding:30px 0 var(--sp10)}
+@media(min-width:768px){
+  :root[data-nav=rail]:not(.locked) .wrap:has(>.dgrid:not(.hidden)){max-width:none;padding:0}
+  :root[data-nav=rail]:not(.locked) .dgrid:not(.hidden){padding:48px 56px var(--sp12)}
+}
+.dtoc{position:sticky;top:calc(var(--top-h) + 48px);align-self:start;display:flex;flex-direction:column;gap:2px;padding-top:6px}
+.dfind{display:flex;align-items:center;gap:8px;height:34px;box-sizing:border-box;margin-bottom:14px;padding:0 12px;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);color:var(--faint);cursor:text}
+.dfind .i{flex:none;width:14px;height:14px}.dfind:focus-within{box-shadow:inset 0 0 0 1px var(--acc)}
+.dfind{font-size:var(--fs-13)}.dtoc .dfind input{flex:1;min-width:0;height:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;outline:0;color:var(--text)}.dfind input::placeholder{color:var(--faint);opacity:1}
+.dtoc button{display:block;height:auto;min-height:0;padding:6px 0 6px 14px;border:0;border-left:1px solid var(--line2);border-radius:0;background:none;box-shadow:none;font-size:var(--fs-13);line-height:normal;font-weight:400;color:var(--faint);text-align:left;white-space:normal}
+.dtoc button.on{padding-left:13px;border-left:2px solid var(--acc);color:var(--text)}
+.dtoc button.hidden{display:none}
+@media(hover:hover){.dtoc button:hover{color:var(--text);background:none}}
+.dpg{display:flex;flex-direction:column;gap:22px;min-width:0;font-size:var(--fs-14);line-height:1.5;color:var(--mute)}.dpg h2,.dpg h3{color:var(--text)}
+.dpg .hs{scroll-margin-top:calc(var(--top-h) + 24px)}
+.dpg .dlead.hidden+.steps{margin-top:22px}@media(min-width:768px){.dtoc .dfind input{font-size:var(--fs-13)}}@media(max-width:767px){.dtoc .dfind input{font-size:16px}}   /* 16 px: a smaller field makes an iPhone zoom in */
+.dpg .dlead{margin:8px 0 22px;font-size:var(--fs-15);line-height:normal}
+.dpg h3,.dpg summary{margin:8px 0 6px;font-size:var(--fs-18);line-height:normal;font-weight:500;letter-spacing:normal}
+.dpg h4{margin:16px 0 6px;font-size:var(--fs-15);font-weight:500;color:var(--text)}
+.dpg p{margin:0 0 10px}.dpg .hs>:last-child{margin-bottom:0}.dpg ul{margin:0 0 10px;padding-left:18px;display:flex;flex-direction:column;gap:6px}.dpg b{font-weight:500;color:var(--text)}
+.dpg a{color:var(--acc-t);text-decoration:none}.dpg code{padding:1px 6px;border-radius:var(--r-s);background:var(--s2);font-size:var(--fs-13)}
+.dpg summary{cursor:pointer;color:var(--text)}.dpg summary span{font-size:var(--fs-13);font-weight:400;color:var(--faint)}.dpg details[open]>summary{margin-bottom:12px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.step{display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:var(--r);background:var(--s1)}
+.step .n{font-size:var(--fs-12);line-height:normal;color:var(--acc)}.step b{font-size:var(--fs-15);line-height:normal}.dpg .step p{margin:0;font-size:var(--fs-13);line-height:1.5}
+.lr{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.lr .tag{padding:2px 8px;font-weight:500;line-height:normal;background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line2)}
+.lr .tag.loc{background:var(--lo-tint);color:var(--lo-t);box-shadow:none}.lr .tag.upc{background:var(--up-tint);color:var(--up-t);box-shadow:none}
+.dask{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--r);background:var(--s1);font-size:var(--fs-13);line-height:normal}.dask span{flex:1}.dpg .dask a{color:var(--acc)}
+.dpg .dfoot{margin:0;font-size:var(--fs-12);color:var(--faint)}
+@media(max-width:1023px){   /* a tablet: the list stands over the text in columns; a phone keeps the search only (its own wave — 12) */
+  .dgrid:not(.hidden){grid-template-columns:minmax(0,1fr);gap:28px}
+  :root[data-nav=rail]:not(.locked) .dgrid:not(.hidden){padding:48px var(--sp8) var(--sp12)}
+  .dtoc{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 16px;padding:0}.dfind{grid-column:1/-1;margin-bottom:8px}.dtoc button{padding:10px 0 10px 14px}
+  .dpg .hs{scroll-margin-top:calc(var(--top-h) + 16px)}
+}
+@media(max-width:767px){
+  .dgrid:not(.hidden),:root[data-nav=rail]:not(.locked) .dgrid:not(.hidden){padding:6px 0 var(--sp6);gap:16px}
+  .dtoc{display:block}.dtoc button{display:none}.dfind{height:44px;margin:0}.dtoc:not(:has(.dfind)){display:none}
+  .steps{grid-template-columns:1fr;gap:8px}.step{padding:14px 16px;gap:6px}.lr{grid-template-columns:1fr;gap:6px}
+  .dpg summary{padding:10px 0;margin:0}.dask a{padding:12px 0;margin:-12px 0}
+}

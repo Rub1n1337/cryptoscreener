@@ -18,12 +18,60 @@ const setLearnPath = p => { learnPath = p; };   // the page's readHash, the tab 
 const loadLearn = () => learnLoad ||= import('../learn.js?v=' + CHANGELOG[0].v).then(m => { LEARN = m.MODULES; GLOSS = m.GLOSS; }).catch(e => { learnLoad = null; throw e; });
 const glossBy = id => GLOSS?.find(g => g.id === id);
 // «Справка» → «Словарь терминов»: the entries of GLOSS marked help, in their order, filled on the first open
-function fillHelpGloss() {
+async function fillHelpGloss(now = false) {   // now — asked by the search, the block may be closed
   const box = $('#hGloss');
-  if (!$('#hGlossD').open || !box.hasAttribute('aria-busy')) return;
+  if (now !== true && !$('#hGlossD').open || !box.hasAttribute('aria-busy')) return;
   box.innerHTML = '<span class="mute">Загружаю словарь…</span>';
-  loadLearn().then(() => { box.removeAttribute('aria-busy'); box.innerHTML = GLOSS.filter(g => g.help).map(g => `<b>${g.t}</b><span>${g.d}</span>`).join(''); },
+  return loadLearn().then(() => { box.removeAttribute('aria-busy'); box.innerHTML = GLOSS.filter(g => g.help).map(g => `<b>${g.t}</b><span>${g.d}</span>`).join(''); },
     () => { box.innerHTML = '<span class="mute">Не удалось загрузить словарь. Проверьте интернет.</span><span><button id="hGlossR">Повторить</button></span>'; $('#hGlossR').onclick = fillHelpGloss; });
+}
+// ---------- «Справка» and «Правовая информация»: the list of sections at the left (canvas Help, Legal) ----------
+// A section is .hs (a block or a <details>); its heading is the entry's name. The entry of the section being read is marked
+function docStart(root) {
+  const secs = [...root.querySelectorAll('.hs')], nav = root.querySelector('.dtoc');
+  const btns = secs.map(s => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s.querySelector('h2,h3,summary').firstChild.textContent.trim(); return b; });
+  nav.append(...btns);
+  let held = -1;   // a pressed entry stays marked although a short last section can't reach the top; scrolling by hand lets go
+  const mark = () => {
+    if (root.classList.contains('hidden')) held = 0;   // left: the next opening starts at the top
+    const shown = secs.map((s, i) => i).filter(i => !secs[i].classList.contains('hidden')), line = innerHeight * 0.3;
+    let at = held;
+    if (at < 0) at = shown.filter(i => secs[i].getBoundingClientRect().top <= line).pop() ?? shown[0];
+    btns.forEach((b, i) => { b.classList.toggle('on', i === at); i === at ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); });
+  };
+  btns.forEach((b, i) => b.onclick = () => {
+    if (secs[i].tagName === 'DETAILS') secs[i].open = true;
+    held = i; mark();
+    i ? secs[i].scrollIntoView({block:'start', behavior:'instant'}) : scrollTo({top:0, behavior:'instant'});
+  });
+  for (const ev of ['wheel', 'touchmove', 'keydown', 'mousedown']) addEventListener(ev, () => { held = -1; }, {passive:true});
+  addEventListener('scroll', () => { mark(); if (root.classList.contains('hidden')) held = -1; }, {passive:true});
+  mark(); held = -1;
+  return {secs, btns, mark};
+}
+// «Найти в справке»: only the sections with the word stay, and in them only the lines that have it (a word of the heading keeps
+// the whole section). The folded ones open for the time of the search
+function helpFind(doc) {
+  const inp = $('#helpQ'), norm = s => s.toLowerCase().replace(/ё/g, 'е'), was = new Map();
+  const run = () => {
+    const q = norm(inp.value.trim());
+    if (q && $('#hGloss').hasAttribute('aria-busy')) fillHelpGloss(true).then(run);   // the terms come from learn.js: searched once they are here
+    let n = 0;
+    doc.secs.forEach((s, i) => {
+      const units = [...s.querySelectorAll('li,.lr,.step,p,h4')], pairs = [...s.querySelectorAll('.gloss>b')];
+      const head = !q || norm(doc.btns[i].textContent).includes(q), has = el => head || el.tagName !== 'H4' && norm(el.textContent).includes(q);
+      let any = head;
+      for (const u of units) { const y = has(u) || u.closest('.step') !== u && u.closest('.step') && has(u.closest('.step')); u.classList.toggle('hidden', !y); any ||= y; }
+      for (const b of pairs) { const y = head || norm(b.textContent + ' ' + b.nextElementSibling.textContent).includes(q); b.classList.toggle('hidden', !y); b.nextElementSibling.classList.toggle('hidden', !y); any ||= y; }
+      s.classList.toggle('hidden', !any); doc.btns[i].classList.toggle('hidden', !any);
+      if (any) n++;
+      if (s.tagName === 'DETAILS') { if (q) { if (!was.has(s)) was.set(s, s.open); s.open = true; } else if (was.has(s)) { s.open = was.get(s); was.delete(s); } }
+    });
+    $('#helpNone').classList.toggle('hidden', n > 0);
+    doc.mark();
+  };
+  inp.oninput = () => { run(); scrollTo({top:0, behavior:'instant'}); };
+  inp.onkeydown = e => { if (e.key === 'Escape' && inp.value) { e.preventDefault(); inp.value = ''; run(); } };
 }
 const learnProg = () => { const v = load('sr_learn', null); return fits('sr_learn', v) ? v : {done:{}}; };
 function learnLesson(path = learnPath) {
@@ -239,6 +287,7 @@ function renderChangelog() {
 function start(h) {
 Object.assign(hooks, h);
 $('#hGlossD').addEventListener('toggle', fillHelpGloss);
+helpFind(docStart($('#help')));
 $('#learnBody').addEventListener('click', e => {
   const x = learnLesson();
   if (e.target.closest('#lDone') && x) {

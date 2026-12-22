@@ -1,0 +1,68 @@
+{
+  "title": "«Справка»",
+  "wave": "11",
+  "about": "Доска нарисована без стекла (DESIGN-V4-GUIDE.md §2, п. 10). На доске страница обрезана после «Меток в таблице»; блок «Не нашли ответ?» на сайте стоит в конце всех разделов, поэтому его высота от начала страницы не сверяется.",
+  "site": {
+    "hash": "#help",
+    "do": [
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "Help",
+      "theme": "dark"
+    },
+    {
+      "board": "HelpLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"find","what":"поиск","board":"main > div >> nth=0 >> div >> nth=0","site":".dfind","props":["x","y","w","h","pad","gap","radius","bg","ring","fs"]},
+    {"id":"t0","what":"раздел","board":"main a.toc >> nth=0","site":".dtoc button >> nth=0","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t1","what":"раздел","board":"main a.toc >> nth=1","site":".dtoc button >> nth=1","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t2","what":"раздел","board":"main a.toc >> nth=2","site":".dtoc button >> nth=2","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t3","what":"раздел","board":"main a.toc >> nth=3","site":".dtoc button >> nth=3","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t4","what":"раздел","board":"main a.toc >> nth=4","site":".dtoc button >> nth=4","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t8","what":"раздел","board":"main a.toc >> nth=8","site":".dtoc button >> nth=8","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t11","what":"раздел","board":"main a.toc >> nth=11","site":".dtoc button >> nth=11","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"h","what":"заголовок","board":"main h1","site":"#help h2","props":["x","y","h","fs","fw","color","text"]},
+    {"id":"p","what":"пояснение","board":"main h1 + p","site":".dlead","props":["x","y","h","fs","color","text"]},
+    {"id":"s0","what":"шаг","board":"main .st >> nth=0","site":"#help .step >> nth=0","props":["x","y","w","h","pad","gap","radius","bg"]},
+    {"id":"sn0","what":"номер","board":"main .st >> nth=0 >> span","site":"#help .step >> nth=0 >> .n","rel":"s0","props":["x","y","fs","color","text"]},
+    {"id":"sb0","what":"название","board":"main .st >> nth=0 >> b","site":"#help .step >> nth=0 >> b","rel":"s0","props":["x","y","fs","fw","color","text"]},
+    {"id":"sp0","what":"текст","board":"main .st >> nth=0 >> p","site":"#help .step >> nth=0 >> p","rel":"s0","props":["x","y","h","fs","lh","color","text"]},
+    {"id":"s1","what":"шаг","board":"main .st >> nth=1","site":"#help .step >> nth=1","props":["x","y","w","h","pad","gap","radius","bg"]},
+    {"id":"sn1","what":"номер","board":"main .st >> nth=1 >> span","site":"#help .step >> nth=1 >> .n","rel":"s1","props":["x","y","fs","color","text"]},
+    {"id":"sb1","what":"название","board":"main .st >> nth=1 >> b","site":"#help .step >> nth=1 >> b","rel":"s1","props":["x","y","fs","fw","color","text"]},
+    {"id":"sp1","what":"текст","board":"main .st >> nth=1 >> p","site":"#help .step >> nth=1 >> p","rel":"s1","props":["x","y","h","fs","lh","color","text"]},
+    {"id":"s2","what":"шаг","board":"main .st >> nth=2","site":"#help .step >> nth=2","props":["x","y","w","h","pad","gap","radius","bg"]},
+    {"id":"sn2","what":"номер","board":"main .st >> nth=2 >> span","site":"#help .step >> nth=2 >> .n","rel":"s2","props":["x","y","fs","color","text"]},
+    {"id":"sb2","what":"название","board":"main .st >> nth=2 >> b","site":"#help .step >> nth=2 >> b","rel":"s2","props":["x","y","fs","fw","color","text"]},
+    {"id":"sp2","what":"текст","board":"main .st >> nth=2 >> p","site":"#help .step >> nth=2 >> p","rel":"s2","props":["x","y","h","fs","lh","color","text"]},
+    {"id":"s3","what":"шаг","board":"main .st >> nth=3","site":"#help .step >> nth=3","props":["x","y","w","h","pad","gap","radius","bg"]},
+    {"id":"sn3","what":"номер","board":"main .st >> nth=3 >> span","site":"#help .step >> nth=3 >> .n","rel":"s3","props":["x","y","fs","color","text"]},
+    {"id":"sb3","what":"название","board":"main .st >> nth=3 >> b","site":"#help .step >> nth=3 >> b","rel":"s3","props":["x","y","fs","fw","color","text"]},
+    {"id":"sp3","what":"текст","board":"main .st >> nth=3 >> p","site":"#help .step >> nth=3 >> p","rel":"s3","props":["x","y","h","fs","lh","color","text"]},
+    {"id":"mh","what":"«Метки в таблице»","board":"main h2","site":"#help h3 >> nth=0","props":["x","y","fs","fw","color","text"]},
+    {"id":"l0","what":"метка","board":"main .lr >> nth=0","site":"#help .lr >> nth=0","props":["x","y","w","h","pad","gap","bw"]},
+    {"id":"lt0","what":"вид метки","board":"main .lr >> nth=0 >> .tag >> nth=0","site":"#help .lr >> nth=0 >> .tag >> nth=0","rel":"l0","props":["x","y","w","h","fs","fw","color","bg","ring","radius","text"]},
+    {"id":"lx0","what":"пояснение метки","board":"main .lr >> nth=0 >> :scope > span:last-child","site":"#help .lr >> nth=0 >> :scope > span:last-child","rel":"l0","props":["x","y","fs","lh","color","text"]},
+    {"id":"l1","what":"метка","board":"main .lr >> nth=1","site":"#help .lr >> nth=1","props":["x","y","w","h","pad","gap","bw"]},
+    {"id":"lt1","what":"вид метки","board":"main .lr >> nth=1 >> .tag >> nth=0","site":"#help .lr >> nth=1 >> .tag >> nth=0","rel":"l1","props":["x","y","w","h","fs","fw","color","bg","ring","radius","text"]},
+    {"id":"lx1","what":"пояснение метки","board":"main .lr >> nth=1 >> :scope > span:last-child","site":"#help .lr >> nth=1 >> :scope > span:last-child","rel":"l1","props":["x","y","fs","lh","color","text"]},
+    {"id":"l2","what":"метка","board":"main .lr >> nth=2","site":"#help .lr >> nth=2","props":["x","y","w","h","pad","gap","bw"]},
+    {"id":"lt2","what":"вид метки","board":"main .lr >> nth=2 >> .tag >> nth=0","site":"#help .lr >> nth=2 >> .tag >> nth=0","rel":"l2","props":["x","y","w","h","fs","fw","color","bg","ring","radius","text"]},
+    {"id":"lx2","what":"пояснение метки","board":"main .lr >> nth=2 >> :scope > span:last-child","site":"#help .lr >> nth=2 >> :scope > span:last-child","rel":"l2","props":["x","y","fs","lh","color","text"]},
+    {"id":"l3","what":"метка","board":"main .lr >> nth=3","site":"#help .lr >> nth=3","props":["x","y","w","h","pad","gap","bw"]},
+    {"id":"lt3","what":"вид метки","board":"main .lr >> nth=3 >> .tag >> nth=0","site":"#help .lr >> nth=3 >> .tag >> nth=0","rel":"l3","props":["x","y","w","h","fs","fw","color","bg","ring","radius","text"]},
+    {"id":"lx3","what":"пояснение метки","board":"main .lr >> nth=3 >> :scope > span:last-child","site":"#help .lr >> nth=3 >> :scope > span:last-child","rel":"l3","props":["x","y","fs","lh","color","text"]},
+    {"id":"ls","what":"метка SHORT","board":"main .lr >> nth=0 >> .tag >> nth=1","site":"#help .lr >> nth=0 >> .tag >> nth=1","rel":"l0","props":["x","y","w","h","color","bg"]},
+    {"id":"ask","what":"«Не нашли ответ?»","board":"main > div:last-child > div:last-child","site":".dask","props":["x","w","h","pad","gap","radius","bg","fs","color"]},
+    {"id":"aa","what":"«Написать»","board":"main > div:last-child > div:last-child a","site":".dask a","rel":"ask","props":["r","y","fs","color","text"]}
+  ],
+  "known": []
+}
