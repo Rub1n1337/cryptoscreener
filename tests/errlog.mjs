@@ -13,7 +13,7 @@ const RPC = 'https://aumldylzccbmddavtrqe.supabase.co/rest/v1/rpc/log_client_err
 const KEYS = ['p_col', 'p_line', 'p_msg', 'p_page', 'p_src', 'p_stack', 'p_ua', 'p_ver'];
 const page = (body, scripts) => `<!doctype html><html><head><meta charset="utf-8"><script src="/app/errlog.js"></script></head><body>${body}${scripts || ''}</body></html>`;
 
-const browser = await chromium.launch({ channel: 'msedge' });
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined });
 let pass = 0, fail = 0;
 function check(name, cond, info) {
   if (cond) { pass++; console.log(`PASS ${name}`); }

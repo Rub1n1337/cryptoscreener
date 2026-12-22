@@ -54,6 +54,9 @@ jobs:
       - name: Types
         if: always()
         run: bash scripts/check-types.sh
+      - name: Release scripts (a failed deploy is never «ready»)
+        if: always()
+        run: bash tests/release-scripts.sh
       - name: The paper trend bot against its backtest
         if: always()
         run: node tests/trend-live.test.mjs
@@ -103,6 +106,8 @@ jobs:
         run: node tests/scenarios-ci.mjs http://localhost:8000/index.html
       - name: Chart fixes (log scale, stale and failed loads, a dead stream)
         run: node tests/chart-fixes.mjs
+      - name: Error reports (a module that did not load)
+        run: node tests/errlog.mjs
   # the v4 canvas check (tests/canvas-diff.mjs, docs/DESIGN-V4-GUIDE.md §5): the site on the fixture against the boards' numbers kept
   # in tests/canvas-map/<screen>.board.json — places, sizes, fonts, colours, radii of the elements each map pairs. Red on a difference
   # the map has no owner-approved entry for, or when a board changed after its numbers were taken (the canvas runtime that draws the
