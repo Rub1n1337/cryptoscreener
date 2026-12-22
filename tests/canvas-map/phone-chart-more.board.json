@@ -1,0 +1,14 @@
+{
+ "map": "phone-chart-more",
+ "boards": {
+  "ChartPhoneMore": {
+   "src": "4b166acd6786999d",
+   "size": [
+    390,
+    844
+   ],
+   "rows": {}
+  }
+ },
+ "note": "Board numbers for tests/canvas-diff.mjs (made with --boards … --snap); src = hash of the board and the boards it imports."
+}

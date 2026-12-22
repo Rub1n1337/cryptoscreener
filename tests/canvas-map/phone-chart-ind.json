@@ -1,0 +1,55 @@
+{
+  "title": "Полный график: лист «Индикаторы»",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#coin/BTC",
+    "ready": "!!document.querySelector('#cExp')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#cExp').click()",
+        "wait": 1500
+      },
+      {
+        "click": "#bSetBtn"
+      },
+      {
+        "click": "[data-set=ch]",
+        "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#bNav [data-nav=ind]').click()",
+        "wait": 800
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "ChartPhoneInd",
+      "theme": "dark"
+    },
+    {
+      "board": "ChartPhoneIndLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Индикаторы»","board":".sheet>div:nth-of-type(2)>span:nth-of-type(1)","site":"#bInd .indbox>div:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"«Очистить»","board":".sheet>div:nth-of-type(2)>button:nth-of-type(1)","site":"#bInd .indbox>div:nth-of-type(1)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3","what":"«Выбрано»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#bCats>div:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4","what":"«Канал Боллинджера»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#bCats>button:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5","what":"«210 · 3»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(2)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bCats>button:nth-of-type(1)>i:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a9","what":"«Стакан и ликвидность»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(5)>span:nth-of-type(1)","site":"#bCats>div:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a10","what":"«вживую»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(5)>span:nth-of-type(2)","site":"#bCats>div:nth-of-type(2)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11","what":"«Биржевой стакан»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(6)>span:nth-of-type(1)","site":"#bCats>button:nth-of-type(4)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a12","what":"«Дисбаланс стакана»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(7)>span:nth-of-type(1)","site":"#bCats>button:nth-of-type(5)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a13","what":"«Динамика стакана»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(8)>span:nth-of-type(1)","site":"#bCats>button:nth-of-type(6)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a14","what":"«Лента сделок»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(9)>span:nth-of-type(1)","site":"#bCats>button:nth-of-type(7)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a15","what":"«Σ стакана»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(10)>span:nth-of-type(1)","site":"#bCats>button:nth-of-type(8)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a18","what":"«Готово»","board":".sheet>div:nth-of-type(5)>button:nth-of-type(1)","site":"#bIndDone","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a18b","what":"плашка «Готово»","board":".sheet>div:nth-of-type(5)>button:nth-of-type(1)","site":"#bIndDone","props":["x","y","w","h","radius","bg"]}
+  ]
+}

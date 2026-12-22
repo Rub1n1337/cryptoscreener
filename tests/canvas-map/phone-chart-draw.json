@@ -1,0 +1,64 @@
+{
+  "title": "Полный график: лист «Рисование»",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#coin/BTC",
+    "ready": "!!document.querySelector('#cExp')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#cExp').click()",
+        "wait": 1500
+      },
+      {
+        "click": "#bSetBtn"
+      },
+      {
+        "click": "[data-set=ch]",
+        "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#bNav [data-nav=draw]').click()",
+        "wait": 800
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "ChartPhoneDraw",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Рисование»","board":".sheet>div:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>h4:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"«Отменить»","board":".sheet>div:nth-of-type(2)>button:nth-of-type(1)","site":"#bPop>h4:nth-of-type(1)>button[data-act=\"undo\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3","what":"«Свой уровень»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"level\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3b","what":"плашка «Свой уровень»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"level\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a4","what":"«Трендовая линия»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"trend\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4b","what":"плашка «Трендовая линия»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"trend\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a5","what":"«Луч»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"ray\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «Луч»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"ray\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"«Канал Раффа»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"raff\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6b","what":"плашка «Канал Раффа»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"raff\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a7","what":"«Уровни Фибоначчи»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(5)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"fib\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7b","what":"плашка «Уровни Фибоначчи»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(5)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"fib\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a8","what":"«Прямо­угольник»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(6)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"rect\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8b","what":"плашка «Прямо­угольник»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(6)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"rect\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a9","what":"«VWAP от свечи»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(7)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"avwap\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a9b","what":"плашка «VWAP от свечи»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(7)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"avwap\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a10","what":"«Линейка»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(8)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"ruler\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a10b","what":"плашка «Линейка»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(8)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"ruler\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a11","what":"«Заметка»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(9)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"note\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11b","what":"плашка «Заметка»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(9)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"note\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a12","what":"«Магнит»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(10)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-act=\"mag\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a12b","what":"плашка «Магнит»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(10)","site":"#bPop>div:nth-of-type(1)>button[data-act=\"mag\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a13","what":"«Скрыть»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(11)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-act=\"hide\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a13b","what":"плашка «Скрыть»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(11)","site":"#bPop>div:nth-of-type(1)>button[data-act=\"hide\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a14","what":"«Убрать всё»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(12)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-act=\"clear\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a14b","what":"плашка «Убрать всё»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(12)","site":"#bPop>div:nth-of-type(1)>button[data-act=\"clear\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a15","what":"«Выбрали — лист закроется, на графике поя»","board":".sheet>div:nth-of-type(4)","site":"#bPop>p:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

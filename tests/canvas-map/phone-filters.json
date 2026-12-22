@@ -1,0 +1,74 @@
+{
+  "title": "Лист «Фильтры» на телефоне",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#market",
+    "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#more').click()",
+        "wait": 700
+      },
+      {
+        "eval": "for (const t of ['от 60', '≤ 20']) [...document.querySelectorAll('#fPop button')].find(b => b.textContent.trim().startsWith(t)).click()",
+        "wait": 400
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "FiltersSheetPhone",
+      "theme": "dark"
+    },
+    {
+      "board": "FiltersSheetPhoneLight",
+      "theme": "light"
+    },
+    {
+      "board": "Filters320",
+      "theme": "light"
+    },
+    {
+      "board": "Filters360",
+      "theme": "light"
+    },
+    {
+      "board": "Filters430",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Фильтры»","board":".sheet.win>div:nth-of-type(2)>div:nth-of-type(1)","site":"#fPop>div:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"«Сбросить»","board":".sheet.win>div:nth-of-type(2)>button:nth-of-type(1)","site":"#fPop>div:nth-of-type(1)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3","what":"«Сила сигнала»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4","what":"«Любая»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"0\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4b","what":"плашка «Любая»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"0\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a5","what":"«от 40»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"40\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «от 40»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"40\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"«от 50»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(3)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"50\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6b","what":"плашка «от 50»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(3)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"50\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a7","what":"«от 60»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(4)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"60\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7b","what":"плашка «от 60»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(4)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"60\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a8","what":"«от 70»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(5)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"70\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8b","what":"плашка «от 70»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(5)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"70\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a9","what":"«от 80»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(6)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"80\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a9b","what":"плашка «от 80»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(6)","site":"#fGroups>div:nth-of-type(1)>div:nth-of-type(2)>button[data-v=\"80\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a10","what":"«Сторона»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(2)>div:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11","what":"«LONG и SHORT»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(2)>div:nth-of-type(2)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11b","what":"плашка «LONG и SHORT»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(2)>div:nth-of-type(2)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a12","what":"«Только LONG»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#fGroups>div:nth-of-type(2)>div:nth-of-type(2)>button[data-v=\"low\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a12b","what":"плашка «Только LONG»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#fGroups>div:nth-of-type(2)>div:nth-of-type(2)>button[data-v=\"low\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a13","what":"«Только SHORT»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(3)","site":"#fGroups>div:nth-of-type(2)>div:nth-of-type(2)>button[data-v=\"up\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a13b","what":"плашка «Только SHORT»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(3)","site":"#fGroups>div:nth-of-type(2)>div:nth-of-type(2)>button[data-v=\"up\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a14","what":"«Зона»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(3)>div:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a15","what":"«Любая»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(3)>div:nth-of-type(2)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a15b","what":"плашка «Любая»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(3)>div:nth-of-type(2)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a20","what":"«T½ — как быстро возвращается к центру»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(4)>div:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a21","what":"«Любой»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(4)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(4)>div:nth-of-type(2)>button[data-v=\"0\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a21b","what":"плашка «Любой»","board":".sheet.win>div:nth-of-type(3)>div:nth-of-type(4)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#fGroups>div:nth-of-type(4)>div:nth-of-type(2)>button[data-v=\"0\"]","props":["x","y","w","h","radius","bg"]}
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "title": "Полный график: лист «График»",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#coin/BTC",
+    "ready": "!!document.querySelector('#cExp')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#cExp').click()",
+        "wait": 1500
+      },
+      {
+        "click": "#bSetBtn"
+      },
+      {
+        "click": "[data-set=ch]",
+        "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#bNav [data-nav=more]').click()",
+        "wait": 800
+      },
+      {
+        "eval": "[...document.querySelectorAll('#bPop button')].find(b => b.textContent.trim() === 'log').click()",
+        "wait": 500
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "ChartPhoneMore",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+
+  ]
+}

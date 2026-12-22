@@ -1,0 +1,53 @@
+{
+ "map": "phone-journal-coins",
+ "boards": {
+  "CoinsOpen390": {
+   "src": "83e36930171f6bd6",
+   "size": [
+    390,
+    844
+   ],
+   "rows": {
+    "a2": {
+     "sel": ":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(1)",
+     "vars": {},
+     "x": 16,
+     "y": 89,
+     "w": 127.3,
+     "h": 20,
+     "r": 143.3,
+     "b": 109,
+     "shown": true,
+     "fs": 15,
+     "fw": 500,
+     "lh": "normal",
+     "font": "onest",
+     "color": "rgb(236, 237, 239)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "none",
+     "bw": 0,
+     "ring": "none",
+     "radius": 0,
+     "gap": "none",
+     "pad": "0 0 0 0",
+     "opacity": 1,
+     "blur": 0,
+     "sat": 100,
+     "grads": 0,
+     "shadows": 0,
+     "text": "Закрытые сделки",
+     "words": "Закрытые сделки"
+    }
+   }
+  },
+  "CoinsOpen320Light": {
+   "src": "5947de97dd625e6f",
+   "size": [
+    320,
+    844
+   ],
+   "rows": {}
+  }
+ },
+ "note": "Board numbers for tests/canvas-diff.mjs (made with --boards … --snap); src = hash of the board and the boards it imports."
+}

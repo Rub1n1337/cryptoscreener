@@ -1,0 +1,57 @@
+{
+  "title": "Полный график: два графика",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#coin/BTC",
+    "ready": "!!document.querySelector('#cExp')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#cExp').click()",
+        "wait": 1500
+      },
+      {
+        "click": "#bSetBtn"
+      },
+      {
+        "click": "[data-set=ch]",
+        "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#bNav [data-nav=more]').click()",
+        "wait": 800
+      },
+      {
+        "click": "[data-layset=\"2\"]",
+        "wait": 900
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "ChartPhoneTwo",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«BTC/USDT»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#bCoinBtn>span:nth-of-type(1)>span:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"кнопка «В избранное»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>button:nth-of-type(1)","site":"#bStar","props":["x","y","w","h","radius","bg"]},
+    {"id":"a3","what":"«Свеча»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>button:nth-of-type(1)>span:nth-of-type(1)","site":"#bTfBtn>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3b","what":"плашка «Свеча»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>button:nth-of-type(1)","site":"#bTfBtn","props":["x","y","w","h","radius","bg"]},
+    {"id":"a4","what":"«Набор»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>button:nth-of-type(2)>span:nth-of-type(1)","site":"#bSetBtn>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4b","what":"плашка «Набор»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>button:nth-of-type(2)","site":"#bSetBtn","props":["x","y","w","h","radius","bg"]},
+    {"id":"a5","what":"«История»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>button:nth-of-type(3)>span:nth-of-type(1)","site":"#bRangeBtn>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «История»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>button:nth-of-type(3)","site":"#bRangeBtn","props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"«авто»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>button:nth-of-type(3)>span:nth-of-type(2)","site":"#bRangeL","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8","what":"«4ч»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#bPanes>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8b","what":"плашка «4ч»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#bPanes>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a9","what":"«Индикаторы»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(1)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"ind\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a10","what":"«Рисование»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(2)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"draw\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11","what":"«Разбор»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(3)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"why\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a12","what":"«Монеты»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(4)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"coins\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a13","what":"«Ещё»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(5)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"more\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

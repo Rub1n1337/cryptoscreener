@@ -1,0 +1,52 @@
+{
+  "title": "Полный график боком",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#coin/BTC",
+    "ready": "!!document.querySelector('#cExp')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#cExp').click()",
+        "wait": 1500
+      },
+      {
+        "click": "#bSetBtn"
+      },
+      {
+        "click": "[data-set=ch]",
+        "wait": 700
+      },
+      {
+        "click": "#bSetBtn"
+      },
+      {
+        "click": "[data-set=ob]",
+        "wait": 900
+      }
+    ],
+    "touch": true
+  },
+  "variants": [
+    {
+      "board": "ChartPhoneLand",
+      "theme": "dark"
+    },
+    {
+      "board": "ChartPhoneLandLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"кнопка «Назад»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(1)","site":"#bNav>button[data-nav=\"x\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a2","what":"кнопка «Индикаторы»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(2)","site":"#bNav>button[data-nav=\"ind\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a3","what":"кнопка «Рисование»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(3)","site":"#bNav>button[data-nav=\"draw\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a4","what":"кнопка «Разбор»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(4)","site":"#bNav>button[data-nav=\"why\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a5","what":"кнопка «Монеты»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(5)","site":"#bNav>button[data-nav=\"coins\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"кнопка «Ещё»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(6)","site":"#bNav>button[data-nav=\"more\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a7","what":"«BTC/USDT»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>header:nth-of-type(1)>span:nth-of-type(1)","site":"#bCoinBtn>span:nth-of-type(1)>span:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

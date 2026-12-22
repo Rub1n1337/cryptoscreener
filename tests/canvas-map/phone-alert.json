@@ -1,0 +1,43 @@
+{
+  "title": "«Рынок» на телефоне: бот молчит",
+  "wave": "12",
+  "about": "Строка беды показана шагом карты: состояние бота в фикстуре обычное.",
+  "site": {
+    "hash": "#market",
+    "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.body.classList.add('bot-bad'); const a = document.querySelector('#botAlert'); a.classList.remove('hidden'); a.classList.add('bad'); document.querySelector('#botAlertT').textContent = 'Общий бот не отвечает уже 7 мин'",
+        "wait": 300
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "MarketAlertPhone",
+      "theme": "dark"
+    },
+    {
+      "board": "MarketAlertPhoneLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Рынок»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>div:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)>h2:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"кнопка «Поиск»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>button:nth-of-type(1)","site":"#cmdbtn","props":["x","y","w","h","radius","bg"]},
+    {"id":"a4","what":"«Подробнее»","board":":is(.v4d,.v4l)>a:nth-of-type(1)>span:nth-of-type(3)","site":"#botAlert>em:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4b","what":"плашка «Подробнее»","board":":is(.v4d,.v4l)>a:nth-of-type(1)","site":"#botAlert","props":["x","y","w","h","radius","bg"]},
+    {"id":"a5","what":"«Режим»","board":":is(.v4d,.v4l)>section:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#creg>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6","what":"«Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#mkQs>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6b","what":"плашка «Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#mkQs>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a10","what":"кнопка «Фильтры»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>button:nth-of-type(1)","site":"#more","props":["x","y","w","h","radius","bg"]},
+    {"id":"a16","what":"«Рынок»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(1)>span:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>nav:nth-of-type(1)>button:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a17","what":"«Журнал»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(2)>span:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>nav:nth-of-type(1)>button:nth-of-type(2)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a18","what":"«Бэктест»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(3)>span:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>nav:nth-of-type(1)>button:nth-of-type(3)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a19","what":"«Учёба»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(4)>span:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>nav:nth-of-type(1)>button:nth-of-type(4)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a20","what":"«Ещё»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(5)>span:nth-of-type(1)","site":"#navMore>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

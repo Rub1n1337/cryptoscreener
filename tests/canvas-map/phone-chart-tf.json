@@ -1,0 +1,55 @@
+{
+  "title": "Полный график: лист «Свеча»",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#coin/BTC",
+    "ready": "!!document.querySelector('#cExp')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#cExp').click()",
+        "wait": 1500
+      },
+      {
+        "click": "#bSetBtn"
+      },
+      {
+        "click": "[data-set=ch]",
+        "wait": 700
+      },
+      {
+        "click": "#bTfBtn",
+        "wait": 700
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "ChartPhoneTf",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Сколько времени в одной свече»","board":".sheet>div:nth-of-type(2)","site":"#bPop>h4:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"«1м»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"1m\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2b","what":"плашка «1м»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"1m\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a3","what":"«5м»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"5m\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3b","what":"плашка «5м»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(2)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"5m\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a4","what":"«15м»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(3)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"15m\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4b","what":"плашка «15м»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(3)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"15m\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a5","what":"«30м»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(4)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"30m\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «30м»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(4)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"30m\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"«1ч»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(5)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"1h\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6b","what":"плашка «1ч»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(5)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"1h\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a7","what":"«4ч»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(6)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"4h\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7b","what":"плашка «4ч»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(6)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"4h\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a8","what":"«1д»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(7)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"1d\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8b","what":"плашка «1д»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(7)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"1d\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a9","what":"«1н»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(8)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"1w\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a9b","what":"плашка «1н»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(8)","site":"#bPop>div:nth-of-type(1)>button[data-tf=\"1w\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a10","what":"«Индикаторы, построения и уровни остаются»","board":".sheet>div:nth-of-type(4)","site":"#bPop>p:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

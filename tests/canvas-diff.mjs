@@ -55,8 +55,12 @@ const PROPS = {
 // A token property "--t2>--mute" reads the custom property --t2 on the board's element and --mute on the site's ("--acc" alone: the same
 // name on both), resolved as a colour when it is one (through a probe element), else as written
 // "sitePseudo": "::before" on a row reads the site's styles from that layer (the header's glass is .top::before), the box from the element
-function measure(el, { vars = [], pseudo = null } = {}) {
-  const r = el.getBoundingClientRect(), s = getComputedStyle(el, pseudo), n = v => Math.round(parseFloat(v) * 10) / 10;
+// "glyphs": true on a row measures where the element's own text stands (its first line), not the element's box: on a board the words of a
+// button are often a centred <span>, on the site the button itself with its padding
+function measure(el, { vars = [], pseudo = null, glyphs = false } = {}) {
+  const own = glyphs && [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()), range = own ? document.createRange() : null;
+  if (range) { const t = own.textContent, i = t.search(/\S/); range.setStart(own, i); range.setEnd(own, i + t.trim().length); }
+  const r = range?.getClientRects()[0] || el.getBoundingClientRect(), s = getComputedStyle(el, pseudo), n = v => Math.round(parseFloat(v) * 10) / 10;
   const fam = (s.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase();
   const bf = (s.backdropFilter && s.backdropFilter !== 'none' ? s.backdropFilter : s.webkitBackdropFilter) || '';
   const tok = {};
@@ -182,7 +186,7 @@ async function measureRows(page, rows, v, side) {
     // a live block (the order book, the price) is redrawn several times a second: an element replaced between finding and measuring it
     // reads as hidden. Only one hidden three times in a row is
     let m;
-    for (let k = 0; k < 3; k++) { if (k) await page.waitForTimeout(40); m = await loc.first().evaluate(measure, { vars: tokVars(r, side, v), pseudo: side === 'site' ? r.sitePseudo || null : null }); if (m.shown) break; }
+    for (let k = 0; k < 3; k++) { if (k) await page.waitForTimeout(40); m = await loc.first().evaluate(measure, { vars: tokVars(r, side, v), pseudo: side === 'site' ? r.sitePseudo || null : null, glyphs: !!r.glyphs }); if (m.shown) break; }
     out[r.id] = { sel, ...m };
   }
   // "rel": "<row>" — x and y from that row's element (a block's inner layout, not where the block happens to sit), so one shifted
@@ -232,7 +236,7 @@ async function boardPage(v, size) {
   return { ctx, page };
 }
 async function sitePage(map, v, size) {
-  const phone = size.width < 768;
+  const phone = map.site?.touch ?? size.width < 768;   // "touch": a phone on its side is wider than that
   const w = { name: String(size.width), viewport: size, isMobile: phone, hasTouch: phone, nav: v.nav, bot: map.site?.bot, auth: map.site?.auth };
   const { ctx, page, errors } = await open(browser, w, map.site?.signedIn !== false, v.theme);
   const hash = v.hash || map.site?.hash || '#market';

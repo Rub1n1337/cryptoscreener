@@ -1,0 +1,30 @@
+{
+  "title": "«Рынок» на телефоне, стекло «Мягко»",
+  "wave": "12",
+  "about": "Стекло «Мягко» (по умолчанию): места, шрифты и цвета общих элементов. Подписи нижней панели на стекле на ступень сильнее, чем на доске (DESIGN-V4-GUIDE.md §2, п. 10), и здесь не сверяются.",
+  "site": {
+    "hash": "#market",
+    "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '2'); document.documentElement.dataset.glass = '2'"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "MarketPhoneSoft",
+      "theme": "dark"
+    },
+    {
+      "board": "MarketPhoneSoftLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"a2","what":"кнопка «Поиск»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>button:nth-of-type(1)","site":"#cmdbtn","props":["x","y","w","h","radius","bg"]},
+    {"id":"a4","what":"«Режим»","board":":is(.v4d,.v4l)>section:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#creg>span:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"a5","what":"«Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#mkQs>button:nth-of-type(1)","rel":[null,"a4"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#mkQs>button:nth-of-type(1)","rel":[null,"a4"],"props":["x","y","w","h","radius","bg"]}
+  ]
+}

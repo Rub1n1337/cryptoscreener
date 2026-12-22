@@ -1,0 +1,41 @@
+{
+  "title": "Радар на телефоне",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#market",
+    "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "click": "#c1r",
+        "wait": 900
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "RadarPhoneHint",
+      "theme": "dark"
+    },
+    {
+      "board": "RadarPhoneHintLight",
+      "theme": "light"
+    }
+  ],
+  "tol": {
+    "px": 3
+  },
+  "rows": [
+    {"id":"a1","what":"«Радар»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#radT","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"кнопка «Закрыть радар»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>a:nth-of-type(1)","site":"#radX","props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"«← дешевле обычного»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#radWin>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7","what":"«дороже →»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#radWin>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8","what":"«Пунктир — граница канала. Нажмите на точ»","board":":is(.v4d,.v4l)>div:nth-of-type(5)","site":"#radWin>div:nth-of-type(1)>p:nth-of-type(1)>span:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a9","what":"«Точка — монета»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>span:nth-of-type(1)","site":"#radCoin>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a9b","what":"плашка «Точка — монета»","board":":is(.v4d,.v4l)>div:nth-of-type(7)","site":"#radCoin","props":["x","y","w","h","radius","bg"]},
+    {"id":"a10","what":"«Слева — дешевле своей обычной цены, спра»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>span:nth-of-type(2)","site":"#radCoin>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

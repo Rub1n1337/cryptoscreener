@@ -1,0 +1,58 @@
+{
+  "title": "Полный график: лист «Наборы»",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#coin/BTC",
+    "ready": "!!document.querySelector('#cExp')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#cExp').click()",
+        "wait": 1500
+      },
+      {
+        "click": "#bSetBtn"
+      },
+      {
+        "click": "[data-set=ch]",
+        "wait": 700
+      },
+      {
+        "click": "#bSetBtn",
+        "wait": 700
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "ChartPhoneSet",
+      "theme": "dark"
+    },
+    {
+      "board": "ChartPhoneSetLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Наборы»","board":".sheet>div:nth-of-type(2)","site":"#bPop>h4:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"a2","what":"«Канал»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)>b:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"ch\"]>span:nth-of-type(1)>b:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2b","what":"плашка «Канал»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"ch\"]","rel":[null,"a1"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a3","what":"«4ч · спот»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"ch\"]>span:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4","what":"«канал, объём, RSI»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"ch\"]>span:nth-of-type(2)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5","what":"«Стакан»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)>span:nth-of-type(1)>b:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"ob\"]>span:nth-of-type(1)>b:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «Стакан»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"ob\"]","rel":[null,"a1"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"«5м · фьючерсы»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)>span:nth-of-type(1)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"ob\"]>span:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7","what":"«карта, стены, пузыри, стакан, дельта»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"ob\"]>span:nth-of-type(2)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8","what":"«Объём»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)>span:nth-of-type(1)>b:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"vol\"]>span:nth-of-type(1)>b:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8b","what":"плашка «Объём»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"vol\"]","rel":[null,"a1"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a9","what":"«15м · спот»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)>span:nth-of-type(1)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"vol\"]>span:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a10","what":"«профиль, POC и dPOC, VWAP, CVD»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"vol\"]>span:nth-of-type(2)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11","what":"«Фьючерсы»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)>span:nth-of-type(1)>b:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"liq\"]>span:nth-of-type(1)>b:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11b","what":"плашка «Фьючерсы»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"liq\"]","rel":[null,"a1"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a12","what":"«1ч · фьючерсы»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)>span:nth-of-type(1)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"liq\"]>span:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a13","what":"«ликвидации, открытый интерес»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-set=\"liq\"]>span:nth-of-type(2)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

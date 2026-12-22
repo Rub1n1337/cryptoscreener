@@ -1,0 +1,72 @@
+{
+  "title": "«Бэктест» на телефоне",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#backtest",
+    "ready": "!!document.querySelector('#btRun')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#btRun').click()"
+      },
+      {
+        "until": "/лучше \\d/.test(document.querySelector('#btVerdict').textContent)"
+      },
+      {
+        "eval": "import('/app/backtest.js').then(({btRes:r, renderBacktest}) => { const T = r.trades.map(t => ({...t, r:t.r + .5, pnl:t.pnl + 50})); r.trades = [...T, ...T.map((t, i) => ({...t, id:'c' + i, r:t.r + .1}))].sort((a, b) => a.tclose - b.tclose); r.rand.rank.pct = 97; r.tries = 1; renderBacktest(); })",
+        "wait": 800
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "BacktestPhone",
+      "theme": "dark"
+    },
+    {
+      "board": "BacktestPhoneLight",
+      "theme": "light"
+    },
+    {
+      "board": "Backtest320",
+      "theme": "light"
+    },
+    {
+      "board": "Backtest360",
+      "theme": "light"
+    },
+    {
+      "board": "Backtest430",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Бэктест»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>div:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(1)>h2:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"«история Binance · с комиссиями»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>span:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3","what":"«Похоже на преимущество: все три проверки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)","site":"#btVerdict>div:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3b","what":"плашка «Похоже на преимущество: все тр»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)","site":"#btTrust","props":["x","y","w","h","radius","bg"]},
+    {"id":"a4","what":"«Против случайных»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)>div:nth-of-type(1)","site":"#btVerdict>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5","what":"«лучше 97%»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)>div:nth-of-type(1)>b:nth-of-type(1)","site":"#btVerdict>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6","what":"«Отложенный»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)>div:nth-of-type(2)","site":"#btVerdict>div:nth-of-type(3)>div:nth-of-type(2)>span:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7","what":"«Сделок»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#btCards>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8","what":"«Средний»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#btCards>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)>div:nth-of-type(2)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a9","what":"«Винрейт»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#btCards>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)>div:nth-of-type(3)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a10","what":"«Просадка»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#btCards>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)>div:nth-of-type(4)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11","what":"«Что проверяли»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>div:nth-of-type(1)","site":"#btSet>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a12","what":"«Идея входа»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>div:nth-of-type(2)","site":"#btSet>button[data-bs=\"btStrat\"]>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a13","what":"«Монеты и период»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>div:nth-of-type(3)","site":"#btSet>button[data-bs=\"btTop\"]>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a14","what":"«Деньги и выход»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>div:nth-of-type(4)","site":"#btSet>button[data-bs=\"btStart\"]>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a15","what":"«Сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>a:nth-of-type(1)","site":"#btSumTr","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a15b","what":"плашка «Сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>a:nth-of-type(1)","site":"#btSumTr","props":["x","y","w","h","radius","bg"]},
+    {"id":"a16","what":"«Запустить снова»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>button:nth-of-type(1)","site":"#btSumRun","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a16b","what":"плашка «Запустить снова»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>button:nth-of-type(1)","site":"#btSumRun","props":["x","y","w","h","radius","bg"]},
+    {"id":"a17","what":"«Рынок»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(1)>span:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>nav:nth-of-type(1)>button:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a18","what":"«Журнал»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(2)>span:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>nav:nth-of-type(1)>button:nth-of-type(2)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a19","what":"«Бэктест»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(3)>span:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>nav:nth-of-type(1)>button:nth-of-type(3)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a20","what":"«Учёба»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(4)>span:nth-of-type(1)","site":"header:nth-of-type(1)>div:nth-of-type(1)>nav:nth-of-type(1)>button:nth-of-type(4)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a21","what":"«Ещё»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>a:nth-of-type(5)>span:nth-of-type(1)","site":"#navMore>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

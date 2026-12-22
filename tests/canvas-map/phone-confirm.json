@@ -1,0 +1,78 @@
+{
+  "title": "Вопрос «Закрыть все позиции?» на телефоне",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#journal",
+    "ready": "document.querySelectorAll('#jtable tr').length > 3",
+    "bot": {
+      "profiles": [
+        {
+          "id": "p1",
+          "name": "Осторожный",
+          "coins": {
+            "mode": "top",
+            "top": 50
+          },
+          "set": {
+            "method": "log",
+            "N": 210,
+            "k": 3,
+            "tf": "4h",
+            "minScore": 60,
+            "strategy": "revert",
+            "rr": 2,
+            "risk": 0.01,
+            "lev": 2,
+            "minWidth": 3,
+            "maxHL": 40,
+            "longOnly": false,
+            "coinErMax": 0.3,
+            "regimeOnly": "flat",
+            "timeStop": 48,
+            "maxOpen": 3
+          }
+        }
+      ],
+      "alerts": {
+        "sig": {
+          "on": true,
+          "top": 0,
+          "when": "confirmed",
+          "sides": "both"
+        },
+        "quiet": {
+          "on": true,
+          "from": 23,
+          "to": 8
+        },
+        "mkt": null
+      }
+    },
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#jcloseAll').click()",
+        "wait": 700
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "ConfirmSheetPhone",
+      "theme": "dark"
+    },
+    {
+      "board": "ConfirmSheetPhoneLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"a2","what":"«Закрыть все»","board":".sheet.win>div:nth-of-type(3)>button:nth-of-type(1)","site":"#dlgOk","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2b","what":"плашка «Закрыть все»","board":".sheet.win>div:nth-of-type(3)>button:nth-of-type(1)","site":"#dlgOk","props":["x","y","w","h","radius","bg"]},
+    {"id":"a3","what":"«Отмена»","board":".sheet.win>div:nth-of-type(3)>button:nth-of-type(2)","site":"#dlgNo","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3b","what":"плашка «Отмена»","board":".sheet.win>div:nth-of-type(3)>button:nth-of-type(2)","site":"#dlgNo","props":["x","y","w","h","radius","bg"]}
+  ]
+}

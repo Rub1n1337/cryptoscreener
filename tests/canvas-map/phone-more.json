@@ -1,0 +1,60 @@
+{
+  "title": "«Ещё» на телефоне",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#market",
+    "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "click": "#navMore",
+        "wait": 700
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "MorePhone",
+      "theme": "dark"
+    },
+    {
+      "board": "MorePhoneLight",
+      "theme": "light"
+    },
+    {
+      "board": "More320",
+      "theme": "dark"
+    },
+    {
+      "board": "More360",
+      "theme": "dark"
+    },
+    {
+      "board": "More430",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Ещё»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>div:nth-of-type(1)","site":"#navSheetT","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"«Профиль · Telegram»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>a:nth-of-type(1)>div:nth-of-type(2)>div:nth-of-type(2)","site":"#navMeS","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2b","what":"плашка «Профиль · Telegram»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>a:nth-of-type(1)","site":"#navSheet .navbox>button[data-nm=\"acct\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a3","what":"«Боты»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)","site":"#navSheet .navbox>h4:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4","what":"«Работа ботов»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>a:nth-of-type(1)","site":"#navSheet .navbox>div:nth-of-type(1)>button[data-nm=\"guard\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4b","what":"плашка «Работа ботов»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)","site":"#navSheet .navbox>div:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a5","what":"«всё в порядке»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>a:nth-of-type(1)>span:nth-of-type(2)","site":"#navBot","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6","what":"«Telegram»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>a:nth-of-type(2)","site":"#navSheet .navbox>div:nth-of-type(1)>button[data-nm=\"tg\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7","what":"«Настройки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)","site":"#navSheet .navbox>h4:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8","what":"«Вид»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>a:nth-of-type(1)","site":"#navSheet .navbox>div:nth-of-type(2)>button[data-nm=\"view\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8b","what":"плашка «Вид»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)","site":"#navSheet .navbox>div:nth-of-type(2)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a9","what":"«Звук и уведомления»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>a:nth-of-type(2)","site":"#navSheet .navbox>div:nth-of-type(2)>button[data-nm=\"ntf\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a10","what":"«О сервисе»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)","site":"#navSheet .navbox>h4:nth-of-type(3)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11","what":"«Справка»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>a:nth-of-type(1)","site":"#navSheet .navbox>div:nth-of-type(3)>button[data-nm=\"help\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11b","what":"плашка «Справка»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)","site":"#navSheet .navbox>div:nth-of-type(3)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a12","what":"«Что нового»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>a:nth-of-type(2)","site":"#navSheet .navbox>div:nth-of-type(3)>button[data-nm=\"changes\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a13","what":"«Правовая информация»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>a:nth-of-type(3)","site":"#navSheet .navbox>div:nth-of-type(3)>button[data-nm=\"legal\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a14","what":"«Учебный сервис · не финансовый совет»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(7)","site":"#navSheet .navbox>p:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

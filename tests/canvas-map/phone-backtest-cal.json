@@ -1,0 +1,50 @@
+{
+  "title": "Календарь бэктеста на телефоне",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#backtest",
+    "ready": "!!document.querySelector('#btRun')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#btRun').click()"
+      },
+      {
+        "until": "/лучше \\d/.test(document.querySelector('#btVerdict').textContent)"
+      },
+      {
+        "eval": "import('/app/backtest.js').then(({btRes:r, renderBacktest}) => { const T = r.trades.map(t => ({...t, r:t.r + .5, pnl:t.pnl + 50})); r.trades = [...T, ...T.map((t, i) => ({...t, id:'c' + i, r:t.r + .1}))].sort((a, b) => a.tclose - b.tclose); r.rand.rank.pct = 97; r.tries = 1; renderBacktest(); })",
+        "wait": 800
+      },
+      {
+        "eval": "document.querySelector('#btSumTr').click()",
+        "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#btView [data-v=cal]').click()",
+        "wait": 700
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "CalBt390",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a6","what":"«Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#btFilters>label:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7","what":"кнопка «Сентябрь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>button:nth-of-type(1)","site":"#btCalW>div:nth-of-type(1)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a8","what":"кнопка «Ноябрь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>button:nth-of-type(2)","site":"#btCalW>div:nth-of-type(1)>button:nth-of-type(2)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a9","what":"«Пн»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#btCalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"a10","what":"«Вт»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#btCalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)","rel":[null,"a9"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11","what":"«Ср»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(3)>span:nth-of-type(1)","site":"#btCalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)","rel":[null,"a9"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a12","what":"«Чт»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(4)>span:nth-of-type(1)","site":"#btCalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(4)","rel":[null,"a9"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a13","what":"«Пт»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(5)>span:nth-of-type(1)","site":"#btCalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(5)","rel":[null,"a9"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a14","what":"«Сб»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(6)>span:nth-of-type(1)","site":"#btCalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)","rel":[null,"a9"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a15","what":"«Вс»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(7)>span:nth-of-type(1)","site":"#btCalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(7)","rel":[null,"a9"],"glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}

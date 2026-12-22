@@ -9,6 +9,8 @@
   "variants": [
     { "board": "MarketPhone", "theme": "dark" },
     { "board": "MarketPhoneLight", "theme": "light" },
+    { "board": "Market360", "theme": "dark", "do": [{ "eval": "document.querySelector('#c1s').textContent = '59 из 149 дешевле обычного. Сильный разворот — REQ.'", "wait": 100 }], "why": "данные доски: предложение другой длины переносится на лишнюю строку" },
+    { "board": "Market430", "theme": "dark" },
     { "board": "Market320", "theme": "dark", "do": [{ "eval": "const m = document.querySelector('#botNow .bn-main'), b = document.getElementById('botNow'); m.innerHTML = '<b>Общий бот</b> ждёт: рынок падает'; b.querySelector('.bn-dot').className = 'bn-dot wait'", "wait": 100 }],
       "why": "данные доски: бот ждёт («рынок падает»), в фикстуре он в сделке — на 320 эта строка в две линии и сдвигает чипы" }
   ],

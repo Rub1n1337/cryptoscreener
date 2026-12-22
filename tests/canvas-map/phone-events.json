@@ -1,0 +1,69 @@
+{
+  "title": "«События» на телефоне",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#market",
+    "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "const t = Date.now(), e = (id, m, title, body, kind) => ({id, t:t - m * 6e4, title, body, kind, link:''}); localStorage.setItem('sr_events', JSON.stringify([e('a', 12, '▲ LONG REQ/USDT — новый сигнал', 'сила 68', 'low'), e('b', 60, 'Мой бот: LONG SUI/USDT', 'вход $1.052 · тейк $1.094 · стоп $1.031', 'ok'), e('c', 180, 'BTC/USDT пересекла ваш уровень $65000', 'цена $64870 → $65012', 'warn'), e('d', 40000, 'Общий бот: PROM/USDT закрыта — тейк', '+$184.09 (+1.84R)', 'ok')])); localStorage.setItem('sr_evread', JSON.stringify(['c', 'd'])); dispatchEvent(new StorageEvent('storage', {key:'sr_events'}))"
+      },
+      {
+        "click": "#ntf",
+        "wait": 700
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "EventsPhone",
+      "theme": "dark"
+    },
+    {
+      "board": "EventsPhoneLight",
+      "theme": "light"
+    },
+    {
+      "board": "Events320",
+      "theme": "dark"
+    },
+    {
+      "board": "Events360",
+      "theme": "dark"
+    },
+    {
+      "board": "Events430",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"кнопка «Назад»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>a:nth-of-type(1)","site":"#evpIn>div:nth-of-type(1)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a2","what":"«События»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>div:nth-of-type(1)","site":"#evpIn>div:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3","what":"«Прочитать всё»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>button:nth-of-type(1)","site":"#evpIn>div:nth-of-type(1)>button:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4","what":"«Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#evpIn>div:nth-of-type(2)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4b","what":"плашка «Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#evpIn>div:nth-of-type(2)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a5","what":"«Сигналы»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#evpIn>div:nth-of-type(2)>button:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «Сигналы»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#evpIn>div:nth-of-type(2)>button:nth-of-type(2)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"«Боты»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>span:nth-of-type(3)","site":"#evpIn>div:nth-of-type(2)>button:nth-of-type(3)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6b","what":"плашка «Боты»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>span:nth-of-type(3)","site":"#evpIn>div:nth-of-type(2)>button:nth-of-type(3)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a7","what":"«Уровни»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>span:nth-of-type(4)","site":"#evpIn>div:nth-of-type(2)>button:nth-of-type(4)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7b","what":"плашка «Уровни»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>span:nth-of-type(4)","site":"#evpIn>div:nth-of-type(2)>button:nth-of-type(4)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a8","what":"«Сегодня»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>div:nth-of-type(1)","site":"#evpIn>div:nth-of-type(3)>h4:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a10","what":"«Мой бот: LONG SUI/USDT»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>a:nth-of-type(2)>span:nth-of-type(2)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#evpIn>div:nth-of-type(3)>button:nth-of-type(2)>span:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a11","what":"«Раньше»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>div:nth-of-type(2)","site":"#evpIn>div:nth-of-type(3)>h4:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a12","what":"«Общий бот: PROM/USDT закрыта — тейк»","board":":is(.v4d,.v4l)>div:nth-of-type(2)>a:nth-of-type(4)>span:nth-of-type(2)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#evpIn>div:nth-of-type(3)>button:nth-of-type(4)>span:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a14","what":"«Уведомления, пока сайт открыт»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#evpIn>div:nth-of-type(4)>div:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a15","what":"«Включить»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>div:nth-of-type(1)>button:nth-of-type(1)","site":"#evpIn>div:nth-of-type(4)>div:nth-of-type(1)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a15b","what":"плашка «Включить»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>div:nth-of-type(1)>button:nth-of-type(1)","site":"#evpIn>div:nth-of-type(4)>div:nth-of-type(1)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a16","what":"«Звук при новом сигнале»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#evpIn>div:nth-of-type(4)>div:nth-of-type(2)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a17","what":"«Включить»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>div:nth-of-type(2)>button:nth-of-type(1)","site":"#evpIn>div:nth-of-type(4)>div:nth-of-type(2)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a17b","what":"плашка «Включить»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>div:nth-of-type(2)>button:nth-of-type(1)","site":"#evpIn>div:nth-of-type(4)>div:nth-of-type(2)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a18","what":"«Сигналы бота в Telegram»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#evpIn>div:nth-of-type(4)>div:nth-of-type(3)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a19","what":"«Настроить»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>div:nth-of-type(3)>a:nth-of-type(1)","site":"#evpIn>div:nth-of-type(4)>div:nth-of-type(3)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a19b","what":"плашка «Настроить»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>div:nth-of-type(3)>a:nth-of-type(1)","site":"#evpIn>div:nth-of-type(4)>div:nth-of-type(3)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]}
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "title": "Бэктест по монетам на телефоне",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#backtest",
+    "ready": "!!document.querySelector('#btRun')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#btRun').click()"
+      },
+      {
+        "until": "/лучше \\d/.test(document.querySelector('#btVerdict').textContent)"
+      },
+      {
+        "eval": "import('/app/backtest.js').then(({btRes:r, renderBacktest}) => { const T = r.trades.map(t => ({...t, r:t.r + .5, pnl:t.pnl + 50})); r.trades = [...T, ...T.map((t, i) => ({...t, id:'c' + i, r:t.r + .1}))].sort((a, b) => a.tclose - b.tclose); r.rand.rank.pct = 97; r.tries = 1; renderBacktest(); })",
+        "wait": 800
+      },
+      {
+        "eval": "document.querySelector('#btSumTr').click()",
+        "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#btView [data-v=coins]').click()",
+        "wait": 700
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "BacktestCoinsPhone",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"кнопка «К результату»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>a:nth-of-type(1)","site":"#btTrX","props":["x","y","w","h","radius","bg"]},
+    {"id":"a2","what":"«Сделки бэктеста»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>h1:nth-of-type(1)","site":"#btTradesP>div:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5","what":"«Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>button:nth-of-type(1)>span:nth-of-type(1)","site":"#btRes>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>button:nth-of-type(1)","site":"#btRes>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"«Прибыльные»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>button:nth-of-type(2)>span:nth-of-type(1)","site":"#btRes>button[data-v=\"win\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6b","what":"плашка «Прибыльные»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)","site":"#btRes","props":["x","y","w","h","radius","bg"]},
+    {"id":"a7","what":"«Убыточные»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>button:nth-of-type(3)>span:nth-of-type(1)","site":"#btRes>button[data-v=\"loss\"]","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ]
+}
