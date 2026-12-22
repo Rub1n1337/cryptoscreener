@@ -98,7 +98,7 @@ function tradesPanel(cfg) {
   const P = {res:pill('tp-res', 'Результат', [['', 'Все'], ['win', 'Прибыльные'], ['loss', 'Убыточные']]), view:pill('tp-view', 'Вид', [['list', 'Сделки'], ['cal', 'Календарь'], ['coins', 'По монетам']]),
     cs:pill('tp-cs', 'Порядок монет', []), ls:pill('tp-ls', 'Порядок сделок', L_SORTS.filter(o => cfg.score || !o[0].startsWith('score')))};
   E.filters.append(...Object.values(P)); P.cs.querySelector('select').remove(); P.cs.append(E.csort);
-  const say = (p, v, txt) => { const s = p.querySelector('select'); if (v != null) s.value = v; p.firstElementChild.textContent = (txt || s.selectedOptions[0]?.textContent || '') + ' ▾'; };
+  const say = (p, v, txt) => { const s = p.querySelector('select'); if (v != null) s.value = v; p.firstElementChild.textContent = txt && p === P.cs ? txt : (txt || s.selectedOptions[0]?.textContent || '') + ' ▾'; };   // the coins' order is «PnL ↓» (CoinsOpen)
   const day = t => new Date(t).toDateString();
   const dayLabel = t => { const d = new Date(t);
     return d.toLocaleDateString('ru', {day:'numeric', month:'long', weekday:'short', ...(d.getFullYear() !== new Date().getFullYear() && {year:'numeric'})}); };
@@ -114,7 +114,7 @@ function tradesPanel(cfg) {
     return `<tr class="csub"><td colspan="7"><div class="csub-cap">Все ${sdel(t.length)} ${esc(base(sym))}${st.res ? ` — без фильтра «${st.res === 'win' ? 'Прибыльные' : 'Убыточные'}»` : ''}, новые сверху</div>
       <div class="csub-h" aria-hidden="true"><span>Закрыта</span><span>Сторона</span><span>Вход</span><span>Выход</span><span>Причина</span><span>Длит.</span><span>PnL</span><span>R</span></div>
       <div class="csub-l" role="list">${t.map(tradeBtn).join('')}</div>
-      <div class="csub-f"><span>${win} в плюс · ${t.length - win} в минус · итог ${usd(t.reduce((a, x) => a + x.pnl, 0))}</span><span>Клик по сделке — карточка с графиком</span></div></td></tr>`;
+      <div class="csub-f"><span>${win} в плюс · ${t.length - win} в минус · итог ${usd(t.reduce((a, x) => a + x.pnl, 0))}</span><span>${isPhone() ? 'Нажмите на сделку — карточка' : 'Клик по сделке — карточка с графиком'}</span></div></td></tr>`;
   };
   const coinRow = (g, all) => { const on = st.coin === g.sym;
     return `<tr tabindex="0" class="row crow${on ? ' open' : ''}" data-coin="${esc(g.sym)}" aria-expanded="${on}" title="${on ? 'Свернуть' : 'Показать все сделки ' + esc(base(g.sym))}"><td>${coin(g.sym)}<span class="cn-p">· ${sdel(g.n)}</span></td><td data-l="Сделок">${g.n}</td><td data-l="Прибыльных">${g.win}</td><td data-l="Убыточных">${g.loss}</td>

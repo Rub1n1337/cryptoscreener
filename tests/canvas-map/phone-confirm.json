@@ -4,7 +4,7 @@
   "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
   "site": {
     "hash": "#journal",
-    "ready": "!!document.querySelector('#jcloseAll')?.offsetWidth",
+    "ready": "!!document.querySelector('#jcloseAll')?.onclick && !!document.querySelector('#jcards .hbal .hv')?.textContent",
     "bot": {
       "profiles": [
         {
