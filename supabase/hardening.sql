@@ -1,4 +1,4 @@
--- Applied 19.10.2026 (migration hardening_after_audit). Fixes from docs/AUDIT-2026-10-19.md.
+-- Applied 19.10.2026 (migration hardening_after_audit). Fixes from docs/archive/AUDIT-2026-10-19.md.
 
 -- ---------- per-address limits for the public RPCs ----------
 -- the caller's address as Supabase's proxy reports it (Cloudflare sets cf-connecting-ip itself, so it can't be forged)

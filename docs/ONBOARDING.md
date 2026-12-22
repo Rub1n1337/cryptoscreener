@@ -73,8 +73,6 @@
 
 ## Документы
 
-- `docs/PLAN-*.md` — планы волн (статус и передача между сессиями); `docs/PLAN-V3.md` — дорожная карта.
-- `docs/RESEARCH-*.md` — исследования торговых идей; `docs/LITERATURE.md` — литература до любой новой гипотезы.
-- `docs/AUDIT-*.md`, `docs/REVIEW-*.md` — аудиты и разборы внешних ревью.
+Список с пояснениями — `docs/README.md`; законченные планы и старые аудиты — `docs/archive/`.
 - `research/` — стенды исследований (не часть сайта).
 - `.claude/skills/` — навыки `click-path-audit` и `untangle-area`; `.claude/settings.json` — хук проверки кодировки.

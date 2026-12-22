@@ -1,5 +1,5 @@
 // Independent checks of M.backtest on the candles of a real run (window.__sr.btHist, its settings in btHist.S) and a replay
-// of the bot (M.botTick) on the same candles — written in the Fable audit, part C (docs/AUDIT-FABLE-C.md).
+// of the bot (M.botTick) on the same candles — written in the Fable audit, part C (docs/archive/AUDIT-FABLE-C.md).
 // Use: run a backtest on the site («Бэктест»), then in the console of that tab:
 //   const A = await import('/tests/backtest-audit.js?' + Date.now());
 //   await A.recount()   — every trade recounted by code of its own (log / classic channel): bad = [] when all match
