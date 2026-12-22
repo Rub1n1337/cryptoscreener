@@ -1,0 +1,26 @@
+{
+  "title": "«Фильтры» и «Сила» над таблицей на компьютере",
+  "wave": "13",
+  "about": "На доске окна разложены рядом: сверяются размеры, шрифты и места внутри окна. Под зоной и T½ на сайте ещё «Показать только» и «Сколько монет проверять»: другого места на компьютере у них нет. Стекло выключено.",
+  "site": {"hash":"#market","ready":"document.querySelectorAll('#tb tr.row').length >= 10","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"}]},
+  "variants": [
+    {"board":"Popovers","theme":"dark","do":[{"click":"#more","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"PopoversQ","file":"Popovers","theme":"dark","do":[{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"click":"#qPop [data-v=\"60\"]","wait":200},{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"PopoversLight","theme":"light","do":[{"click":"#more","wait":400},{"eval":"document.activeElement.blur()","wait":50}]},
+    {"board":"PopoversLightQ","file":"PopoversLight","theme":"light","do":[{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"click":"#qPop [data-v=\"60\"]","wait":200},{"click":"#mkQs [data-qp=\"#fmin\"]","wait":400},{"eval":"document.activeElement.blur()","wait":50}]}
+  ],
+  "rows": [
+    {"id":"w","what":"окно","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop","site":"#fPop","props":["w","bg","radius","pad"],"in":["Popovers","PopoversLight"]},
+    {"id":"g","what":"«Зона»","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop .gh >> nth=0","site":"#fPop .mk-oh >> nth=0","rel":"w","props":["x","y","h","text","fs","fw","color"],"in":["Popovers","PopoversLight"]},
+    {"id":"o1","what":"выбранная зона","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop .op >> nth=0","site":"#fPop .mk-op >> nth=0","rel":"w","props":["x","y","w","h","bg","radius","fs","fw","color"],"in":["Popovers","PopoversLight"]},
+    {"id":"o2","what":"зона","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop .op >> nth=1","site":"#fPop .mk-op >> nth=1","rel":"w","props":["x","y","w","h","fs","fw","color"],"in":["Popovers","PopoversLight"]},
+    {"id":"n2","what":"её число","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop .op .n >> nth=0","site":"#fPop .mk-op .cnt >> nth=0","rel":["w",null],"props":["r","font","fs","fw","color"],"in":["Popovers","PopoversLight"]},
+    {"id":"g2","what":"«T½»","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop .gh >> nth=1","site":"#fPop .mk-oh >> nth=1","rel":"w","props":["x","y","text","fs","fw","color"],"in":["Popovers","PopoversLight"]},
+    {"id":"c","what":"«Сбросить»","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop .btn >> nth=0","site":"#fPop .mkp-f [data-fclear]","rel":"w","props":["x","h","text","fs","fw","color"],"in":["Popovers","PopoversLight"]},
+    {"id":"s","what":"«Показать N»","board":"div:has(> .cap:text(\"Ещё фильтры\")) .pop .btn >> nth=1","site":"#fShow","props":["h","radius","bg","pad","fs","fw","color"],"in":["Popovers","PopoversLight"]},
+    {"id":"q","what":"окно «Сила»","board":"div:has(> .cap:text(\"над таблицей\")) .pop","site":"#qPop","props":["w","h","bg","radius","pad"],"in":["PopoversQ","PopoversLightQ"]},
+    {"id":"q1","what":"значение","board":"div:has(> .cap:text(\"над таблицей\")) .pop .op >> nth=0","site":"#qPop .mk-op >> nth=0","rel":"q","props":["x","y","w","h","text","fs","fw","color"],"in":["PopoversQ","PopoversLightQ"]},
+    {"id":"q4","what":"выбранное","board":"div:has(> .cap:text(\"над таблицей\")) .pop .op.on","site":"#qPop .mk-op[aria-pressed=true]","rel":"q","props":["x","y","w","h","bg","radius","fs","fw","color"],"in":["PopoversQ","PopoversLightQ"]}
+  ],
+  "known": []
+}

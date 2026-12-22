@@ -102,7 +102,7 @@ let bcT = null, bc = null;
 const boardColors = () => {
   const th = document.documentElement.dataset.theme || ''; if (bcT === th) return bc;
   const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); bcT = th;
-  return bc = {text:v('--text'), mute:v('--mute'), faint:v('--faint'), lo:[v('--lo-t'), v('--lo-tint')], up:[v('--up-t'), v('--up-tint')]};
+  return bc = {text:v('--text'), mute:v('--mute'), faint:v('--faint'), line2:v('--line2'), lo:[v('--lo-t'), v('--lo-tint')], up:[v('--up-t'), v('--up-tint')]};
 };
 // the prices of the channel now — the upper border, the middle, the lower — as tags like the price's own (a switch, S.chp: off, as on
 // the boards; owner 22.12). Off the visible range they stay at the edge with an arrow

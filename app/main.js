@@ -75,7 +75,7 @@ document.addEventListener('keydown', e => {
   }
 });
 // sortable headers work from the keyboard too: Tab to a header, Enter or Space sorts by it
-document.querySelectorAll('#mhead th[data-s], #jhead th[data-s], #jchead th[data-s], #bthead th[data-s], #btchead th[data-s]').forEach(th => { th.tabIndex = 0; th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); } }; });
+document.querySelectorAll('#jhead th[data-s], #jchead th[data-s], #bthead th[data-s], #btchead th[data-s]').forEach(th => { th.tabIndex = 0; th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); } }; });
 document.querySelectorAll('.jm').forEach(b => b.onclick = () => { setJMode(b.dataset.m); save('sr_jmode', jMode); renderJournal(); if (jMode === 'shared') fetchShared(); else fetchServerBot(); });
 // ---------- «Учёба»: the section is app/learn-ui.js (wave 3); its listeners start here ----------
 LEARN_UI.start({page:() => page, go:t => go(t), setHash:() => setHash(), setTitle:() => setTitle(), PROFILE_DEF, cmode:() => cmode, setCmode:m => setCmode(m),

@@ -34,7 +34,7 @@ function renderChart(cv, d, o = {}) {
   // v4 Г4, o.stack: [{h, kind:'vol' | 'rsi' | 'bars' | 'line', label, values, fmt}] — panes of a given height one under another, each
   // with a line on top, the time axis at the very bottom (ChartFull, ChartBook); o.vol / o.lower / o.sub are not read then
   const ST = o.stack, showV = !ST && o.vol !== false, showR = !ST && o.lower !== false;
-  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, BD ? 180 : 130) + RC, axH = BD?.plain ? 6 : 24;
+  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.padR ? BD.padR : BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, BD ? 180 : 130) + RC, axH = BD?.plain ? 6 : 24;
   let pH = ST ? H - axH - ST.reduce((a, p) => a + p.h, 0) : Math.round(H * (showV && showR ? 0.7 : showV ? 0.84 : showR ? 0.76 : 1) - (showV || showR ? 0 : 24));
   // the lower pane (RSI, or the Beta's delta) keeps at least 56 px: on a phone, at 52 % of a 667 px screen, it was 24 px and
   // its 30 / 70 lines ran into the value. The price pane gives the difference
@@ -65,6 +65,7 @@ function renderChart(cv, d, o = {}) {
   const acc = x => { if (isFinite(x)) { mn = Math.min(mn, x); mx = Math.max(mx, x); } };
   for (let i = s; i <= e; i++) { if (!o.fitPrice) { acc(B.up[i]); acc(B.lo[i]); } if (candles) { acc(h[i]); acc(l[i]); } else acc(c[i]); }
   for (const L of o.levels || []) acc(L.v);
+  for (const x of o.fitY || []) acc(x);   // the trade card: its take and stop stay in view
   // o.yRange: a price range the user stretched / moved on the price scale; otherwise fit what is visible
   if (o.yRange) { mn = o.yRange.mn; mx = o.yRange.mx; } else { const pad = (mx - mn) * 0.06 || mx * 0.01; mn -= pad; mx += pad; }
   // the price pane starts below the toolbar (top-left corner) where there is one over the canvas
@@ -120,7 +121,7 @@ function renderChart(cv, d, o = {}) {
   }
   // layers under the price (Beta: liquidity heatmap, volume profile)
   o.under?.(g, {X, Y, P, ph, s, e, eView, bw, padL, padR, W, H, pH, T0, mn, mx, t, tAt});
-  if (CD) { g.globalAlpha = CD.op ?? 0.5; line(B.up, PC.up, 1.2); line(B.lo, PC.lo, 1.2); if (!BD.plain || BD.price) { g.globalAlpha = CD.op ? 1 : 0.7; line(B.mid, CD.faint, 1, CD.op ? [3, 5] : [2, 4]); } g.globalAlpha = 1; }   // the half sheet's board has no middle line
+  if (CD) { g.globalAlpha = CD.op ?? 0.5; line(B.up, PC.up, 1.2); line(B.lo, PC.lo, 1.2); if (!BD.plain || BD.price || CD.mid) { g.globalAlpha = CD.op ? 1 : 0.7; line(B.mid, CD.faint, 1, CD.op ? [3, 5] : [2, 4]); } g.globalAlpha = 1; }   // the half sheet's board has no middle line
   else { line(B.up, PC.up); line(B.lo, PC.lo); line(B.mid, PC.mid, 1, [4, 4]); }
   // price
   if (candles && o.ctype === 'bars') {   // v4 Г4 «Тип графика»: bars — high to low, open to the left, close to the right

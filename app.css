@@ -635,31 +635,42 @@ html:has(#learn:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* a
 .mbox{background:var(--s1);border:1px solid var(--line2);border-radius:var(--r-l);width:min(1400px,100%);padding:18px;box-shadow:var(--shadow)}
 .mhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .mhead h2{margin:0;font-size:18px}.mhead .mute{font-size:13px}.mhead button{margin-left:auto}
-.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"chart aside" "why aside";align-content:start;gap:14px}
-.mgrid>:first-child{grid-area:chart}#maside{grid-area:aside}#mwhy{grid-area:why}#maside>h4:first-child{margin-top:0}
-.twhy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;align-items:start}
-@media(max-width:1100px){.mgrid{grid-template-areas:"chart" "aside" "why"}}
-@media(max-width:700px){.twhy{grid-template-columns:minmax(0,1fr)}}
-#tcv{height:560px}
-/* trade card aside: the result on top, the price between stop and take, then the numbers as two-column tiles */
-.thero{background:var(--s2);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
-.thero-k{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-.thero-v{display:flex;align-items:baseline;gap:10px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
-.thero-v b{font-size:32px;font-weight:600;line-height:1.15}.thero-v span{font-size:16px;font-weight:600}
-.thero-s{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.tpath{margin-top:14px}
-.tpath-bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c-hi),var(--s3) 50%,var(--c-lo2))}
-.tpath-bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--mid)}.tpath-bar i.pos{background:var(--lo)}.tpath-bar i.neg{background:var(--up)}
-.tpath-bar b{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;box-sizing:border-box;border:2px solid var(--s2)}
-.tpath-bar b.te{background:var(--c-trade)}.tpath-bar b.tc{background:var(--text)}.tpath-bar b.tc.pos{background:var(--lo)}.tpath-bar b.tc.neg{background:var(--up)}
-.tpath-l{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.tpath-l b{font-weight:600}
-.ttiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.ttiles>div{background:var(--s2);padding:9px 12px;min-width:0}
-.ttiles span{display:block;font-size:12px;color:var(--mute)}
-.ttiles b{display:block;margin-top:2px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.ttiles i{display:block;font-style:normal;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.ttiles:has(>div:nth-child(odd):last-child)>div:last-child{grid-column:span 2}   /* an odd tile out takes the whole row */
+/* canvas TradeDetail: 1180, the head behind a line, the chart and why the bot entered on the left, the numbers on the right */
+.tc-main{min-width:0;display:flex;flex-direction:column;gap:10px}
+.tc-cap,.tc-lg{font-size:var(--fs-12);line-height:16px;color:var(--faint)}
+#tcvW{flex:1 1 auto;min-height:240px;border-radius:var(--r);background:var(--s1);overflow:hidden}#tcvW .ctools{display:none}#tcv{position:absolute;inset:0;width:100%;height:100%}
+.tc-lg{display:flex;flex-wrap:wrap;gap:4px 16px}.tc-lg em{font-style:normal;margin-left:auto}.tc-lg>span{display:inline-flex;align-items:center;gap:5px}
+.tc-lg .dot{width:6px;height:6px;border-radius:50%;background:var(--text)}.tc-lg .dot.pos{background:var(--lo)}.tc-lg .dot.neg{background:var(--up)}.tc-lg .dsh{width:16px;border-top:1px dashed currentColor}
+#mwhy{padding-top:12px;border-top:1px solid var(--line);font-size:var(--fs-13)}#mwhy h4{margin:0 0 10px;font-size:var(--fs-13);line-height:16px;font-weight:500}
+.twhy{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px 28px;align-items:start}
+.tw-s{color:var(--mute);line-height:16px;margin-bottom:10px}.tw-s b,.tw-m b{font:400 var(--fs-13)/1 var(--mono);color:var(--text)}.tw-s b.acc{color:var(--acc)}
+#mwhy .comp{grid-template-columns:130px 1fr 56px;gap:12px;margin:0 0 7px;line-height:16px}#mwhy .comp .cb{height:4px;background:var(--s1)}#mwhy .comp .cv{color:var(--faint)}#mwhy .twhy .tw-s+.faint{display:none}#mwhy .checks{gap:4px 14px;margin-top:9px;line-height:16px}
+.tw-m{padding:12px 14px;border-radius:var(--r);background:var(--s1);line-height:1.5;color:var(--mute)}.tw-n{margin-top:10px;font-size:var(--fs-12);line-height:1.5;color:var(--faint)}
+.thero-k,.thero-s,.tpath-l{font-size:var(--fs-12);line-height:16px;color:var(--faint)}.thero-s{font-variant-numeric:normal}.thero-s b{font:400 var(--fs-12)/1 var(--mono);color:var(--mute)}
+.thero-v{display:flex;align-items:baseline;gap:10px;margin:8px 0}.thero-v b{font-size:var(--fs-32);font-weight:400;line-height:1}.thero-v span{font:400 var(--fs-14)/1 var(--mono);letter-spacing:0}
+.tpath{margin-top:16px}.tpath-bar{position:relative;height:6px;border-radius:var(--r-pill);background:var(--s1)}
+.tpath-bar i{position:absolute;top:0;bottom:0;border-radius:var(--r-pill);background:var(--mid);opacity:.55}.tpath-bar i.pos{background:var(--lo)}.tpath-bar i.neg{background:var(--up)}
+.tpath-bar b{position:absolute;top:-3px;height:12px}.tpath-bar b.te{width:2px;background:var(--text)}.tpath-bar b.tc{width:12px;margin-left:-6px;border-radius:50%;background:var(--text)}.tpath-bar b.tc.pos{background:var(--lo)}.tpath-bar b.tc.neg{background:var(--up)}
+.tpath-l{display:flex;justify-content:space-between;gap:8px;margin-top:8px}.tpath-l span{font-family:var(--sans)}.tpath-l b{font:400 var(--fs-12)/1 var(--mono)}
+#maside h4{margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line);font-size:var(--fs-12);line-height:16px;font-weight:500;color:var(--faint)}
+.ttiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.ttiles>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ttiles span{font-size:var(--fs-12);line-height:16px;color:var(--faint)}.ttiles b{font-size:var(--fs-14);line-height:19px;font-weight:400;overflow-wrap:anywhere}.ttiles i{font:400 var(--fs-12)/16px var(--mono);color:var(--faint)}
+@media(min-width:701px){
+  #modal{padding:0 16px;align-items:center}
+  #modal .mbox{width:min(1180px,100%);height:min(880px,100dvh - 48px);padding:0;display:flex;flex-direction:column;overflow:hidden}
+  #modal .mhead{flex:none;margin:0;padding:18px 22px;gap:8px 12px;border-bottom:1px solid var(--line);background:none;box-shadow:none}
+  #modal .mhead h2{font-size:var(--fs-18);line-height:28px;font-weight:500}#modal .mhead h2 .coin{gap:12px}#modal .mhead h2 .coin i{width:28px;height:28px}#modal .mhead h2 b{font-weight:500}
+  #mmeta{display:inline-flex;align-items:center;gap:12px;color:var(--faint);font-size:var(--fs-13)}#mmeta .dchip{margin:0;padding:3px 9px;font-weight:500}
+  #mclose{width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--mute)}
+  .mgrid{flex:1;min-height:0;display:flex}.tc-main{flex:1;box-sizing:border-box;padding:18px 22px;overflow-y:auto;scrollbar-width:thin}
+  .tc-side{flex:none;width:360px;box-sizing:border-box;padding:18px 22px;border-left:1px solid var(--line);overflow-y:auto;scrollbar-width:thin}
+}
+@media(min-width:701px) and (max-width:1099px){#modal{padding:0}#modal .mbox{width:100%;height:100dvh;border-radius:0}.tc-side{width:320px}}
+@media(min-width:701px) and (max-width:899px){.mgrid{flex-direction:column;overflow-y:auto}.tc-main{flex:none;overflow:visible}#tcvW{flex:0 0 380px}.tc-side{width:100%;border-left:0;border-top:1px solid var(--line);overflow:visible}}
+/* a phone (no board): the result above the chart, then the numbers, then why */
+@media(max-width:700px){#mmeta{display:flex;align-items:baseline;gap:4px 8px}#mmeta .dchip{margin:0;flex:none}
+  .mgrid,.tc-main,.tc-side{display:flex;flex-direction:column;gap:12px}.tc-main,.tc-side{display:contents}#mhero{order:-1}#maside{order:1}#mwhy{order:2}#tcvW{flex:none;height:320px}.tc-cap{margin-bottom:-4px}.tc-lg .hint-touch{margin-left:0}
+  .twhy{grid-template-columns:minmax(0,1fr)}#maside h4{margin:0 0 10px}#maside .ttiles{margin-bottom:16px}#maside .ttiles:last-child{margin-bottom:0}}
 .aside h4{margin:14px 0 8px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 .foot{text-align:center;color:var(--faint);font-size:12px;margin-top:18px}.foot.quiet{display:none}   /* v4: only when coins failed to load (tickFoot) */
 @media(pointer:coarse){:is(.doc,.dpg) a{padding:10px 0}.dfoot a,.gate a[href="#legal"]{display:inline-flex;align-items:center;min-height:36px}}   /* a link inside text: the padding widens the tap area, not the line; the legal / Telegram links that replaced the footer: 36 px */
@@ -1148,7 +1159,7 @@ details.dis>.dbody{padding:0 16px 16px}
 /* ---------- responsive ---------- */
 @media(max-width:1180px){.form{grid-template-columns:1fr 1fr}}
 @media(max-width:1200px){.grid{grid-template-columns:1fr;align-items:stretch}}
-@media(max-width:1100px){.mgrid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(6,1fr)}.cards>.card{grid-column:span 2}.cards>.card:nth-child(-n+2){grid-column:span 3}}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(6,1fr)}.cards>.card{grid-column:span 2}.cards>.card:nth-child(-n+2){grid-column:span 3}}
 @media(max-width:860px){.brand span.bt{display:none}.pill .pt{display:none}}
 @media(max-width:700px){
   .topin{gap:10px;padding:0 10px;justify-content:space-between}
@@ -1189,7 +1200,7 @@ details.dis>.dbody{padding:0 16px 16px}
   .form{grid-template-columns:1fr}
   .guard{top:62px;right:10px}
 }
-@media(max-width:560px){.live{white-space:normal;max-width:100%}.prof{flex-wrap:wrap}.prof .pa{width:100%;flex-wrap:wrap}.prof .pa button{flex:1 1 auto;white-space:nowrap}.bh-a{width:100%;flex-direction:column}.bh-a button{width:100%}#cv{height:360px}#tcv{height:420px}.comp{grid-template-columns:110px 1fr 56px}.gloss{grid-template-columns:1fr}.card .v{font-size:18px}}
+@media(max-width:560px){.live{white-space:normal;max-width:100%}.prof{flex-wrap:wrap}.prof .pa{width:100%;flex-wrap:wrap}.prof .pa button{flex:1 1 auto;white-space:nowrap}.bh-a{width:100%;flex-direction:column}.bh-a button{width:100%}#cv{height:360px}.comp{grid-template-columns:110px 1fr 56px}.gloss{grid-template-columns:1fr}.card .v{font-size:18px}}
 /* numbers right-aligned so digits line up (columns are marked by alignNums) */th.n,td.n{text-align:right}/* touch screens: controls at least 36-40px tall */@media (pointer:coarse){:root{--h:40px}.prof .pa button{height:36px}.seg .tab{height:38px}.seg.mini .tab{height:36px}.star{display:inline-block;padding:8px;margin:-8px}
   .bhint button,.ind-chip,.bh-why button{min-height:36px}.chipb{height:36px!important}
   .bpop .pcols button{width:36px;height:36px}
@@ -1225,10 +1236,10 @@ button.icon:not(.on){background:transparent;color:var(--mute)}
 .panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner{box-shadow:inset 0 1px 0 var(--glass-edge),0 10px 28px -20px var(--glass-drop)}
 /* quiet by default (DESIGN-RULES п. 68): on the page a panel is its surface step and the lit top edge — no sheen, no drop.
    The full glass stays for «Стекло» (data-glass 3); what floats (menus, dialogs, toasts, the header) keeps it always */
-:root:not([data-glass="3"]) :is(.panel,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.detail,.bhero,.thero){background-image:none}
+:root:not([data-glass="3"]) :is(.panel,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner:not(.ok,.warn,.bad),.detail,.bhero){background-image:none}
 :root:not([data-glass="3"]) :is(.panel,.cards,.statrow,.botnow,.sprof,.dis,.hero,.fgroup,.btg,.prof:not(.on),.banner){box-shadow:inset 0 1px 0 var(--glass-edge)}
 /* a card inside a card (the signal breakdown, the bot's hero, the trade card's head): only the lit edge */
-.detail,.bhero,.thero{background-image:var(--panel-sheen);box-shadow:inset 0 1px 0 var(--glass-shine)}
+.detail,.bhero{background-image:var(--panel-sheen);box-shadow:inset 0 1px 0 var(--glass-shine)}
 /* fields sit a little into the glass: a soft shade under the top edge, the same cool rim as the buttons */
 :where(input:not([type=checkbox],[type=range]),select):not(:where(.cmdin *,.bmain *,.bside *,#bInd *,.bpop *)){border-color:var(--glass-line);box-shadow:inset 0 1px 2px var(--glass-shade)}
 /* the sign-in screen, the first thing a visitor sees: one glass card over the gold light (frosted below where it can blur) */
@@ -1654,6 +1665,21 @@ html.win-open{overflow:hidden}
 :root[data-theme=light]:not([data-glass="0"]) .mkp{--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
 .mk-veil{position:fixed;inset:0;z-index:59;background:var(--backdrop)}
 @media (prefers-reduced-motion:reduce){.mkp.open{animation:none}}
+/* the filters' windows on a computer (canvas Popovers): lists with a tick; a phone keeps its sheet of chips */
+@media(min-width:701px){
+  :is(#fPop,#qPop){width:310px;padding:6px}:is(#fPop,#qPop)>.mkp-h{display:none}
+  .mk-op{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:36px;min-height:0;padding:0 10px;border:0;border-radius:var(--r-s);background:transparent;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute);text-align:left}
+  .mk-op[aria-pressed=true]{background:var(--s2);color:var(--text)}.mk-op .i{width:16px;height:16px;margin-left:auto;color:var(--acc)}.mk-op .cnt{margin-left:auto;font:400 var(--fs-12)/1 var(--mono);color:var(--faint)}
+  @media(hover:hover){.mk-op:hover{background:var(--hov);color:var(--text)}}
+  #qPopB{gap:0}
+  .mk-oh{padding:8px 10px 4px;font-size:var(--fs-12);line-height:15px;font-weight:500;color:var(--faint)}
+  .mk-oc{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 6px}.mk-oc .mk-oh{flex:0 0 100%;padding:8px 0 2px}
+  .mk-oc .mk-chip{height:30px;min-height:0;padding:0 11px;border:0;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-12);font-weight:400;color:var(--mute)}
+  .mk-oc .mk-chip[aria-pressed=true]{background:var(--accbg);box-shadow:inset 0 0 0 1px var(--acc);color:var(--text)}.mk-oc .cnt{font-family:var(--mono)}
+  #fPop .mkp-f{display:flex;justify-content:space-between;margin-top:6px;padding:8px 6px 4px;border-top:1px solid var(--line)}
+  #fPop .mkp-f button{width:auto;height:34px;min-height:0;padding:0 14px;border:0;font-size:var(--fs-13);font-weight:500}
+}
+@media(max-width:700px){#fPop .mkp-f .mk-quiet{display:none}}
 /* «Канал» (canvas Popovers): the chart's settings beside the card */
 .ch-pop{width:420px}.ch-pop .mkp-h{margin-bottom:14px}.ch-pop .mkp-b{display:flex;flex-direction:column;gap:12px}.ch-pop .mkp-b p{margin:0;font-size:var(--fs-12);line-height:1.5}
 .ch-l,.ch-n label{font-size:var(--fs-12);line-height:16px;color:var(--faint)}.ch-l{margin-bottom:-6px}

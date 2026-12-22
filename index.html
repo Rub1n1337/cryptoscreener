@@ -454,7 +454,7 @@
           </div>
           <span class="mk-pw mk-more"><button id="more" class="icon" title="Фильтры" aria-label="Фильтры" aria-haspopup="dialog" aria-expanded="false" aria-controls="fPop"><svg class="i"><use href="#i-sliders"/></svg></button>
             <div class="mkp mkp-r mk-fpop" id="fPop" role="dialog" aria-label="Фильтры"><div class="mkp-h"><b>Фильтры</b><button class="mk-quiet" data-fclear>Сбросить</button></div><div class="mkp-b" id="fGroups"></div>
-              <div class="mkp-f"><button class="primary" id="fShow">Показать</button></div></div></span>
+              <div class="mkp-f"><button class="mk-quiet" data-fclear>Сбросить</button><button class="primary" id="fShow">Показать</button></div></div></span>
         </div>
         <!-- the 3.x row (search, quick segment, refresh) stays for the code that reads it; hidden since the canvas check (07.12):
              a coin is found with Ctrl K («/» opens it too), the segment's filters are in «Фильтры», the scan refreshes itself -->
@@ -941,17 +941,12 @@
   <div class="mbox">
     <div class="mhead"><h2 id="mtitle">—</h2><span class="mute" id="mmeta"></span><button id="mclose" title="Закрыть (Esc)" aria-label="Закрыть карточку">✕</button></div>
     <div class="mgrid">
-      <div><div class="cvwrap" id="tcvW"><canvas id="tcv" tabindex="0" aria-label="График сделки. Стрелки — листать, плюс и минус — масштаб"></canvas>
+      <div class="tc-main"><div class="tc-cap" id="tcCap"></div><div class="cvwrap" id="tcvW"><canvas id="tcv" tabindex="0" aria-label="График сделки. Стрелки — листать, плюс и минус — масштаб"></canvas>
         <div class="cerr" role="status"><b><i></i>Не загрузилось</b><span id="tcvNote"></span><button id="tcvRetry">Повторить</button></div></div>
-        <div class="zoomhint"><span class="hint-mouse">колёсико — масштаб · перетаскивание — прокрутка во времени · двойной клик — сброс</span><span class="hint-touch">два пальца — масштаб · свайп — время · двойное касание — сброс</span></div>
-        <div class="legend">
-          <span>▮ свечи</span><span><i style="border-color:var(--c-up)"></i>верхняя полоса</span><span><i style="border-color:var(--c-mid);border-top-style:dashed"></i>центр</span><span><i style="border-color:var(--c-lo)"></i>нижняя полоса</span>
-          <span><i style="border-color:var(--c-trade);border-top-style:dashed"></i>вход</span><span><i style="border-color:var(--c-lo);border-top-style:dashed"></i>тейк</span><span><i style="border-color:var(--c-up);border-top-style:dashed"></i>стоп</span>
-          <span>● вход / выход в момент сделки</span><span>канал — на настройках, с которыми бот входил</span>
-        </div>
+        <div class="tc-lg"><span><i class="dot"></i>вход</span><span><i class="dot" id="tcOut"></i><span id="tcOutT">выход</span></span><span class="pos"><i class="dsh"></i>тейк</span><span class="neg"><i class="dsh"></i>стоп</span><em class="hint-mouse">колёсико — масштаб · двойной клик — сброс</em><em class="hint-touch">два пальца — масштаб</em></div>
+        <div id="mwhy"></div>
       </div>
-      <div class="aside" id="maside"></div>
-      <div class="aside" id="mwhy"></div>
+      <aside class="tc-side"><div id="mhero"></div><div id="maside"></div></aside>
     </div>
   </div>
 </div>

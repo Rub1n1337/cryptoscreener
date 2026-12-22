@@ -1173,27 +1173,39 @@ function qSync() {
 }
 function fillQ(s) {
   $('#qPopT').textContent = QN[s][1];
-  $('#qPopB').innerHTML = [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}</button>`).join('');
+  $('#qPopB').innerHTML = opRows(s);
 }
+// a select's values as a list, the chosen one with a tick (canvas Popovers: «Сила», «Сторона», «Фильтры» on a computer)
+const opRows = (s, cnt) => [...$(s).options].map(o => { const on = $(s).value === o.value;
+  return `<button class="mk-op" data-fs="${s}" data-v="${o.value}" aria-pressed="${on}">${o.textContent}${on ? '<svg class="i"><use href="#i-check"/></svg>' : cnt?.[o.value] && rows.length ? `<span class="cnt">${rows.filter(cnt[o.value]).length}</span>` : ''}</button>`; }).join('');
 // «Фильтры»: the four selects (and «Сколько монет проверять») as rows of chips; the selects keep the values (sr_tfilt)
 const FGROUPS = [['#fl', 'Показать'], ['#fmin', 'Сила сигнала'], ['#fside', 'Сторона'], ['#fz', 'Зона'], ['#fhl', 'T½ — как быстро возвращается к центру'], ['#top', 'Сколько монет проверять']];
 const chipName = t => t.replace(/^Любая (сила|зона)$/, 'Любая').replace(/^Любой T½$/, 'Любой').replace(/^Сила /, '').replace(/^T½ /, '').replace(/ границы$/, '').replace(/^Внутри диапазона$/, 'Внутри');
 function renderFilters() {
   const zone = {lo:r => r.pB < 0.1, hi:r => r.pB > 0.9, out:r => r.pB < 0 || r.pB > 1, in:r => r.pB >= 0 && r.pB <= 1};
-  // «Порядок»: the only way to sort on a phone (no column headers there) and a short one elsewhere. The chosen chip again — the other direction
+  const n = $('#tb').querySelectorAll('tr.row').length;
+  if (!isPhone()) {
+    // a computer (canvas Popovers): the zone and T½ as lists. «Сила», «Сторона», «Избранное» stand beside the button, the order — in the
+    // table's head; what has no other place there — «Показать» and how many coins — as two short rows of chips under them
+    const grp = (h, b, c = '') => `<div class="mk-og${c}" role="group" aria-label="${h}"><div class="mk-oh">${h}</div>${b}</div>`, fl = $('#fl').value;
+    $('#fGroups').innerHTML = grp('Зона', opRows('#fz', zone)) + grp('T½ — как быстро возвращается к центру', opRows('#fhl'))
+      + grp('Показать только', ['touch', 'sq', 'bot'].map(v => `<button class="mk-chip" data-fs="#fl" data-v="${v}" aria-pressed="${fl === v}">${$('#fl').querySelector(`[value=${v}]`).textContent} <span class="cnt">${rows.length ? rows.filter(QUICK[v]).length : ''}</span></button>`).join(''), ' mk-oc')
+      + grp('Сколько монет проверять', [...$('#top').options].map(o => `<button class="mk-chip" data-fs="#top" data-v="${o.value}" aria-pressed="${$('#top').value === o.value}">${o.value}</button>`).join(''), ' mk-oc');
+    $('#fShow').textContent = `Показать ${n}`; return;
+  }
+  // «Порядок»: the only way to sort on a phone (no column headers there). The chosen chip again — the other direction
   const t = tabNow(), def = TABS[t].def[0], keys = [def, ...TABS[t].cols.filter(k => k !== def), 'sym', 'price'];
   const sName = k => k === 'ext' ? 'Сначала сигналы' : k === 'sym' ? 'Монета' : k === 'price' ? 'Цена' : COLS[k].h;
   const sortG = `<div class="mk-fg" role="group" aria-label="Порядок"><div class="mk-fh">Порядок</div><div class="mk-chips">`
     + keys.map(k => { const on = k === sortKey, arr = on && k !== 'ext' ? ` <span aria-hidden="true">${sortDir > 0 ? '↑' : '↓'}</span>` : '';
       return `<button class="mk-chip" data-sort="${k}" aria-pressed="${on}"${on && k !== 'ext' ? ` aria-label="${sName(k)}: ${sortDir > 0 ? 'по возрастанию' : 'по убыванию'}, нажмите — наоборот"` : ''}>${sName(k)}${arr}</button>`; }).join('') + '</div></div>';
   // a phone: the canvas's four groups first (FiltersSheetPhone), then what only the site has — «Показать», «Порядок», «Сколько монет»
-  const own = ([s]) => s === '#fl' || s === '#top', G = isPhone() ? [...FGROUPS.filter(g => !own(g)), ...FGROUPS.filter(own)] : FGROUPS;
+  const own = ([s]) => s === '#fl' || s === '#top', G = [...FGROUPS.filter(g => !own(g)), ...FGROUPS.filter(own)];
   const groups = G.map(([s, h]) => `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
     + [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}${s === '#fz' && zone[o.value] && rows.length ? ` <span class="cnt">${rows.filter(zone[o.value]).length}</span>` : ''}</button>`).join('')
     + '</div></div>');
-  if (isPhone()) groups.splice(5, 0, sortG); else groups.unshift(sortG);
+  groups.splice(5, 0, sortG);
   $('#fGroups').innerHTML = groups.join('');
-  const n = $('#tb').querySelectorAll('tr.row').length;
   $('#fShow').textContent = `Показать ${n} ${plural(n, ['монету', 'монеты', 'монет'])}`;
 }
 // «Ближайшие события» at the right of the bot's line: the strip shows what is near (a wide screen — all of them, narrower — the
@@ -1291,7 +1303,8 @@ $('#fPop').onclick = e => {
   const so = e.target.closest('[data-sort]');
   if (so) { const k = so.dataset.sort; if (k !== sortKey || k !== 'ext') sortBy(k); renderFilters(); $(`#fPop [data-sort="${k}"]`)?.focus(); return; }
   const c = e.target.closest('[data-fs]');
-  if (c) { const sel = $(c.dataset.fs); if (sel.value !== c.dataset.v) { sel.value = c.dataset.v; sel.dispatchEvent(new Event('change')); } renderFilters(); $(`#fPop [data-fs="${c.dataset.fs}"][data-v="${c.dataset.v}"]`)?.focus(); return; }
+  if (c) { const sel = $(c.dataset.fs), v = !isPhone() && c.dataset.fs === '#fl' && sel.value === c.dataset.v ? '' : c.dataset.v;   // a computer: «Касания» again — all
+    if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } renderFilters(); $(`#fPop [data-fs="${c.dataset.fs}"][data-v="${c.dataset.v}"]`)?.focus(); return; }
   if (e.target.closest('[data-fclear]')) { for (const s of ['#fz', '#fmin', '#fhl', '#fside']) $(s).selectedIndex = 0; setFl(''); filtersChanged(); renderFilters(); return; }
   if (e.target.closest('#fShow')) popClose(null, true);
 };
@@ -1399,8 +1412,10 @@ $('#tb').onclick = e => {
 };
 // the header is rebuilt with the tab: one listener on the row (click, Enter or Space on a header)
 const sortBy = k => setSort(k, sortKey === k ? -sortDir : (k === 'sym' || (k === 'pB' && tabNow() === 'rng') ? 1 : -1));
-$('#mhead').onclick = e => { const th = e.target.closest('th[data-s]'); if (th) sortBy(th.dataset.s); };
-$('#mhead').onkeydown = e => { const th = e.target.closest('th[data-s]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th.dataset.s); } };
+// the head: a column's own direction → the other one → the tab's own order again («Сначала сигналы» has no column)
+const headSort = k => { const t = tabNow(), d = k === 'sym' || (k === 'pB' && t === 'rng') ? 1 : -1; if (sortKey === k && sortDir !== d && k !== TABS[t].def[0]) setSort(...TABS[t].def); else sortBy(k); };
+$('#mhead').onclick = e => { const th = e.target.closest('th[data-s]'); if (th) headSort(th.dataset.s); };
+$('#mhead').onkeydown = e => { const th = e.target.closest('th[data-s]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); headSort(th.dataset.s); } };
 $('#sheetBack').onclick = () => history.state?.sheet ? history.back() : closeSheet();
 // a tablet's drawer and a phone's half sheet: a click on the veil beside it (the body's ::after) closes it like «Назад»
 document.body.addEventListener('click', e => { if (e.target === document.body && document.body.classList.contains('sheet')) $('#sheetBack').click(); });
