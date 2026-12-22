@@ -3304,3 +3304,9 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   .steps{grid-template-columns:1fr;gap:8px}.step{padding:14px 16px;gap:6px}.lr{grid-template-columns:1fr;gap:6px}
   .dpg summary{padding:10px 0;margin:0}.dask a{padding:12px 0;margin:-12px 0}
 }
+/* «Правовая информация»: one text without cards; the list starts beside the first section */
+.dgrid:has(.dlaw):not(.hidden){grid-template-columns:200px minmax(0,720px)}.dtoc:has(+.dlaw){padding-top:92px;top:calc(var(--top-h) - 44px)}
+.dlaw{display:block;line-height:1.65}.dlaw h2{margin-bottom:8px}.dlaw .dsub{color:var(--faint)}.dlaw h3{margin:26px 0 10px}
+.dlaw ul{margin:0;padding-left:20px}.dlaw ul+p{margin-top:10px}.dlaw .hs>p:last-child{margin-bottom:0}.dpg.dlaw a{color:var(--acc)}
+@media(max-width:1023px){.dgrid:has(.dlaw):not(.hidden){grid-template-columns:minmax(0,1fr)}.dtoc:has(+.dlaw){padding-top:0}}
+.wrap>section{scroll-margin-top:120px}   /* the browser scrolls to a section named by the address: its heading went under the top bar */

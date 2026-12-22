@@ -287,7 +287,7 @@ function renderChangelog() {
 function start(h) {
 Object.assign(hooks, h);
 $('#hGlossD').addEventListener('toggle', fillHelpGloss);
-helpFind(docStart($('#help')));
+helpFind(docStart($('#help'))); docStart($('#legal'));
 $('#learnBody').addEventListener('click', e => {
   const x = learnLesson();
   if (e.target.closest('#lDone') && x) {

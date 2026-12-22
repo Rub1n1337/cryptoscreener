@@ -1,0 +1,47 @@
+{
+  "title": "«Правовая информация»",
+  "wave": "11",
+  "about": "Доска нарисована без стекла (DESIGN-V4-GUIDE.md §2, п. 10). На доске текст сокращён: пункты «Сервис предоставляется «как есть»», «Условия могут меняться» и часть третьего раздела есть только на сайте, поэтому ниже второго раздела высоты от начала страницы не сверяются.",
+  "site": {
+    "hash": "#legal",
+    "do": [
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "Legal",
+      "theme": "dark"
+    },
+    {
+      "board": "LegalLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"t0","what":"раздел","board":"main a.toc >> nth=0","site":"#legal .dtoc button >> nth=0","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t1","what":"раздел","board":"main a.toc >> nth=1","site":"#legal .dtoc button >> nth=1","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t2","what":"раздел","board":"main a.toc >> nth=2","site":"#legal .dtoc button >> nth=2","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t3","what":"раздел","board":"main a.toc >> nth=3","site":"#legal .dtoc button >> nth=3","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t4","what":"раздел","board":"main a.toc >> nth=4","site":"#legal .dtoc button >> nth=4","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t5","what":"раздел","board":"main a.toc >> nth=5","site":"#legal .dtoc button >> nth=5","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"t6","what":"раздел","board":"main a.toc >> nth=6","site":"#legal .dtoc button >> nth=6","props":["x","y","w","h","fs","fw","color","text"]},
+    {"id":"h","what":"заголовок","board":"main h1","site":"#legal h2","props":["x","y","h","fs","fw","color","text"]},
+    {"id":"sub","what":"редакция","board":"main h1 + p","site":".dsub","props":["x","y","fs","lh","color","text"]},
+    {"id":"h0","what":"О сервисе","board":"main h2 >> nth=0","site":"#legal .hs >> nth=0 >> h3","props":["x","y","fs","fw","color","text"]},
+    {"id":"p0","what":"текст","board":"main .doc > p >> nth=1","site":"#legal .hs >> nth=0 >> p","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"a0","what":"ссылка","board":"main .doc > p >> nth=1 >> a","site":"#legal .hs >> nth=0 >> a","props":["x","y","color","text"]},
+    {"id":"h1","what":"Условия использования","board":"main h2 >> nth=1","site":"#legal .hs >> nth=1 >> h3","props":["x","y","fs","fw","color","text"]},
+    {"id":"u1","what":"список","board":"main ul >> nth=0","site":"#legal .hs >> nth=1 >> ul","props":["x","y","w","pad","gap"]},
+    {"id":"l0","what":"пункт","board":"main ul >> nth=0 >> li >> nth=0","site":"#legal .hs >> nth=1 >> li >> nth=0","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"l1","what":"пункт","board":"main ul >> nth=0 >> li >> nth=1","site":"#legal .hs >> nth=1 >> li >> nth=1","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"l2","what":"пункт","board":"main ul >> nth=0 >> li >> nth=2","site":"#legal .hs >> nth=1 >> li >> nth=2","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"h2","what":"Какие данные хранятся","board":"main h2 >> nth=2","site":"#legal .hs >> nth=2 >> h3","props":["x","fs","fw","color","text"]},
+    {"id":"p2","what":"текст","board":"main .doc > p >> nth=2","site":"#legal .hs >> nth=2 >> p","rel":"h2","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"u2","what":"список","board":"main ul >> nth=1","site":"#legal .hs >> nth=2 >> ul","rel":"h2","props":["x","y","w","pad","gap"]},
+    {"id":"b2","what":"выделенное","board":"main ul >> nth=1 >> b >> nth=0","site":"#legal .hs >> nth=2 >> li >> nth=0 >> b","rel":"h2","props":["x","y","fw","color","text"]}
+  ],
+  "known": []
+}
