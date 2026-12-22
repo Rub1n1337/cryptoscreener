@@ -15,6 +15,7 @@
 //                                                    support.js in it) and the pictures side by side «board | site»
 //   node tests/canvas-diff.mjs --boards=<dir> --snap  write the board numbers (after a new canvas copy or a map change), then compare
 //   --skip=chart-full,chart-book                     all maps but these (CI runs the charts and the other screens as two jobs)
+//   --jobs=2                                         that many maps at a time, each in a process of its own (CI: 2 by itself when there are many maps)
 //   --url=http://localhost:8000/index.html          a site already served (CI); without it the script serves this folder itself
 //   CHROME=<path to chrome / msedge>                 a local browser instead of Playwright's own
 //
@@ -27,6 +28,7 @@
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, appendFileSync } from 'node:fs';
 import { join, extname, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -218,6 +220,20 @@ async function steps(page, list = []) {
 // cancelled it, with no report (15.12: «ChartFullSet» on a site without the sets). The board turns red by name, the others go on
 const BOARD_MS = 90_000;
 const within = (p, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what}: не ответила за ${BOARD_MS / 1000} с`)), BOARD_MS); })]).finally(() => clearTimeout(t)); };
+// many maps: the same script on a share of them each, side by side (the phone's boards doubled the CI job); one report of all
+const JOBS = Math.min(+arg('jobs', process.env.CI && maps.length > 12 ? 2 : 1), maps.length), PART = arg('part');
+if (JOBS > 1) {
+  const n = m => JSON.parse(readFileSync(join(MAPS, m + '.json'), 'utf8')).variants.length;
+  const parts = Array.from({ length: JOBS }, () => ({ maps: [], n: 0 }));
+  for (const m of [...maps].sort((a, b) => n(b) - n(a))) { const p = parts.reduce((a, b) => b.n < a.n ? b : a); p.maps.push(m); p.n += n(m); }
+  const rest = process.argv.slice(2).filter(a => !/^--(only|skip|jobs|part)=/.test(a));
+  const codes = await Promise.all(parts.map((p, i) => new Promise(done => {
+    const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...rest, '--jobs=1', `--part=${i + 1}`, '--only=' + p.maps.join(',')], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
+    let out = ''; c.stdout.on('data', d => out += d); c.on('close', code => { console.log(out); if (summary) appendFileSync(summary, out.split('\n').filter(l => !l.startsWith('::')).join('\n')); done(code ?? 1); });
+  })));
+  writeFileSync(join(OUT, 'report.md'), parts.map((p, i) => { const f = join(OUT, `report-${i + 1}.md`); return existsSync(f) ? readFileSync(f, 'utf8') : `Часть ${i + 1} (${p.maps.join(', ')}) не дошла до отчёта.\n`; }).join('\n'));
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
 // no hinting: on Linux Chromium otherwise rounds every letter's width to a whole pixel (a button came out 3 px off the board's numbers, taken on Windows)
 const browser = await chromium.launch({ args: ['--font-render-hinting=none'], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
 let boardSrv = null, siteSrv = null;
@@ -389,7 +405,7 @@ for (const name of maps) {
     console.log(`written tests/canvas-map/${name}.board.json`);
   }
 }
-writeFileSync(join(OUT, 'report.md'), report.join('\n') + '\n');
+writeFileSync(join(OUT, PART ? `report-${PART}.md` : 'report.md'), report.join('\n') + '\n');
 await browser.close();
 boardSrv?.srv.close(); siteSrv?.srv.close();
 console.log(red ? `\n${red} board(s) differ — tests/canvas-out/report.md` : '\nall boards match');

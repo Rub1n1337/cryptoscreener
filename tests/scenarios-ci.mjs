@@ -1286,6 +1286,66 @@ scenario('pressed-buttons', async () => {
   const B = await tab(await context(fakeServer(), { sr_intro: false })); await until(B, () => document.querySelector('#intro').checkVisibility({ visibilityProperty: true }), null, 'the first visit'); await quiet(B); await press(B, '#introHelp'); await press(B, '#introOk');
 });
 
+// v4 wave 12, a phone: what lies over the page takes every tap (M1: a tap beside the events pressed the coin under it), «Назад» closes one thing
+const cls = (p, s, c) => p.evaluate(([s, c]) => document.querySelector(s).classList.contains(c), [s, c]);
+const tapAt = async (p, x, y) => { await p.touchscreen.tap(x, y); await quiet(p); };
+scenario('phone-sheets', async () => {
+  const A = await tab(await context(fakeServer(), { sr_ev: [{ id: 'e1', t: Date.now() - 6e5, kind: 'sig', title: '▲ LONG ETH/USDT — новый сигнал', body: 'сила 68', link: 'c:ETHUSDT' }] }, UID1, true));
+  const coinOpen = () => A.evaluate(() => document.body.classList.contains('sheet')), rows = () => A.evaluate(() => document.querySelectorAll('#tb tr.row').length);
+  // the events: a page of their own, taps all over it press nothing of the market
+  await A.tap('#ntf'); await until(A, () => document.querySelector('#evp').classList.contains('open'), null, 'the events');
+  eq(await A.evaluate(() => [[8, 300], [195, 420], [380, 560], [195, 835], [40, 835]].filter(([x, y]) => !document.elementFromPoint(x, y).closest('#evp'))), [], 'the events cover the whole screen');
+  for (const y of [420, 480, 540]) await tapAt(A, 195, y);
+  eq([await coinOpen(), await A.evaluate(() => location.hash.slice(0, 7))], [false, '#market'], 'nothing under the events is pressed');
+  await A.goBack(); await until(A, () => !document.querySelector('#evp').classList.contains('open'), null, '«Назад» closes the events'); eq(await A.evaluate(() => location.hash.slice(0, 7)), '#market', 'still the market');
+  // «Ещё»: beside its rows — nothing; the current section's tab closes it; a row takes the sheet's own step of the history
+  await A.tap('#navMore'); await drawer(A, '#navSheet'); await quiet(A); await A.goBack(); await drawer(A, '#navSheet', false); eq(await coinOpen(), false, 'the list is not pressed');
+  await A.tap('#navMore'); await drawer(A, '#navSheet'); await quiet(A); await A.tap('#navSheet [data-nm=help]'); await until(A, () => location.hash === '#help', null, 'the help'); await quiet(A);
+  await A.goBack(); await until(A, () => /^#market/.test(location.hash) && document.querySelector('#navSheet').classList.contains('hidden'), null, '«Назад» returns to the market');
+  // the filters: the dim closes them and presses nothing; a chip filters, «Сбросить» gives all back
+  const all = await rows(); await A.evaluate(() => scrollTo(0, 0)); await A.tap('#more'); await until(A, () => document.querySelector('#fPop').classList.contains('open'), null, 'the filters'); await quiet(A);
+  await tapAt(A, 195, 70); eq([await cls(A, '#fPop', 'open'), await coinOpen()], [false, false], 'the dim closes the filters');
+  await A.tap('#more'); await quiet(A); await A.locator('#fPop button:has-text("от 80")').tap(); await quiet(A); ok(await rows() < all, 'the filter works');
+  await A.locator('#fPop .mk-quiet:has-text("Сбросить")').tap(); await quiet(A); eq(await rows(), all, '«Сбросить» gives all the coins'); await A.goBack(); await until(A, () => !document.querySelector('#fPop').classList.contains('open'), null, '«Назад» closes the filters');
+  // the radar: a side's chip and its table
+  await A.evaluate(async () => { const { rows } = await import('/app/market.js'); rows[1].pB = 1.05; });
+  await A.tap('#c1r'); await drawer(A, '#radWin'); await quiet(A); await A.tap('#radLg [data-rz=hi]'); await quiet(A);
+  const n = await A.evaluate(() => +document.querySelector('#radLg [data-rz=hi] .mono').textContent); ok(n > 0, 'coins above the usual');
+  await A.tap('#radCoin [data-rtab]'); await drawer(A, '#radWin', false); await quiet(A); ok(await rows() < all, 'the table of the chosen side');
+});
+scenario('phone-journal-backtest', async () => {
+  const ctx = await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [pos('o1', 'BTCUSDT'), pos('o2', 'ETHUSDT')], closed: [], on: false }, sr_jon: false }, UID1, true), A = await tab(ctx, '#journal');
+  // closing all: the question's sheet; «Назад» and «Отмена» close nothing
+  await click(A, '#jcloseAll'); await dlgOpen(A); await quiet(A); await A.goBack(); await drawer(A, '#dlg', false); eq((await ls(A, 'sr_journal')).open.length, 2, '«Назад» closes no position');
+  await click(A, '#jcloseAll'); await dlgOpen(A); await quiet(A); await A.tap('#dlgOk'); await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).open.length === 0, null, 'both are closed');
+  await A.evaluate(() => { location.hash = '#backtest'; }); await A.evaluate(() => { const top = document.querySelector('#btTop'); top.value = 'custom'; top.dispatchEvent(new Event('change', { bubbles: true })); const c = document.querySelector('#btCustom'); c.value = 'BTC, ETH, SOL'; c.dispatchEvent(new Event('input')); });
+  eq(await A.evaluate(() => !!document.querySelector('#btSum').offsetWidth), false, 'no bar before a result');
+  await click(A, '#btRun'); await until(A, () => /^Готово/.test(document.querySelector('#btNote').textContent), null, 'the run', 30_000); await quiet(A);
+  // the trades are a page of their own; its arrow and «Назад» bring the result
+  const pg = () => cls(A, '#btTradesP', 'pg');
+  await A.tap('#btSumTr'); await quiet(A); eq(await pg(), true, 'the trades page'); await A.tap('#btTrX'); await quiet(A); eq(await pg(), false, 'its arrow');
+  await A.tap('#btSumTr'); await quiet(A); await A.goBack(); await quiet(A); eq([await pg(), await A.evaluate(() => location.hash.slice(0, 9))], [false, '#backtest'], '«Назад» stays in the backtest');
+  // «Что проверяли»: a row opens the form at its field
+  await A.locator('#btSet [data-bs=btStart]').tap(); await quiet(A); eq(await A.evaluate(() => [document.activeElement.id, !!document.querySelector('#btStart').offsetWidth]), ['btStart', true], 'the form at the money');
+});
+scenario('phone-chart', async () => {
+  const A = await tab(await context(fakeServer(), { sr_v4mv: true }, UID1, true));
+  await A.tap('#tb tr.row[data-sym=BTCUSDT] .coin b'); await until(A, () => document.body.classList.contains('sheet') && !!window.__sr.chx?.panes()[0]?.geo, null, 'the coin with its chart'); await A.tap('#cExp');
+  await until(A, () => document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#bNav').offsetWidth, null, 'the full chart and its bar'); await A.waitForTimeout(600);
+  const pop = () => A.evaluate(() => !document.querySelector('.bpop').classList.contains('hidden')), draws = () => A.evaluate(() => JSON.stringify(localStorage.getItem('sr_bdraw') || ''));
+  // each sheet of the bar opens over the dim; a tap on the dim closes it and neither draws nor picks
+  const d0 = await draws();
+  for (const k of ['draw', 'more']) { await A.tap(`#bNav [data-nav=${k}]`); await quiet(A); eq(await pop(), true, k + ': the sheet'); await A.waitForTimeout(400); await tapAt(A, 150, 200); eq([await pop(), await draws() === d0, await cls(A, '#market', 'bx')], [false, true, true], k + ': the dim closes it'); }
+  // the star is the market's favourite
+  const f0 = await ls(A, 'sr_favs') || []; await A.tap('#bStar'); await quiet(A); eq((await ls(A, 'sr_favs')).includes('BTCUSDT'), !f0.includes('BTCUSDT'), 'the favourite'); await A.tap('#bStar'); await quiet(A);
+  // the coins at the side: a coin from the list changes the chart and closes the list
+  await A.tap('#bNav [data-nav=coins]'); await until(A, () => document.querySelector('#bSide').classList.contains('open') && !!document.querySelector('#bList [data-sym=ETHUSDT]'), null, 'the coins'); await A.waitForTimeout(400);
+  await click(A, '#bList [data-sym=ETHUSDT]'); await until(A, () => !document.querySelector('#bSide').classList.contains('open') && /ETH/.test(document.querySelector('#bCoinBtn').textContent), null, 'another coin');
+  // on its side the arrow is in the bar; upright it is in the header
+  await A.setViewportSize({ width: 844, height: 390 }); await until(A, () => !!document.querySelector('#bNav [data-nav=x]').offsetWidth, null, 'the arrow of the bar on its side'); await A.setViewportSize({ width: 390, height: 844 }); await quiet(A);
+  await A.tap('#bCollapse'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'back to the coin');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();
