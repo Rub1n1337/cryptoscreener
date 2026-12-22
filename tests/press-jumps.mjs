@@ -17,7 +17,7 @@ import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, extname, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { open, freeze } from './fake-site.mjs';
+import { open } from './fake-site.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d = null) => { const a = process.argv.find(x => x.startsWith(`--${k}=`)); return a != null ? a.slice(k.length + 3) : d; };
@@ -378,7 +378,6 @@ const dxy = (a, b) => ({ dx: +(b.x - a.x).toFixed(1), dy: +(b.y - a.y).toFixed(1
 function analyze(meta, base, samples) {
   const res = { ...meta, base: { rect: base.rect, scrollY: base.scrollY, clickHit: base.clickHit, page: base.page, hash: base.hash, neighbors: base.neighbors },
     samples, finding: false, reasons: [] };
-  const times = [50, 150, 400, 1000, 2000];
   // samples are in time order; add the missing flag if evaluate failed
   const S = samples;
   // window opened
@@ -391,7 +390,6 @@ function analyze(meta, base, samples) {
   res.nav = navS ? { page: navS.page || null, hash: navS.hash || null } : null;
   // pressed element shift, changes of position, missing
   const isThere = s => !!(s && s.found && s.rect && s.rect.w >= 1 && s.rect.h >= 1);
-  const found = S.filter(isThere);
   let maxShift = { dx: 0, dy: 0, dist: 0, t: null };
   let changes = 0, prev = base.rect;
   for (const s of S) {
@@ -463,7 +461,7 @@ try {
   await addDelay(page);
   page.setDefaultTimeout(30_000);
   const targetUrl = baseUrl + sc.route;
-  const ready = READY[sc.need] || READY_COMMON;
+  const ready = READY[sc.need];
 
   // first load: baseline state (signed in as fake-site seeded it) and the screen ready
   await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
@@ -508,13 +506,11 @@ try {
       targets = all.slice(FROM, end).map((it, k) => [FROM + k, it]);
     }
     const elements = [];
-    let n = 0;
     for (const [idx, desc] of targets) {
-      n++;
       const t0 = Date.now();
       let elRes = { index: idx, ...desc, ok: false };
       try {
-        const readyOk = await loadClean();
+        await loadClean();
         // after a reload the collection order should be the same; find by key/selector
         const prep = await page.evaluate(({ scope, idx, key }) => window.__PJ.prepare(scope, idx, key), { scope: sc.scope, idx, key: desc.key });
         if (!prep.ok) {
