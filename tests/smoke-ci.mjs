@@ -109,6 +109,7 @@ if (VISUAL) {
         await settle(page);
         await page.waitForTimeout(1500);
         await shot('market-card');
+        await page.mouse.move(1, 1);   // off the journal's chart, which now lies where the row was: its balance followed the pointer
       } else lines.push('- market: no row to press');
       for (const t of ['journal', 'backtest', 'learn'].filter(t => !(ENGINE === 'webkit' && t === WEBKIT_SKIP))) {
         await page.evaluate(h => { location.hash = h; }, '#' + t);
