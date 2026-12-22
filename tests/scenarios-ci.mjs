@@ -472,6 +472,11 @@ scenario('chart-shows', async () => {
   await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && window.__t.bcv.length > 5, null, 'the full screen'); await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(800);
   eq((await got(true)).slice(0, 3), [[true, true, true], true, true], 'the full screen: the prices, its own volume and RSI'); await click(A, '#bIndBtn'); eq(await A.evaluate(() => document.querySelector('#bChp').checked), true, 'its switch is the same');
   await click(A, '#bChp'); eq([(await got(true))[0], (await ls(A, 'sr_settings')).chp], [[false, false, false], false], 'off for both');
+  // the clusters' numbers and the markers / bubbles are the same trades: one of them at a time (canvas IndicatorRules, 22.12)
+  eq(await A.evaluate(async () => {
+    const p = (await import('/app/chart-pane.js')).act(), run = wide => { const n = []; p.on = id => ['fp', 'mk', 'bubbles'].includes(id); p.drawFootprint = () => { n.push('fp'); return wide; }; p.drawMarkers = () => n.push('mk'); p.drawBubbles = () => n.push('bub'); p.draw(); return [...new Set(n)]; };
+    try { return [run(false), run(true)]; } finally { for (const k of ['on', 'drawFootprint', 'drawMarkers', 'drawBubbles']) delete p[k]; }
+  }), [['fp', 'mk', 'bub'], ['fp']], 'numbers on the screen: no markers, no bubbles');
 });
 // the full screen's chart by its board (ChartFull): the candles' number, the last one at the edge, the signal in words, no prices at the
 // channel's borders; the change over 24 hours is one number in the table, the card and the full screen
