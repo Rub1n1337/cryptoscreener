@@ -533,12 +533,12 @@
     "chip-sig": {
      "sel": "span.chip >> nth=2",
      "vars": {},
-     "x": 114.8,
-     "y": 0,
+     "x": 46.2,
+     "y": 231.7,
      "w": 98.4,
      "h": 32,
-     "r": 213.2,
-     "b": 32,
+     "r": 144.6,
+     "b": 263.7,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -561,7 +561,10 @@
      "words": "Сигналы #",
      "ax": 114.8,
      "ay": 231.7,
-     "rel": "chips"
+     "rel": [
+      "chip-all",
+      null
+     ]
     },
     "filters": {
      "sel": "div:has(> div > span.chip) > button",
@@ -1206,11 +1209,11 @@
      "sel": "span.chip >> nth=2 >> .mono",
      "vars": {},
      "x": 196.4,
-     "y": 7.5,
+     "y": 239.2,
      "w": 7.8,
      "h": 17,
      "r": 204.2,
-     "b": 24.5,
+     "b": 256.2,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -1230,10 +1233,7 @@
      "grads": 0,
      "shadows": 0,
      "text": "2",
-     "words": "#",
-     "ax": 196.4,
-     "ay": 239.2,
-     "rel": "chips"
+     "words": "#"
     },
     "filters-i": {
      "sel": "div:has(> div > span.chip) > button >> svg",
@@ -1835,12 +1835,12 @@
     "chip-sig": {
      "sel": "span.chip >> nth=2",
      "vars": {},
-     "x": 114.8,
-     "y": 0,
+     "x": 46.2,
+     "y": 231.7,
      "w": 98.4,
      "h": 32,
-     "r": 213.2,
-     "b": 32,
+     "r": 144.6,
+     "b": 263.7,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -1863,7 +1863,10 @@
      "words": "Сигналы #",
      "ax": 114.8,
      "ay": 231.7,
-     "rel": "chips"
+     "rel": [
+      "chip-all",
+      null
+     ]
     },
     "filters": {
      "sel": "div:has(> div > span.chip) > button",
@@ -2508,11 +2511,11 @@
      "sel": "span.chip >> nth=2 >> .mono",
      "vars": {},
      "x": 196.4,
-     "y": 7.5,
+     "y": 239.2,
      "w": 7.8,
      "h": 17,
      "r": 204.2,
-     "b": 24.5,
+     "b": 256.2,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -2532,10 +2535,7 @@
      "grads": 0,
      "shadows": 0,
      "text": "2",
-     "words": "#",
-     "ax": 196.4,
-     "ay": 239.2,
-     "rel": "chips"
+     "words": "#"
     },
     "filters-i": {
      "sel": "div:has(> div > span.chip) > button >> svg",
@@ -3137,12 +3137,12 @@
     "chip-sig": {
      "sel": "span.chip >> nth=2",
      "vars": {},
-     "x": 114.8,
-     "y": 0,
+     "x": 46.2,
+     "y": 250.5,
      "w": 98.4,
      "h": 32,
-     "r": 213.2,
-     "b": 32,
+     "r": 144.6,
+     "b": 282.5,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -3165,7 +3165,10 @@
      "words": "Сигналы #",
      "ax": 114.8,
      "ay": 250.5,
-     "rel": "chips"
+     "rel": [
+      "chip-all",
+      null
+     ]
     },
     "filters": {
      "sel": "div:has(> div > span.chip) > button",
@@ -3810,11 +3813,11 @@
      "sel": "span.chip >> nth=2 >> .mono",
      "vars": {},
      "x": 196.4,
-     "y": 7.5,
+     "y": 258,
      "w": 7.8,
      "h": 17,
      "r": 204.2,
-     "b": 24.5,
+     "b": 275,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -3834,10 +3837,7 @@
      "grads": 0,
      "shadows": 0,
      "text": "2",
-     "words": "#",
-     "ax": 196.4,
-     "ay": 258,
-     "rel": "chips"
+     "words": "#"
     },
     "filters-i": {
      "sel": "div:has(> div > span.chip) > button >> svg",
@@ -4439,12 +4439,12 @@
     "chip-sig": {
      "sel": "span.chip >> nth=2",
      "vars": {},
-     "x": 114.8,
-     "y": 0,
+     "x": 46.2,
+     "y": 231.7,
      "w": 98.4,
      "h": 32,
-     "r": 213.2,
-     "b": 32,
+     "r": 144.6,
+     "b": 263.7,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -4467,7 +4467,10 @@
      "words": "Сигналы #",
      "ax": 114.8,
      "ay": 231.7,
-     "rel": "chips"
+     "rel": [
+      "chip-all",
+      null
+     ]
     },
     "filters": {
      "sel": "div:has(> div > span.chip) > button",
@@ -5112,11 +5115,11 @@
      "sel": "span.chip >> nth=2 >> .mono",
      "vars": {},
      "x": 196.4,
-     "y": 7.5,
+     "y": 239.2,
      "w": 7.8,
      "h": 17,
      "r": 204.2,
-     "b": 24.5,
+     "b": 256.2,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -5136,10 +5139,7 @@
      "grads": 0,
      "shadows": 0,
      "text": "2",
-     "words": "#",
-     "ax": 196.4,
-     "ay": 239.2,
-     "rel": "chips"
+     "words": "#"
     },
     "filters-i": {
      "sel": "div:has(> div > span.chip) > button >> svg",
@@ -5741,12 +5741,12 @@
     "chip-sig": {
      "sel": "span.chip >> nth=2",
      "vars": {},
-     "x": 114.8,
-     "y": 0,
+     "x": 46.2,
+     "y": 231.7,
      "w": 98.4,
      "h": 32,
-     "r": 213.2,
-     "b": 32,
+     "r": 144.6,
+     "b": 263.7,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -5769,7 +5769,10 @@
      "words": "Сигналы #",
      "ax": 114.8,
      "ay": 231.7,
-     "rel": "chips"
+     "rel": [
+      "chip-all",
+      null
+     ]
     },
     "filters": {
      "sel": "div:has(> div > span.chip) > button",
@@ -6414,11 +6417,11 @@
      "sel": "span.chip >> nth=2 >> .mono",
      "vars": {},
      "x": 196.4,
-     "y": 7.5,
+     "y": 239.2,
      "w": 7.8,
      "h": 17,
      "r": 204.2,
-     "b": 24.5,
+     "b": 256.2,
      "shown": true,
      "fs": 13,
      "fw": 400,
@@ -6438,10 +6441,7 @@
      "grads": 0,
      "shadows": 0,
      "text": "2",
-     "words": "#",
-     "ax": 196.4,
-     "ay": 239.2,
-     "rel": "chips"
+     "words": "#"
     },
     "filters-i": {
      "sel": "div:has(> div > span.chip) > button >> svg",

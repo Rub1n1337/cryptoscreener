@@ -1,7 +1,7 @@
 {
   "title": "«Рынок» на телефоне (390, 320) с шапкой и нижней панелью",
   "wave": "4",
-  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета. Строки списка — первая на доске и первая на сайте.",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета. Строки списка — первая на доске и первая на сайте. «▾» в чипе таймфрейма рисует системный шрифт, в CI он шире: ширина чипа и сдвиг соседей не сверяются.",
   "site": { "hash": "#market", "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
     "do": [{ "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'" },
       { "eval": "const ts = [...document.querySelectorAll('#tb tr.row .tag')], put = (i, c, t) => { ts[i].className = 'tag ' + c; ts[i].textContent = t; }; put(0, 'loc', '▲ LONG'); put(1, 'upc weak', '▼ SHORT'); put(2, 'lo', 'касание ↓ 14:00'); put(3, 'lout', 'за границей ↓')", "wait": 100 }] },
@@ -32,9 +32,9 @@
     { "id": "bot-2", "what": "«свеча 4ч через …»", "board": ".sc-host > div > a >> nth=0 >> :scope > span >> nth=1 >> :scope > span >> nth=1", "site": "#evNext", "rel": "bot", "props": ["x", "fs", "fw", "color"] },
 
     { "id": "chips", "what": "строка чипов", "board": "div:has(> div > span.chip)", "site": "#market .mk-bar", "rel": [null, "bot"], "props": ["x", "y", "h"] },
-    { "id": "chip-tf", "what": "чип «4ч ▾»", "board": "span.chip >> nth=0", "site": "#ttf", "rel": "chips", "props": ["x", "y", "w", "h", "radius", "bg", "border", "fs", "fw", "color"] },
-    { "id": "chip-all", "what": "чип «Все» (выбран)", "board": "span.chip.on", "site": "#mkQs .mk-q[data-q='']", "rel": "chips", "props": ["x", "y", "h", "radius", "bg", "border", "fs", "color"] },
-    { "id": "chip-sig", "what": "чип «Сигналы N»", "board": "span.chip >> nth=2", "site": "#mkQs .mk-q[data-q='sig']", "rel": "chips", "props": ["x", "h", "radius", "bg", "border", "fs", "color"] },
+    { "id": "chip-tf", "what": "чип «4ч ▾»", "board": "span.chip >> nth=0", "site": "#ttf", "rel": "chips", "props": ["x", "y", "h", "radius", "bg", "border", "fs", "fw", "color"] },
+    { "id": "chip-all", "what": "чип «Все» (выбран)", "board": "span.chip.on", "site": "#mkQs .mk-q[data-q='']", "rel": "chips", "props": ["y", "h", "radius", "bg", "border", "fs", "color"] },
+    { "id": "chip-sig", "what": "чип «Сигналы N»", "board": "span.chip >> nth=2", "site": "#mkQs .mk-q[data-q='sig']", "rel": ["chip-all", null], "props": ["x", "h", "radius", "bg", "border", "fs", "color"] },
     { "id": "filters", "what": "кнопка фильтров", "board": "div:has(> div > span.chip) > button", "site": "#more", "rel": [null, "chips"], "props": ["r", "y", "w", "h", "radius", "bg"] },
 
     { "id": "row", "what": "строка списка", "board": "div.pl > a >> nth=0", "site": "#tb tr.row >> nth=0", "rel": [null, "chips"], "props": ["x", "y", "w", "h", "bg"] },
@@ -58,7 +58,7 @@
     {"id":"bell-i","what":"колокольчик, значок","board":"header.pb >> button >> nth=1 >> svg","site":"#ntf svg","props":["x","y","w","h"]},
     {"id":"bot-dot","what":"точка бота: посередине карточки","board":".sc-host > div > a >> nth=0 >> :scope > span >> nth=0","site":"#mkStrip .bn-dot","rel":"bot","props":["x","y","w","h"]},
     {"id":"bot-arrow","what":"стрелка карточки бота","board":".sc-host > div > a >> nth=0 >> svg","site":"#mkStrip .mk-chev","rel":"bot","props":["r","y","w","h"]},
-    {"id":"chip-n","what":"число в чипе «Сигналы»","board":"span.chip >> nth=2 >> .mono","site":"#qSig","rel":"chips","props":["x","fs","font","color"]},
+    {"id":"chip-n","what":"число в чипе «Сигналы»","board":"span.chip >> nth=2 >> .mono","site":"#qSig","props":["fs","font","color"]},
     {"id":"filters-i","what":"значок фильтров","board":"div:has(> div > span.chip) > button >> svg","site":"#more svg","rel":[null,"chips"],"props":["y","w","h"]},
     {"id":"str-fw","what":"«сила N»: толщина","board":"div.pl > a >> nth=0 >> :scope > span.mono >> nth=1","site":"#tb tr.row >> nth=0 >> td[data-l=\"сила\"] > b","props":["fw"]}
   ],
