@@ -225,12 +225,13 @@ const loadOldChangelog = () => { if (oldAsked) return; oldAsked = true; import('
 function renderChangelog() {
   $('#ver').textContent = 'v' + CHANGELOG[0].v;
   $('#ver').classList.toggle('fresh', load('sr_seenv', null) !== CHANGELOG[0].v);   // a dot until the latest version is seen
-  const item = c => `<div class="cl-item"><div style="font-weight:600;font-size:16px"><span class="tag" style="margin-right:8px">v${c.v}</span>${c.title} <span class="faint" style="font-weight:400;font-size:12px">· ${c.date}</span></div>
-     <ul>${c.items.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
-  // the latest three are open; older ones fold away so the page doesn't run for screens. Versions before 2.40 live in
+  $('#clVer').textContent = 'версия ' + CHANGELOG[0].v;
+  const item = c => `<article class="cl-item"><div class="cl-v"><span class="mono">${c.v}</span><span>${c.date}</span></div>
+     <div><h3>${c.title}${c === CHANGELOG[0] ? '<span class="cl-new">новое</span>' : ''}</h3><ul>${c.items.map(i => `<li>${i}</li>`).join('')}</ul></div></article>`;
+  // the latest four are open; older ones fold away so the page doesn't run for screens. Versions before 2.40 live in
   // changelog.js and come when the page is opened (loadOldChangelog), so the site's first load doesn't carry them
-  const old = [...CHANGELOG.slice(3), ...CHANGELOG_OLD];
-  $('#changelog').innerHTML = CHANGELOG.slice(0, 3).map(item).join('')
+  const old = [...CHANGELOG.slice(4), ...CHANGELOG_OLD];
+  $('#changelog').innerHTML = CHANGELOG.slice(0, 4).map(item).join('')
     + (old.length ? `<details class="clold"><summary>Ранние обновления <span class="mute">· ${old.length} ${plural(old.length, ['версия', 'версии', 'версий'])}, с v${old[old.length - 1].v} по v${old[0].v}</span></summary>${old.map(item).join('')}</details>` : '');
 }
 

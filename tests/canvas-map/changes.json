@@ -1,0 +1,43 @@
+{
+  "title": "«Что нового» (записи на доске старее: сверяются первая и вторая, без высот)",
+  "wave": "11",
+  "about": "Доска нарисована без стекла (DESIGN-V4-GUIDE.md §2, п. 10).",
+  "site": {
+    "hash": "#changes",
+    "do": [
+      {
+        "eval": "document.documentElement.dataset.glass = '0'"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "Changes",
+      "theme": "dark"
+    },
+    {
+      "board": "ChangesLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"h","what":"заголовок","board":"main h1","site":"#changes h2","props":["x","y","h","fs","fw","color","text"]},
+    {"id":"v","what":"версия","board":"main h1 + span","site":"#clVer","props":["x","y","fs","font","color"]},
+    {"id":"tg","what":"Telegram владельца","board":"main a >> nth=0","site":"#changes .cl-h a","props":["r","y","fs","color","text"]},
+    {"id":"p","what":"пояснение","board":"main p","site":"#changes .cl-p","props":["x","y","fs","color","text"]},
+    {"id":"a0","what":"запись","board":"main article >> nth=0","site":"#changelog > .cl-item >> nth=0","props":["x","y","w","pad","gap","bw"]},
+    {"id":"n0","what":"номер","board":"main article >> nth=0 >> .mono","site":"#changelog > .cl-item >> nth=0 >> .mono","rel":"a0","props":["x","y","fs","font","color"]},
+    {"id":"d0","what":"дата","board":"main article >> nth=0 >> .mono + span","site":"#changelog > .cl-item >> nth=0 >> .cl-v span >> nth=1","rel":"a0","props":["x","y","fs","color"]},
+    {"id":"t0","what":"название","board":"main article >> nth=0 >> h2","site":"#changelog > .cl-item >> nth=0 >> h3","rel":"a0","props":["x","fs","fw","color"]},
+    {"id":"l0","what":"пункт","board":"main article >> nth=0 >> li >> nth=0","site":"#changelog > .cl-item >> nth=0 >> li >> nth=0","rel":"a0","props":["x","y","fs","lh","color"]},
+    {"id":"u0","what":"список","board":"main article >> nth=0 >> ul","site":"#changelog > .cl-item >> nth=0 >> ul","rel":"a0","props":["x","w","pad","gap"]},
+    {"id":"a1","what":"запись","board":"main article >> nth=1","site":"#changelog > .cl-item >> nth=1","props":["x","w","pad","gap","bw"]},
+    {"id":"n1","what":"номер","board":"main article >> nth=1 >> .mono","site":"#changelog > .cl-item >> nth=1 >> .mono","rel":"a1","props":["x","y","fs","font","color"]},
+    {"id":"d1","what":"дата","board":"main article >> nth=1 >> .mono + span","site":"#changelog > .cl-item >> nth=1 >> .cl-v span >> nth=1","rel":"a1","props":["x","y","fs","color"]},
+    {"id":"t1","what":"название","board":"main article >> nth=1 >> h2","site":"#changelog > .cl-item >> nth=1 >> h3","rel":"a1","props":["x","fs","fw","color"]},
+    {"id":"l1","what":"пункт","board":"main article >> nth=1 >> li >> nth=0","site":"#changelog > .cl-item >> nth=1 >> li >> nth=0","rel":"a1","props":["x","y","fs","lh","color"]},
+    {"id":"u1","what":"список","board":"main article >> nth=1 >> ul","site":"#changelog > .cl-item >> nth=1 >> ul","rel":"a1","props":["x","w","pad","gap"]},
+    {"id":"new","what":"«новое»","board":"main article >> nth=0 >> h2 + span","site":"#changelog > .cl-item >> nth=0 >> .cl-new","rel":"a0","props":["y","h","pad","radius","bg","color","fs","fw","text"]}
+  ],
+  "known": []
+}

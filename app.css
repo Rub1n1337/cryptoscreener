@@ -639,11 +639,6 @@ html:has(#learn:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* a
 .gdl{margin:0;display:grid;gap:2px}.gdl>div{padding:10px 12px;border-radius:var(--r-s);scroll-margin-top:90px}.gdl>div:focus{outline:none}.gdl>div:focus-visible{outline:2px solid var(--focus)}
 .gdl dt{font-weight:600;color:var(--text)}.gdl dd{margin:2px 0 0;color:var(--mute);line-height:1.5;text-wrap:pretty}
 .gu{display:block;margin-top:4px;font-size:12px;color:var(--faint)}.gu a{color:var(--mute)}
-.cl-item{border-left:2px solid var(--line2);padding:2px 0 2px 18px;margin:0 0 22px;position:relative}
-.cl-item::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:var(--s3);border:2px solid var(--line2)}   /* border-box: * {} doesn't reach ::before, and a 14 px dot sat 2 px off the line */
-.cl-item:first-child::before{background:var(--acc);border-color:var(--acc)}
-.cl-item ul{margin:6px 0 0;padding-left:18px}
-.clold>summary{cursor:pointer;font-weight:600;padding:6px 0 14px;color:var(--blue)}.clold>summary .mute{font-weight:400}
 
 /* ---------- trade card ---------- */
 .modal{position:fixed;inset:0;background:var(--backdrop);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow:auto}
@@ -3259,3 +3254,18 @@ body>.intro.wait{visibility:hidden}
 @media(max-width:800px){#cmdk .cmdbox{width:100%}}
 @media(max-width:1100px){#cmdk{padding-top:64px}#cmdk .cmdl{max-height:min(560px,calc(100dvh - 214px))}}
 @media(max-width:767px){#cmdk{padding:10px}#cmdk .cmdl{max-height:calc(80dvh - 60px)}#cmdk .cmdi{height:auto;min-height:44px;padding:4px 10px}#cmdk .cmdi kbd{display:none!important}#cmdk .cmdi .ct{flex:1 1 50%;white-space:normal}#cmdk .cmdi .ch{flex:0 1 auto;white-space:normal;text-align:right}#cmdk .cprice{width:auto;min-width:76px}#cmdk .cmdf{display:none}}
+
+/* ---------- wave 11: «Что нового» (canvas «Что нового») ---------- */
+#changes{max-width:720px;margin:0 auto;padding:30px 0 var(--sp10)}
+.cl-h{display:flex;align-items:baseline;gap:14px}.cl-h h2,.dpg h2{margin:0;font-size:var(--fs-32);line-height:normal;font-weight:500;letter-spacing:-.01em}
+.cl-h .mono{font-size:var(--fs-13);color:var(--faint)}.cl-h a{margin-left:auto;font-size:var(--fs-13);color:var(--mute);text-decoration:none}
+.cl-p{margin:8px 0 28px;line-height:normal;font-size:var(--fs-15);color:var(--mute)}
+.cl-item{display:grid;grid-template-columns:120px minmax(0,1fr);gap:24px;padding:22px 0;border-top:1px solid var(--line)}.cl-item+.cl-item,.cl-item+.clold{margin-top:8px}
+.cl-v{line-height:normal;display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12);color:var(--faint)}.cl-v .mono{font-size:var(--fs-13)}#changelog>.cl-item:first-child .cl-v .mono{color:var(--acc)}
+.cl-item h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:var(--fs-18);line-height:normal;font-weight:500}
+.cl-new{flex:none;padding:2px 8px;border-radius:var(--r-pill);background:rgba(242,179,61,.12);color:var(--acc);font-size:var(--fs-12);font-weight:500}
+.cl-item ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-14);line-height:1.5;color:var(--mute)}
+.clold{border-top:1px solid var(--line)}.clold>summary{padding:16px 0;cursor:pointer;font-size:var(--fs-14);font-weight:500}.clold>summary .mute{font-weight:400}
+html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}
+@media(hover:hover){.cl-h a:hover{color:var(--text)}}
+@media(max-width:767px){#changes{padding-top:6px}.cl-h{flex-wrap:wrap;gap:4px 12px}.cl-h h2,.dpg h2{font-size:var(--fs-26)}.cl-item{grid-template-columns:1fr;gap:8px;padding:16px 0}.cl-v{flex-direction:row;gap:10px;align-items:baseline}.cl-h a{display:inline-flex;align-items:center;min-height:44px}}
