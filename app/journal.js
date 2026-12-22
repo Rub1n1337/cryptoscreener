@@ -44,7 +44,8 @@ const EQ = new Map(), EQH = {key:null, t:null, sticky:false};
 function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
   const cl2 = [...D.closed].sort((a, b) => a.tclose - b.tclose);
   if (!cl2.length) { EQ.delete(key); return `<div class="hempty">Закрытых сделок пока нет — здесь появится график баланса и итоги: винрейт, средний результат, комиссии, просадка.</div>`; }
-  const t0 = Math.min(...cl2.map(x => x.time)), t1 = tEnd ?? Date.now();
+  // a phone's journal keeps 4 % after «now»: the last point and its balance stand clear of the edge (JournalPhone)
+  const t0 = Math.min(...cl2.map(x => x.time)), tL = tEnd ?? Date.now(), t1 = key === 'j' && isPhone() ? tL + (tL - t0) * .04 : tL;
   const pts = [{t:t0, b:baseOf(D), dd:0}]; let b = baseOf(D);
   for (const x of cl2) { b += x.pnl; pts.push({t:x.tclose, b, x}); }
   // the deepest fall from a peak, measured as M.journalStats measures «Макс. просадка» (same order, same sums, so the band
@@ -56,7 +57,7 @@ function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
     pts[i].dd = (peak - pts[i].b) / peak;
     if (pts[i].dd > dd) { dd = pts[i].dd; ddPk = pkI; ddTr = i; }
   }
-  pts.push({t:t1, b, dd:pts[pts.length - 1].dd, end:true});
+  pts.push({t:tL, b, dd:pts[pts.length - 1].dd, end:true});
   let mn = Infinity, mx = -Infinity;
   for (const v of [...pts.map(p => p.b), ...(band ? [...band.lo, ...band.hi] : [])]) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
   const pad = (mx - mn) * 0.18 || Math.max(1, mx * 0.002), j = key === 'j';
@@ -67,13 +68,28 @@ function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
   // band, both named in one line at the top (the backtest: on a phone only, app.css); the point under the pointer — eqShow
   const ln = 'M' + pts.map(p => `${f(X(p.t))},${f(Y(p.b))}`).join(' L'), a = X(pts[ddPk].t), c = X(pts[ddTr].t), p = (dd * 100).toFixed(1);
   const rnd = band ? `<path class="jq-rnd" d="M${band.t.map((t, i) => `${f(X(t))},${f(Y(band.hi[i]))}`).join(' L')} L${band.t.map((t, i) => `${f(X(t))},${f(Y(band.lo[i]))}`).reverse().join(' L')} Z"/>` : '';
-  return `<div class="hchart jq" data-eq="${key}"${firstShow(j ? 'eq-j' : `eq-bt-${tEnd}-${cl2.length}`)} tabindex="0" role="group" aria-label="График баланса по закрытым сделкам: старт $${money(D.start)}, ${tEnd ? 'в конце' : 'сейчас'} $${money(b)}${dd >= 0.0005 ? `, макс. просадка ${p}%` : ''}. Стрелки влево и вправо — по сделкам">
+  const ph = j && isPhone() ? eqWords(D, pts, t0, t1, X, Y, H) : '';
+  return `<div class="hchart jq${ph ? ' jq-ph' : ''}" data-eq="${key}"${firstShow(j ? 'eq-j' : `eq-bt-${tEnd}-${cl2.length}`)} tabindex="0" role="group" aria-label="График баланса по закрытым сделкам: старт $${money(D.start)}, ${tEnd ? 'в конце' : 'сейчас'} $${money(b)}${dd >= 0.0005 ? `, макс. просадка ${p}%` : ''}. Стрелки влево и вправо — по сделкам">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${rnd}${dd >= 0.0005 ? `<rect class="jq-dd" x="${f(a)}" y="0" width="${f(Math.max(3, c - a))}" height="${H}"/>` : ''}
       <line class="jq-st" x1="0" x2="${W}" y1="${f(Y(D.start))}" y2="${f(Y(D.start))}" vector-effect="non-scaling-stroke"/><path class="jq-ln jq-gh" d="${ln}" vector-effect="non-scaling-stroke"/>${cut != null && cut > t0 && cut < t1 ? `<line class="jq-cut" x1="${f(X(cut))}" x2="${f(X(cut))}" y1="0" y2="${H}" vector-effect="non-scaling-stroke"/>` : ''}</svg>
       <svg class="jq-top" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="jq-ln" d="${ln}" vector-effect="non-scaling-stroke"/></svg>
       <span class="jq-t">старт ${bal0(D.start)}${dd >= 0.0005 ? ` · макс. просадка −${p}%<span> подсвечена</span>` : ''}</span>
+      ${ph}${cut != null && cut > t0 && cut < t1 ? `<span class="jq-ct" style="left:${f(X(cut) / 10)}%">отложенный</span>` : ''}
       <span class="hcross" hidden></span><span class="hdot" hidden></span><div class="htip" hidden></div><span class="sr" aria-live="polite"></span></div>
     <div class="haxis"><span>${dt(t0)}</span><span>${dt((t0 + t1) / 2)}</span><span>${tEnd ? dt(t1) : 'сейчас'}</span></div>`;
+}
+// a phone's journal (JournalPhone): the words stand on the chart itself — the start over its line, the lowest balance under its point,
+// the balance now at the end, the months along the foot. Places in per cent of the plot: 128 of the block's 150 px
+const MON3 = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+function eqWords(D, pts, t0, t1, X, Y, H) {
+  const x = t => X(t) / 10, y = b => Y(b) / H * 128, last = pts[pts.length - 1], lo = pts.reduce((m, p) => p.b < m.b ? p : m), ys = y(D.start), yl = y(last.b), yn = y(lo.b);
+  const sy = ys < 18 ? ys + 4 : ys - 17, ly = yn > 109 ? yn - 20 : yn + 5;
+  const at = (c, l, t, s) => `<span class="jq-w ${c}" style="left:${l.toFixed(1)}%;top:${t.toFixed(1)}px">${s}</span>`, d0 = new Date(t0), ticks = [];
+  for (let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); +m < t1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) { const p = x(+m); if (p > (ticks.at(-1)?.[0] ?? 0) + 14 && p < 80) ticks.push([p, MON3[m.getMonth()]]); }
+  const step = Math.ceil(ticks.length / 4), first = ticks.length ? MON3[d0.getMonth()] : d0.getDate() + ' ' + MON3[d0.getMonth()], low = lo.b < D.start * .9995, xn = clamp(x(lo.t), 12, 88);
+  // «мин» stands under its point, at the foot of the plot — over it; where another number is in its place, the red point is enough
+  return `${at('st', 0, sy, 'старт ' + bal0(D.start))}${low ? at('lo', x(lo.t), yn, '') + (last.t - lo.t < (t1 - t0) * .25 || xn < 38 && Math.abs(ly - sy) < 14 ? '' : at('ln', xn, ly, 'мин $' + Math.round(lo.b).toLocaleString('ru'))) : ''}`
+    + `${at('no', x(last.t), yl, '')}${at('nl', x(last.t), yl < 18 ? yl + 6 : yl - 20, '$' + Math.round(last.b).toLocaleString('ru'))}<span class="jq-ax"><i style="left:0">${first}</i>${ticks.filter((_, i) => !(i % step)).map(([p, s]) => `<i style="left:${p.toFixed(1)}%">${s}</i>`).join('')}<i>сегодня</i></span>`;
 }
 // the point under the pointer: the trade close nearest in time (a binary search — a long backtest has thousands)
 function eqAt(el, cx) {
@@ -87,7 +103,7 @@ function eqAt(el, cx) {
 function eqShow(el, i, say = false) {
   const E = EQ.get(el.dataset.eq); if (!E) return;
   i = clamp(i, 0, E.pts.length - 1);
-  const p = E.pts[i], W = el.clientWidth, x = (p.t - E.t0) / Math.max(1, E.t1 - E.t0) * W, y = (E.mx - p.b) / (E.mx - E.mn) * el.clientHeight;
+  const p = E.pts[i], W = el.clientWidth, x = (p.t - E.t0) / Math.max(1, E.t1 - E.t0) * W, y = (E.mx - p.b) / (E.mx - E.mn) * (el.querySelector('svg').clientHeight || el.clientHeight);
   const ln = el.querySelector('.hcross'), dot = el.querySelector('.hdot'), tip = el.querySelector('.htip');
   Object.assign(EQH, {key:el.dataset.eq, t:p.t});
   ln.hidden = dot.hidden = tip.hidden = false;
@@ -171,7 +187,7 @@ function waitJournal(shared, err) {
     clearTimeout(slowT);
     if (!err) slowT = setTimeout(() => { const el = $('#jclosed .jslow td'); if (el) el.textContent = 'Дольше обычного. Ждём ответ сервера…'; }, SLOW_MS);
   }
-  if (!shared && !isPhone()) $('#jcards .htop').append($('#bhero'));
+  if (!shared) $('#jcards .htop').append($('#bhero'));
 }
 function renderJournalNow() {
   const {renderServer, profSet, activeProfile, sharedNoEdge, sharedIdle, sharedProf, profPlain, profSummary, liveTag, tickLive, openPnl} = hooks;
@@ -186,18 +202,21 @@ function renderJournalNow() {
   $('#journal').dataset.m = jMode;
   // the bot's state card stands beside the balance (canvas «Мой бот»); #jcards is drawn anew, so the node goes home first
   $('#jmine').prepend($('#bhero'), $('#bwhy'));
-  // the keyboard goes as the eye does: the server's status is in the header and my bot's panel under the lists, on a phone — above them
+  // the keyboard goes as the eye does: the server's status is in the header and my bot's panel under the lists; on a phone (JournalPhone) the
+  // trades stand right under the numbers, the open positions and my bot's folded settings before them, the shared bot's rules after
   const ph = isPhone(), srv = $('#srv'), mine = $('#jmine');
-  if (ph ? mine.nextElementSibling !== $('#jopenP') : mine.nextElementSibling) { if (ph) $('#jopenP').before(srv, mine); else { $('#journal .jhd').after(srv); $('#journal').append(mine); } }
+  const want = ph ? jMode : 'wide';
+  if ($('#journal').dataset.o !== want) { $('#journal').dataset.o = want;
+    if (ph) { $('#jopenP').after(mine); $('#journal').append(srv); (shared ? $('#jclosedP') : $('#jopenP')).after($('#jdesc')); } else { $('#pimp').before(srv); $('#jcards').after($('#jdesc')); $('#journal').append(mine); } }
   if (!D) { waitJournal(shared, hooks.loadErr()); return; }
   const st = M.journalStats(baseOf(D), D.closed);
   // v4 (wave 7): the answer first — the balance, and beside it, at the same level and weight, that the shared bot's rules have no
   // edge; not a banner above the answer, not hidden under it. A phone stacks them: the balance, then the warning
-  const noEdge = shared && sharedNoEdge() ? `<div class="banner warn noedge hne"><svg class="i"><use href="#i-warn"/></svg><div class="hne-b"><b>У правил этого бота не найдено преимущества</b>
+  const noEdge = !(shared && sharedNoEdge()) ? '' : ph ? `<button class="hne" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории"><b>У правил этого бота нет преимущества: три года в минусе на честной проверке.</b><span aria-hidden="true">›</span></button>` : `<div class="banner warn noedge hne"><svg class="i"><use href="#i-warn"/></svg><div class="hne-b"><b>У правил этого бота не найдено преимущества</b>
         <p>На честной проверке (топ-50 на каждый момент, со снятыми с биржи) — в минусе каждый из трёх лет: <span class="term num" title="R — риск одной сделки: сумма, которую она теряет, если сработал стоп. −0.42R на сделку — в среднем каждая сделка теряла почти половину этой суммы">−0.42R, −0.40R, −0.30R</span> на сделку. Бот показывает, как работает бот, а не по чему торговать.</p>
-        <button class="hne-go" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории">Проверить в бэктесте →</button></div></div>` : '';
+        <button class="hne-go" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории">Проверить в бэктесте →</button></div></div>`;
   // nothing open: why the bot waits is said in the same block as «Позиций нет» (canvas «Журнал»); with positions — under them
-  const idleIn = !D.open.length && !isPhone(), idle = shared ? sharedIdle() : '';
+  const idleIn = !D.open.length, idle = shared ? sharedIdle() : '';
   $('#jdesc').innerHTML = shared
     ? `<div class="jd-t">Один бот для всех — торгует на сервере круглосуточно, даже когда сайт закрыт. ${liveTag(SJ.checked, 5 * 60e3, 'проверка рынка')}</div>${idleIn ? '' : idle}
       <div class="sprof"><div style="min-width:0;flex:1"><span class="faint">Профиль общего бота</span><div class="pplain">${profPlain(sharedProf())}</div><div class="ptech">${profSummary(sharedProf())}</div></div>
@@ -219,8 +238,8 @@ function renderJournalNow() {
        <div class="htop${noEdge ? ' ne' : ''}">
          <div class="hbal"><div class="t">Баланс · бумажные деньги</div>
            <div class="hv">${balH(D.balance)}</div>
-           <div class="hchg"><span><span class="num">${usd(allNet)} · ${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}%</span> за всё время, после комиссий</span>
-             ${wk.length && wk.length < D.closed.length ? `<span><span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней · ${wk.length} ${plural(wk.length, ['сделка', 'сделки', 'сделок'])}</span>` : ''}</div></div>
+           <div class="hchg">${ph ? `<span><span class="num">${usd(allNet)}</span> за всё время${wk.length && wk.length < D.closed.length ? ` · <span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней` : ''}</span></div></div>` : `<span><span class="num">${usd(allNet)} · ${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}%</span> за всё время, после комиссий</span>
+             ${wk.length && wk.length < D.closed.length ? `<span><span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней · ${wk.length} ${plural(wk.length, ['сделка', 'сделки', 'сделок'])}</span>` : ''}</div></div>`}
          <div class="hside">
            <div>Старт<b>${curH('$' + money(D.start))}</b></div>
            <div>Пик<b>${curH('$' + money(peakOf(D)))}</b></div>
@@ -229,21 +248,20 @@ function renderJournalNow() {
          ${noEdge}
        </div>
        ${equityChart(D)}
-       ${journalInsight(D, st)}
      </div>
      ${st.n ? `<div class="statrow">
        ${card('Сделок', st.n, `открыто ${D.open.length} из ${slots}`, '', (cutN ? `Всего закрыто ${st.n + cutN}, в браузере хранятся последние ${JMAX}. ` : '') + 'Сколько сделок закрыто за всё время и сколько позиций открыто сейчас из возможных')}
        ${card('Винрейт', st.wr == null ? '—' : st.wr.toFixed(0) + '%', `${st.win} в плюс · ${st.loss} в минус`, '', 'Доля прибыльных сделок')}
-       ${card('Средний результат', rr(st.expR) + trend, other ? `у общего бота ${rr(other.expR)}` : 'на сделку', cl(st.expR), lately + 'Средний итог сделки в R после комиссий. R — риск одной сделки: сумма, которую она теряет, если сработал стоп; +1R — заработали столько же. Больше 0 — у стратегии есть преимущество. Главная цифра журнала')}
+       ${card(ph ? 'Средний' : 'Средний результат', rr(st.expR) + trend, other ? `у общего бота ${rr(other.expR)}` : 'на сделку', cl(st.expR), lately + 'Средний итог сделки в R после комиссий. R — риск одной сделки: сумма, которую она теряет, если сработал стоп; +1R — заработали столько же. Больше 0 — у стратегии есть преимущество. Главная цифра журнала')}
        ${card('Profit factor', st.pf == null ? '—' : st.pf.toFixed(2), 'прибыли / убытки', '', 'Сумма прибылей, делённая на сумму убытков. Больше 1 — в плюсе')}
-       ${card('Комиссии и заём', usd(-st.fees), `до них ${usd(st.gross)}`, '', 'Сколько забрала биржа: комиссия и проценты за заём под шорты и плечо. Если это больше прибыли до них — стратегия работает на биржу')}
+       ${card(ph ? 'Комиссии' : 'Комиссии и заём', usd(-st.fees), `до них ${usd(st.gross)}`, '', 'Сколько забрала биржа: комиссия и проценты за заём под шорты и плечо. Если это больше прибыли до них — стратегия работает на биржу')}
        ${card('Просадка', st.maxDD.toFixed(1) + '%', 'максимальная', '', `Наибольший баланс — $${money(peakOf(D))}. ` + 'Самое большое падение баланса от предыдущего пика, а не от старта. На графике баланса оно подсвечено')}
      </div>` : ''}`;
   // the balance counts to its new value instead of jumping (only when it actually changed)
   countUp($('#jcards .hv'), lastBal[jMode], D.balance, balH); lastBal[jMode] = D.balance;
-  if (!shared && !isPhone()) $('#jcards .htop').append($('#bhero'));
-  // the takeaway stands under the chart on a phone, wider — in the left column (the canvas has no place for it at the top)
-  if (!shared && !isPhone() && !idleIn) $('#jdesc').prepend($('#bwhy'));
+  if (!shared) $('#jcards .htop').append($('#bhero'));
+  // the takeaway stands with the bot's words, not under the chart (the canvas has no place for it at the top)
+  if (!shared && !idleIn) $('#jdesc').prepend($('#bwhy'));
   $('#jdesc').insertAdjacentHTML('beforeend', journalInsight(D, st));
   $('#jopenN').textContent = `· ${D.open.length} из ${slots}`;
   const now = Date.now();
@@ -261,6 +279,7 @@ function renderJournalNow() {
 }
 // «Закрытые сделки»: the shared trades view (app/trades.js), the same as the backtest's; made in start()
 let closedP = null;
+matchMedia('(max-width:700px)').addEventListener('change', () => { if (closedP && !$('#journal').classList.contains('hidden')) renderJournal(); });
 const renderClosed = () => closedP?.render();
 
 // ---------- trade card ----------

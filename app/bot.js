@@ -923,7 +923,7 @@ async function closeMine(id) {
   const est = open.reduce((a, p) => { const {u, risk} = openPnl(p); return {u:a.u + u, risk:a.risk + risk}; }, {u:0, risk:0});
   const at = id == null ? '' : ` по цене ${fp(open[0].last ?? open[0].entry)}`;
   const text = `Сейчас это ≈ ${usd(est.u)}${est.risk && id != null ? ` (${rr(est.u / est.risk)})` : ''} после комиссии${at}; итог — по цене в момент закрытия и с проскальзыванием. Бот не будет входить в ${id == null ? 'эти монеты' : 'эту монету'}, пока не пройдёт пауза после сделки.`;
-  if (!(await ask({title:`Закрыть ${what}?`, text, ok:'Закрыть', danger:true}))) return;
+  if (!(await ask({title:`Закрыть ${what}?`, text, ok:id == null ? 'Закрыть все' : 'Закрыть', danger:true, rows:id == null ? open.map(p => ({sym:p.sym, side:p.side, v:openPnl(p).u})) : null}))) return;
   if (BP.where === 'server' && UB) {
     try { await rpc('ub_close', ubArgs({p_pos:id})); }
     catch (e) { const m = String(e.message || e); toast('Не удалось закрыть', rpcIs(e, /ub_close|PGRST202|Could not find/) ? 'Закрытие позиций на сервере ещё не включено — скоро заработает. В браузерном режиме уже работает.' : m, 'bad'); return; }

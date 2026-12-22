@@ -123,12 +123,13 @@ function go(t, push = true) {
   setTitle();
   window.scrollTo({top:0, behavior:'instant'});
 }
-// a phone's top bar holds «Рынок · 12 с назад» (canvas «Рынок на телефоне»). The heading node itself moves there: kept in the
+// a phone's top bar holds «Рынок · 12 с назад» (canvas «Рынок на телефоне»), the journal's heading with its switch and the backtest's
+// (JournalPhone, BacktestPhone; app.css shows the one of the open section). The heading node itself moves there: kept in the
 // section as position:fixed, it fell onto the radar whenever the section got a containing block (its entry animation)
 {
-  const mh = document.querySelector('#market>.mk-head'), mq = matchMedia('(max-width:700px)');
-  const place = () => { if (mq.matches) { if (mh.parentElement !== $('.topin')) $('.topin .brand').after(mh); mh.classList.add('in-top'); }
-    else if (mh.parentElement !== $('#market')) { $('#market').prepend(mh); mh.classList.remove('in-top'); } };
+  const heads = ['market', 'journal', 'backtest'].map(s => [$('#' + s), document.querySelector(`#${s}>.phead`)]), mq = matchMedia('(max-width:700px)');
+  const place = () => heads.forEach(([s, h]) => { if (mq.matches) { if (h.parentElement !== $('.topin')) $('.topin .brand').after(h); h.classList.add('in-top'); }
+    else if (h.parentElement !== s) { s.prepend(h); h.classList.remove('in-top'); } });
   mq.addEventListener('change', place); addEventListener('resize', place, {passive:true}); place();   // resize too: not every browser sends the query's change
 }
 // the journal of a bot, from a toast, Ctrl+K…: remembered like the switch above the journal

@@ -182,7 +182,7 @@
 <div id="guard" class="guard" role="dialog" aria-label="Работа ботов"><b class="guard-heading">Работа ботов</b> Загрузка…</div>
 <div id="evp" class="evp" role="dialog" aria-label="События"><div class="evtop"></div><div id="evpIn"></div></div>
 <div id="dlg" class="cmdk dlgwrap hidden"><div class="dlgbox" role="alertdialog" aria-modal="true" aria-labelledby="dlgT" aria-describedby="dlgD">
-  <h3 id="dlgT"></h3><p id="dlgD"></p><input id="dlgIn" class="hidden" autocomplete="off" spellcheck="false">
+  <h3 id="dlgT"></h3><p id="dlgD"></p><div id="dlgR" class="hidden"></div><input id="dlgIn" class="hidden" autocomplete="off" spellcheck="false">
   <div class="dlga"><button id="dlgNo">Отмена</button><button id="dlgOk" class="primary">Готово</button></div>
 </div></div>
 <!-- «Мой бот»: a profile's rules and the Telegram settings, drawers from the right (canvas «BotForm», «TelegramAlerts»; v4 wave 8); on a phone — sheets -->
@@ -540,7 +540,7 @@
   <!-- JOURNAL -->
   <section id="journal" class="hidden">
     <div class="phead jhd"><h2>Журнал</h2><div class="seg">
-      <button class="tab jm" data-m="shared" title="Один бот на сервере для всех посетителей. Работает круглосуточно, даже когда сайт никто не открывал">Общий бот 24/7</button>
+      <button class="tab jm" data-m="shared" title="Один бот на сервере для всех посетителей. Работает круглосуточно, даже когда сайт никто не открывал">Общий<span class="jm-w"> бот 24/7</span></button>
       <button class="tab jm" data-m="mine" title="Ваш личный бот: торгует по вашим профилям на виртуальные деньги">Мой бот</button>
     </div><span id="jsub"></span></div>
     <!-- the answer first: the balance with the no-edge warning (shared bot) or the bot's state (mine) beside it, the chart, the numbers;
@@ -604,7 +604,7 @@
 
   <!-- BACKTEST -->
   <section id="backtest" class="hidden">
-    <div class="phead"><div><h2>Бэктест</h2><p>История Binance с комиссией и проскальзыванием</p></div></div>
+    <div class="phead bhd"><div><h2>Бэктест</h2><p>История Binance с комиссией и проскальзыванием</p></div></div>
     <div class="btsum" id="btSum" role="group" aria-label="Что проверяем"><span class="btsum-t"><b id="btSumT"></b><span id="btSumS"></span></span><button id="btSumEdit" aria-controls="btForm" aria-expanded="false">Изменить</button><button class="primary" id="btSumRun">Запустить снова</button></div>
     <div class="bt-cols"><div class="bt-l" id="btForm">
     <div class="fgroup btform">

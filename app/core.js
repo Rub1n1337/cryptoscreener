@@ -225,10 +225,12 @@ function winStart() {
 // ask({title, text, ok, danger}) → true/false; with `input` → the typed text or null. Destructive dialogs focus "Отмена".
 // The cancel label is noText: a parameter named `no` was shadowed by the `const no` below and every dialog threw (2.64–2.74)
 // dismiss: what closing without a choice (Esc, a tap beside the window) returns, when it must differ from the «no» button
-function ask({title, text = '', ok = 'Готово', no:noText = 'Отмена', danger = false, input = null, dismiss}) {
+// rows: what the question is about, line by line — [{sym, side, v}] (a phone's sheet, ConfirmSheetPhone; wider the words say it)
+function ask({title, text = '', rows = null, ok = 'Готово', no:noText = 'Отмена', danger = false, input = null, dismiss}) {
   return new Promise(res => {
     const back = /** @type {HTMLElement | null} */ (document.activeElement), inp = $('#dlgIn'), withInput = input != null;
     $('#dlgT').textContent = title; $('#dlgD').textContent = text; $('#dlgD').classList.toggle('hidden', !text);
+    $('#dlgR').classList.toggle('hidden', !rows); $('#dlgR').innerHTML = rows?.map(r => `<div><span><b>${esc(base(r.sym))}</b> <span class="${r.side === 'LONG' ? 'pos' : 'neg'}">${r.side}</span></span><span class="num ${cl(r.v)}">${usd(r.v)}</span></div>`).join('') ?? '';
     $('#dlgOk').textContent = ok; $('#dlgOk').className = danger ? 'danger' : 'primary'; $('#dlgNo').textContent = noText;
     inp.classList.toggle('hidden', !withInput); inp.value = input?.value ?? ''; inp.placeholder = input?.placeholder ?? ''; inp.inputMode = input?.inputmode ?? '';
     $('#dlg').classList.remove('hidden');

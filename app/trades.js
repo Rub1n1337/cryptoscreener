@@ -12,6 +12,7 @@ import {$, coin, cl, usd, rr, fp, dt, dur, reasonTag, normQ, base, esc, savedSor
 const ROWS = 300;   // a long 15m backtest drew thousands of rows at once and froze a phone for a moment
 const C_SORTS = {sym:['Монета', 'А → Я', 'Я → А'], n:['Сделок'], win:['Прибыльных'], loss:['Убыточных'], pnl:['PnL'], r:['R']};
 const S_NAME = {tclose:'дата', sym:'монета', side:'сторона', entry:'вход', exit:'цена выхода', size:'размер', reason:'выход', hold:'длительность', gross:'PnL до комиссий', fee:'комиссия', pnl:'PnL', r:'R'};
+const L_SORTS = [['tclose:-1', 'Новые сначала'], ['tclose:1', 'Старые сначала'], ['pnl:-1', 'PnL: больше сначала'], ['pnl:1', 'PnL: меньше сначала'], ['r:-1', 'R: больше сначала'], ['r:1', 'R: меньше сначала'], ['score:-1', 'Сила: больше сначала'], ['sym:1', 'Монета: А → Я']];
 const VIEWS = ['list', 'cal', 'coins'];
 const MON = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -90,6 +91,14 @@ function tradesPanel(cfg) {
   const v0 = load('sr_tview', {})?.[cfg.viewKey];
   const st = {res:'', view:VIEWS.includes(v0) ? v0 : 'list', cSort:'n', cDir:-1, coin:null, all:false, list:[], month:null, day:null};
   sheetWire();
+  // a phone (JournalPhone, CalJ390, CoinsOpen, BacktestTradesPhone): the result, the view and the order are chosen from quiet pills — a select under
+  // the pill's own words, so its width follows the choice and the phone shows its own list
+  const pill = (c, name, opts) => { const l = document.createElement('label'); l.className = 'tp-s ' + c;
+    l.innerHTML = `<span></span><select aria-label="${name}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`; return l; };
+  const P = {res:pill('tp-res', 'Результат', [['', 'Все'], ['win', 'Прибыльные'], ['loss', 'Убыточные']]), view:pill('tp-view', 'Вид', [['list', 'Сделки'], ['cal', 'Календарь'], ['coins', 'По монетам']]),
+    cs:pill('tp-cs', 'Порядок монет', []), ls:pill('tp-ls', 'Порядок сделок', L_SORTS.filter(o => cfg.score || !o[0].startsWith('score')))};
+  E.filters.append(...Object.values(P)); P.cs.querySelector('select').remove(); P.cs.append(E.csort);
+  const say = (p, v, txt) => { const s = p.querySelector('select'); if (v != null) s.value = v; p.firstElementChild.textContent = (txt || s.selectedOptions[0]?.textContent || '') + ' ▾'; };
   const day = t => new Date(t).toDateString();
   const dayLabel = t => { const d = new Date(t);
     return d.toLocaleDateString('ru', {day:'numeric', month:'long', weekday:'short', ...(d.getFullYear() !== new Date().getFullYear() && {year:'numeric'})}); };
@@ -108,7 +117,7 @@ function tradesPanel(cfg) {
       <div class="csub-f"><span>${win} в плюс · ${t.length - win} в минус · итог ${usd(t.reduce((a, x) => a + x.pnl, 0))}</span><span>Клик по сделке — карточка с графиком</span></div></td></tr>`;
   };
   const coinRow = (g, all) => { const on = st.coin === g.sym;
-    return `<tr tabindex="0" class="row crow${on ? ' open' : ''}" data-coin="${esc(g.sym)}" aria-expanded="${on}" title="${on ? 'Свернуть' : 'Показать все сделки ' + esc(base(g.sym))}"><td>${coin(g.sym)}</td><td data-l="Сделок">${g.n}</td><td data-l="Прибыльных">${g.win}</td><td data-l="Убыточных">${g.loss}</td>
+    return `<tr tabindex="0" class="row crow${on ? ' open' : ''}" data-coin="${esc(g.sym)}" aria-expanded="${on}" title="${on ? 'Свернуть' : 'Показать все сделки ' + esc(base(g.sym))}"><td>${coin(g.sym)}<span class="cn-p">· ${sdel(g.n)}</span></td><td data-l="Сделок">${g.n}</td><td data-l="Прибыльных">${g.win}</td><td data-l="Убыточных">${g.loss}</td>
       <td data-l="PnL" class="${cl(g.pnl)}"><b>${usd(g.pnl)}</b></td><td data-l="R" class="${cl(g.r)}">${rr(g.r)}</td><td class="cchev" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></td></tr>${on ? coinTrades(all, g.sym) : ''}`; };
 
   // ---------- the calendar: a month, Monday first; a day — its result after fees and the number of trades; a week's total ----------
@@ -163,14 +172,17 @@ function tradesPanel(cfg) {
         <div class="tcal-dayp">${sel ? `<div class="tcal-dh"><div><b>${dayTitle(st.day)}</b><span>${daySum(sel)}</span></div>
             <button type="button" class="icon" data-calx aria-label="Закрыть день"><svg class="i"><use href="#i-x"/></svg></button></div><div class="tday-h" aria-hidden="true"><span>Монета</span><span>Сторона</span><span>Выход</span><span>PnL</span><span>R</span></div>${dayList(sel)}<div class="tcal-f">Клик по сделке — карточка с графиком</div>`
           : `<div class="tcal-pick">${mt.length ? 'Выберите день — здесь появятся его сделки. Каждая открывается карточкой с графиком.' : 'Выберите месяц со сделками.'}</div>`}</div></div>
-      <div class="tcal-f">Итог дня — после комиссий; дни — по вашему времени. ${isPhone() ? 'Нажмите на день' : 'Клик по дню'} — его сделки.</div>`;
+      <div class="tcal-f">${isPhone() ? 'В клетке — итог дня в $ после комиссий и число сделок. Нажмите на день — его сделки.' : 'Итог дня — после комиссий; дни — по вашему времени. Клик по дню — его сделки.'}</div>`;
   }
 
   function render() {
     const all = cfg.trades();
     if (!all) return;
     const view = all.length ? st.view : 'list', coins = view === 'coins', cal = view === 'cal', q = normQ(E.q.value);
-    segOn(E.res, st.res); segOn(E.view, st.view);
+    segOn(E.res, st.res); segOn(E.view, st.view); E.panel.dataset.v = view;
+    say(P.res, st.res); say(P.view, st.view); say(P.cs, `${st.cSort}:${st.cDir}`, cfg.daysBack ? `${C_SORTS[st.cSort][0]} ${st.cDir < 0 ? '↓' : '↑'}` : ''); say(P.ls, `${sort}:${dir}`, `${S_NAME[sort] || sort} ${dir < 0 ? '↓' : '↑'}`);
+    const lo = P.ls.querySelector('select').selectedOptions[0]; if (lo) say(P.ls);
+    P.res.classList.toggle('on', !!st.res); E.q.placeholder = isPhone() && !coins ? 'Монета' : 'Поиск монеты';
     E.filters.classList.toggle('hidden', !all.length);
     E.csort.classList.toggle('hidden', !coins); E.csort.value = `${st.cSort}:${st.cDir}`;
     [E.coinsW, E.hintC].forEach(e => e.classList.toggle('hidden', !coins)); [E.listW, E.hintL].forEach(e => e.classList.toggle('hidden', view !== 'list'));
@@ -178,7 +190,7 @@ function tradesPanel(cfg) {
     const src = coins ? coinSums(all) : all, on = all.length > 0 && !!(q || st.res);
     const list = src.filter(x => (!q || base(x.sym).includes(q)) && (!st.res || (x.pnl > 0) === (st.res === 'win')));
     E.shown.classList.toggle('hidden', !on);
-    E.shown.innerHTML = on ? `<span class="mute">Показано <b>${list.length}</b> из ${src.length}${coins ? ' ' + plural(src.length, ['монеты', 'монет', 'монет']) : ''}</span><button class="chip clear" data-tclear>Сбросить</button>` : '';
+    E.shown.innerHTML = on ? `<span class="mute"><span class="sh-w">Показано </span><b>${list.length}</b> из ${src.length}${coins ? ' ' + plural(src.length, ['монеты', 'монет', 'монет']) : ''}</span><button class="chip clear" data-tclear>Сбросить</button>` : '';
     if (cal) { E.calW.innerHTML = calHtml(list, all); return; }
     // nothing left: what was looked for is named, so the trades don't look lost
     const kind = st.res === 'win' ? 'прибыльных ' : st.res === 'loss' ? 'убыточных ' : '';
@@ -203,7 +215,7 @@ function tradesPanel(cfg) {
     if (byDay) for (const x of list) { const g = days[day(x.tclose)] ||= {n:0, pnl:0}; g.n++; g.pnl += x.pnl; }
     let last = '';
     const dayRow = x => { if (!byDay || day(x.tclose) === last) return ''; last = day(x.tclose); const g = days[last];
-      return `<tr class="jday"><td colspan="${cols}">${dayLabel(x.tclose)} · ${sdel(g.n)} · <span class="${cl(g.pnl)}">${usd(g.pnl)}</span></td></tr>`; };
+      return `<tr class="jday"><td colspan="${cols}">${isPhone() ? dayLabel(x.tclose).replace(/^[^,]+, /, '') : `${dayLabel(x.tclose)} · ${sdel(g.n)}`} · <span class="${cl(g.pnl)}">${usd(g.pnl)}</span></td></tr>`; };
     E.list.innerHTML = shown.map(x => dayRow(x) + row(x)).join('')
       + (shown.length < list.length ? `<tr class="btmore"><td colspan="${cols}"><button data-tmore>Показать все ${list.length.toLocaleString('ru')} ${plural(list.length, ['сделку', 'сделки', 'сделок'])}</button></td></tr>` : '')
       || empty(cols);
@@ -217,6 +229,10 @@ function tradesPanel(cfg) {
   const cSortBy = (k, d) => { st.cSort = k; st.cDir = d; render(); };
   document.querySelectorAll(cfg.el.chead + ' th[data-s]').forEach(th => th.onclick = () => { const k = th.dataset.s; cSortBy(k, st.cSort === k ? -st.cDir : firstDir(k)); });
   E.csort.onchange = e => { const [k, d] = e.target.value.split(':'); cSortBy(k, +d); };   // phones: the summary is cards, without a head to sort by
+  P.res.onchange = e => { st.res = e.target.value; render(); };
+  P.view.onchange = e => setView(e.target.value);
+  P.ls.onchange = e => { const [k, d] = e.target.value.split(':'); sort = k; dir = +d; if (cfg.sortKey) save(cfg.sortKey, [sort, dir]); render(); };
+  const setView = v => { st.view = v; save('sr_tview', {...load('sr_tview', {}), [cfg.viewKey]:v}); render(); };
   let qT = 0;
   E.q.oninput = () => { clearTimeout(qT); qT = setTimeout(render, 120); };
   E.q.onkeydown = e => { if (e.key === 'Escape' && e.target.value) { e.preventDefault(); clearTimeout(qT); e.target.value = ''; render(); } };
@@ -224,7 +240,7 @@ function tradesPanel(cfg) {
     const r = e.target.closest('[data-res]'), v = e.target.closest('[data-view]'), dEl = e.target.closest('.tcal-d[data-day]');
     let focus = null;   // what keeps the keyboard's place after the redraw
     if (r) st.res = r.dataset.v;
-    else if (v) { st.view = v.dataset.v; save('sr_tview', {...load('sr_tview', {}), [cfg.viewKey]:st.view}); }
+    else if (v) { setView(v.dataset.v); return; }
     else if (e.target.closest('[data-tclear]')) { clearTimeout(qT); E.q.value = ''; st.res = ''; if (!isPhone()) E.q.focus({preventScroll:true}); }
     else if (e.target.closest('[data-tdays]')) { sort = 'tclose'; dir = -1; if (cfg.sortKey) save(cfg.sortKey, [sort, dir]); if (!isPhone()) E.q.focus({preventScroll:true}); }
     else if (e.target.closest('[data-tmore]')) { st.all = true; focus = `tr.row[data-id="${CSS.escape(String(st.list[ROWS].id))}"]`; }   // the button goes away: on to the first new row
