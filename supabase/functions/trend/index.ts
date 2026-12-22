@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     // everything or nothing, and only if nobody did the day in between
     const { data: done, error: e2 } = await db.rpc("trend_commit", {
       p_prev: s.last_day, p_last: iso(r.state.last_day!), p_cash: r.state.cash, p_btc: r.state.qty.BTCUSDT, p_eth: r.state.qty.ETHUSDT,
-      p_days: r.days.map((d) => ({ ...d, day: iso(d.day) })), p_trades: r.trades.map((t) => ({ ...t, day: iso(t.day) })),
+      p_days: r.days.map((d: any) => ({ ...d, day: iso(d.day) })), p_trades: r.trades.map((t: any) => ({ ...t, day: iso(t.day) })),
     });
     if (e2) throw new Error(e2.message);
     return Response.json({ done, day: iso(today), closed: r.days.length, trades: r.trades.length });
