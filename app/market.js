@@ -158,9 +158,11 @@ function tickFoot() {
 const NS = 'http://www.w3.org/2000/svg';
 const RAD_BG = '<circle class="rd-ring" cx="50" cy="50" r="48"/><circle class="rd-band" cx="50" cy="50" r="36"/><circle class="rd-ring" cx="50" cy="50" r="18"/>'
   + '<line class="rd-ring" x1="50" y1="3" x2="50" y2="97"/><line class="rd-sweep" x1="50" y1="50" x2="50" y2="2" aria-hidden="true"/><g class="rd-dots"></g>';
+// a phone's signal (RadarPhone): the dot 6.5 px, 2 px of the page, a gold ring of 2 px — one circle, painted by a gradient
+const RAD_SIG = '<defs>' + [['lo', 'lo'], ['hi', 'up'], ['mid', 'mid']].map(([id, c]) => `<radialGradient id="radG${id}">${[[0, c], [.62, c], [.62, 'bg'], [.81, 'bg'], [.81, 'acc'], [1, 'acc']].map(([o, v]) => `<stop offset="${o}" style="stop-color:var(--${v})"/>`).join('')}</radialGradient>`).join('') + '</defs>';
 const radAng = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 997; return (h / 997 - 0.5) * Math.PI * 0.9; };
 function radarPaint(svg, list) {
-  if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG;
+  if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG + (svg.id === 'radSvg' ? RAD_SIG : '');
   const g = svg.querySelector('.rd-dots'), had = new Map([...g.children].map(c => [c.dataset.sym, c]));
   // a first paint, or another timeframe (every coin moves for a reason that is not the market): no fade-ins and no rings
   const quiet = !had.size || svg._ctx !== scanCtx; svg._ctx = scanCtx;   // new settings (timeframe, top…) = another market: placed, not moved
@@ -192,7 +194,7 @@ function radPing(g, x, y) {
 function radSweep() {
   for (const svg of [$('#c1r'), $('#radSvg')]) {
     if (!svg) continue;
-    if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG;
+    if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG + (svg.id === 'radSvg' ? RAD_SIG : '');
     const l = svg.querySelector('.rd-sweep'); l.classList.remove('go'); void l.getBoundingClientRect(); l.classList.add('go');
   }
 }
@@ -264,7 +266,7 @@ function radTable() {   // «В таблице»: the zone as the table's filter
 // click or tap resets. The view is the svg's viewBox; the dots keep their size (scale back by --rz), the pin follows its dot
 let radV = {x:0, y:0, w:100};
 function radView() {
-  const v = radV, S2 = $('#radSvg'); S2.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.w}`); S2.style.setProperty('--rz', String(100 / v.w));
+  const v = radV, S2 = $('#radSvg'); S2.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.w}`); S2.style.setProperty('--rz', String(100 / v.w)); if (S2.clientWidth) S2.style.setProperty('--rpx', (100 / S2.clientWidth).toFixed(4) + 'px');
   const dot = radSel && $(`#radSvg [data-sym="${radSel}"]`), P = $('#radPin');
   const at = dot ? {x:+dot.getAttribute('cx'), y:+dot.getAttribute('cy')} : isPhone() ? radHeap : null;
   const px = at ? (at.x - v.x) / v.w * 100 : -1, py = at ? (at.y - v.y) / v.w * 100 : -1;
@@ -280,7 +282,7 @@ function radOpen() {
   radFrom = document.activeElement; radSel = null; radZone = ''; radHeap = null; radV = {x:0, y:0, w:100}; radRender();
   const W = $('#radWin'); W.classList.remove('hidden');
   winOpen(W, $('#radWin .radbox'), radClose, null);   // full screen on a phone: no handle, «Назад» and ✕ close it
-  $('#radX').focus({preventScroll:true});
+  radView(); $('#radX').focus({preventScroll:true});
 }
 function radClose(then) {
   const W = $('#radWin'); if (W.classList.contains('hidden')) return;
@@ -1029,7 +1031,7 @@ function setTf2(on) {
 // ---------- live charts (beta.js, loaded on first use): the full screen; the card's «Стакан» is the card's own chart with its book ----------
 // The closed «Бета» became the tab «Графики» in 2.88 and part of «Рынок» in 2.92–2.93 (the tab is gone; #charts and #beta
 // lead to the card's «Стакан»). Until 15.12 the card's «Стакан» was one of these charts, moved into the card (canvas MarketBook). The closed test's access codes stay in the database (beta_* functions and tables) for a
-// future closed check; the site no longer calls them. sr_beta, this device's old access check, is dropped.
+// future closed check; the site no longer calls them.
 let betaMod = null, betaPause = null, betaHold = false;   // betaHold: a change of several steps syncs once, at its end
 // the live charts are on screen: the market at full width («во весь экран»)
 const betaWhere = () => bexp && hooks.page() === 'market';

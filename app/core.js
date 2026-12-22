@@ -229,7 +229,7 @@ function winStart() {
 function ask({title, text = '', rows = null, ok = 'Готово', no:noText = 'Отмена', danger = false, input = null, dismiss}) {
   return new Promise(res => {
     const back = /** @type {HTMLElement | null} */ (document.activeElement), inp = $('#dlgIn'), withInput = input != null;
-    $('#dlgT').textContent = title; $('#dlgD').textContent = text; $('#dlgD').classList.toggle('hidden', !text);
+    $('#dlgT').textContent = title; $('#dlgD').innerHTML = esc(text).replace(/[+−-]?\$[\d\s.,]*\d/, m => rows ? `<span class="num ${cl(/^[−-]/.test(m) ? -1 : 1)}">${m}</span>` : m); $('#dlgD').classList.toggle('hidden', !text);
     $('#dlgR').classList.toggle('hidden', !rows); $('#dlgR').innerHTML = rows?.map(r => `<div><span><b>${esc(base(r.sym))}</b> <span class="${r.side === 'LONG' ? 'pos' : 'neg'}">${r.side}</span></span><span class="num ${cl(r.v)}">${usd(r.v)}</span></div>`).join('') ?? '';
     $('#dlgOk').textContent = ok; $('#dlgOk').className = danger ? 'danger' : 'primary'; $('#dlgNo').textContent = noText;
     inp.classList.toggle('hidden', !withInput); inp.value = input?.value ?? ''; inp.placeholder = input?.placeholder ?? ''; inp.inputMode = input?.inputmode ?? '';

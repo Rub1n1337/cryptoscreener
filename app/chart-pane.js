@@ -600,7 +600,7 @@ class Pane {
     if (aside) this.aw = 0;
     this.rc = aside ? 0 : this.tw + this.aw + (this.on('dom') ? (full && PHONE.matches ? 62 : cw < 400 ? 40 : cw < 520 ? 52 : 68) : this.on('imb') ? 34 : 0);
     this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:full && layout > 1 || PHONE.matches || LOW.matches ? 10 : full ? 66 : 44, sub, vol:this.on('vol'), lower:!!sub || this.on('rsi'), stack, noTip:true,
-      ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), ...(PHONE.matches ? {gut:48, size:10} : null), grid:layout > 1, rsiIn:layout < 2, card:{...boardColors(), op:0.6}, sig:layout < 2 && this.on('bb') && this.mkt === 'spot' ? sigMark(d, K.sig?.(this.sym, this.tf), true) : null} : null,
+      ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), ...(PHONE.matches ? {gut:48, size:10, ax:18} : LOW.matches ? {ax:18} : null), grid:layout > 1, rsiIn:layout < 2 && !PHONE.matches, card:{...boardColors(), op:0.6}, sig:layout < 2 && this.on('bb') && this.mkt === 'spot' ? sigMark(d, K.sig?.(this.sym, this.tf), true) : null} : null,
       priceCol:full ? PC.price : d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:prefs.count ? this.countdown() : '', fitPrice:!full || !this.on('bb') || bandFar(d, r, lo, hi), thin:true,
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
@@ -656,12 +656,12 @@ class Pane {
   // Full screen, one chart: the boards' heights — volume 64, RSI 84, a lower pane alone 110; they never take more than 45 % of the chart
   stack(full) {
     const d = this.d, low = [
-      this.on('delta') && {kind:'bars', label:!full ? 'Дельта объёма, $' : layout > 1 ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {kind:'line', label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
+      this.on('delta') && {kind:'bars', label:!full ? 'Дельта объёма, $' : layout > 1 || PHONE.matches || LOW.matches ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {kind:'line', label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
       this.on('trades') && {kind:'bars', label:'Сделок в свече', values:d.nt, fmt:v => fmtUsd(v).replace('$', '')},
       this.on('oi') && this.mkt === 'fut' && d.oi && {kind:'line', label:full ? 'Открытый интерес' : 'Открытый интерес, $', values:d.oi, fmt:fmtUsd}, this.on('rsi') && {kind:'rsi', label:'RSI 14'}].filter(Boolean).slice(0, 2);
     if (!full && low.length < 2) return null;
     const n = d.v.length, vs = d.v.slice(Math.max(0, n - 21), n - 1), avg = vs.reduce((a, b) => a + b, 0) / (vs.length || 1), vol = this.on('vol');
-    const P = [...(vol ? [{kind:'vol', h:64, label:'Объём' + (avg > 0 ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
+    const P = [...(vol ? [{kind:'vol', h:64, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
     const sum = P.reduce((a, p) => a + p.h, 0), k = Math.min(1, this.cv.clientHeight * 0.45 / (sum || 1));
     for (const p of P) p.h = Math.max(34, Math.round(p.h * k));
     return P;

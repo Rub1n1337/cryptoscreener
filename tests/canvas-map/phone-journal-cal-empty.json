@@ -1,0 +1,41 @@
+{
+  "title": "Журнал · календарь · пустой месяц",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов.",
+  "site": {
+    "hash": "#journal",
+    "ready": "!!document.querySelector('#jclosed tr.row')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#jview [data-v=cal]').click()",
+        "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#jview').closest('.panel').scrollIntoView({block:'start'}); scrollBy(0, -60)",
+        "wait": 500
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "CalJ390Empty",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a4","what":"«Закрытые сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#jclosedP>div:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «Сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)","site":"#jview","rel":[null,"a4"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a6b","what":"плашка «Календарь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#jview>button[data-v=\"cal\"]","rel":[null,"a4"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a8b","what":"плашка «Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#jfilters>label:nth-of-type(1)","rel":[null,"a4"],"props":["y","h","radius","bg"]},
+    {"id":"a9","what":"кнопка «Октябрь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>button:nth-of-type(1)","site":"#jcalW>div:nth-of-type(1)>button:nth-of-type(1)","rel":[null,"a4"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a11","what":"кнопка «Декабрь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>button:nth-of-type(2)","site":"#jcalW>div:nth-of-type(1)>button:nth-of-type(2)","rel":[null,"a4"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a12","what":"«Пн»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"e","what":"окно «сделок нет»","board":":is(.v4d,.v4l) div[style*=\"top: 45%\"]","site":"#jcalW .tcal-empty","rel":[null,"a4"],"props":["x","w","h","radius","bg"]},
+    {"id":"e1","what":"заголовок","board":":is(.v4d,.v4l) div[style*=\"top: 45%\"]>div:nth-of-type(1)","site":"#jcalW .tcal-empty b","glyphs":true,"props":["fs","fw","color"]},
+    {"id":"e3","what":"кнопка","board":":is(.v4d,.v4l) div[style*=\"top: 45%\"]>button","site":"#jcalW .tcal-empty button","props":["h","radius","bg"]},
+    {"id":"e4","what":"слова кнопки","board":":is(.v4d,.v4l) div[style*=\"top: 45%\"]>button","site":"#jcalW .tcal-empty button","glyphs":true,"props":["fs","fw","color"]}
+  ]
+}

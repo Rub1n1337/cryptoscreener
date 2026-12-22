@@ -84,13 +84,24 @@ function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
 const MON3 = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 function eqWords(D, pts, t0, t1, X, Y, H) {
   const x = t => X(t) / 10, y = b => Y(b) / H * 128, last = pts[pts.length - 1], lo = pts.reduce((m, p) => p.b < m.b ? p : m), ys = y(D.start), yl = y(last.b), yn = y(lo.b);
-  const sy = ys < 18 ? ys + 4 : ys - 17, ly = yn > 109 ? yn - 20 : yn + 5;
   const at = (c, l, t, s) => `<span class="jq-w ${c}" style="left:${l.toFixed(1)}%;top:${t.toFixed(1)}px">${s}</span>`, d0 = new Date(t0), ticks = [];
   for (let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); +m < t1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) { const p = x(+m); if (p > (ticks.at(-1)?.[0] ?? 0) + 14 && p < 80) ticks.push([p, MON3[m.getMonth()]]); }
-  const step = Math.ceil(ticks.length / 4), first = ticks.length ? MON3[d0.getMonth()] : d0.getDate() + ' ' + MON3[d0.getMonth()], low = lo.b < D.start * .9995, xn = clamp(x(lo.t), 12, 88);
-  // «мин» stands under its point, at the foot of the plot — over it; where another number is in its place, the red point is enough
-  return `${at('st', 0, sy, 'старт ' + bal0(D.start))}${low ? at('lo', x(lo.t), yn, '') + (last.t - lo.t < (t1 - t0) * .25 || xn < 38 && Math.abs(ly - sy) < 14 ? '' : at('ln', xn, ly, 'мин $' + Math.round(lo.b).toLocaleString('ru'))) : ''}`
-    + `${at('no', x(last.t), yl, '')}${at('nl', x(last.t), yl < 18 ? yl + 6 : yl - 20, '$' + Math.round(last.b).toLocaleString('ru'))}<span class="jq-ax"><i style="left:0">${first}</i>${ticks.filter((_, i) => !(i % step)).map(([p, s]) => `<i style="left:${p.toFixed(1)}%">${s}</i>`).join('')}<i>сегодня</i></span>`;
+  const step = Math.ceil(ticks.length / 4), first = ticks.length ? MON3[d0.getMonth()] : d0.getDate() + ' ' + MON3[d0.getMonth()], low = lo.b < D.start * .9995;
+  // the words keep clear of the balance's line and of each other (the board: «старт» over its dashed line, «мин» under its point):
+  // the board's place first, then the other side of the line, then further to the right. No room at all — «старт» in its first place, no «мин»
+  const PW = Math.max(200, document.documentElement.clientWidth - 32), cw = s => s.length * 6 + 2, used = [], Q = pts.map(p => [x(p.t) / 100 * PW, y(p.b)]);
+  const free = (l, t, w) => l >= 0 && l + w <= PW && t >= 0 && t <= 115 && !used.some(u => l < u[0] + u[2] + 4 && u[0] < l + w + 4 && t < u[1] + 12 && u[1] < t + 12) && !Q.some((q, i) => {
+    const p = Q[i - 1]; if (!p || q[0] < l - 2 || p[0] > l + w + 2) return false;
+    const h = X => q[0] === p[0] ? null : p[1] + (q[1] - p[1]) * (clamp(X, p[0], q[0]) - p[0]) / (q[0] - p[0]), a = h(l - 2) ?? p[1], b = h(l + w + 2) ?? q[1];
+    return Math.max(a, b) > t + 1 && Math.min(a, b) < t + 12;
+  });
+  const put = (w, tops, lefts) => { for (const l of lefts) for (const t of tops) if (free(l, t, w)) { used.push([l, t, w]); return [l / PW * 100, t]; } return null; };
+  const sNow = '$' + Math.round(last.b).toLocaleString('ru'), nx = x(last.t), ny = yl < 18 ? yl + 6 : yl - 20; used.push([nx / 100 * PW + 4 - cw(sNow), ny, cw(sNow)]);
+  const sLo = 'мин $' + Math.round(lo.b).toLocaleString('ru'), lx = x(lo.t) / 100 * PW, lw = cw(sLo), mid = clamp(lx - lw / 2, 2, PW - lw - 2);
+  const ln = low && last.t - lo.t >= (t1 - t0) * .02 ? put(lw, [yn + 5, yn - 20], [mid, clamp(lx + 6, 2, PW - lw - 2), clamp(lx - lw - 6, 2, PW - lw - 2)]) : null;
+  const sSt = 'старт ' + bal0(D.start), st = put(cw(sSt), [ys - 17, ys + 4], Array.from({length:Math.ceil(PW / 8)}, (_, i) => 6 + i * 8)) || [6 / PW * 100, ys < 18 ? ys + 4 : ys - 17];
+  return `${at('st', ...st, sSt)}${low ? at('lo', x(lo.t), yn, '') + (ln ? at('ln', ...ln, sLo) : '') : ''}`
+    + `${at('no', x(last.t), yl, '')}${at('nl', nx, ny, sNow)}<span class="jq-ax"><i style="left:0">${first}</i>${ticks.filter((_, i) => !(i % step)).map(([p, s]) => `<i style="left:${p.toFixed(1)}%">${s}</i>`).join('')}<i>сегодня</i></span>`;
 }
 // the point under the pointer: the trade close nearest in time (a binary search — a long backtest has thousands)
 function eqAt(el, cx) {

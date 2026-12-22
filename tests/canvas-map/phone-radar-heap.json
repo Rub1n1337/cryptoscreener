@@ -1,0 +1,49 @@
+{
+  "title": "Радар на телефоне · кучка",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов.",
+  "site": {
+    "hash": "#market",
+    "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "click": "#c1r",
+        "wait": 900
+      },
+      {
+        "eval": "const L = [...document.querySelectorAll('#radSvg .rd-dots [data-sym]')].map(c => { const b = c.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }), n = p => L.filter(q => Math.hypot(q.x - p.x, q.y - p.y) < 22).length; L.sort((a, b) => n(b) - n(a)); document.querySelector('#radSvg').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: L[0].x, clientY: L[0].y }))",
+        "wait": 600
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "RadarPhoneHeap",
+      "theme": "dark"
+    },
+    {
+      "board": "RadarPhoneHeapLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Радар»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#radT","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"кнопка «Закрыть радар»","board":":is(.v4d,.v4l)>header:nth-of-type(1)>a:nth-of-type(1)","site":"#radX","props":["x","y","w","h","radius","bg"]},
+    {"id":"a6","what":"«← дешевле обычного»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#radWin>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7","what":"«дороже →»","board":":is(.v4d,.v4l)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#radWin>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8","what":"«Пунктир — граница канала. Нажмите на точ»","board":":is(.v4d,.v4l)>div:nth-of-type(5)","site":"#radWin>div:nth-of-type(1)>p:nth-of-type(1)>span:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"h1","what":"список","board":":is(.v4d,.v4l)>div:last-of-type","site":"#radCoin","props":["x","w","b","radius","bg"]},
+    {"id":"h2","what":"«Здесь N монет»","board":":is(.v4d,.v4l)>div:last-of-type>div>span:nth-of-type(1)","site":"#radCoin .rad-hh b","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"h3","what":"«выберите нужную»","board":":is(.v4d,.v4l)>div:last-of-type>div>span:nth-of-type(2)","site":"#radCoin .rad-hh span","glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"h4","what":"строка монеты","board":":is(.v4d,.v4l)>div:last-of-type>a:nth-of-type(1)","site":"#radCoin .rad-hl2 button:nth-of-type(1)","props":["x","w","h"]},
+    {"id":"h5","what":"значок","board":":is(.v4d,.v4l)>div:last-of-type>a:nth-of-type(1)>span:nth-of-type(1)","site":"#radCoin .rad-hl2 button:nth-of-type(1) .coin i","rel":[null,"h4"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"h6","what":"тикер","board":":is(.v4d,.v4l)>div:last-of-type>a:nth-of-type(1)>span:nth-of-type(2)","site":"#radCoin .rad-hl2 button:nth-of-type(1)>b","rel":[null,"h4"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"h7","what":"цена","board":":is(.v4d,.v4l)>div:last-of-type>a:nth-of-type(1)>span:nth-of-type(3)","site":"#radCoin .rad-hl2 button:nth-of-type(1)>span:nth-of-type(2)","rel":[null,"h4"],"glyphs":true,"props":["y","fs","fw"]},
+    {"id":"h8","what":"метка","board":":is(.v4d,.v4l)>div:last-of-type>a:nth-of-type(1)>span:nth-of-type(4)","site":"#radCoin .rad-hl2 button:nth-of-type(1)>span:nth-of-type(3)","rel":[null,"h4"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"h9","what":"место в канале","board":":is(.v4d,.v4l)>div:last-of-type>a:nth-of-type(1)>span:nth-of-type(5)","site":"#radCoin .rad-hl2 button:nth-of-type(1)>span:nth-of-type(4)","rel":[null,"h4"],"glyphs":true,"props":["y","fs","fw"]},
+    {"id":"h10","what":"другие точки","board":":is(.v4d,.v4l) div[style*=\"opacity: 0.35\"] >> nth=0","site":"#radSvg [data-dim] >> nth=0","props":["opacity"]}
+  ]
+}

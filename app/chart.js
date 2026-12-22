@@ -34,13 +34,13 @@ function renderChart(cv, d, o = {}) {
   // v4 Г4, o.stack: [{h, kind:'vol' | 'rsi' | 'bars' | 'line', label, values, fmt}] — panes of a given height one under another, each
   // with a line on top, the time axis at the very bottom (ChartFull, ChartBook); o.vol / o.lower / o.sub are not read then
   const ST = o.stack, showV = !ST && o.vol !== false, showR = !ST && o.lower !== false;
-  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.padR ? BD.padR : BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, BD ? 180 : 130) + RC, axH = BD?.plain ? 6 : 24;
+  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.padR ? BD.padR : BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, BD ? 180 : 130) + RC, axH = BD?.plain ? 6 : BD?.ax || 24;
   let pH = ST ? H - axH - ST.reduce((a, p) => a + p.h, 0) : Math.round(H * (showV && showR ? 0.7 : showV ? 0.84 : showR ? 0.76 : 1) - (showV || showR ? 0 : 24));
   // the lower pane (RSI, or the Beta's delta) keeps at least 56 px: on a phone, at 52 % of a 667 px screen, it was 24 px and
   // its 30 / 70 lines ran into the value. The price pane gives the difference
   if (showR) { const r0 = H - (showV ? pH + 24 + Math.round(H * 0.08) + 22 : pH + 30) - 6; if (r0 < 56) pH -= 56 - r0; }
   const vTop = pH + 24, vH = showV ? Math.round(H * (showR ? 0.08 : 0.16) - (showR ? 0 : 30)) : 0, rTop = showV ? vTop + vH + 22 : pH + 30, rH = H - rTop - 6;
-  const axY = ST ? H - (BD ? 12 : 18) : pH + 6;   // the time labels' middle
+  const axY = ST ? H - (BD ? (BD.ax || 24) / 2 : 18) : pH + 6;   // the time labels' middle
   const pw = W - padL - padR, cnt = eView - f + 1, bw = pw / cnt, candles = bw >= (o.thin ? 1 : 3);   // o.thin: keep candles even when they are 1-2 px wide
   const step = n > 1 ? t[n - 1] - t[n - 2] : 0, tAt = i => i < n ? t[i] : t[n - 1] + (i - n + 1) * step;
   const X = i => padL + (i - f + 0.5) * bw;

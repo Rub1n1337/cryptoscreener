@@ -1,0 +1,34 @@
+{
+  "title": "Лист событий · стекло «Мягко»",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло «Мягко»: бледные подписи (a4, a6, a8) на сайте светлее доски — общее правило стекла, вопрос владельцу в PLAN-V4 п. 12, их цвет здесь не сравнивается.",
+  "site": {
+    "hash": "#market",
+    "ready": "document.querySelectorAll('#tb tr.row').length >= 10",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '2'); document.documentElement.dataset.glass = '2'"
+      },
+      {
+        "eval": "document.querySelector('#evNext').click()",
+        "wait": 700
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "EventsCalPhoneSoft",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a1","what":"«Ближайшие события»","board":".sheet>div:nth-of-type(2)>div:nth-of-type(1)","site":"#evPop>div:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"a2","what":"«Журнал бота»","board":".sheet>div:nth-of-type(2)>a:nth-of-type(1)","site":"#evJ","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3","what":"«Закрытие свечи 4ч»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#evList>div:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4","what":"«общий бот решает по ней»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(3)>span:nth-of-type(1)","site":"#evList>div:nth-of-type(1)>span:nth-of-type(3)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw"]},
+    {"id":"a5","what":"«Фандинг»","board":".sheet>div:nth-of-type(4)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#evList>div:nth-of-type(2)>span:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6","what":"«фьючерсы Binance»","board":".sheet>div:nth-of-type(4)>span:nth-of-type(3)>span:nth-of-type(1)","site":"#evList>div:nth-of-type(2)>span:nth-of-type(3)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw"]},
+    {"id":"a7","what":"«Решение ФРС по ставке»","board":".sheet>div:nth-of-type(5)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#evList>div:nth-of-type(3)>span:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8","what":"«бывают резкие движения»","board":".sheet>div:nth-of-type(5)>span:nth-of-type(3)>span:nth-of-type(1)","site":"#evList>div:nth-of-type(3)>span:nth-of-type(3)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw"]}
+  ]
+}

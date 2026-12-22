@@ -63,7 +63,7 @@ function sheetShow(title, body, open) {
 }
 function sheetHide() {
   const w = $('#tcalSheet'); if (w.classList.contains('hidden')) return;
-  w.classList.add('hidden'); sheetOpen = null; winClosed(w);
+  w.classList.add('hidden'); sheetOpen = null; winClosed(w); document.querySelectorAll('.tcal-d.on').forEach(d => d.classList.remove('on'));
 }
 let sheetWired = false;
 function sheetWire() {
@@ -200,7 +200,7 @@ function tradesPanel(cfg) {
     segOn(E.res, st.res); segOn(E.view, st.view); E.panel.dataset.v = view;
     say(P.res, st.res); say(P.view, st.view); say(P.cs, `${st.cSort}:${st.cDir}`, cfg.daysBack ? `${C_SORTS[st.cSort][0]} ${st.cDir < 0 ? '↓' : '↑'}` : ''); say(P.ls, `${sort}:${dir}`, `${S_NAME[sort] || sort} ${dir < 0 ? '↓' : '↑'}`);
     const lo = P.ls.querySelector('select').selectedOptions[0]; if (lo) say(P.ls);
-    P.res.classList.toggle('on', !!st.res); E.q.placeholder = isPhone() && !coins ? 'Монета' : 'Поиск монеты';
+    P.res.classList.toggle('on', !!st.res); E.q.placeholder = isPhone() && (!coins || P.cs.firstElementChild.textContent.length > 5) ? 'Монета' : 'Поиск монеты';
     E.filters.classList.toggle('hidden', !all.length);
     E.csort.classList.toggle('hidden', !coins); E.csort.value = `${st.cSort}:${st.cDir}`;
     [E.coinsW, E.hintC].forEach(e => e.classList.toggle('hidden', !coins)); [E.listW, E.hintL].forEach(e => e.classList.toggle('hidden', view !== 'list'));
@@ -278,6 +278,7 @@ function tradesPanel(cfg) {
       const k = dEl.dataset.day;
       if (isPhone()) {   // a phone: the day's trades in a sheet, the calendar stays as it is under it
         const t = (cfg.trades() || []).filter(x => dKey(x.tclose) === k && (!normQ(E.q.value) || base(x.sym).includes(normQ(E.q.value))) && (!st.res || (x.pnl > 0) === (st.res === 'win')));
+        dEl.classList.add('on');
         sheetShow(dayTitle(k), `<div class="tcal-ss">${daySum(t)}</div>${dayList(t)}<div class="tcal-f">Нажмите на сделку — карточка с графиком</div>`, cfg.open);
         return;
       }

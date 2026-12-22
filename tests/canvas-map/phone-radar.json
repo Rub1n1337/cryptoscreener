@@ -32,6 +32,8 @@
     {"id":"k","what":"список кучки","board":":is(.v4d,.v4l)>div:nth-of-type(7)","site":"#radCoin","props":["x","w","radius","bg"],"in":["RadarPhoneHeap","RadarPhoneHeapLight"]},
     {"id":"k1","what":"«Здесь N монет»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>div>span:nth-of-type(1)","site":"#radCoin .rad-hh b","rel":"k","props":["x","y","fs","fw","color"],"in":["RadarPhoneHeap","RadarPhoneHeapLight"]},
     {"id":"k2","what":"«выберите нужную»","board":":is(.v4d,.v4l)>div:nth-of-type(7)>div>span:nth-of-type(2)","site":"#radCoin .rad-hh span","rel":"k","props":["y","text","fs","fw","color"],"in":["RadarPhoneHeap","RadarPhoneHeapLight"]},
-    {"id":"k3","what":"строка монеты","board":":is(.v4d,.v4l)>div:nth-of-type(7)>a:nth-of-type(1)","site":"#radCoin .rad-hl2 > * >> nth=0","rel":"k","props":["x","y","w","h"],"in":["RadarPhoneHeap","RadarPhoneHeapLight"]}
+    {"id":"k3","what":"строка монеты","board":":is(.v4d,.v4l)>div:nth-of-type(7)>a:nth-of-type(1)","site":"#radCoin .rad-hl2 > * >> nth=0","rel":"k","props":["x","y","w","h"],"in":["RadarPhoneHeap","RadarPhoneHeapLight"]},
+    {"id":"d1","what":"точка в канале","board":":is(.v4d,.v4l) div[style*=\"width: 7px\"] >> nth=0","site":"#radSvg .rd-mid:not(.rd-sig) >> nth=0","props":["w","h"],"in":["RadarPhone","RadarPhoneHint","RadarPhoneHintLight"]},
+    {"id":"d2","what":"точка на краю","board":":is(.v4d,.v4l) div[style*=\"width: 9px\"] >> nth=0","site":"#radSvg :is(.rd-lo,.rd-hi):not(.rd-sig) >> nth=0","props":["w","h"],"in":["RadarPhone","RadarPhoneHint","RadarPhoneHintLight"]}
   ]
 }

@@ -41,7 +41,7 @@
   /* how strong the glass is: every light and every see-through below is multiplied by this one number, set per device in
      the profile (data-glass on <html>, the rules right after the light theme): 0 no glass, .35 quiet, .7 soft (default), 1 full, 1.5 bright */
   --g:.7;
-  --topbg:rgba(10,11,13,calc(1 - .18*var(--g)));--navbg:rgba(10,11,13,calc(1 - .06*var(--g)));--backdrop:rgba(10,11,13,.84);--veil:rgba(10,11,13,.45);--dim:rgba(5,6,8,.6);--dim-soft:rgba(5,6,8,.35);--gl-top-btn:rgba(255,255,255,.09);--ring:rgba(255,255,255,.05);
+  --topbg:rgba(10,11,13,calc(1 - .18*var(--g)));--navbg:rgba(10,11,13,calc(1 - .06*var(--g)));--backdrop:rgba(10,11,13,.84);--veil:rgba(10,11,13,.45);--dim:rgba(5,6,8,.6);--dim-soft:rgba(5,6,8,.35);--dimv:rgba(10,11,13,.72);--gl-top-btn:rgba(255,255,255,.09);--ring:rgba(255,255,255,.05);
   --hover:#414448;--row-line:#1c1d20;--sel:#272416;--canvas:#0e0f11;   /* selected row: a gold tint, as in the light theme */
   --intro:linear-gradient(135deg,#1c1912,#131517);--intro-line:#403723;
   --glow:rgba(242,179,61,calc(.07*var(--g)));--logo-glow:0 0 0 1px rgba(242,179,61,calc(.4*var(--g))),0 8px 30px -10px rgba(242,179,61,calc(.5*var(--g)));   /* gold light behind the logo */
@@ -91,7 +91,7 @@
   --hov:rgba(10,11,13,.04);--prs:rgba(10,11,13,.08);
   --on-acc:#FFFFFF;--on-up:#FFFFFF;--acc-h:#976A00;
   --lo-tint:rgba(11,125,74,.08);--up-tint:rgba(185,47,69,.08);--warn-bg:rgba(138,97,0,.08);
-  --topbg:rgba(246,246,244,calc(1 - .15*var(--g)));--navbg:rgba(255,255,255,calc(1 - .06*var(--g)));--backdrop:rgba(246,246,244,.88);--veil:rgba(246,246,244,.45);--dim:rgba(20,22,26,.3);--dim-soft:rgba(20,22,26,.14);--gl-top-btn:rgba(10,11,13,.06);--ring:rgba(15,23,42,.06);
+  --topbg:rgba(246,246,244,calc(1 - .15*var(--g)));--navbg:rgba(255,255,255,calc(1 - .06*var(--g)));--backdrop:rgba(246,246,244,.88);--veil:rgba(246,246,244,.45);--dim:rgba(20,22,26,.3);--dim-soft:rgba(20,22,26,.14);--dimv:var(--dim);--gl-top-btn:rgba(10,11,13,.06);--ring:rgba(15,23,42,.06);
   --hover:#b9c1ce;--row-line:#edf0f4;--sel:#fff6dc;--canvas:#ffffff;
   --intro:linear-gradient(135deg,#fffaf0,#f6f8fc);--intro-line:#ecdcb4;
   --glow:rgba(245,183,10,calc(.1*var(--g)));--logo-glow:0 0 0 1px rgba(194,138,0,calc(.35*var(--g))),0 8px 24px -10px rgba(194,138,0,calc(.45*var(--g)));
@@ -892,7 +892,7 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
   body.sheet #cv{height:52vh}
   #refresh{display:none}
   /* chart toolbar above the canvas, not over it */
-  .cvwrap{display:flex;flex-direction:column-reverse}.ctools{position:static;opacity:1;margin-bottom:6px;flex-wrap:wrap}
+  .cvwrap{display:flex;flex-direction:column-reverse}#bWork .bpane .cvwrap>.ctools{margin:0}.ctools{position:static;opacity:1;margin-bottom:6px;flex-wrap:wrap}
   .tpanel>.filters .seg{flex:1 1 auto;min-width:0}.tpanel>.filters .seg .tab{flex:1;padding:0 8px}
 }
 /* five quick filters on a narrow phone: «Бот» without its count (the line «Показано N из …» has it while the filter is on),
@@ -1781,7 +1781,7 @@ html.win-open{overflow:hidden}
   font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:var(--sp1);white-space:nowrap}
 .mk-q:hover{background:var(--hov);color:var(--text)}
 .mk-q[aria-pressed=true],.mk-q.on{background:var(--s2);box-shadow:none;color:var(--text)}
-.mk-q .i{width:11px;height:11px;flex:none}.mk-qn:empty{display:none}
+.mk-q .i{width:11px;height:11px;flex:none}#more .ph{display:none}.mk-qn:empty{display:none}
 .mk-qdot{width:7px;height:7px;border-radius:50%;flex:none}.mk-qdot.q-sig{box-shadow:inset 0 0 0 2px var(--acc)}.mk-qdot.q-lo{background:var(--lo)}
 .mk-qs .q-p{display:none}
 .mk-more{margin-left:auto}.mk-more #more{width:var(--hc-s);height:var(--hc-s);background:transparent;border-color:transparent}
@@ -2026,6 +2026,10 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
   #mkStrip .botnow{padding-left:20px}
   #mkStrip .mk-ev{margin-top:2px}
   .mk-ev .mk-evb{height:36px;margin:-10px 0 -11px;line-height:normal;font-weight:400}
+  /* the dot and the arrow stand in the middle of the card, not of its first line */
+  #mkStrip{position:relative}#mkStrip .botnow{position:static}#mkStrip .bn-dot{left:14px;top:50%;margin:-4px 0 0}#mkStrip .bn-main>b:first-child{font-weight:400}#mkStrip .mk-evb b{font-weight:400;color:var(--mute)}
+  #mkStrip :is(.botnow,.mk-ev){padding-right:20px}#mkStrip .mk-evb .mk-chev{position:absolute;right:14px;top:50%;width:16px;height:16px;margin:-8px 0 0;stroke-width:1.8}
+  .top .tools :is(#cmdbtn,#ntf) svg.i{width:18px;height:18px}
   #market .mk-bar{padding:0 var(--sp4) var(--sp3);margin:0;gap:5px}   /* «4ч» is one of the chips (5 apart); «Фильтры» keeps 8 */
   .mk-more{padding-left:3px}
   .mk-qs{gap:5px;padding:2px 0;margin:-2px 0}
@@ -2034,7 +2038,7 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
   .mk-q[aria-pressed=true],.mk-q.on{background:var(--s3);color:var(--text)}
   .mk-q:not([aria-pressed=true]):not(.on){background:var(--s2);color:var(--mute)}
   .mk-more #more{width:var(--hc);height:var(--hc-s);border:0}
-  .mk-ttf .i{margin-left:2px}#qAll{display:none}   /* the board's phone chip says «Все» alone */
+  .mk-pw:has(>.mk-ttf){flex:none}.mk-ttf .i{display:none}.mk-ttf b::after{content:" ▾"}.mk-more #more svg.i{width:17px;height:17px}#more .wd{display:none}#more .ph{display:inline}.mk-q .mk-qn{font-family:var(--mono);margin-left:2px}#qAll{display:none}   /* the board's phone chip says «Все» alone */
   .mk-more #more::after{content:"";position:absolute;inset:-2px 0}   /* 36 for a finger (the pills: the coarse rule below) */
   .mk-more #more{position:relative}
   #market #mtable{border-top:1px solid var(--line)}
@@ -2042,6 +2046,8 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
   #tb tr.row>td{line-height:normal}
   #tb tr.row .tag{padding:2px 8px;font-weight:500;line-height:normal}
   #tb tr.row>td:nth-child(n+4){color:var(--faint)}
+  /* «сила 68» is one word in the mono: gold whole when the bot would take it, grey otherwise */
+  #tb tr.row>td[data-l="сила"]::before{font-family:var(--mono)}#tb tr.row>td[data-l="сила"] b{font-weight:400}#tb tr.row>td[data-l="сила"]:has(b[style*="--acc"])::before{color:var(--acc)}#tb tr.row>td[data-l="сила"] b[style*="--text"]{color:var(--faint)!important}
   #tb .coin i{background:var(--s3)}
 }
 /* a finger's targets on the market's controls: the board's sizes stay, an invisible 36 px band (40 for the tabs) over each takes
@@ -2596,7 +2602,7 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
 .c-back{display:none}.c-back .c-x{display:none}
 .cpx{display:flex;align-items:baseline;gap:var(--sp3);flex-wrap:wrap;min-height:36px}
 .cpx-v{font-size:36px;line-height:1;font-weight:400;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cpx-v .cur{font-weight:400;color:var(--faint)}.cpx-v small{font-size:var(--fs-22);color:var(--mute)}
+.cpx-v .cur{margin:0;opacity:1;font-weight:400;color:var(--faint)}.cpx-v small{font-size:var(--fs-22);color:var(--mute)}
 .cpx-ch{font-size:var(--fs-13);color:var(--mute)}.cpx-b{font-size:var(--fs-12);color:var(--faint);margin-left:calc(-1 * var(--sp1))}
 .csig-b{padding:14px var(--sp4);border-radius:var(--r);background:var(--s1);display:flex;flex-direction:column;gap:var(--sp3);line-height:normal}
 .csig-h{display:flex;align-items:center;gap:10px;min-width:0}.csig-h .tag{flex:none;font-weight:500}
@@ -3373,7 +3379,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 #navSheet.hidden{display:none}
 @media(min-width:701px){#navSheet{display:none}}
 @media(max-width:700px){
-  #navSheet{inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0;z-index:42}
+  #navSheet{inset:0 0 calc(65px + env(safe-area-inset-bottom)) 0;z-index:42}
   html:has(#navSheet:not(.hidden)) .top .tabs .tab.tab:not(#navMore){color:var(--mute)}html:has(#navSheet:not(.hidden)) .top .tabs .tab:not(#navMore) svg{stroke:currentColor}:root[data-glass="0"]:has(#navSheet:not(.hidden)) .top .tabs .tab.tab:not(#navMore){color:var(--faint)}
   .top .tabs #navMore[aria-expanded=true]{color:var(--acc);background:transparent;box-shadow:none}
   #navSheet .navbox{height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 16px 0;border-radius:0;color:var(--text)}
@@ -3439,7 +3445,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   /* «Мягко»: the round buttons of the header are glass on glass (MarketPhoneSoft) */
   :root:not([data-glass="0"],[data-glass="3"]) .top.top .tools :is(#cmdbtn,#ntf):not(#_){background:var(--gl-top-btn)}
   /* the dim under a sheet (canvas {{dim}}): the page stays seen, «Мягко» dims less (EventsCalPhoneSoft) */
-  .mk-veil,.modal#dlg{background:var(--dim)}:root:not([data-glass="0"],[data-glass="3"]) .mk-veil{background:var(--dim-soft)}
+  .mk-veil{background:var(--dim)}:root:not([data-glass="0"],[data-glass="3"]) .mk-veil{background:var(--dim-soft)}
   .bot-bad #mkStrip{display:none}#market .mk-alert{position:relative;top:1px;margin-top:2px}
 }
 
@@ -3471,12 +3477,14 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   .rad-lg{flex:none;flex-wrap:nowrap;gap:6px;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none}
   #radWin .rad-k{flex:none;height:36px;padding:0 12px;gap:7px;border:0;box-shadow:none;background:var(--s2);color:var(--mute);font-size:var(--fs-13);font-weight:400}.rad-k i{width:8px;height:8px}
   #radWin .rad-k[aria-pressed=true]{background:var(--s3);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
-  .rad-big{flex:none;box-sizing:border-box;width:min(100vw - 32px,380px,100dvh - 330px);min-width:200px;height:auto;margin:0 auto}.rad-lg::after{content:none}.rad-lg{margin-bottom:auto}.rad-big{border-top:0}#radWin .rad-lg+.rad-big{margin-top:29px}
+  .rad-big{flex:none;box-sizing:border-box;width:min(100vw - 32px,380px,100dvh - 330px);min-width:200px;height:auto;margin:0 auto}.rad-lg::after{content:none}.rad-lg{margin-bottom:auto}.rad-big{border-top:0}#radWin .rad-lg+.rad-big{margin-top:21px}
   .rad-l,.rad-r{top:-21px;line-height:15px}
   .rad-big[data-z=lo]{background:linear-gradient(90deg,color-mix(in srgb,var(--lo) 7%,transparent) 50%,transparent 50%)}.rad-big[data-z=hi]{background:linear-gradient(90deg,transparent 50%,color-mix(in srgb,var(--up) 7%,transparent) 50%)}
-  #radSvg [data-dim]{opacity:.3}
+  /* the board draws the dots in pixels (7, 9 at the edge, 13 a signal) whatever the radar's width; the ring stands 2 px off its dot */
+  #radSvg [data-sym]{r:calc(3.5 * var(--rpx,.28px))}#radSvg :is(.rd-lo,.rd-hi){r:calc(4.5 * var(--rpx,.28px))}#radSvg .rd-sig{r:calc(10.5 * var(--rpx,.28px));stroke:none}#radSvg .rd-sig.rd-lo{fill:url(#radGlo)}#radSvg .rd-sig.rd-hi{fill:url(#radGhi)}#radSvg .rd-sig.rd-mid{fill:url(#radGmid)}
+  #radSvg [data-dim]{opacity:.25}.rad-big:has(~.rad-coin.heap) #radSvg [data-dim]{opacity:.35}
   .rad-pin i{width:44px;height:44px;margin:-22px 0 0 -22px;background:color-mix(in srgb,var(--text) 8%,transparent)}.rad-pin b{transform:translate(16px,-34px)}.rad-pin.bare b{display:none}
-  #radWin .rad-hint{flex:none;margin:0 0 auto;padding:10px 24px 12px;font-size:var(--fs-12);line-height:1.45;color:var(--faint);text-align:center}.rad-hl{display:none}.rad-hs{display:inline}
+  #radWin .rad-hint{flex:none;margin:0 0 auto;padding:10px 24px 0;font-size:var(--fs-12);line-height:1.45;color:var(--faint);text-align:center}.rad-hl{display:none}.rad-hs{display:inline}
   .rad-coin{flex:none;align-self:stretch;flex-wrap:nowrap;margin:0 16px 16px;padding:12px 14px;gap:12px;border-radius:var(--r-l);background:var(--s1)}
   .rad-coin.tip{flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px}.rad-coin.tip b{font-size:var(--fs-14);line-height:18px;font-weight:500}.rad-coin.tip span{font-size:var(--fs-13);line-height:1.45;color:var(--mute)}
   .rad-coin .coin{flex:none;display:block}.rad-coin .coin b{display:none}.rad-coin .coin i{width:32px;height:32px;margin:0;background:var(--s3);font-size:var(--fs-12)}
@@ -3487,7 +3495,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   .rad-coin.heap{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden}.rad-hh{display:flex;align-items:baseline;gap:8px;padding:12px 16px 10px}.rad-hh b{font-size:var(--fs-14);line-height:18px;font-weight:500}.rad-hh span{font-size:var(--fs-12);color:var(--faint)}
   .rad-hl2{max-height:228px;overflow-y:auto;overscroll-behavior:contain}
   #radWin .rad-hl2 button{display:grid;grid-template-columns:28px 1fr auto;gap:2px 12px;align-items:center;width:100%;height:57px;padding:10px 16px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;font-weight:400;text-align:left;color:var(--text)}
-  .rad-hl2 .coin{grid-row:span 2}.rad-hl2 .coin i{width:28px;height:28px}.rad-hl2 b{font-size:var(--fs-14);font-weight:500}.rad-hl2 .mono{font-size:var(--fs-14);text-align:right}.rad-hl2 .mono .cur{color:var(--faint)}.rad-hl2 span:nth-last-child(-n+2){font-size:var(--fs-12);line-height:16px}.rad-hl2 span:nth-last-child(2){color:var(--faint)}
+  .rad-hl2 :is(b,.mono){line-height:18px}#radWin .rad-hl2 button{align-content:center}.rad-hl2 .coin{grid-row:span 2}.rad-hl2 .coin i{width:28px;height:28px}.rad-hl2 b{font-size:var(--fs-14);font-weight:500}.rad-hl2 .mono{font-size:var(--fs-14);text-align:right}.rad-hl2 .mono .cur{color:var(--faint)}.rad-hl2 span:nth-last-child(-n+2){font-size:var(--fs-12);line-height:16px}.rad-hl2 span:nth-last-child(2){color:var(--faint)}
   #radWin button:not(#_):active{box-shadow:inset 0 0 0 100px var(--prs)}
 }
 /* a phone on its side: the radar beside the words */
@@ -3518,7 +3526,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
     font-size:var(--fs-13);line-height:1.45;text-align:left;white-space:normal}#jcards button.hne b{flex:1;font-size:var(--fs-13);line-height:1.45;margin:0;font-weight:500;color:var(--acc)}#jcards button.hne span{font-weight:400;color:var(--faint)}
   #jcards .jq{height:150px;border-radius:var(--r)}#jcards .jq-ph svg{height:128px}#jcards .jq-ph .hcross{bottom:22px}
   .jq-ph .jq-w,.jq-ph .jq-ax{display:block}.jq-w{position:absolute;font:10px/13px var(--mono);color:var(--faint);white-space:nowrap;pointer-events:none}
-  .jq-w.st{margin-left:6px}.jq-w:is(.lo,.no){border-radius:50%;box-sizing:border-box}.jq-w.lo{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;background:var(--up)}.jq-w.ln{transform:translateX(-50%)}
+  .jq-w:is(.lo,.no){border-radius:50%;box-sizing:border-box}.jq-w.lo{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;background:var(--up)}
   .jq-w.no{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border:2px solid var(--s1);background:var(--acc)}.jq-w.nl{margin-left:4px;transform:translateX(-100%);color:var(--text)}.peek .jq-w.no{visibility:hidden}
   .jq-ax{position:absolute;left:0;right:0;top:128px;height:22px;border-top:1px solid var(--line);font:10px/20px var(--mono);color:var(--faint)}.jq-ax i{position:absolute;font-style:normal;transform:translateX(-50%)}.jq-ax i:first-child{transform:none;margin-left:6px}.jq-ax i:last-child{right:6px;transform:none}
   #jcards .hempty{margin:0}
@@ -3575,11 +3583,13 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #jcoins tbody>tr.crow:first-child{border-top-color:transparent}#jcoins tr.crow td{display:none;font-size:var(--fs-13)}#jcoins tr.crow td:is(:first-child,:nth-child(5),.cchev){display:block;grid-row:1;overflow:visible}#jcoins tr.crow td:first-child{grid-column:1}#jcoins tr.crow td:nth-child(5){grid-column:2}#jcoins tr.crow td.cchev{display:grid;grid-column:3}#jcoins tr.crow td::before{content:none!important}
   #jcoins tr.crow .coin b{font-size:var(--fs-13);font-weight:500}#jcoins tr.crow .coin i{width:22px;height:22px;font-size:11px;margin-right:0}.cn-p{display:inline;margin-left:8px;font-size:var(--fs-12);font-weight:400;color:var(--faint)}
   #jcoins tr.crow td:nth-child(5){font-family:var(--mono)}#jcoins tr.crow td:nth-child(5) b{font-weight:400}#jcoins tr.crow td.neg:nth-child(5){color:var(--text)}#jcoins .cchev{text-align:center}#jcoins .cchev svg.i{width:14px;height:14px}
-  #jcoins tr.crow.open{margin-top:4px;border-radius:var(--r) var(--r) 0 0;border-top-color:transparent;background:var(--s1);box-shadow:0 0 0 1px var(--line2);clip-path:inset(-1px -1px 0)}
-  #jcoins tr.csub{display:block;margin-bottom:4px;padding:0;border:0;border-radius:0 0 var(--r) var(--r);background:var(--s1);box-shadow:0 0 0 1px var(--line2);clip-path:inset(0 -1px -1px)}#jcoins tr.csub+tr.crow{border-top-color:transparent}
-  #jcoins tr.csub>td{display:block;padding:0 12px 10px;background:none;white-space:normal}#jcoins .csub-r .tag{padding:0;background:none;box-shadow:none;font:inherit;color:var(--mute)}#jcoins .csub-r .neg:nth-child(6){color:var(--text)}#jcoins .csub-cap{padding:4px 0 8px;font-size:var(--fs-12);line-height:16px;color:var(--faint)}
+  #jcoins tr.crow.open{margin-top:4px;border-radius:var(--r) var(--r) 0 0;border-top-color:transparent;background:var(--s1);box-shadow:-1px 0 0 var(--line2),1px 0 0 var(--line2),0 -1px 0 var(--line2)}   /* three sides each, not a ring cut by clip-path: on half a pixel the cut left a line between the two */
+  #jcoins tr.csub{display:block;margin-bottom:4px;padding:0;border:0;border-radius:0 0 var(--r) var(--r);background:var(--s1);box-shadow:-1px 0 0 var(--line2),1px 0 0 var(--line2),0 1px 0 var(--line2)}#jcoins tr.csub+tr.crow{border-top-color:transparent}
+  #jcoins tr.csub>td{display:block;padding:0 12px 10px;border:0;background:none;white-space:normal}#jcoins .csub-r .tag{padding:0;background:none;box-shadow:none;font:inherit;color:var(--mute)}#jcoins .csub-r .neg:nth-child(6){color:var(--text)}#jcoins .csub-cap{padding:4px 0 8px;font-size:var(--fs-12);line-height:16px;color:var(--faint)}
 }
 @media(max-width:359.98px){#jcalW,#btCalW{margin:0 -4px}#journal #jopen td.jm2{white-space:normal}}
+/* «По монетам» at 320: the search beside two pills has room for the word alone */
+@media(max-width:359.98px){[data-v=coins] :is(#jfilters,#btFilters) .search input{padding:0 4px 0 14px}[data-v=coins] :is(#jfilters,#btFilters) :is(.tp-res,.tp-cs){padding:0 10px}[data-v=coins] :is(#jfilters,#btFilters) .search svg.i{display:none}}
 /* the calendar at the board's measures */
 @media(max-width:700px){
   /* a coin's trade (CoinsOpen on a phone): «LONG · тейк» with the result, under it «01.12 14:00 · 18 ч» with R; a date is 11 characters of the mono */
@@ -3587,18 +3597,34 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   :is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(4){grid-area:reason}:is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(4)::before{content:"· ";color:var(--mute)}
   :is(#jcoins,#btCoins) .csub-r.csub-r>span:is(:nth-child(1),:nth-child(5),:nth-child(7)){font:400 var(--fs-12)/17px var(--mono);color:var(--faint)}:is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(6){grid-area:pnl;font-family:var(--mono)}
   :is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(5){display:block;grid-area:date;justify-self:start;margin-left:12ch;text-align:left;white-space:pre}:is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(5)::before{content:"· "}
-  :is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(7){grid-area:r}
+  :is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(7){grid-area:r}:is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(6) b{font-weight:400}
   :is(#jcoins,#btCoins) .csub-f{display:flex;justify-content:space-between;gap:16px;padding-top:8px;border-top:1px solid var(--line);font-size:var(--fs-12);line-height:normal;font-weight:400;color:var(--faint)}.tp-cs{padding:0 12px}
   .tcal{gap:10px;padding:0}.tcal .tcal-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}.tcal-head .tcal-nav{grid-row:1/3}.tcal-head .tcal-nav:first-child{grid-column:1}.tcal-head .tcal-nav:not(:first-child){grid-column:3}.tcal-head :is(.tcal-m,.tcal-sum){grid-column:2}.tcal-head .tcal-sum{width:auto;margin:-3px 0 0;flex-wrap:wrap}.tcal-head{margin:3px -10px 2px;gap:0 0;position:relative}.tcal-m{line-height:20px}.tcal-sum{gap:0 4px;line-height:15px;color:var(--mute)}.tcal-sum .num{font-family:var(--mono)}.tcal-sum>span+span::before{content:"· "}
   .tcal-h{padding:0;line-height:15px}.tcal-d{padding:5px 4px 5px 5px}.tcal-c{top:5px;right:4px;padding:0 3px}.tcal-dn{line-height:14px}.tcal-pk{letter-spacing:-.02em;font-family:var(--mono);line-height:16px}
   .tcal-d.none{background:var(--s1)}.tcal-d.none.out{background:transparent;box-shadow:none}.tcal-d.out.today{box-shadow:inset 0 0 0 1.5px var(--acc)}.tcal-f{padding:0;line-height:1.45}
-  .tcal-empty b{line-height:19px}.tcal-empty span{line-height:1.45}.tcal-empty{left:8px;right:8px;top:45%;width:auto;max-width:none;transform:translateY(-50%);padding:16px;border-radius:var(--r-l);background:var(--s3)}.tcal-empty button{height:44px;padding:0 18px;border:0;background:var(--s2);font-size:var(--fs-14);font-weight:400}
+  .tcal-empty{left:8px;right:8px;top:45%;width:auto;max-width:none;transform:translateY(-50%);padding:16px;border-radius:var(--r-l);background:var(--s3)}.tcal-empty{line-height:1.45}.tcal-empty b{line-height:19px}.tcal-wl{line-height:16px}.tcal-empty button{height:44px;padding:0 18px;border:0;background:var(--s2);font-size:var(--fs-14);font-weight:400}
 }
 @media(max-width:359.98px){.tcal-d{padding:4px 3px}.tcal-c{top:4px;right:3px;padding:0 1.5px}}
+/* the signal's reasons on a phone: the board's ✓ and ✕ fill their 14 px */
+@media(max-width:700px){#cpanel .why svg.i{overflow:visible;stroke-width:1.4}#cpanel .why svg.i use{transform:scale(1.5);transform-origin:12px 12px}#cpanel .why li:not(.ok) svg.i use{transform:scale(1.3)}}
+/* a day of the calendar on a phone: the sheet of TradesCalPhone («день открыт»), the chosen day keeps its outline under it */
+@media(max-width:700px){
+  :root[data-glass="0"] #tcalSheet{background:var(--dimv)}
+  #tcalSheet .navbox{max-height:min(560px,100dvh - 24px);padding:0 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+  #tcalSheet .navh{position:relative;flex:none;display:block;padding:0}#tcalSheet .grab{height:22px;margin:0}#tcalSheet .grab::before{width:36px;height:4px;margin-left:-18px;background:var(--line2);opacity:1}
+  #tcalSheet h3{padding-right:44px;font-size:var(--fs-18);line-height:23px}#tcalSheet #tcalSheetX{position:absolute;top:16px;right:-10px;width:44px;height:44px;border:0;background:none;box-shadow:none;color:var(--mute)}#tcalSheetX svg.i{width:18px;height:18px}
+  #tcalSheetB{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #tcalSheetB .tcal-ss{padding:2px 0 8px;line-height:17px}#tcalSheetB .tcal-ss .num,#tcalSheetB .tcal-ss>span{font-family:var(--mono)}
+  #tcalSheetB .tday-r{grid-template-columns:24px auto minmax(0,1fr) auto;gap:0 4px;align-content:center;line-height:18px}#tcalSheetB .tday-r .coin i{align-self:center;margin:0;background:var(--s2);font-size:var(--fs-12)}
+  #tcalSheetB .tday-r .coin b{margin-left:6px}#tcalSheetB .td-w{margin-left:6px;line-height:15px}#tcalSheetB .td-r{line-height:16px}
+  #tcalSheetB .tcal-f{padding-top:10px;border-top:1px solid var(--line);line-height:15px}
+}
 /* a question on a phone (ConfirmSheetPhone): what it is about, line by line, the two buttons one over the other */
 @media(max-width:700px){
   #dlg .dlgbox{padding:0 16px calc(26px + env(safe-area-inset-bottom))}#dlg h3{margin:4px 0 0;font-size:19px;line-height:24px;font-weight:500}#dlg p{margin:12px 0 0;font-size:var(--fs-14);line-height:1.55;color:var(--mute)}
   #dlgR:not(.hidden){display:block;margin-top:12px;border-bottom:1px solid var(--line)}#dlgR>div{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:var(--fs-14);line-height:18px}#dlgR b{font-weight:500}#dlgR .num{font-family:var(--mono)}
+  #dlgD .num{font-family:var(--mono)}
+  :root[data-glass="0"] #dlg{background:var(--dim)}:root[data-glass="0"] #dlg .dlgbox{background:var(--sheet)}
   #dlg .dlga{gap:8px;margin-top:20px}#dlg .dlga button{height:50px;border:0;font-size:var(--fs-15);font-weight:500}#dlg .dlga button:not(.primary,.danger){background:var(--s3)}:root[data-theme=light] #dlg .dlga button:not(.primary,.danger){background:#E7E7E3}
 }
 
@@ -3632,7 +3658,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #btTradesP.pg .ptitle{flex:none;display:flex;align-items:center;height:56px;margin:0;padding:0 16px 0 6px;font-size:17px;line-height:1.2;font-weight:500}#btTradesP.pg .ptitle>span{display:none}
   .bt-back{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--mute)}.bt-back svg.i{width:20px;height:20px;stroke-width:1.8;transform:rotate(90deg)}
   #btTradesP.pg #btFilters{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:4px 16px 2px}#btTradesP.pg #btFilters.hidden{display:none}#btTradesP #btFilters>*{margin:0;order:4}#btTradesP #btFilters #btView{order:1}#btTradesP #btFilters #btRes{order:2}
-  #backtest #btTradesP .seg:is(#btView,#btRes){display:flex}#backtest #btTradesP .seg:is(#btView,#btRes) .tab{flex:1 1 auto;height:38px;padding:0 8px}#btTradesP[data-v=cal] #btRes,#btTradesP:not([data-v=cal]) :is(.search,.tp-res),#btFilters .tp-view,#btTradesP:not([data-v=list]) .tp-ls{display:none}
+  #backtest #btTradesP .seg:is(#btView,#btRes){display:flex}#backtest #btTradesP .seg:is(#btView,#btRes) .tab{flex:1 1 auto;height:38px;padding:0 8px}#backtest #btTradesP[data-v=cal] .seg#btRes,#btTradesP:not([data-v=cal]) :is(.search,.tp-res),#btFilters .tp-view,#btTradesP:not([data-v=list]) .tp-ls{display:none}
   #btFilters :is(.tp-ls,.tp-cs){height:44px;margin-left:auto!important;padding:0 2px;background:none}
   #btTradesP.pg #btShown{flex:none;align-self:flex-start;z-index:1;display:flex;align-items:center;gap:8px;height:44px;margin:-46px 0 2px 16px;padding:0;font-size:var(--fs-13)}#btTradesP.pg #btShown.hidden{display:none}#btShown .sh-w{display:none}#btTradesP #btShown :is(.mute,.mute b){font-weight:400;color:var(--faint)}
   #btTradesP #btShown .chip{height:44px;padding:0 4px;border:0;background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute);text-decoration:underline;text-underline-offset:3px}#btTradesP[data-v=cal] #btShown{margin:0 0 0 16px}

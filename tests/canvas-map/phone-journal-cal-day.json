@@ -1,0 +1,56 @@
+{
+  "title": "Журнал · календарь · день открыт",
+  "wave": "12",
+  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "site": {
+    "hash": "#journal",
+    "ready": "!!document.querySelector('#jclosed tr.row')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#jview [data-v=cal]').click()",
+        "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#jcalW [data-calgo]').click()",
+        "wait": 400
+      },
+      {
+        "eval": "document.querySelector('#jview').closest('.panel').scrollIntoView({block:'start'}); scrollBy(0, -60)",
+        "wait": 500
+      },
+      {
+        "eval": "const D = [...document.querySelectorAll('#jcalW button.tcal-d')]; D.sort((a, b) => +b.querySelector('.tcal-c').textContent - +a.querySelector('.tcal-c').textContent)[0].click()",
+        "wait": 700
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "CalJ390Day",
+      "theme": "dark"
+    },
+    {
+      "board": "CalJ320DayLight",
+      "theme": "light"
+    }
+  ],
+  "rows": [
+    {"id":"v","what":"затемнение","board":":is(.v4d,.v4l)>div:has(+.sheet)","site":"#tcalSheet","props":["bg"]},
+    {"id":"s","what":"лист","board":".sheet","site":"#tcalSheet .navbox","props":["x","w","b","radius","bg"]},
+    {"id":"t","what":"день","board":".sheet>div:nth-of-type(2)>div>div:nth-of-type(1)","site":"#tcalSheetT","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"ts","what":"«N сделок · итог»","board":".sheet>div:nth-of-type(2)>div>div:nth-of-type(2)","site":"#tcalSheetB .tcal-ss","rel":[null,"t"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"x","what":"«Закрыть»","board":".sheet button.ib","site":"#tcalSheetX","rel":[null,"t"],"props":["x","y","w","h"]},
+    {"id":"r1","what":"сделка","board":".sheet>div:nth-of-type(3)","site":"#tcalSheetB .tday-r:nth-of-type(1)","rel":[null,"t"],"props":["x","y","w","h"]},
+    {"id":"r2","what":"значок","board":".sheet>div:nth-of-type(3)>span","site":"#tcalSheetB .tday-r:nth-of-type(1) .coin i","rel":[null,"t"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"r3","what":"тикер","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1) b","site":"#tcalSheetB .tday-r:nth-of-type(1) .coin b","rel":[null,"t"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"r4","what":"сторона","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1) b+span","site":"#tcalSheetB .tday-r:nth-of-type(1) .td-s","rel":[null,"t"],"glyphs":true,"props":["y","fs","fw"]},
+    {"id":"r5","what":"«стоп · 18 ч»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(2)","site":"#tcalSheetB .tday-r:nth-of-type(1) .td-w","rel":[null,"t"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"r6","what":"результат","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)>div:nth-of-type(1)","site":"#tcalSheetB .tday-r:nth-of-type(1) .td-p","rel":[null,"t"],"glyphs":true,"props":["y","fs","fw"]},
+    {"id":"r7","what":"R","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)>div:nth-of-type(2)","site":"#tcalSheetB .tday-r:nth-of-type(1) .td-r","rel":[null,"t"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"f","what":"«Нажмите на сделку»","board":".sheet>div:last-of-type","site":"#tcalSheetB .tcal-f","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"d","what":"выбранный день","board":".day[style*=\"1.5px var(--t1)\"]","site":"#jcalW .tcal-d.on","props":["ring","radius"]}
+  ]
+}

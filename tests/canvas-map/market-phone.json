@@ -53,7 +53,14 @@
     { "id": "nav", "what": "нижняя панель", "board": "nav.pb", "site": "nav.tabs", "props": ["y", "h", "bg"] },
     { "id": "nav-1", "what": "«Рынок» (открыт)", "board": "nav.pb > a >> nth=0", "site": "nav.tabs .tab >> nth=0", "props": ["x", "y", "w", "h", "fs", "fw", "color"] },
     { "id": "nav-1-icon", "what": "иконка «Рынка»", "board": "nav.pb > a >> nth=0 >> svg", "site": "nav.tabs .tab >> nth=0 >> svg", "props": ["x", "y", "w", "h", "color"] },
-    { "id": "nav-2", "what": "«Журнал»", "board": "nav.pb > a >> nth=1", "site": "nav.tabs .tab >> nth=1", "props": ["x", "w", "fs", "fw", "color"] }
+    { "id": "nav-2", "what": "«Журнал»", "board": "nav.pb > a >> nth=1", "site": "nav.tabs .tab >> nth=1", "props": ["x", "w", "fs", "fw", "color"] },
+    {"id":"search-i","what":"лупа","board":"header.pb >> button >> nth=0 >> svg","site":"#cmdbtn svg","props":["x","y","w","h"]},
+    {"id":"bell-i","what":"колокольчик, значок","board":"header.pb >> button >> nth=1 >> svg","site":"#ntf svg","props":["x","y","w","h"]},
+    {"id":"bot-dot","what":"точка бота: посередине карточки","board":".sc-host > div > a >> nth=0 >> :scope > span >> nth=0","site":"#mkStrip .bn-dot","rel":"bot","props":["x","y","w","h"]},
+    {"id":"bot-arrow","what":"стрелка карточки бота","board":".sc-host > div > a >> nth=0 >> svg","site":"#mkStrip .mk-chev","rel":"bot","props":["r","y","w","h"]},
+    {"id":"chip-n","what":"число в чипе «Сигналы»","board":"span.chip >> nth=2 >> .mono","site":"#qSig","rel":"chips","props":["x","fs","font","color"]},
+    {"id":"filters-i","what":"значок фильтров","board":"div:has(> div > span.chip) > button >> svg","site":"#more svg","rel":[null,"chips"],"props":["y","w","h"]},
+    {"id":"str-fw","what":"«сила N»: толщина","board":"div.pl > a >> nth=0 >> :scope > span.mono >> nth=1","site":"#tb tr.row >> nth=0 >> td[data-l=\"сила\"] > b","props":["fw"]}
   ],
   "known": [
     { "row": "row-gauge", "owner": "2026-12-08", "why": "PLAN-V4-ALIVE п. 2: бегунок диапазона в строке рядом с числом (на телефоне вместо слова «диапазон») — «взять все шесть»" },

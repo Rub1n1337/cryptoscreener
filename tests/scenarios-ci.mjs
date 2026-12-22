@@ -1351,6 +1351,18 @@ scenario('phone-journal-backtest', async () => {
   // «Что проверяли»: a row opens the form at its field
   await A.locator('#btSet [data-bs=btStart]').tap(); await quiet(A); eq(await A.evaluate(() => [document.activeElement.id, !!document.querySelector('#btStart').offsetWidth]), ['btStart', true], 'the form at the money');
 });
+scenario('phone-day', async () => {
+  // the calendar's day: a sheet over it, the day outlined; the dim and «Назад» close the sheet alone, a trade opens its card
+  const t = Date.now() - 6e4, J = { balance: 10120, start: 10000, open: [], closed: [{ ...pos('t-1', 'SOLUSDT'), snap: null, exit: 1, tclose: t, reason: 'тейк', pnl: 120, r: 2.4, fee: 0.2 }], on: false };
+  const A = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: J, sr_jon: false }, UID1, true), '#journal');
+  const day = '#jcalW button.tcal-d', lit = () => A.locator('#jcalW .tcal-d.on').count(), here = () => A.evaluate(() => location.hash.slice(0, 8));
+  await click(A, '#jview [data-v=cal]'); await quiet(A); await A.locator(day).first().scrollIntoViewIfNeeded(); await quiet(A);
+  await A.locator(day).first().tap(); await drawer(A, '#tcalSheet'); eq(await lit(), 1, 'the chosen day is outlined'); await A.waitForTimeout(500);
+  await tapAt(A, 195, 60); await drawer(A, '#tcalSheet', false); eq([await lit(), await here()], [0, '#journal'], 'the dim closes the day and presses nothing');
+  await A.locator(day).first().tap(); await drawer(A, '#tcalSheet'); await quiet(A); await A.goBack(); await drawer(A, '#tcalSheet', false); eq([await lit(), await here()], [0, '#journal'], '«Назад» closes the day alone');
+  await A.locator(day).first().tap(); await drawer(A, '#tcalSheet'); await A.waitForTimeout(500); await A.locator('#tcalSheetB .tday-r').first().tap(); await drawer(A, '#modal'); await drawer(A, '#tcalSheet', false); await quiet(A);
+  await A.goBack(); await drawer(A, '#modal', false); eq(await here(), '#journal', '«Назад» from the card: the calendar again');
+});
 scenario('phone-chart', async () => {
   const A = await tab(await context(fakeServer(), { sr_v4mv: true }, UID1, true));
   await A.tap('#tb tr.row[data-sym=BTCUSDT] .coin b'); await until(A, () => document.body.classList.contains('sheet') && !!window.__sr.chx?.panes()[0]?.geo, null, 'the coin with its chart'); await A.tap('#cExp');

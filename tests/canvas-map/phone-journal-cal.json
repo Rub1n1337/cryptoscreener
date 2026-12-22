@@ -27,6 +27,10 @@
     {
       "board": "CalJ390Light",
       "theme": "light"
+    },
+    {
+      "board": "TradesCalPhone",
+      "theme": "dark"
     }
   ],
   "rows": [
@@ -47,6 +51,8 @@
     {"id":"a15","what":"«Чт»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(4)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(4)","rel":[null,"a12"],"glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a16","what":"«Пт»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(5)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(5)","rel":[null,"a12"],"glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a17","what":"«Сб»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(6)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)","rel":[null,"a12"],"glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a18","what":"«Вс»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(7)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(7)","rel":[null,"a12"],"glyphs":true,"props":["x","y","fs","fw","color"]}
+    {"id":"a18","what":"«Вс»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(7)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(7)","rel":[null,"a12"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"wk","what":"вторая неделя","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(4)>button:nth-of-type(1)","site":"#jcalW .tcal-d >> nth=7","rel":[null,"a4"],"props":["y","w","h","radius"]},
+    {"id":"wk3","what":"третья неделя","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(6)>button:nth-of-type(1)","site":"#jcalW .tcal-d >> nth=14","rel":[null,"a4"],"props":["y","h"]}
   ]
 }

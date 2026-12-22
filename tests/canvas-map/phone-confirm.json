@@ -73,6 +73,10 @@
     {"id":"a2","what":"«Закрыть все»","board":".sheet.win>div:nth-of-type(3)>button:nth-of-type(1)","site":"#dlgOk","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a2b","what":"плашка «Закрыть все»","board":".sheet.win>div:nth-of-type(3)>button:nth-of-type(1)","site":"#dlgOk","props":["x","y","w","h","radius","bg"]},
     {"id":"a3","what":"«Отмена»","board":".sheet.win>div:nth-of-type(3)>button:nth-of-type(2)","site":"#dlgNo","glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a3b","what":"плашка «Отмена»","board":".sheet.win>div:nth-of-type(3)>button:nth-of-type(2)","site":"#dlgNo","props":["x","y","w","h","radius","bg"]}
+    {"id":"a3b","what":"плашка «Отмена»","board":".sheet.win>div:nth-of-type(3)>button:nth-of-type(2)","site":"#dlgNo","props":["x","y","w","h","radius","bg"]},
+    {"id":"s","what":"лист","board":".sheet.win","site":"#dlg .dlgbox","props":["x","w","b","radius","bg"]},
+    {"id":"dim","what":"затемнение","board":"div:has(>.sheet.win)>div:has(+.sheet.win)","site":"#dlg","props":["bg"]},
+    {"id":"t","what":"вопрос","board":"#ct","site":"#dlgT","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"m","what":"сумма в тексте","board":".sheet.win>p .mono","site":"#dlgD .num","glyphs":true,"props":["fs","font"]}
   ]
 }
