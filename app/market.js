@@ -625,6 +625,8 @@ function cardTitle(sym, note, stale) {   // stale: the last refresh failed (a ph
     + `<small${stale ? ' class="st" title="Не удалось обновить: график и числа — с прошлого раза. Повторю сам через минуту"' : note ? '' : ` title="Как считается диапазон: модель «${METHOD_NAME[S.method]}», окно ${S.N} свечей, ширина ${S.k}σ. Меняется в настройках канала"`}>${note || ch}</small></span></span>`);
   cardStar(sym);
 }
+// the card's star and the full screen's (a phone, beta.js)
+function favTgl(sym) { favs.has(sym) ? favs.delete(sym) : favs.add(sym); save('sr_favs', [...favs]); cardStar(chartSym); renderTable(); }
 function cardStar(sym) {
   const fav = favs.has(sym), f = $('#cpanel [data-cfav]');
   f.classList.toggle('on', fav); f.setAttribute('aria-pressed', String(fav));
@@ -1084,8 +1086,6 @@ const betaWhere = () => bexp && hooks.page() === 'market';
 function betaSync() {
   if (betaHold) return;
   if (!betaWhere() || betaBgPaused) return betaPause?.();
-  const liveBox = matchMedia('(min-width:701px)').matches ? $('#bFootLive') : $('#bWork .bwh');
-  if ($('#bLive').parentElement !== liveBox) liveBox.append($('#bLive'));   // moved only when the place changes
   betaOpen();
 }
 // what is under the card's chart: «Разбор» or «Стакан» (remembered on this device). The chart, its timeframe and its settings are the
@@ -1409,7 +1409,7 @@ $('#refresh').onclick = () => { clearTimeout(scanTimer); scan(); };
 // the chart header: the favourite star (the table's star column hides on narrow screens)
 $('#cpanel .chead').onclick = e => {
   if (!e.target.closest('[data-cfav]')) return;
-  favs.has(chartSym) ? favs.delete(chartSym) : favs.add(chartSym); save('sr_favs', [...favs]); cardStar(chartSym); renderTable();
+  favTgl(chartSym);
 };
 // the full-screen button (F): 1 / 2 / 4 charts with the panel «Разбор | Стакан | Монеты»; folding returns to the card's mode
 $('#cExp').onclick = expandOb;
@@ -1571,8 +1571,7 @@ whyCopy = () => { if (!bexp || side.dataset.tab !== 'why') return;
   const a = betaMod?.activeSym(), ok = a && (a.mkt === 'spot' || rows.some(r => r.sym === a.sym));
   if (a && !ok) { why.innerHTML = `<div class="bk-m">Разбор есть у монет спота, которые сканирует «Рынок». ${base(a.sym)} на этом графике — фьючерсы: переключите график на спот.</div>`; return; }
   if (a && a.sym !== chartSym) { loadChart(a.sym); return; }   // the card redraws for this coin; the observer below copies it
-  const h = isPhone() ? `<div class="bsw-h">${$('#ctitle').innerHTML}</div><div class="bsw-px">${$('#cpx').innerHTML}</div>${$('#csig').innerHTML}<div class="detail">${$('#detail').innerHTML}</div>`
-    + `<div class="cwalls">${$('#cwalls').innerHTML}</div>` : whyHtml();
+  const h = whyHtml();
   if (why.innerHTML !== h) why.innerHTML = h; };
 // v4 Г4, the panel «Разбор» of the full screen as on the ChartFull board: the signal and its strength, entry / take / stop (without a
 // signal — the channel's edges and centre), why, the nearest wall on each side, the market's other signals
@@ -1628,4 +1627,4 @@ export const loadBeta = async () => betaMod = await betaLoad();   // the lessons
 
 export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
-  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, renderCards, coinBt, labelOf, pxHtml};
+  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, favTgl, renderCards, coinBt, labelOf, pxHtml};

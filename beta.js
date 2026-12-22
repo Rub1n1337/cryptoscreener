@@ -71,10 +71,10 @@ const ITEMS = CATS.flatMap(c => c.items), QUICK = ['dom', 'imb', 'heat', 'walls'
 // v4 Г4 «Наборы» (boards IndicatorSets, ChartFullSet): a set puts the active chart's candle, market, indicators and the panel's tab.
 // Four are the site's; the person's own ones are sr_bsets (profile): [{id, n, tf, mkt, ind, tab}]
 const SETS = [
-  {id:'ch', n:'Канал', tf:'4h', mkt:'spot', ind:['bb', 'vol', 'rsi'], tab:'why', l:'канал, объём, RSI · справа «Разбор»'},
-  {id:'ob', n:'Стакан', tf:'5m', mkt:'fut', ind:['heat', 'walls', 'bubbles', 'delta', 'dom', 'act', 'tape', 'imb', 'obsum'], tab:'book', l:'карта, стены, пузыри, стакан с лентой, дельта · справа «Стакан»'},
-  {id:'vol', n:'Объём', tf:'15m', mkt:'spot', ind:['vp', 'poc', 'vwap', 'dpoc', 'vol', 'cvd'], tab:'why', l:'профиль, POC и dPOC, VWAP, CVD'},
-  {id:'liq', n:'Фьючерсы', tf:'1h', mkt:'fut', ind:['liqheat', 'liq', 'vol', 'oi'], tab:'why', l:'карта и метки ликвидаций, открытый интерес'},
+  {id:'ch', n:'Канал', tf:'4h', mkt:'spot', ind:['bb', 'vol', 'rsi'], tab:'why', l:'канал, объём, RSI · справа «Разбор»', p:'канал, объём, RSI'},
+  {id:'ob', n:'Стакан', tf:'5m', mkt:'fut', ind:['heat', 'walls', 'bubbles', 'delta', 'dom', 'act', 'tape', 'imb', 'obsum'], tab:'book', l:'карта, стены, пузыри, стакан с лентой, дельта · справа «Стакан»', p:'карта, стены, пузыри, стакан, дельта'},
+  {id:'vol', n:'Объём', tf:'15m', mkt:'spot', ind:['vp', 'poc', 'vwap', 'dpoc', 'vol', 'cvd'], tab:'why', l:'профиль, POC и dPOC, VWAP, CVD', p:'профиль, POC и dPOC, VWAP, CVD'},
+  {id:'liq', n:'Фьючерсы', tf:'1h', mkt:'fut', ind:['liqheat', 'liq', 'vol', 'oi'], tab:'why', l:'карта и метки ликвидаций, открытый интерес', p:'ликвидации, открытый интерес'},
 ];
 const SETS_MAX = 20;
 const known = a => Array.isArray(a) ? a.filter(id => ITEMS.some(x => x.id === id && !x.tool)) : [];
@@ -97,13 +97,13 @@ function syncBar() {
   const p = act(); if (!p) return;
   $('#bTfL').textContent = TFL[p.tf]; $('#bMktL').textContent = p.mkt === 'fut' ? 'Фьючерсы' : 'Спот'; $('#bMktBtn').classList.toggle('on', p.mkt === 'fut'); $('#bRangeL').textContent = RANGES.find(r => r[0] === p.range)[2];
   $('#bSym').placeholder = K.base(p.sym);
-  syncSet(); coinPx();
+  syncSet(); coinPx(); syncStar();
   document.querySelectorAll('#bLay .tab').forEach(b => b.classList.toggle('on', +b.dataset.lay === layout));
   $('#bLink').setAttribute('aria-pressed', link); $('#bLink').classList.toggle('hidden', layout === 1);
 }
 // the header's «Набор: …» — the active chart's; a gold dot when its indicators are no longer the set's
 function syncSet() {
-  const p = act(), s = p && setOf(p.set); $('#bSetL').textContent = s ? s.n : 'не выбран';
+  const p = act(), s = p && setOf(p.set); $('#bSetL').textContent = s ? s.n : PHONE.matches ? 'Свой' : 'не выбран';
   $('#bSetBtn .bs-dot').classList.toggle('hidden', !p || !setChanged(p));
 }
 // sr_bpanes is in the profile, and each device opens its own number of charts (sr_blay is not): a phone with one chart keeps
@@ -161,7 +161,7 @@ function setTool(t) {
   panes.forEach(p => p.el.classList.toggle('tool', !!t));
   $('#bDrawBtn').classList.toggle('on', !!t);   // the card's «Рисование» shows that a tool is chosen
   const h = $('#bToolHint'); h.classList.toggle('hidden', !t);
-  if (t) h.innerHTML = `<span>${TOOL_HINT[t]}</span><button data-tcancel>Отмена · Esc</button>`;
+  if (t) h.innerHTML = `<span>${TOOL_HINT[t]}</span><button data-tcancel>${SMALL.matches ? 'Отмена' : 'Отмена · Esc'}</button>`;
   redrawAll();
 }
 function toolAct(z, btn) {
@@ -181,6 +181,13 @@ function toolAct(z, btn) {
 const PREF_KEY = {mag:'sr_bmag', hide:'sr_bdhide'};
 function setPref(k, v) { prefs[k] = v; K.save(PREF_KEY[k], v); syncDrawActs(); redrawAll(); }
 function setScale(v) { prefs.scale = v; K.save('sr_bscale', v); redrawAll(); syncFoot(); }
+// a phone's header: the star, and under the coin its market or what is wrong with the data
+function syncStar() { const p = act(), on = !!p && K.favs.has(p.sym), b = $('#bStar'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+function coinMk(st) {
+  const p = act(), bad = {quiet:'нет данных', off:'нет связи', offline:'нет сети'}[st], el = $('#bCoinMk');
+  const t = bad || (p.mkt === 'fut' ? `фьючерсы${st === 'live' ? ' · вживую' : ''}` : 'спот Binance');
+  if (el.textContent !== t) el.textContent = t; el.classList.toggle('bad', !!bad);
+}
 // the header's price and change over 24 hours (the market scan's ticker; a coin outside the scan — the price only)
 function coinPx() {
   const p = act(), d = p?.d, cb = $('#bCoinBtn .bc-c');
@@ -201,17 +208,15 @@ function syncFoot() {
   const d = new Date(), z = x => String(x).padStart(2, '0'), off = -d.getTimezoneOffset() / 60;
   $('#bClock').textContent = `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())} UTC${off >= 0 ? '+' : '−'}${Math.abs(off)}`;
 }
-// the full screen on a computer (ChartFull): «История» sits in the footer; a phone keeps it in the bar
-const WIDE = matchMedia('(min-width:701px)');
+// the full screen on a computer (ChartFull): «История» sits in the footer; a phone, upright or on its side, has it in the header
+const LAND = matchMedia('(min-width:701px) and (pointer:coarse) and (max-height:500px)');
 function shell() {
-  const c = $('#bCollapse'), wide = WIDE.matches, inBar = c.parentElement.classList.contains('bbar');
-  if (wide && !inBar) document.querySelector('.bmain .bbar').prepend(c); else if (!wide && inBar) document.querySelector('#bWork .bwh').prepend(c);
-  c.lastChild.textContent = wide ? 'Рынок' : 'Свернуть';
-  (wide ? $('#bFootLive') : document.querySelector('#bWork .bwh')).append($('#bLive'));
-  pool.forEach(p => { p.label(); p.lgHtml = null; p.dirty = true; }); renderChips();   // market.js betaSync puts it the same way
+  const wide = !PHONE.matches && !LAND.matches;
+  if (!PHONE.matches) closeSide();
+  pool.forEach(p => { p.label(); p.lgHtml = null; p.dirty = true; }); renderChips();
   // «вместе» stands in the header's row of buttons (ChartGrid4); a phone keeps it by 1 | 2 | 4
   const l = $('#bLink'); if (wide) document.querySelector('#bHeadR [data-act=lay]').before(l); else document.querySelector('.bmain .bbar-r').append(l);
-  const r = $('#bRangeBtn'); if (wide) { if (r.parentElement.id !== 'bFoot') $('#bFoot').prepend(r); } else if (r.parentElement.id === 'bFoot') $('#bTfBtn').after(r); }
+  const r = $('#bRangeBtn'); if (wide) { if (r.parentElement.id !== 'bFoot') $('#bFoot').prepend(r); } else if (r.parentElement.id === 'bFoot') $('#bSetBtn').after(r); }
 function syncDrawActs() {
   document.querySelectorAll('[data-act=mag]').forEach(b => { b.classList.toggle('on', prefs.mag); b.setAttribute('aria-pressed', prefs.mag); });
   document.querySelectorAll('[data-act=hide]').forEach(b => {
@@ -277,8 +282,8 @@ function openPop(anchor, html, cls = '') {
   popFor?.removeAttribute('aria-expanded'); popFor = anchor.getBoundingClientRect ? anchor : null; if (popFor?.hasAttribute('aria-haspopup')) popFor.setAttribute('aria-expanded', 'true');
   popAt = performance.now();
   pop.querySelector('textarea, [data-tf].on, [data-range].on, input')?.focus({preventScroll:true});
-  // a phone: a sheet along the bottom on the site's window layer — «Назад» closes it (no handle: the content is rebuilt each time)
-  if (K.isPhone()) K.winOpen?.(pop, pop, closePop, null);
+  // a phone: a sheet along the bottom on the site's window layer — «Назад» and the handle close it (the handle is made with the content, which is rebuilt each time)
+  if (K.isPhone()) { K.winOpen?.(pop, pop, closePop, null); K.grab?.(pop, pop.querySelector('h4'), closePop); }
 }
 const closePop = () => { $('#bPop').classList.add('hidden'); popFor?.removeAttribute('aria-expanded'); popFor = null; K.winClosed?.($('#bPop')); const s = $('#bPop .bsym'); if (s) $('#bCoinBtn').before(s); };
 const head = t => `<h4>${t}<button data-close aria-label="Закрыть">${ic('x')}</button></h4>`;
@@ -301,9 +306,8 @@ function helpPop(btn) {
 }
 function tfPop() {
   const p = act();
-  const full = ui.full();
-  openPop($('#bTfBtn'), head(full ? 'Сколько времени в одной свече' : 'Таймфрейм') + `<div class="pgrid">${Object.keys(TFMS).filter(tf => full || tf !== '1w' || p.tf === tf).map(tf => `<button data-tf="${tf}" class="${tf === p.tf ? 'on' : ''}">${TFL[tf]}</button>`).join('')}</div>`
-    + `<p class="phint">${layout > 1 ? 'Для выделенного графика. ' : ''}${full ? 'Индикаторы, построения и уровни остаются на месте.' : 'Тепловая карта копится заново для каждой пары «монета + таймфрейм».'}</p>`, 'tf');
+  openPop($('#bTfBtn'), head('Сколько времени в одной свече') + `<div class="pgrid">${Object.keys(TFMS).map(tf => `<button data-tf="${tf}" class="${tf === p.tf ? 'on' : ''}">${TFL[tf]}</button>`).join('')}</div>`
+    + `<p class="phint">${layout > 1 ? 'Для выделенного графика. ' : ''}Индикаторы, построения и уровни остаются на месте.</p>`, 'tf');
 }
 // «Наборы» (board ChartFullSet)
 const LNAME = {dom:'стакан', imb:'дисбаланс', act:'динамика', tape:'лента', obsum:'Σ стакана', heat:'карта', walls:'стены', bubbles:'пузыри', vol:'объём', delta:'дельта', cvd:'CVD', trades:'сделки', dtint:'подсветка дельты',
@@ -311,17 +315,17 @@ const LNAME = {dom:'стакан', imb:'дисбаланс', act:'динамик
 const FEM = ['act', 'tape', 'obsum', 'heat', 'liqheat', 'delta', 'dtint'], PLUR = ['walls', 'bubbles', 'trades', 'liq', 'mk'];
 const setTxt = (word, ids) => ids.length ? `${word}${ids.length > 1 || PLUR.includes(ids[0]) ? 'ы' : FEM.includes(ids[0]) ? 'а' : ''} ${ids.slice(0, 3).map(id => `«${SHORT[id]}»`).join(', ')}${ids.length > 3 ? ` и ещё ${ids.length - 3}` : ''}` : '';
 function setPop() {
-  const p = act(); if (!p) return; const cur = setOf(p.set), own = ownSets(), ch = cur && setChanged(p), d = ch && setDiff(p, cur), mk = m => m === 'fut' ? 'фьючерсы' : 'спот';
-  openPop($('#bSetBtn'), head('Наборы') + `<div class="psets">${SETS.map(s => `<button class="pset${p.set === s.id ? ' on' : ''}" data-set="${s.id}" aria-pressed="${p.set === s.id}"><span><b>${s.n}</b><span class="ps-m">${TFL[s.tf]} · ${mk(s.mkt)}</span></span><span class="ps-l">${s.l}</span></button>`).join('')}</div>`
+  const p = act(); if (!p) return; const cur = setOf(p.set), own = ownSets(), ch = cur && setChanged(p), ph = PHONE.matches, d = ch && setDiff(p, cur), mk = m => m === 'fut' ? 'фьючерсы' : 'спот';
+  openPop($('#bSetBtn'), head('Наборы') + `<div class="psets">${SETS.map(s => `<button class="pset${p.set === s.id ? ' on' : ''}" data-set="${s.id}" aria-pressed="${p.set === s.id}"><span><b>${s.n}</b><span class="ps-m">${TFL[s.tf]} · ${mk(s.mkt)}</span></span><span class="ps-l">${ph ? s.p : s.l}</span></button>`).join('')}</div>`
     + (own.length ? '<div class="ps-own"><span>Свои</span></div>' + own.map(s => `<div class="psown${p.set === s.id ? ' on' : ''}"><button class="ps-b" data-set="${esc(s.id)}" aria-pressed="${p.set === s.id}"><b>${esc(s.n)}</b><span class="ps-l">${TFL[s.tf]}${s.mkt === 'fut' ? ' · фьючерсы' : ''} · ${known(s.ind).map(id => LNAME[id]).join(', ') || 'только свечи'}</span></button><button data-setmenu="${esc(s.id)}" aria-label="Переименовать или удалить набор" title="Переименовать или удалить">${ic('dots')}</button></div>`).join('') : '')
-    + (ch ? `<div class="pschg"><span>В «${esc(cur.n)}» ${[setTxt('добавлен', d.add), setTxt('убран', d.del)].filter(Boolean).join(', ')}</span><button data-setback>Вернуть</button><button data-setsave>Сохранить как свой</button></div>`
+    + (ph ? `<div class="pact two"><button data-setback${ch ? '' : ' disabled'}>Вернуть набор</button><button data-setsave>Сохранить свой</button></div>` : ch ? `<div class="pschg"><span>В «${esc(cur.n)}» ${[setTxt('добавлен', d.add), setTxt('убран', d.del)].filter(Boolean).join(', ')}</span><button data-setback>Вернуть</button><button data-setsave>Сохранить как свой</button></div>`
       : cur ? '' : '<div class="pschg"><span>На графике свой состав индикаторов</span><button data-setsave>Сохранить как свой</button></div>')
-    + `<p class="phint">${layout > 1 ? 'Для выделенного графика. ' : ''}Набор ставит свечу, рынок, индикаторы и вкладку справа. Дальше можно включать любые индикаторы и менять свечу.</p>`, 'sets');
+    + `<p class="phint">${layout > 1 ? 'Для выделенного графика. ' : ''}${ph ? 'Набор ставит свечу, рынок и индикаторы; дальше можно включать любые.' : 'Набор ставит свечу, рынок, индикаторы и вкладку справа. Дальше можно включать любые индикаторы и менять свечу.'}</p>`, 'sets');
 }
 const putSet = (p, s) => { p.sel.clear(); known(s.ind).forEach(x => p.sel.add(x)); p.hid.clear(); };
 function useSet(id) {
   const s = setOf(id), p = act(); closePop(); if (!s || !p) return;
-  putSet(p, s); p.set = s.id;
+  putSet(p, s); p.set = s.id; if (SMALL.matches && s.id === 'ob') ['act', 'tape'].forEach(x => p.hid.add(x));   // no room in a phone's column (ChartPhoneBook); ticked in the list, they show
   const mkt = s.mkt === 'fut' ? 'fut' : 'spot', re = p.tf !== s.tf || p.mkt !== mkt;
   p.autoSpot = false; if (p.mkt !== mkt) { p.prevMkt = p.mkt; p.mkt = mkt; } p.tf = s.tf; if (p.range > maxDays(p.tf)) p.range = 0;
   savePanes(); if (re) { if (loopOn) p.restart(); else { p.d = null; p.label(); } }   // before saveInd: the old streams are closed, so they aren't reopened for nothing
@@ -361,14 +365,15 @@ function delSet(id) {
 // «Убрать всё»; under them undo / redo, go to date and the snapshot (on the board those two are in the phone's «Ещё», not built yet)
 const DRAW = [['level', 'level', 'Свой уровень'], ['trend', 'trend', 'Трендовая линия'], ['ray', 'ray', 'Луч'], ['raff', 'raff', 'Канал Раффа'], ['fib', 'fib', 'Уровни Фибоначчи'],
   ['rect', 'rect', 'Прямо\u00adугольник'], ['avwap', 'anchor', 'VWAP от свечи'], ['ruler', 'ruler', 'Линейка'], ['note', 'note', 'Заметка'], ['frvp', 'range', 'Профиль участка']];
-function drawPop() {
-  openPop($('#bDrawBtn'), head('Рисование') + `<div class="pdraw tiles">${DRAW.map(([t, i, l]) => `<button data-tool="${t}" class="tile${tool === t ? ' on' : ''}" aria-pressed="${tool === t}">${ic(i)}<span>${l}</span></button>`).join('')}`
+function drawPop(btn = $('#bDrawBtn')) {
+  const ph = PHONE.matches;   // a phone (ChartPhoneDraw): «Профиль участка» is in «Индикаторы», the date and the snapshot — in «Ещё»
+  openPop(btn, (ph ? '<h4>Рисование<button data-act="undo">Отменить</button></h4>' : head('Рисование')) + `<div class="pdraw tiles">${DRAW.filter(x => !ph || x[0] !== 'frvp').map(([t, i, l]) => `<button data-tool="${t}" class="tile${tool === t ? ' on' : ''}" aria-pressed="${tool === t}">${ic(i)}<span>${l}</span></button>`).join('')}`
     + `<button data-act="mag" class="tile${prefs.mag ? ' on' : ''}" aria-pressed="${prefs.mag}" title="Точки построений прилипают к открытию, максимуму, минимуму или закрытию свечи">${ic('magnet')}<span>Магнит</span></button>`
     + `<button data-act="hide" class="tile${prefs.hide ? ' on' : ''}" aria-pressed="${prefs.hide}">${ic(prefs.hide ? 'eyeoff' : 'eye')}<span>${prefs.hide ? 'Показать' : 'Скрыть'}</span></button>`
     + `<button data-act="clear" class="tile" title="Убрать все построения этой монеты">${ic('erase')}<span>Убрать всё</span></button></div>`
     + `<p class="phint">Выбрали — ${K.isPhone() ? 'лист' : 'окошко'} закроется, на графике появится подсказка, что нажать. Построение хранится у монеты.</p>`
-    + `<div class="pact"><button data-act="undo" title="Отменить (Ctrl+Z)" aria-label="Отменить">${ic('undo')}</button><button data-act="redo" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить">${ic('redo')}</button>`
-    + `<button data-act="date">${ic('cal')}Перейти к дате</button><button data-act="snap" title="Картинка графика в файл PNG">${ic('camera')}Снимок</button></div>`, 'draw');
+    + (ph ? '' : `<div class="pact"><button data-act="undo" title="Отменить (Ctrl+Z)" aria-label="Отменить">${ic('undo')}</button><button data-act="redo" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить">${ic('redo')}</button>`
+    + `<button data-act="date">${ic('cal')}Перейти к дате</button><button data-act="snap" title="Картинка графика в файл PNG">${ic('camera')}Снимок</button></div>`), 'draw');
 }
 // «Сменить монету»: the coin field of the bar, moved into a pop-up under the header's coin (ChartFull); back in the bar when it closes
 function coinPop() {
@@ -388,6 +393,10 @@ function setCtype(v) {
 // a narrow full screen (ChartFull at 768): the header's market, chart type, undo / redo, layout and snapshot in «Ещё»
 function morePop(btn) {
   const p = act(); if (!p) return;
+  const seg = (t, k, L, v) => `<div class="pm-g"><span>${t}</span><div class="seg" role="group" aria-label="${t}">${L.map(([x, l]) => `<button class="tab${x === v ? ' on' : ''}" data-${k}="${x}" aria-pressed="${x === v}">${l}</button>`).join('')}</div></div>`;
+  if (SMALL.matches) return openPop(btn, head('График') + seg('Рынок', 'mkt', [['spot', 'Спот'], ['fut', 'Фьючерсы']], p.mkt) + seg('Графиков', 'layset', [[1, '1'], [2, '2']], layout)
+    + (layout > 1 ? seg('Масштаб и прокрутка', 'linkset', [[1, 'вместе'], [0, 'отдельно']], +link) : '') + seg('Шкала цены', 'scale', [['', 'авто'], ['log', 'log'], ['pct', '%']], prefs.scale)
+    + '<div class="pact two"><button data-act="date">Перейти к дате</button><button data-act="snap">Снимок</button></div>', 'more pm');
   openPop(btn, head('Ещё') + `<div class="pmore"><span>Рынок</span><div class="seg mini">${[['spot', 'Спот'], ['fut', 'Фьючерсы']].map(([v, l]) => `<button class="tab${p.mkt === v ? ' on' : ''}" data-mkt="${v}" aria-pressed="${p.mkt === v}">${l}</button>`).join('')}</div>`
     + `<span>Тип графика</span><div class="seg mini">${CTYPES.map(([v, i, l]) => `<button class="tab${prefs.ctype === v ? ' on' : ''}" data-ctype="${v}" aria-pressed="${prefs.ctype === v}">${l}</button>`).join('')}</div>`
     + `<span>Графиков</span><div class="seg mini">${[1, 2, 4].map(n => `<button class="tab${layout === n ? ' on' : ''}" data-layset="${n}" aria-pressed="${layout === n}">${n}</button>`).join('')}</div></div>`
@@ -396,7 +405,6 @@ function morePop(btn) {
 function rangePop() {
   const p = act(), mx = maxDays(p.tf);
   openPop($('#bRangeBtn'), head('Сколько истории показать') + `<div class="pgrid">${RANGES.map(([k, l]) => `<button data-range="${k}" class="${k === p.range ? 'on' : ''}"${k > mx ? ` disabled title="На ${TFL[p.tf]} — не больше ${mx} дн."` : ''}>${l}</button>`).join('')}</div>`
-    + (K.isPhone() ? `<div class="psc"><span>Шкала цены</span><div class="seg mini">${[['', 'авто'], ['log', 'log'], ['pct', '%']].map(([v, l]) => `<button class="tab${prefs.scale === v ? ' on' : ''}" data-scale="${v}" aria-pressed="${prefs.scale === v}">${l}</button>`).join('')}</div></div>` : '')   // a phone: the scale here (the board's «Ещё» sheet is not built yet)
     + (ui.full() ? '<p class="phint">«Авто» — по ширине экрана. Более старые свечи догружаются, когда листаете график влево.</p>' : `<p class="phint">«Авто» — по ширине экрана. Период сразу грузит до ${MAXBARS} свечей (на ${TFL[p.tf]} это ~${mx} дн.); более старые догружаются, когда листаете график влево.</p>`), 'rng');
 }
 // settings of one indicator, next to the chart (like order-flow terminals): choices as segmented buttons, numbers as
@@ -465,6 +473,7 @@ function wirePop() {
     if (ds.scale != null) { setScale(ds.scale); closePop(); }
     if (ds.ctype != null) { setCtype(ds.ctype); closePop(); }
     if (ds.mkt) { closePop(); if (act()?.mkt !== ds.mkt) $('#bMktBtn').click(); }
+    if (ds.linkset != null) { closePop(); if (+ds.linkset !== +link) $('#bLink').click(); }
     if (ds.layset) { closePop(); setLayout(+ds.layset); }
     if (ds.tf) { p.tf = ds.tf; if (p.range > maxDays(p.tf)) p.range = 0; savePanes(); syncBar(); closePop(); p.restart(); }
     if (ds.range != null && ds.range !== '') { p.range = +ds.range; savePanes(); syncBar(); closePop(); p.restart(); }
@@ -483,7 +492,9 @@ function wirePop() {
   });
   pop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'bNoteT' && !e.shiftKey) { e.preventDefault(); saveNote(); } if (e.key === 'Enter' && e.target.id === 'bGoDate') { e.preventDefault(); goDate(); }
     if (e.key === 'Enter' && e.target.id === 'bSetN') { e.preventDefault(); pop.querySelector('[data-setname]').click(); } });
-  document.addEventListener('mousedown', e => { if (performance.now() - popAt > 400 && !pop.classList.contains('hidden') && !pop.contains(e.target) && !popFor?.contains(e.target)) closePop(); });
+  // a phone: the veil takes the tap beside a sheet and only closes it — the chart under it doesn't get it
+  $('#bVeil').onclick = () => { closePop(); closeSide(); };
+  document.addEventListener('mousedown', e => { if (e.target.id !== 'bVeil' && performance.now() - popAt > 400 && !pop.classList.contains('hidden') && !pop.contains(e.target) && !popFor?.contains(e.target)) closePop(); });
 }
 
 // ---------- side list: favourites, leaders, signals (from the market scan) ----------
@@ -568,6 +579,14 @@ export function bookOn() {
   if (w !== bookFor) { bookFor = w; put({bookWant:!!w}); panes.forEach(p => p.reneed()); redrawAll(); }   // redrawAll: the column at the scale goes when the panel has the book
   renderBook();
 }
+// the panel from a phone's bar: upright — a sheet over the charts, on its side — the panel at the right (a second press folds it)
+function openSide(t) {
+  const s = $('#bSide'), tab = () => $(`#bSideTabs [data-bs="${t}"]`).click(); closePop();
+  if (PHONE.matches) { if (!s.classList.contains('open')) { s.classList.add('open'); K.winOpen?.(s, s, closeSide, $('#bSide .bs-top')); } tab(); return; }
+  const on = getComputedStyle(s).display !== 'none', same = on && s.dataset.tab === t;
+  if (!on || same) toolAct('panel'); if (!same) tab();
+}
+function closeSide() { const s = $('#bSide'); if (!s.classList.contains('open')) return; s.classList.remove('open'); K.winClosed?.(s); bookOn(); }
 function renderList() {
   if (!K.rows.length) { setList('<div class="bli-sk" role="status" aria-label="Загружаю монеты"><i class="wv"></i><i class="wv"></i></div>'.repeat(8)); return; }
   fillSuggest(K.rows);
@@ -612,7 +631,14 @@ const LCOL = {vol:'lo', heat:'lo', walls:'lo', bubbles:'lo', rsi:'c-rsi'}, GNAME
 const BOOK_PARTS = ['act', 'tape', 'imb', 'obsum'];
 const chipIds = p => [...p.sel].filter(id => SHORT[id] && !(BOOK_PARTS.includes(id) && p.sel.has('dom')));
 const chipName = id => id === 'bb' ? `Канал ${C('bbN')} / ${C('bbK')}` : layout > 1 || innerWidth <= 900 ? GNAME[id] || SHORT[id] : id === 'rsi' ? 'RSI 14' : ITEMS.find(x => x.id === id).name;
-const renderChips = () => pool.forEach(paneChips);
+const PNAME = {liqheat:'Карта ликвидаций'};
+const shown = () => { const a = [...sel].filter(id => SHORT[id] && !hidden.has(id)); return [...a.filter(x => !LOWER.includes(x)), ...a.filter(x => LOWER.includes(x))]; };   // on a phone a hidden indicator reads as not chosen: no eye there
+function renderChips() {
+  pool.forEach(paneChips);
+  const box = $('#bPhChips'), ids = PHONE.matches && act() ? shown() : [];
+  const h = !ids.length ? '' : `<button class="lchip bc-n" data-chips aria-expanded="${chipsOpen}" aria-label="Индикаторы: ${ids.length}">${ic('ind')}${ids.length}</button>` + (chipsOpen ? ids.map(id => `<button class="lchip" data-lchip="${id}">${PNAME[id] || (id === 'rsi' ? 'RSI 14' : id === 'bb' ? chipName(id) : GNAME[id] || SHORT[id])}</button>`).join('') : '');
+  if (box.innerHTML !== h) box.innerHTML = h;
+}
 function paneChips(p) {
   const ids = [...p.sel].filter(id => SHORT[id]), hidden = p.hid, open = chipsOpen || ui.full();
   const html = ui.full() ? chipIds(p).map(id => { const off = hidden.has(id); return `<button class="lchip${off ? ' off' : ''}" data-lchip="${id}" title="${esc(ITEMS.find(x => x.id === id).name)}: ${PARAMS[id] ? 'настройки' : 'в окне индикаторов'}${off ? ' (скрыт)' : ''}">${layout > 1 ? '' : `<svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg>`}${chipName(id)}</button>`; }).join('') : `<button class="bchip-t" data-chips aria-expanded="${open}" title="${open ? 'Свернуть' : 'Показать'} индикаторы">${ic('layers')}<span>${ids.length}</span></button>`
@@ -624,13 +650,10 @@ function paneChips(p) {
   const box = p.el.querySelector('.bchips'); box.classList.toggle('open', open); p.el.classList.toggle('chips-open', open); if (box.innerHTML !== html) box.innerHTML = html;
 }
 function wireChips() {
-  $('#bPanes').addEventListener('click', e => {
-    const b = e.target.closest('.bchips button'); if (!b) return;
+  $('.bmain').addEventListener('click', e => {
+    const b = e.target.closest('.bchips button,.bphc button'); if (!b) return;
     const ds = b.dataset;
     if ('chips' in ds) { chipsOpen = !chipsOpen; K.save('sr_bchips', chipsOpen); renderChips(); return; }
-    if (ds.eye) { hidden.has(ds.eye) ? hidden.delete(ds.eye) : hidden.add(ds.eye); saveInd(); }
-    if (ds.tog) { sel.delete(ds.tog); hidden.delete(ds.tog); saveInd(); }
-    if (ds.cfgc) { const id = ds.cfgc; setTimeout(() => cfgPop(id, b)); }
     if (ds.lchip) { const id = ds.lchip; setTimeout(() => PARAMS[id] ? cfgPop(id, b) : openInd()); }
   });
   // with 2 and 4 charts the chips are one line: the wheel over it scrolls it sideways
@@ -645,11 +668,12 @@ const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 const ICONS = {dom:'dom', imb:'imb', act:'act', tape:'tape', obsum:'sigma', heat:'heat', walls:'wall', bubbles:'bubble', vol:'volbars', delta:'delta', cvd:'cvd', trades:'trades', dtint:'tint',
   liq:'liq', liqheat:'liqheat', oi:'oi', fp:'fp', mk:'mk', vp:'vp', poc:'poc', dpoc:'dpoc', frvp:'range', vwap:'vwap', vwapv:'vwapv', bb:'channel', rsi:'rsi', fibt:'fib', rafft:'raff'};
 function renderInd() {
-  const n = sel.size; ['#bIndN', '#bIndN2', '#bIndN3', '.ind-tabs .ind-n'].forEach(s => $(s).textContent = n);
-  if (ui.full() && act()) $('#bIndN').textContent = chipIds(act()).length;   // as many as labels on the chart (ChartBook)
+  const ph = PHONE.matches, n = ph ? shown().length : sel.size; ['#bIndN', '#bIndN2', '#bIndN3'].forEach(s => $(s).textContent = n);
+  if (act()) $('#bIndN').textContent = chipIds(act()).length;   // as many as labels on the chart (ChartBook)
   $('#bIndN').classList.toggle('hidden', !n);   // the button's own count only when something is on: a «0» read as a fault
   $('#bQuick').innerHTML = QUICK.map(id => { const it = ITEMS.find(x => x.id === id); return `<button class="ind-chip${sel.has(id) ? ' on' : ''}" data-tog="${id}">${ic(sel.has(id) ? 'check' : 'plus')}${it.name}</button>`; }).join('');
   const q = $('#bIndQ').value.trim().toLowerCase();
+  if (ph) return phoneInd(q);
   $('#bCats').innerHTML = CATS.map(c => {
     const items = c.items.filter(it => !q || (it.name + ' ' + it.hint).toLowerCase().includes(q)); if (!items.length) return '';
     const cnt = items.filter(it => sel.has(it.id)).length;
@@ -664,16 +688,24 @@ function renderInd() {
       + `<button data-tog="${id}" aria-label="Убрать ${it.name}" title="Убрать">${ic('x')}</button></div>`; }).join('')
     || '<div class="faint" style="font-size:13px">Ничего не выбрано — только свечи и объём.</div>';
 }
+// a phone (ChartPhoneInd): one list — what is chosen on top, then the groups; a row turns its indicator on and off
+function phoneInd(q) {
+  const on = shown(), fit = it => !q || (it.name + ' ' + it.hint).toLowerCase().includes(q), sub = {bb:`${C('bbN')} · ${C('bbK')}`, rsi:'14'};
+  const row = it => { const y = on.includes(it.id); return `<button class="ir${y ? ' on' : ''}" ${it.tool ? `data-usetool="${it.tool === true ? it.id : it.tool}"` : `data-tog="${it.id}" aria-pressed="${y}"`}${it.soon ? ' disabled' : ''}>${ic(ICONS[it.id] || 'sliders')}<span>${it.name}</span>${y && sub[it.id] ? `<i>${sub[it.id]}</i>` : ''}${it.tool ? '<em>рисовать</em>' : `<b>${y ? ic('check') : ''}</b>`}</button>`; };
+  const grp = (n, L, live) => L.length ? `<div class="ir-g">${n}${live ? '<span>вживую</span>' : ''}</div>` + L.map(row).join('') : '';
+  const h = grp('Выбрано', on.map(id => ITEMS.find(x => x.id === id)).filter(fit)) + CATS.map((c, i) => grp(c.name, c.items.filter(it => fit(it) && !on.includes(it.id)), !i)).join('');
+  $('#bCats').innerHTML = h || '<div class="mute" style="padding:12px 16px">Ничего не нашлось.</div>';
+}
 function applyCfg() { K.save('sr_bcfg', cfg); panes.forEach(p => { if (p.d) calc(p.d); p.loadPre(); }); redrawAll(); renderChips(); }   // loadPre: VWAP may now count from a week or a month
 function saveInd() { saveBinds(); syncSet(); renderInd(); renderChips(); panes.forEach(p => { p.reneed(); p.loadPre(); }); redrawAll(); requestAnimationFrame(redrawAll); }   // reneed: the streams and the collector's history follow the indicators
 // a window of the site (app/core.js winOpen): the page doesn't scroll under it, «Назад» on a phone closes it
-const openInd = () => { $('#bInd').classList.remove('hidden'); K.winOpen?.($('#bInd'), $('#bInd .indbox'), closeInd, $('#bInd .ind-h')); renderInd(); $('#bIndQ').focus(); };
+const openInd = () => { $('#bInd').classList.remove('hidden'); K.winOpen?.($('#bInd'), $('#bInd .indbox'), closeInd, $('#bInd .ind-h')); renderInd(); (PHONE.matches ? $('#bInd .indbox') : $('#bIndQ')).focus(); };   // a phone: no keyboard over the list
 const closeInd = () => { if ($('#bInd').classList.contains('hidden')) return; $('#bInd').classList.add('hidden'); K.winClosed?.($('#bInd')); };
 function wire() {
   $('#bSetBtn').onclick = () => popFor === $('#bSetBtn') ? closePop() : setPop();
   $('#bSideBook').addEventListener('click', e => { if (e.target.closest('[data-domstep]')) setTimeout(() => cfgPop('dom', {left:e.clientX - 360, bottom:e.clientY, top:e.clientY})); });
   $('#bIndBtn').onclick = () => { closePop(); openInd(); };
-  $('#bIndClose').onclick = closeInd; $('#bInd').onclick = e => { if (e.target.id === 'bInd') closeInd(); };
+  $('#bIndClose').onclick = $('#bIndDone').onclick = closeInd; $('#bInd').onclick = e => { if (e.target.id === 'bInd') closeInd(); };
   // a modal dialog: Tab stays inside it, Escape closes it on its own (the page's Escape above only runs while the charts are on
   // screen) and gives the focus back to the button that opened it
   $('#bInd').addEventListener('keydown', e => {
@@ -686,18 +718,16 @@ function wire() {
     else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); }
   });
   $('#bIndQ').oninput = renderInd;
-  $('#bIndClear').onclick = () => { sel.clear(); hidden.clear(); saveInd(); };
   $('#bLabels').checked = labels; $('#bLabels').onchange = e => { put({labels:e.target.checked}); K.save('sr_blabels', labels); redrawAll(); };
   $('#bChp').checked = K.chPrices(); $('#bChp').onchange = e => { K.chPrices(e.target.checked); redrawAll(); };
   $('#bCount').checked = prefs.count; $('#bCount').onchange = e => { prefs.count = e.target.checked; K.save('sr_bcount', prefs.count); redrawAll(); };
   $('#bInd').addEventListener('click', e => {
     const t = e.target.closest('[data-tog]')?.dataset.tog, eye = e.target.closest('[data-eye]')?.dataset.eye, cf = e.target.closest('[data-cfg]')?.dataset.cfg;
-    if (t) { sel.has(t) ? (sel.delete(t), hidden.delete(t)) : sel.add(t); oneOf(t); saveInd(); }
+    if (e.target.closest('[data-indclear]')) { sel.clear(); hidden.clear(); saveInd(); }
+    if (t) { PHONE.matches && hidden.has(t) ? hidden.delete(t) : sel.has(t) ? (sel.delete(t), hidden.delete(t)) : sel.add(t); oneOf(t); saveInd(); }
     if (eye) { hidden.has(eye) ? hidden.delete(eye) : hidden.add(eye); saveInd(); }
     if (cf) { closeInd(); setTimeout(() => cfgPop(cf)); }
     const ut = e.target.closest('[data-usetool]')?.dataset.usetool; if (ut) { closeInd(); setTool(ut); }
-    const tab = e.target.closest('[data-indtab]')?.dataset.indtab;   // a phone: «Все» or «Выбрано»
-    if (tab) { $('#bInd .indbox').classList.toggle('sel-tab', tab === 'sel'); document.querySelectorAll('[data-indtab]').forEach(b => { b.classList.toggle('on', b.dataset.indtab === tab); b.setAttribute('aria-selected', b.dataset.indtab === tab); }); }
   });
   $('#bTools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('tool' in b.dataset) setTool(b.dataset.tool && tool !== b.dataset.tool ? b.dataset.tool : null); if (b.dataset.act) toolAct(b.dataset.act, b); };
   // v4 Г4, the full screen's header (undo, redo, snapshot) and footer (go to date, the price scale, «авто») — ChartFull
@@ -711,16 +741,20 @@ function wire() {
   $('#bToolHint').onclick = e => { if (e.target.closest('[data-tcancel]')) setTool(null); };
   $('#bMktBtn').onclick = () => { const p = act(); if (!p) return; p.autoSpot = false; p.prevMkt = p.mkt; p.mkt = p.mkt === 'fut' ? 'spot' : 'fut'; savePanes(); syncBar(); p.restart(); K.toast(p.mkt === 'fut' ? 'Фьючерсы USDⓈ-M' : 'Спот', p.mkt === 'fut' ? 'Видны ликвидации, открытый интерес и фандинг — включите их в «Индикаторах».' : '', 'info'); };
   $('#bTfBtn').onclick = () => popFor === $('#bTfBtn') ? closePop() : tfPop();
-  $('#bCoinBtn').onclick = () => popFor === $('#bCoinBtn') ? closePop() : coinPop();
+  $('#bCoinBtn').onclick = () => SMALL.matches ? openSide('coins') : popFor === $('#bCoinBtn') ? closePop() : coinPop();
   $('#bTypeBtn').onclick = () => popFor === $('#bTypeBtn') ? closePop() : typePop();
   $('#bRangeBtn').onclick = () => popFor === $('#bRangeBtn') ? closePop() : rangePop();
+  $('#bStar').onclick = () => { const p = act(); if (p) { K.favTgl(p.sym); syncStar(); renderList(); } };
+  // a phone's bar of tools
+  $('#bNav').onclick = e => { const b = e.target.closest('[data-nav]'), k = b?.dataset.nav; if (!b) return;
+    if (k === 'x') $('#bCollapse').click(); else if (k === 'ind') $('#bIndBtn').click(); else if (k === 'why' || k === 'coins') openSide(k); else if (popFor === b) closePop(); else k === 'draw' ? drawPop(b) : morePop(b); };
   $('#bDrawBtn').onclick = () => popFor === $('#bDrawBtn') ? closePop() : drawPop();
   document.querySelectorAll('#bLay .tab').forEach(b => b.onclick = () => setLayout(+b.dataset.lay));
   $('#bLink').onclick = () => { put({link:!link}); K.save('sr_blink', link); syncBar(); put({hoverT:null}); if (link) act().setView(act().view, true); redrawAll(); };
   document.querySelectorAll('#bListTabs .tab').forEach(b => b.onclick = () => { document.querySelectorAll('#bListTabs .tab').forEach(x => x.classList.toggle('on', x === b)); listMode = b.dataset.bl; renderList(); });
   $('#bListQ').oninput = e => { listQ = e.target.value; renderList(); };
-  $('#bListQ').onkeydown = e => { if (e.key === 'Enter') { const b = $('#bList [data-sym]'); if (b) setSym(b.dataset.sym); } };   // Enter opens the first match
-  $('#bList').onclick = e => { const b = e.target.closest('[data-sym]'); if (b) setSym(b.dataset.sym); };
+  $('#bListQ').onkeydown = e => { if (e.key === 'Enter') { const b = $('#bList [data-sym]'); if (b) { setSym(b.dataset.sym); closeSide(); } } };   // Enter opens the first match
+  $('#bList').onclick = e => { const b = e.target.closest('[data-sym]'); if (b) { setSym(b.dataset.sym); closeSide(); } };
   const goSym = el => { let v = K.coinQ(el.value); if (!v) return; if (!v.endsWith('USDT')) v += 'USDT'; el.value = ''; el.blur(); setSym(v); };
   $('#bSym').onkeydown = e => { if (e.key === 'Enter') goSym(e.target); if (e.key === 'Escape') { e.target.value = ''; e.target.blur(); } };
   $('#bSym').oninput = e => { if (!e.inputType || e.inputType === 'insertReplacementText') goSym(e.target); };   // a coin picked from the suggestions
@@ -774,7 +808,7 @@ function wire() {
   // the place of the charts changes (the panel beside them, the window): draw at the new size
   new ResizeObserver(redrawAll).observe($('#bPanes'));
   SMALL.addEventListener('change', () => { if (K.load('sr_blay', 1) > 2) applyLayout(); });
-  WIDE.addEventListener('change', shell);   // a phone turned, a window resized
+  for (const m of [PHONE, LAND]) m.addEventListener('change', () => { closePop(); closeInd(); shell(); syncBar(); renderInd(); });   // a phone turned, a window resized
   // the network is back: reconnect now instead of waiting out the pause between attempts (up to a minute)
   window.addEventListener('online', () => {
     if (!loopOn) return;
@@ -811,7 +845,8 @@ function setLive() {
   const st = p.state(), ok = st === 'live', mins = Math.floor(p.heatMs / 6e4), all = panes.filter(q => q.live()).length;
   panes.forEach(p => p.mktLabel());
   $('#bFootLive').classList.toggle('ok', ok);   // the full screen's footer speaks only when something is wrong (the board has no such line)
-  const sl = $('#bSideLive'); if (sl.dataset.st !== st) { sl.dataset.st = st; sl.lastChild.textContent = {live:'вживую', sync:'загружается…', quiet:'нет данных', off:'нет связи', offline:'нет сети'}[st]; }
+  coinMk(st);
+  for (const sl of document.querySelectorAll('#bWork .bs-live')) if (sl.dataset.st !== st) { sl.dataset.st = st; sl.lastChild.textContent = {live:'вживую', sync:'загружается…', quiet:'нет данных', off:'нет связи', offline:'нет сети'}[st]; }
   $('#bLive').innerHTML = `<span class="live${ok ? '' : ' stale'}"><i></i><span>${!ok ? STATE_LINE[st] : !p.nd?.book ? `свечи вживую${layout > 1 ? ` · ${all} из ${layout} графиков` : ''}` : `стакан и сделки вживую${layout > 1 ? ` · ${all} из ${layout} графиков` : ''} · ${p.srv ? `сервер: полный стакан ${K.base(p.sym)}${p.mkt === 'fut' ? ' (фьючерсы)' : ''} и карта за ${durTxt(p.heatMs)}` : `карта ${K.base(p.sym)} копится ${mins ? mins + ' мин' : 'с этой минуты'}`}`}</span></span>`;
 }
 // one frame draws the chart under the mouse (or the active one), then the others while it has time left, the longest
@@ -860,7 +895,7 @@ export function open(kit, sym, tf = null) {
     // book dynamics takes width the phone's book column doesn't have: on a phone it starts hidden (the eye in the chips brings it back)
     if (PHONE.matches && sel.has('act') && !K.load('sr_bactph', false)) K.save('sr_bhide', [...new Set([...K.load('sr_bhide', []), 'act'])]);
     K.save('sr_bactph', true);
-    chipsOpen = K.load('sr_bchips', !PHONE.matches); wire(); wireChips();
+    chipsOpen = K.load('sr_bchips', true); wire(); wireChips();
   }
   if (!pool.length) { closePop(); applyLayout(); shell(); }
   if (sym) want(sym, tf);
@@ -906,12 +941,12 @@ export function setMkt(m) {
   });
 }
 // a coin picked in the full screen's panel («Ещё сигналы»): on the active chart
-export const pickSym = sym => setSym(sym);
+export const pickSym = sym => { setSym(sym); closeSide(); };
 // the active chart's coin and market: «Свернуть» gives the card that coin
 export const activeSym = () => { const p = act(); return p ? {sym:p.sym, mkt:p.mkt} : null; };
 // out of view the streams close (no traffic in the background); the heatmap collected so far stays in memory. The indicator
 // window covers the whole page, so it closes too
 // The crosshair goes too: a tap leaves it with no mouseleave, and it stood at the old place on «Стакан» again
-export function pause() { if (!loopOn) return; put({loopOn:false}); bookOn(); clearInterval(sampler); panes.forEach(p => { p.disconnect(); p.hoverI = p.hoverY = null; }); put({hoverT:null, under:null}); closePop(); closeInd(); if (tool) setTool(null); }
+export function pause() { if (!loopOn) return; put({loopOn:false}); bookOn(); clearInterval(sampler); panes.forEach(p => { p.disconnect(); p.hoverI = p.hoverY = null; }); put({hoverT:null, under:null}); closePop(); closeInd(); closeSide(); if (tool) setTool(null); }
 // the engine (app/chart-pane.js, app/chart-live.js) calls the page's functions through these
-Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, syncFoot, expand:() => $('#bCollapse').click(), full:() => WIDE.matches, popFor:() => popFor});
+Object.assign(ui, {setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, syncFoot, expand:() => $('#bCollapse').click(), full:() => true, popFor:() => popFor});

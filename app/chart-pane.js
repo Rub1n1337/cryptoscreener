@@ -25,7 +25,7 @@ const WS = 'wss://stream.binance.com:9443/stream?streams=', WSF_PUB = 'wss://fst
 async function fapi(path) { const r = await fetch('https://fapi.binance.com' + path, {signal:AbortSignal.timeout(10000)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 const rest = (p, path) => p.mkt === 'fut' ? fapi(path.replace('/api/v3/', '/fapi/v1/')) : K.api(path);
 // on phones the chart buttons sit above the canvas, so the plot needs no room for them at the top
-const PHONE = matchMedia('(max-width:700px)');
+const PHONE = matchMedia('(max-width:700px)'), LOW = matchMedia('(pointer:coarse) and (max-height:500px)');   // LOW: a phone on its side
 // stream watchdog: after QUIET_SHOW ms without a message the chart says "no data", after QUIET_MS it reconnects
 const QUIET_SHOW = 5000, QUIET_MS = 10000;
 // the stream state (Pane.state) in words: the note under the charts, the chart's own labels (the status line's: beta.js)
@@ -256,12 +256,14 @@ class Pane {
   }
   label() { if (this.ch) return; const full = ui.full?.(), many = full && layout > 1; this.mktLabel();   // two or four charts: the timeframe as a chip, the market apart (ChartGrid4)
     this.el.querySelector('.bph b').textContent = full ? K.pair(this.sym) : K.base(this.sym); this.el.querySelector('.bph .tfl').textContent = many ? TFL[this.tf] : full ? `· ${TFL[this.tf]} · ${this.mkt === 'fut' ? 'фьючерсы' : 'спот'} Binance` : (this.mkt === 'fut' ? 'фьюч · ' : '') + TFL[this.tf] + (this.range ? ' · ' + RANGES.find(r => r[0] === this.range)[2] : ''); }
-  flush() { return !!ui.full?.() && !PHONE.matches; }   // the boards: the last candle stands at the plot's edge
+  flush() { return !!ui.full?.(); }   // the boards: the last candle stands at the plot's edge
   defSpan() {
     if (this.ch) return this.ch.defSpan(this);
     const avail = this.d.c.length - this.d.N;
     // «авто» in the full screen: as many candles as on the boards (ChartFull 110 on 1440, ChartBook 90, ChartGrid4 — a candle about 11 px)
-    if (!this.range && ui.full?.() && !PHONE.matches) return Math.min(avail, Math.max(20, Math.round(layout > 1 ? (this.cv.clientWidth - 64) / 11 : (this.on('dom') ? 90 : 110) * innerWidth / 1440)));
+    // a phone (ChartPhone): a candle is 6 px
+    if (!this.range && ui.full?.() && PHONE.matches) return Math.min(avail, Math.max(20, Math.round((this.cv.clientWidth - 48 - (this.on('dom') ? 62 : this.on('imb') ? 34 : 0)) / 6)));
+    if (!this.range && ui.full?.()) return Math.min(avail, Math.max(20, Math.round(layout > 1 ? (this.cv.clientWidth - 64) / 11 : (this.on('dom') ? 90 : 110) * innerWidth / 1440)));
     return this.range ? clamp(Math.round(this.range * 864e5 / TFMS[this.tf]), 20, avail) : Math.min(avail, Math.max(60, Math.round(this.cv.clientWidth / 6)));
   }
   // zoom / pan; when charts move together, the others get the same time window (whatever their timeframe)
@@ -596,9 +598,9 @@ class Pane {
     const aside = this.bookAside();
     this.tw = aside ? 0 : this.on('tape') ? (cw < 400 ? 32 : cw < 520 ? 44 : 72) : 0; this.aw = this.on('act') && this.on('dom') ? (cw < 400 ? 16 : 24) : 0;
     if (aside) this.aw = 0;
-    this.rc = aside ? 0 : this.tw + this.aw + (this.on('dom') ? (cw < 400 ? 40 : cw < 520 ? 52 : 68) : this.on('imb') ? 34 : 0);
-    this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:full && layout > 1 || PHONE.matches ? 10 : full ? 66 : 44, sub, vol:this.on('vol'), lower:!!sub || this.on('rsi'), stack, noTip:true,
-      ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), grid:layout > 1, rsiIn:layout < 2, card:{...boardColors(), op:0.6}, sig:layout < 2 && this.on('bb') && this.mkt === 'spot' ? sigMark(d, K.sig?.(this.sym, this.tf), true) : null} : null,
+    this.rc = aside ? 0 : this.tw + this.aw + (this.on('dom') ? (full && PHONE.matches ? 62 : cw < 400 ? 40 : cw < 520 ? 52 : 68) : this.on('imb') ? 34 : 0);
+    this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:full && layout > 1 || PHONE.matches || LOW.matches ? 10 : full ? 66 : 44, sub, vol:this.on('vol'), lower:!!sub || this.on('rsi'), stack, noTip:true,
+      ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), ...(PHONE.matches ? {gut:48, size:10} : null), grid:layout > 1, rsiIn:layout < 2, card:{...boardColors(), op:0.6}, sig:layout < 2 && this.on('bb') && this.mkt === 'spot' ? sigMark(d, K.sig?.(this.sym, this.tf), true) : null} : null,
       priceCol:full ? PC.price : d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:prefs.count ? this.countdown() : '', fitPrice:!full || !this.on('bb') || bandFar(d, r, lo, hi), thin:true,
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
