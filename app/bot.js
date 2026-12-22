@@ -7,7 +7,7 @@ import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.
 import {$, firstShow, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
-import {renderJournal, capJournal, baseOf, openTrade} from './journal.js';
+import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
 const { TFMS, clamp } = M;
 
 // the page's own functions and values this code needs: given by start() as wrappers, since some are declared further down the page
@@ -229,7 +229,7 @@ async function fetchServerBot() {
       for (const p of (r.open || []).filter(p => !seenO.has(p.id))) notifyUser(`Мой бот: ${p.side} ${pair(p.sym)}`, `${p.snap?.profile ? `«${p.snap.profile}» · ` : ''}вход ${fp(p.entry)} · тейк ${fp(p.tp)} · стоп ${fp(p.sl)}`, 'info', toJ);
       for (const t of (r.closed || []).filter(t => !seenC.has(t.id))) notifyUser(`Мой бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', toJ);
     }
-    SB_MINE = {balance:b.balance, start:b.start_balance, open:r.open || [], closed:r.closed || [], on:b.enabled,
+    SB_MINE = {balance:b.balance, start:b.start_balance, open:r.open || [], closed:r.closed || [], on:b.enabled, cut:cutOf(b.balance, b.start_balance, r.closed || []),
       checked:b.checked_at ? Date.parse(b.checked_at) : 0, profile:b.active_profile, regime:b.regime, error:b.last_error, tg:prev && sent < tgAt ? prev.tg : !!b.tg_chat,
       alerts:prev && sent < alertsAt ? prev.alerts : b.alerts || null};   // a notification setting saved while this was on its way is newer
     // once per page, after the sync has caught up with the profile: the server's profiles differ from the profile's (a push
@@ -799,26 +799,41 @@ async function sb(path) {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
+// PostgREST gives 1000 rows at most, newest first. The older trades are read once, page by page, and kept: a closed trade never
+// changes. null — they didn't come: the journal then counts from the sum they left in the balance (cutOf)
+const PAGE = 1000;
+let shAll = null;
+async function allTrades(page) {
+  if (page.length < PAGE) return shAll = page;
+  const seen = new Set(page.map(t => t.id)), out = [...page], add = l => { const n = l.filter(t => !seen.has(t.id)); for (const t of n) seen.add(t.id); out.push(...n); return n.length; };
+  if (shAll?.some(t => t.id === page.at(-1).id)) { add(shAll); return shAll = out; }
+  try {
+    for (let p = page; p.length >= PAGE;) { p = await sb(`trades?select=*&order=tclose.desc&limit=${PAGE}&tclose=lte.${out.at(-1).tclose}`); if (!add(p)) break; }
+    return shAll = out;
+  } catch { return null; }
+}
 let sharedErr = '';   // the last failed request for the shared bot's data ('' after a good one)
 async function fetchShared() {
   const req = ++shReq; let shNew = true;
   try {
     let runsErr = '';
-    const [st, open, closed, runs] = await Promise.all([
+    const [st, open, page, runs] = await Promise.all([
       sb('bot_state?id=eq.1&select=balance,start_balance,settings,checked_at,last_error,scanned,regime'),
       sb('positions?select=*&order=time.desc'),
-      sb('trades?select=*&order=tclose.desc&limit=1000'),
+      sb(`trades?select=*&order=tclose.desc&limit=${PAGE}`),
       sb('bot_runs?select=ts,ok,ms,scanned,signals,opened,closed,error&order=ts.desc&limit=240').catch(e => { runsErr = String(e?.message || e); return []; }),
     ]);
+    const all = await allTrades(page), closed = all || page;
     if (req < shSeen) return;   // a later poll has answered (see fetchServerBot)
     shSeen = req;
     const s = st[0], prev = SJ;
     SJ = {balance:s.balance, start:s.start_balance, settings:s.settings, error:s.last_error, scanned:s.scanned, regime:s.regime || null,
-          checked:s.checked_at ? Date.parse(s.checked_at) : 0, open, closed, runs, runsError:runsErr, on:true};
+          checked:s.checked_at ? Date.parse(s.checked_at) : 0, open, closed, runs, runsError:runsErr, on:true,
+          cut:all ? null : cutOf(s.balance, s.start_balance, page)};
     if (prev) { // tell the user about the shared bot's new trades since the last poll
       const seenO = new Set(prev.open.map(p => p.id)), seenC = new Set(prev.closed.map(t => t.id));
       for (const p of open.filter(p => !seenO.has(p.id))) notifyUser(`Общий бот: ${p.side} ${pair(p.sym)}`, `вход ${fp(p.entry)} · тейк ${fp(p.tp)} · стоп ${fp(p.sl)}`, 'info', () => openJournal('shared'));
-      for (const t of closed.filter(t => !seenC.has(t.id))) notifyUser(`Общий бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', () => openJournal('shared'));
+      for (const t of page.filter(t => !seenC.has(t.id))) notifyUser(`Общий бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', () => openJournal('shared'));
     }
     sharedErr = '';
     // what the journal draws: not the time of the last check (a clock, moved in place below) nor the run log (the bell's panel) —
@@ -866,7 +881,7 @@ function renderGuard() {
     el.innerHTML = `${head('Работа ботов')}<p class="guard-message">${sharedErr ? `Нет связи с сервером, пробуем снова. ${esc(sharedErr.slice(0, 90))}` : 'Получаем данные общего бота…'}</p><div class="guard-bot">${mineTxt}</div>`;
     pill(sharedErr ? 'idle' : 'idle load', sharedErr ? 'Нет связи с сервером' : 'Загрузка…'); return;   // loading stays a dot: the header doesn't jump
   }
-  const age = Date.now() - SJ.checked, s = M.journalStats(SJ.start, SJ.closed);
+  const age = Date.now() - SJ.checked, s = M.journalStats(baseOf(SJ), SJ.closed);
   const ok = [...SJ.open, ...myOpen()].every(p => isFinite(p.tp) && isFinite(p.sl));
   const stale = age > 5 * 60000;
   // our own request failed: what is shown is the last good data, and "the bot is not answering" would blame the wrong side

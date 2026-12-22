@@ -723,6 +723,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 @media(max-width:1250px){#bIndBtn .ib-t{display:none}#bIndBtn .ib-s{display:inline}}
 /* «Развернуть»: the market at full width is the live charts' workspace (1 / 2 / 4 charts and their list) instead of the card,
    the summary cards and the coin table */
+#bWork:focus{outline:none}
 #market.bx>.grid,#market.bx>.cards,#market.bx>.botnow,#market.bx>.intro,#market:not(.bx)>#bWork{display:none}
 #bDrawBtn{display:none}#bDrawBtn.on{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}
 .bpop.draw{width:min(340px,calc(100vw - 32px))}.bpop.draw .pact button{flex:1;white-space:nowrap;padding:0 8px}.bpop .pdraw{display:grid;gap:4px}

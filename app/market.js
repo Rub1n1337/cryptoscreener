@@ -5,7 +5,7 @@
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
-  hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, grab} from './core.js';
+  hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents, TFL} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {priceAt, perFrame, barAt} from './chart.js';
@@ -1038,6 +1038,7 @@ const betaWhere = () => bexp && hooks.page() === 'market';
 // streams run only where the charts are seen; anywhere else — and after a minute in a background tab — they pause
 function betaSync() {
   if (betaHold) return;
+  $('.top').inert = betaWhere();   // the menu lies under the full screen: no Tab, no screen reader
   if (!betaWhere() || betaBgPaused) return betaPause?.();
   betaOpen();
 }
@@ -1088,9 +1089,9 @@ function setExp(on, own) {
     }
   } finally { betaHold = false; }
   betaSync();
-  if (on) { scrollTo({top:0, behavior:'instant'}); whyCopy(); }
+  if (on) { scrollTo({top:0, behavior:'instant'}); whyCopy(); $('#bWork').focus({preventScroll:true}); }
   // the chart was hidden while expanded: a draw in that time found it 0 wide and left the old picture (and no hover geometry)
-  else { drawChartSoon(); drawCardSoon(); }
+  else { drawChartSoon(); drawCardSoon(); if (!own) $('#cExp').focus({preventScroll:true}); }
 }
 // bexpTok marks this expansion's history entry: an entry left from before a reload carries another one. folding: «Свернуть»
 // went back and waits for popstate — a second press must not go back twice
@@ -1490,7 +1491,7 @@ $('#radSvg').addEventListener('pointermove', e => {
     radZoom(d(now) / d(was), ((now[0][0] + now[1][0]) / 2 - b.left) / b.width, ((now[0][1] + now[1][1]) / 2 - b.top) / b.height); }
 });
 for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('#radSvg').addEventListener(t, e => radPt.delete(e.pointerId));
-$('#radWin').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); radClose(); } };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#radWin')) && $('#cmdk').classList.contains('hidden')) { e.preventDefault(); radClose(); } });   // also with the focus on the page, after a click on the picture
 $('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]')) retryFirst(); });   // «Нет данных» → «Повторить»
 }
 // ...the chart's pointer, zoom, wide mode, levels and second timeframe (before applyTheme)...

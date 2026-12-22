@@ -24,8 +24,10 @@ function countUp(el, from, to, fmt, ms = 650) {
 }
 // the browser journal keeps its newest JMAX trades (owner's choice 12.11): ~1 KB a trade, and a full storage would stop saving it
 // at all. The trades that go are folded into J.cut {n, pnl}; the balance chart, its peak and the drawdown start from
-// baseOf = start + cut.pnl, so they still end at the balance. The other journals (server bots) have no cut: baseOf = start
+// baseOf = start + cut.pnl, so they still end at the balance. A server bot's journal comes with 1000 trades at most:
+// what the older ones left in the balance is its cut, their number isn't known (cutOf)
 const JMAX = 3000, baseOf = D => D.start + (+D.cut?.pnl || 0);
+const cutOf = (balance, start, closed) => { const pnl = balance - start - closed.reduce((s, x) => s + (+x.pnl || 0), 0); return closed.length >= 1000 && Math.abs(pnl) >= .01 ? {n:0, pnl} : null; };
 function capJournal() {
   const J = hooks.J();
   if (J.closed.length <= JMAX) return;
@@ -237,8 +239,8 @@ function renderJournalNow() {
   tickLive();
   // the second line is drawn on a phone; wider the canvas has two lines only, so its words go first in the tooltip
   const card = (t, v, s, c = '', tip = '') => `<div class="card" title="${s[0].toUpperCase() + s.slice(1)}. ${tip}"><div class="t">${t}</div><div class="v ${c}">${v}</div><div class="s">${s}</div></div>`;
-  const other = !shared && SJ ? M.journalStats(SJ.start, SJ.closed) : null;
-  const chg = D.balance / D.start - 1, cutN = +D.cut?.n || 0, allNet = st.net + (+D.cut?.pnl || 0);   // cut: trades past JMAX
+  const other = !shared && SJ ? M.journalStats(baseOf(SJ), SJ.closed) : null;
+  const chg = D.balance / D.start - 1, cutN = +D.cut?.n || 0, more = !!D.cut && !cutN, allNet = st.net + (+D.cut?.pnl || 0);   // cut: trades past JMAX
   // last 7 days and the last 20 trades, so the cards say which way things are going, not only where they are
   const wk = D.closed.filter(x => Date.now() - x.tclose < 7 * 864e5), wkNet = wk.reduce((a, x) => a + x.pnl, 0);
   const recent = [...D.closed].sort((a, b) => b.tclose - a.tclose).slice(0, 20).map(M.normTrade).map(x => x.r).filter(x => x != null && isFinite(x));
@@ -255,14 +257,14 @@ function renderJournalNow() {
          <div class="hside">
            <div>Старт<b>${curH('$' + money(D.start))}</b></div>
            <div>Пик<b>${curH('$' + money(peakOf(D)))}</b></div>
-           <div>Закрыто сделок<b>${st.n + cutN}</b>${cutN ? `<span class="faint" title="Журнал в браузере хранит последние ${JMAX} сделок; итог за всё время и баланс учитывают все">хранятся ${JMAX}</span>` : ''}</div>
+           <div>Закрыто сделок<b>${st.n + cutN}${more ? '+' : ''}</b>${cutN ? `<span class="faint" title="Журнал в браузере хранит последние ${JMAX} сделок; итог за всё время и баланс учитывают все">хранятся ${JMAX}</span>` : ''}</div>
          </div>
          ${noEdge}
        </div>
        ${equityChart(D)}
      </div>
      ${st.n ? `<div class="statrow">
-       ${card('Сделок', st.n.toLocaleString('ru'), `открыто ${D.open.length} из ${slots}`, '', (cutN ? `Всего закрыто ${st.n + cutN}, в браузере хранятся последние ${JMAX}. ` : '') + 'Сколько сделок закрыто за всё время и сколько позиций открыто сейчас из возможных')}
+       ${card('Сделок', st.n.toLocaleString('ru') + (more ? '+' : ''), `открыто ${D.open.length} из ${slots}`, '', (cutN ? `Всего закрыто ${st.n + cutN}, в браузере хранятся последние ${JMAX}. ` : more ? `Показаны последние ${st.n}: числа ниже графика — по ним, баланс и итог — по всем. ` : '') + 'Сколько сделок закрыто за всё время и сколько позиций открыто сейчас из возможных')}
        ${card('Винрейт', st.wr == null ? '—' : st.wr.toFixed(0) + '%', `${st.win} в плюс · ${st.loss} в минус`, '', 'Доля прибыльных сделок')}
        ${card(ph ? 'Средний' : 'Средний результат', rr(st.expR) + trend, other ? `у общего бота ${rr(other.expR)}` : 'на сделку', cl(st.expR), lately + 'Средний итог сделки в R после комиссий. R — риск одной сделки: сумма, которую она теряет, если сработал стоп; +1R — заработали столько же. Больше 0 — у стратегии есть преимущество. Главная цифра журнала')}
        ${card('Profit factor', st.pf == null ? '—' : st.pf.toFixed(2), 'прибыли / убытки', '', 'Сумма прибылей, делённая на сумму убытков. Больше 1 — в плюсе')}
@@ -510,4 +512,4 @@ $('#tcvW').prepend(document.querySelector('.cvsk').cloneNode(true));   // the si
 $('#tcvRetry').onclick = () => cardLoad?.();
 }
 
-export {renderJournal, drawCard, drawCardSoon, capJournal, baseOf, openTrade, showTrade, closeModal, equityChart, balH, eqRestore, start};
+export {renderJournal, drawCard, drawCardSoon, capJournal, baseOf, cutOf, openTrade, showTrade, closeModal, equityChart, balH, eqRestore, start};

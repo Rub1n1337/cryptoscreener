@@ -219,6 +219,15 @@ function winStart() {
     const w = WIN.at(-1);
     if (w?.h && history.state?.n !== w.n) { w.popped = true; e.stopImmediatePropagation(); w.close(); }
   });
+  // Tab stays inside the top window; a window with its own rule (the profile, a question) has answered the key already
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || e.defaultPrevented || !WIN.length || !$('#cmdk').classList.contains('hidden')) return;
+    const el = WIN.at(-1).el, f = [...el.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')]
+      .filter(x => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+    if (!f.length) return;
+    const at = document.activeElement, to = !el.contains(at) ? (e.shiftKey ? f.at(-1) : f[0]) : e.shiftKey && at === f[0] ? f.at(-1) : !e.shiftKey && at === f.at(-1) ? f[0] : null;
+    if (to) { e.preventDefault(); to.focus(); }
+  });
 }
 
 // ---------- own dialog instead of confirm()/prompt(): says exactly what will happen, follows the theme ----------

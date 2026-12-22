@@ -842,6 +842,53 @@ scenario('journal-long', async () => {
   await click(A, '#jview [data-v=cal]'); eq(await A.locator('.tp-mon').isVisible(), false, 'the calendar has its own months');
 });
 
+// the shared bot past the server's 1000 rows: the older pages are read once and every number is of the whole journal; when they
+// don't come, the balance and the total stay whole and the number of trades says «+»
+scenario('journal-1000', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'shared' }), now = Date.now(); let down = false; const asked = [];
+  // two trades share each moment of closing: a page may end between them
+  const all = Array.from({ length: 2301 }, (_, i) => { const t = now - 36e5 - (i >> 1) * 6 * 36e5; return { id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl: i % 3 ? 2 : -3, r: .1, reason: 'тейк', time: t - 36e5, topen: t - 36e5, tclose: t }; });
+  const sum = all.reduce((s, x) => s + x.pnl, 0);
+  await ctx.route(/rest\/v1\/bot_state/, r => json(r, [{ balance: 10000 + sum, start_balance: 10000, settings: {}, checked_at: new Date().toISOString(), last_error: null, scanned: 47, regime: null }]));
+  await ctx.route(/rest\/v1\/trades/, r => { const to = /tclose=lte\.(\d+)/.exec(r.request().url()); asked.push(to ? 'old' : 'new'); return to && down ? json(r, { message: 'сбой' }, 500) : json(r, all.filter(x => !to || x.tclose <= +to[1]).slice(0, 1000)); });
+  const A = await tab(ctx, '#journal'), got = async () => { await until(A, () => !!document.querySelector('#jcards .statrow'), null, 'the numbers'); return A.evaluate(async () => { const { SJ } = await import('/app/bot.js'), { baseOf } = await import('/app/journal.js'); return [SJ.closed.length, new Set(SJ.closed.map(x => x.id)).size, Math.round(baseOf(SJ) + SJ.closed.reduce((s, x) => s + x.pnl, 0) - SJ.balance), document.querySelector('#jcards .statrow .v').textContent.replace(/\s/g, '')]; }); };
+  eq(await got(), [2301, 2301, 0, '2301'], 'all the trades, each once; the chart ends at the balance');
+  all.unshift({ ...all[0], id: 'fresh', pnl: 0, tclose: now - 1000 }); asked.length = 0;
+  await A.evaluate(async () => { await (await import('/app/bot.js')).fetchShared(); });
+  eq([(await got()).slice(0, 2), asked.includes('old'), await A.evaluate(() => document.querySelectorAll('#toasts > *').length <= 1)], [[2302, 2302], false, true], 'a new trade: the older ones are not read again');
+  down = true; await A.reload(); await ready(A);
+  eq(await got(), [1000, 1000, 0, '1000+'], 'the older ones did not come: the balance is whole, the number says so');
+  down = false; await A.evaluate(async () => { await (await import('/app/bot.js')).fetchShared(); });
+  eq([(await got())[0], await A.evaluate(() => document.querySelectorAll('#toasts > *').length)], [2302, 0], 'they came with the next check, without a notice for each');
+});
+
+// the keyboard stays in what covers the page: the full screen (the menu under it is out of reach), the radar, the calendar's day
+scenario('keyboard-stays', async () => {
+  const at = Date.now() - 864e5, trades = r => json(r, [{ id: 't1', sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl: 12, r: 1.2, reason: 'тейк', time: at - 36e5, topen: at - 36e5, tclose: at }]);
+  const ctx = await context(fakeServer(), {}), A = await tab(ctx), where = (P, s) => P.evaluate(s => !!document.activeElement.closest(s), s);
+  const walk = async (P, s, n, key) => { let out = 0; for (let i = 0; i < n; i++) { await P.keyboard.press(key); if (!await where(P, s)) out++; } return out; };
+  await until(A, () => document.querySelectorAll('#tb tr.row').length > 5, null, 'the table');
+  await A.locator('#cExp').focus(); await A.keyboard.press('Enter');
+  await until(A, () => !!document.querySelector('#bWork .bcv'), null, 'the full screen');
+  eq([await where(A, '#bWork'), await A.evaluate(() => document.querySelector('.top').inert)], [true, true], 'the focus is in the full screen, the menu is not');
+  await A.keyboard.press('Shift+Tab'); eq(await A.evaluate(() => !!document.activeElement.closest('.top, #modal, #market > .grid')), false, 'back from the start: not the page under it');
+  await A.keyboard.press('Escape'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'closed');
+  eq([await A.evaluate(() => document.activeElement.id), await A.evaluate(() => document.querySelector('.top').inert)], ['cExp', false], 'the focus is back on the button, the menu answers');
+  await click(A, '#cExp'); await A.evaluate(() => { location.hash = '#journal'; }); await until(A, () => !document.querySelector('#journal').classList.contains('hidden'), null, 'the journal');
+  eq(await A.evaluate(() => document.querySelector('.top').inert), false, 'another section: the menu answers'); await A.evaluate(() => { location.hash = '#market'; }); await A.reload(); await ready(A);
+  await until(A, () => document.querySelectorAll('#tb tr.row').length > 5, null, 'the table again');
+  await A.evaluate(() => { document.querySelector('#cExp').focus(); document.querySelector('#c1r').dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+  eq([await walk(A, '#radWin', 4, 'Shift+Tab'), await walk(A, '#radWin', 8, 'Tab')], [0, 0], 'the radar keeps the keyboard');
+  await A.evaluate(() => document.activeElement.blur()); await A.keyboard.press('Escape'); await until(A, () => document.querySelector('#radWin').classList.contains('hidden'), null, 'Esc closes it with the focus on the page');
+  const pc = await context(fakeServer(), { sr_jmode: 'shared' }, UID1, true); await pc.route(/rest\/v1\/trades/, trades);
+  const B = await tab(pc, '#journal'); await until(B, () => !!document.querySelector('#jclosed tr.row'), null, 'the trades');
+  await B.evaluate(() => document.querySelector('#jview [data-v=cal]').click()); await until(B, () => !!document.querySelector('button.tcal-d'), null, 'the calendar');
+  await B.evaluate(() => { const d = document.querySelector('button.tcal-d'); d.focus(); d.click(); });
+  await drawer(B, '#tcalSheet'); eq([await walk(B, '#tcalSheet', 3, 'Shift+Tab'), await walk(B, '#tcalSheet', 5, 'Tab')], [0, 0], "the day's sheet keeps the keyboard");
+  await B.evaluate(async () => { (await import('/app/journal.js')).renderJournal(); });   // the bot's check draws the journal anew under the sheet
+  await B.keyboard.press('Escape'); await drawer(B, '#tcalSheet', false); await B.waitForTimeout(500); eq(await where(B, '.tcal-d'), true, 'the focus is back on the day and stays');
+});
+
 // «Учёба» (v4 wave 10): a module's card → its lessons → a lesson; an answer, the mark after a reload, a term's hint, «Проверьте сами»
 // opening the coin with the lesson's indicators
 scenario('learn', async () => {

@@ -7,7 +7,7 @@
 // A trade is profitable as in the cards above (M.journalStats): pnl > 0, the rest are losses; in the summary the filter goes
 // by the coin's total, and an opened coin lists all its trades — the filter picks coins, it does not cut their trades. The
 // calendar shows the trades the search and the filter leave. Days are by the browser's clock, like the times in the rows (dt).
-import {$, coin, cl, usd, rr, fp, dt, dur, reasonTag, normQ, base, esc, savedSort, load, save, isPhone, plural, winOpen, winClosed} from './core.js';
+import {$, coin, cl, usd, rr, fp, dt, dur, reasonTag, normQ, base, esc, savedSort, load, save, isPhone, plural, winOpen, winClosed, winTop} from './core.js';
 
 const FIRST = 20, MORE = 50, C_FIRST = 10, C_MORE = 20;   // rows at once: a list of a thousand trades is 50 screens to get past (owner 22.12); a coin's own trades the same
 const C_SORTS = {sym:['Монета', 'А → Я', 'Я → А'], n:['Сделок'], win:['Прибыльных'], loss:['Убыточных'], pnl:['PnL'], r:['R']};
@@ -54,16 +54,24 @@ const dayBtn = x => `<button type="button" role="listitem" class="tday-r" data-i
   <span class="td-p${x.pnl > 0 ? ' pos' : ''}">${usd(x.pnl)}</span><span class="td-r">${rr(x.r)}</span></button>`;
 
 // a phone's day: a sheet from the bottom on the window layer (one for both sections; «Назад», the handle and a tap beside close it)
-let sheetOpen = null;   // the panel's open(id) while the sheet is up
+let sheetOpen = null, sheetFrom = null;   // the panel's open(id) while the sheet is up; the day the focus goes back to
 function sheetShow(title, body, open) {
-  const w = $('#tcalSheet');
+  const w = $('#tcalSheet'); if (w.classList.contains('hidden')) sheetFrom = document.activeElement;
   $('#tcalSheetT').textContent = title; $('#tcalSheetB').innerHTML = body; sheetOpen = open;
   w.classList.remove('hidden'); winOpen(w, w.querySelector('.navbox'), sheetHide, w.querySelector('.navh'));
   $('#tcalSheetX').focus({preventScroll:true});
 }
 function sheetHide() {
   const w = $('#tcalSheet'); if (w.classList.contains('hidden')) return;
-  w.classList.add('hidden'); sheetOpen = null; winClosed(w); document.querySelectorAll('.tcal-d.on').forEach(d => d.classList.remove('on'));
+  w.classList.add('hidden'); sheetOpen = null; document.querySelectorAll('.tcal-d.on').forEach(d => d.classList.remove('on'));
+  // the focus goes back to the day after the window's step is taken back: the browser drops it on that step (the address has a #).
+  // The calendar may have been drawn anew under the sheet (the bot's check): then the same day in it. A trade's card keeps its own focus
+  const from = sheetFrom, d = from?.dataset?.day; sheetFrom = null;
+  winClosed(w, () => setTimeout(() => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const to = from?.isConnected ? from : d && [...document.querySelectorAll(`button.tcal-d[data-day="${d}"]`)].find(b => b.getClientRects().length);
+    if (to) /** @type {HTMLElement} */ (to).focus({preventScroll:true});
+  }));
 }
 let sheetWired = false;
 function sheetWire() {
@@ -75,7 +83,7 @@ function sheetWire() {
     const open = sheetOpen, id = b.dataset.id;
     sheetHide(); open?.(id);   // the card opens at once and reuses the sheet's history step (winOpen): «Назад» closes the card
   });
-  $('#tcalSheet').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); sheetHide(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#tcalSheet')) && $('#cmdk').classList.contains('hidden')) { e.preventDefault(); sheetHide(); } });   // also with the focus on the page, after a tap on the text
 }
 
 // cfg: el — the panel's elements by role (ids stay as they were: tests, Ctrl+K and other modules read them);
