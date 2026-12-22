@@ -1,7 +1,7 @@
 {
   "title": "Календарь бэктеста на телефоне",
   "wave": "12",
-  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "about": "«▾» в CI из запасного шрифта: ширина и место «Все ▾» по горизонтали не сверяются. Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
   "site": {
     "hash": "#backtest",
     "ready": "!!document.querySelector('#btRun')",
@@ -36,7 +36,7 @@
     }
   ],
   "rows": [
-    {"id":"a6","what":"«Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#btFilters>label:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6","what":"«Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#btFilters>label:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["y","fs","fw","color"]},
     {"id":"a7","what":"кнопка «Сентябрь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>button:nth-of-type(1)","site":"#btCalW>div:nth-of-type(1)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
     {"id":"a8","what":"кнопка «Ноябрь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>button:nth-of-type(2)","site":"#btCalW>div:nth-of-type(1)>button:nth-of-type(2)","props":["x","y","w","h","radius","bg"]},
     {"id":"a9","what":"«Пн»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#btCalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"]},

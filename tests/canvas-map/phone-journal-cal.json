@@ -1,7 +1,7 @@
 {
   "title": "Календарь журнала на телефоне",
   "wave": "12",
-  "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
+  "about": "«▾» в CI из запасного шрифта: ширина и место «Все ▾» по горизонтали не сверяются. Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
   "site": {
     "hash": "#journal",
     "ready": "!!document.querySelector('#jclosed tr.row')",
@@ -36,8 +36,8 @@
     {"id":"a6","what":"«Календарь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#jview>button[data-v=\"cal\"]","rel":[null,"a4"],"glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a6b","what":"плашка «Календарь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#jview>button[data-v=\"cal\"]","rel":[null,"a4"],"props":["x","y","w","h","radius","bg"]},
     {"id":"a7","what":"«По монетам»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(3)","site":"#jview>button[data-v=\"coins\"]","rel":[null,"a4"],"glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a8","what":"«Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#jfilters>label:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"a4"],"glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a8b","what":"плашка «Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#jfilters>label:nth-of-type(1)","rel":[null,"a4"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a8","what":"«Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#jfilters>label:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"a4"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a8b","what":"плашка «Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#jfilters>label:nth-of-type(1)","rel":[null,"a4"],"props":["y","h","radius","bg"]},
     {"id":"a9","what":"кнопка «Октябрь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>button:nth-of-type(1)","site":"#jcalW>div:nth-of-type(1)>button:nth-of-type(1)","rel":[null,"a4"],"props":["x","y","w","h","radius","bg"]},
     {"id":"a10","what":"«Ноябрь 2026»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(1)>div:nth-of-type(1)","rel":[null,"a4"],"glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a11","what":"кнопка «Декабрь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>button:nth-of-type(2)","site":"#jcalW>div:nth-of-type(1)>button:nth-of-type(2)","rel":[null,"a4"],"props":["x","y","w","h","radius","bg"]},
