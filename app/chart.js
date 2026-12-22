@@ -119,7 +119,7 @@ function renderChart(cv, d, o = {}) {
     g.fillStyle = PC.up + '1f'; g.fillRect(x0, Math.min(Y(z.entry), Y(z.sl)), x1 - x0, Math.abs(Y(z.sl) - Y(z.entry)));
   }
   // layers under the price (Beta: liquidity heatmap, volume profile)
-  o.under?.(g, {X, Y, s, e, eView, bw, padL, padR, W, H, pH, T0, mn, mx, t, tAt});
+  o.under?.(g, {X, Y, P, ph, s, e, eView, bw, padL, padR, W, H, pH, T0, mn, mx, t, tAt});
   if (CD) { g.globalAlpha = CD.op ?? 0.5; line(B.up, PC.up, 1.2); line(B.lo, PC.lo, 1.2); if (!BD.plain || BD.price) { g.globalAlpha = CD.op ? 1 : 0.7; line(B.mid, CD.faint, 1, CD.op ? [3, 5] : [2, 4]); } g.globalAlpha = 1; }   // the half sheet's board has no middle line
   else { line(B.up, PC.up); line(B.lo, PC.lo); line(B.mid, PC.mid, 1, [4, 4]); }
   // price
@@ -309,7 +309,7 @@ function renderChart(cv, d, o = {}) {
     }
   }
   // extra layers drawn by the caller on top of everything (Beta: trade bubbles, walls)
-  o.over?.(g, {X, Y, s, e, eView, bw, padL, padR, W, H, pH, T0, mn, mx, t, tAt});
+  o.over?.(g, {X, Y, P, ph, s, e, eView, bw, padL, padR, W, H, pH, T0, mn, mx, t, tAt});
   // hover
   const hi = o.hoverI;
   if (hi != null && hi >= s && hi <= e) {

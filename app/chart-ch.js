@@ -33,7 +33,7 @@ export function start(api) {
     draw,
     loaded(p) { settled(p); delete p.el.dataset.wait; p.parK = parKey(p); p.dirty = true; if (!main(p)) stat2(p); },
     failed(p, e) {
-      if (!main(p)) { $('#tf2stat').textContent = '· не удалось загрузить'; return; }
+      if (!main(p)) { settled(p); delete p.el.dataset.wait; $('#tf2stat').textContent = '· не удалось загрузить'; return; }
       settled(p); p.drawn = false;   // the reason stands in the chart's place; «Повторить» starts from the candles' silhouette
       api.fail(e);
     },
@@ -125,7 +125,14 @@ export function start(api) {
   // what the chart shows now: the coin, the timeframe, the number of candles; a changed one (or a chart without candles —
   // a failed load, retried by «Повторить» and the minute's refresh) loads afresh. The previous coin fades under «Загружаю график…»
   function want(p, sym, tf) {
-    if (p.sym === sym && p.tf === tf && p.capN === ch.cap(p) && (p.d || p.busy)) return;
+    if (p.sym === sym && p.tf === tf && p.capN === ch.cap(p) && (p.d || p.busy)) {
+      // the streams run on their own; if the live stream is down, the minute's refresh fetches the candles over REST
+      const st = p.state(), okStream = p.ws && (st === 'live' || st === 'quiet' || st === 'sync');
+      if (okStream) p.wsOkAt = Date.now();
+      else if (p.d && !p.busy && ch.shown(p) && Date.now() - (p.wsOkAt || 0) >= 55e3) { p.wsOkAt = Date.now(); p.catchUp(p.d.t[p.d.t.length - 1]); }   // once a minute: want() also runs on every redraw
+      return;
+    }
+    p.wsOkAt = Date.now();
     p.sym = sym; p.tf = tf; p.capN = ch.cap(p); p.view = null; p.hoverI = null;
     p.el.dataset.wait = 'Загружаю график…'; p.busy = true; clearTimeout(p.slowT);
     // nothing drawn yet to fade: the silhouette of candles instead, and after 10 s what it waits for (canvas «Загрузка»)
@@ -158,6 +165,7 @@ export function start(api) {
       if (!p?.d || p.dead) continue;
       if (!ch.shown(p)) { if (p.ws) p.disconnect(); continue; }
       if (!p.ws && !p.waitRe) p.connect(); else if (p.ws && !!p.nd?.book !== ch.book(p)) p.connect(); else { p.watch(slept); if (p.nd?.book) p.nearEdge?.(); }
+      const st = p.state(); if (p.ws && (st === 'live' || st === 'quiet' || st === 'sync')) p.wsOkAt = now;
     }
     paint(); book();
   }, 1000);

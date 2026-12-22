@@ -319,8 +319,8 @@ class Live {
   }
   // like ZeroSynapse: rows ≈ the average candle range / 10; tables with numbers when a candle is wide enough, a histogram otherwise
   drawFootprint(g, G) {
-    const d = this.d, PC = K.PC, step = this.fpStepFor(G);
-    const rowPx = Math.abs(G.Y(0) - G.Y(step)), wide = G.bw >= 56 && rowPx >= 11; this.fpStepNow = step;
+    const d = this.d, PC = K.PC, step = this.fpStepFor(G), pMid = (G.mn + G.mx) / 2;
+    const rowPx = Math.abs(G.Y(pMid) - G.Y(pMid + step)), wide = G.bw >= 56 && rowPx >= 11; this.fpStepNow = step;
     const hint = t => { if (!labels) return; g.font = '10.5px system-ui'; g.fillStyle = PC.mute; g.textBaseline = 'middle'; g.fillText(t, G.padL + 6, G.pH - 10); };
     if (G.bw < 6) { hint('футпринт: приблизьте график — свечи слишком узкие'); return; }
     g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
@@ -398,7 +398,7 @@ class Live {
       vals.sort((a, b) => a - b); top = vals[Math.floor(vals.length * (1 - C('heatCut') / 100))] || vals[vals.length - 1];
       this.hc = {key, at:now, cols, top};
     }
-    const h = Math.max(1, Math.abs(G.Y(0) - G.Y(step)));
+    const pMid = (G.mn + G.mx) / 2, h = Math.max(1, Math.abs(G.Y(pMid) - G.Y(pMid + step)));
     if (h > 6) {   // zoomed in: the history can't be finer than its bins, so blend between them instead of drawing tall blocks
       const kLo = Math.floor(G.mn / step) - 1, kHi = Math.ceil(G.mx / step) + 1, n = G.e - G.s + 1, rows = kHi - kLo + 1;
       const ik = `${this.hc.key}|${kLo}|${kHi}|${C('heatOp')}|${C('heatFloor')}|${C('heatScheme')}|${this.hc.at}`;
@@ -446,7 +446,7 @@ class Live {
       cols.push([i, agg]);
     }
     const vals = cols.flatMap(([, a]) => [...a.values()].map(([s, l]) => s + l)).sort((a, b) => a - b); if (!vals.length) return;
-    const top = vals[Math.floor(vals.length * 0.95)] || vals[vals.length - 1], h = Math.max(3, Math.abs(G.Y(0) - G.Y(step)));
+    const top = vals[Math.floor(vals.length * 0.95)] || vals[vals.length - 1], pMid = (G.mn + G.mx) / 2, h = Math.max(3, Math.abs(G.Y(pMid) - G.Y(pMid + step)));
     // liquidations happen inside the candle's range, so a cell under its own candle is hidden by it: each cell is a band
     // that starts at its candle and fades out to the right over a few candles (at least ~30 px), where the chart is free
     const len = Math.max(G.bw * 2, 30, Math.min(160, G.bw * 8)), parts = [1, 0.55, 0.3, 0.12];
@@ -495,7 +495,7 @@ class Live {
   drawHeatHover(g, G, i, y) {
     const hc = this.hc, step = this.step; if (!hc || i == null || y == null || y < G.T0 || y > G.pH) return;
     const col = hc.cols.find(c => c[0] === i); if (!col) return;
-    const p = G.mx - (y - G.T0) / (G.pH - G.T0) * (G.mx - G.mn), v = col[1].get(Math.round(p / step)); if (!v) return;
+    const p = G.P(y), v = col[1].get(Math.round(p / step)); if (!v) return;
     const t = `карта: $${fmtUsd(v)} у ${K.fp(Math.round(p / step) * step)}`, x = G.X(i);
     g.font = '600 11px system-ui'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 12, by = clamp(y - 24, G.T0 + 2, G.pH - 20);
     const bx = clamp(x + 14 + w > G.W - G.padR ? x - 14 - w : x + 14, 2, G.W - w - 2);   // a narrow chart: no room on either side, keep it on the canvas
@@ -553,7 +553,7 @@ class Live {
       const sumH = this.on('obsum') && totA + totB > 0 ? 36 : 0, rT = G.T0 + 17, rB = G.pH - sumH;
       // bar length: by side within a row (the price row holds both), scaled by the 97th percentile so one wall doesn't flatten the rest
       const vals = [...byK.values()].flatMap(r => [r.a, r.b]).filter(Boolean).sort((a, b) => a - b), ref = vals[Math.floor(vals.length * 0.97)] || vals[vals.length - 1] || 1;
-      const yP = Math.round(G.Y(m)), rowPx = Math.abs(G.Y(0) - G.Y(step)), gap = rowPx >= 7 ? 1 : 0;   // 1 px between rows once they are tall enough
+      const pMid = (G.mn + G.mx) / 2, yP = Math.round(G.Y(m)), rowPx = Math.abs(G.Y(pMid) - G.Y(pMid + step)), gap = rowPx >= 7 ? 1 : 0;   // 1 px between rows once they are tall enough
       const bar = (usd, side, y0, y1, partial) => {   // whole pixels only, so rows look even
         if (!usd || y1 - y0 < 1) return 0;
         const f = Math.min(1, Math.sqrt(usd / ref)), w = Math.max(2, Math.round(f * bw));
@@ -614,7 +614,7 @@ class Live {
       // the row under the mouse: price range, both sides in $ and in coins, the volume-weighted price, distance from the price
       const by = this.bookY;
       if (by != null && by >= rT && by <= rB) {
-        const pAt = G.mx - (by - G.T0) / ph * (G.mx - G.mn), k = keyOf(pAt), lo = A + k * step, hi = lo + step, r = byK.get(k), mid = (lo + hi) / 2;
+        const pAt = G.P(by), k = keyOf(pAt), lo = A + k * step, hi = lo + step, r = byK.get(k), mid = (lo + hi) / 2;
         const yT = Math.round(G.Y(hi)), yB = Math.round(G.Y(lo)); g.strokeStyle = PC.price; g.lineWidth = 1; g.strokeRect(x0 + 0.5, yT + 0.5, cw - sw - 1, Math.max(1, yB - yT - 1));
         const pct = (mid / m - 1) * 100, lines = [`${K.fp(lo)} – ${K.fp(hi)}`];
         if (hi < farLo || lo > farHi) lines.push('нет данных: дальше, чем отдаёт Binance');

@@ -332,7 +332,9 @@ class Pane {
     let rows = [], end = null;
     while (rows.length < total) {   // Binance gives at most 1000 candles per request: page backwards
       const lim = Math.min(1000, total - rows.length);
-      const k = await rest(this, `/api/v3/klines?symbol=${this.sym}&interval=${this.tf}&limit=${lim}${end ? '&endTime=' + end : ''}`);
+      let k;
+      try { k = await rest(this, `/api/v3/klines?symbol=${this.sym}&interval=${this.tf}&limit=${lim}${end ? '&endTime=' + end : ''}`); }
+      catch (e) { if (req !== this.req) return false; throw e; }
       if (req !== this.req) return false;
       if (!k.length) break;
       rows = k.concat(rows); end = k[0][0] - 1; if (k.length < lim) break;
@@ -465,7 +467,7 @@ class Pane {
     if (this.liveOn()) loadLive().then(() => { if (!this.dead && this.d) this.liveData(); }, () => {});
   }
   disconnect() {
-    clearTimeout(this.wsTimer); clearTimeout(this.syncTimer);
+    clearTimeout(this.wsTimer); clearTimeout(this.syncTimer); this.waitRe = false;
     if (this.ws2) { this.ws2.onclose = null; this.ws2.close(); this.ws2 = null; }
     if (this.ws) { this.ws.onclose = null; this.ws.close(); this.ws = null; }
   }
@@ -498,8 +500,10 @@ class Pane {
     if (this === act()) { $('#bNote').innerHTML = '<span>Загружаю…</span>'; $('#bSym').placeholder = K.base(this.sym); }
     this.dirty = true;
     const lv = this.liveOn() ? loadLive().catch(() => {}) : null;   // the live part loads while the candles do
+    const req = this.req + 1;
     try { if (!await this.load()) return; await lv; }
     catch (e) {
+      if (this.req !== req) return;   // a newer load superseded this one
       if (this.ch) { this.ch.failed(this, e); return; }   // the «Канал»: its banner with «Повторить» (chart-ch.js)
       // a mistyped coin: go back to the previous one instead of leaving an empty chart (and saving it)
       // HTTP 400: Binance has no such pair here (a network failure is not «no such coin»)

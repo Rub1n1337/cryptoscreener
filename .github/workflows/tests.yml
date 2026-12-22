@@ -101,6 +101,8 @@ jobs:
           engine: chromium
       - name: Scenarios (tabs, reload, sign-in, bot buttons)
         run: node tests/scenarios-ci.mjs http://localhost:8000/index.html
+      - name: Chart fixes (log scale, stale and failed loads, a dead stream)
+        run: node tests/chart-fixes.mjs
   # the v4 canvas check (tests/canvas-diff.mjs, docs/DESIGN-V4-GUIDE.md §5): the site on the fixture against the boards' numbers kept
   # in tests/canvas-map/<screen>.board.json — places, sizes, fonts, colours, radii of the elements each map pairs. Red on a difference
   # the map has no owner-approved entry for, or when a board changed after its numbers were taken (the canvas runtime that draws the
