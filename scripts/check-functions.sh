@@ -5,7 +5,7 @@
 dir=${1:-supabase/functions}
 out=$(mktemp -d)
 bad=0
-for fn in bot tg auth; do
+for fn in bot tg auth trend; do
   if deno bundle --no-lock --output "$out/$fn.js" "$dir/$fn/index.ts" > "$out/$fn.log" 2>&1 && [ -s "$out/$fn.js" ]; then
     echo "$fn: ok"
   else

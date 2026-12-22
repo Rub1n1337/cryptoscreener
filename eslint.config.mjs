@@ -22,7 +22,7 @@ const bugs = {
 export default [
   { ignores: ['research/**', 'theory/**', 'tests/_ref/**', 'tests/fixtures/**', 'docs/**', 'coins/**', 'node_modules/**', '.claude/**', '**/*.min.js'] },
   // the site: ES modules in the browser (math.js and alerts.js also run in Deno, with nothing Deno-specific in them)
-  { files: ['app/**/*.js', '*.js', 'supabase/functions/_shared/*.js', 'tests/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.browser } }, rules: bugs },
+  { files: ['app/**/*.js', '*.js', 'supabase/functions/_shared/*.js', 'supabase/functions/trend/*.js', 'tests/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.browser } }, rules: bugs },
   // app/errlog.js is a classic script (it must run before the modules)
   { files: ['app/errlog.js'], languageOptions: { sourceType: 'script' } },
   // Node: CI drivers, scripts, the collector. The CI drivers also hold page.evaluate / addInitScript callbacks, which run in the page

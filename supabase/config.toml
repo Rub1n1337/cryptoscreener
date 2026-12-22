@@ -11,3 +11,7 @@ verify_jwt = false
 
 [functions.auth]
 verify_jwt = false
+
+# not deployed yet (docs/PLAN-BOT-RULES.md, section 11); called by pg_cron with the same token header as bot
+[functions.trend]
+verify_jwt = false
