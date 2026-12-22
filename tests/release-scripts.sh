@@ -110,7 +110,19 @@ after_case() { # name gh_mode vercel_version version want_zero(yes/no)
 D41='# State
 - Site: **4.1**
 '
-release_case 'NF2 docs 4.1 passes' skipped 4.1 "$D41" 4.1 yes
+release_case 'NF1 success (Tests failure first, deploy success second)' success 4.1 "$D41" 4.1 yes
+release_case 'NF1 failure' failure 4.1 "$D41" 4.1 no
+release_case 'NF1 cancelled' cancelled 4.1 "$D41" 4.1 no
+release_case 'NF1 timed_out' timed_out 4.1 "$D41" 4.1 no
+release_case 'NF1 startup_failure' startup_failure 4.1 "$D41" 4.1 no
+release_case 'NF1 skipped' skipped 4.1 "$D41" 4.1 yes
+release_case 'NF1 neutral' neutral 4.1 "$D41" 4.1 yes
+release_case 'NF1 still (timeout)' still 4.1 "$D41" 4.1 no
+release_case 'NF1 no run at all' norun 4.1 "$D41" 4.1 yes
+release_case 'NF1 Tests run only (no deploy run)' only_tests 4.1 "$D41" 4.1 yes
+release_case 'NF1 API error (empty)' api_error 4.1 "$D41" 4.1 no
+release_case 'NF1 API error (json)' api_error_json 4.1 "$D41" 4.1 no
+release_case 'NF1 no gh sign-in' noauth 4.1 "$D41" 4.1 no
 release_case 'NF2 docs 4.10 is not 4.1' success 4.1 '# State
 - Site: **4.10**
 ' 4.1 no
@@ -121,6 +133,12 @@ release_case 'NF2 docs 401 is not 4.1' success 4.1 '# State
 - Site: 401
 ' 4.1 no
 release_case 'NF2 vercel 4.10 is not 4.1' success 4.10 "$D41" 4.1 no
+
+after_case 'NF1 after-push success' success 4.1 4.1 yes
+after_case 'NF1 after-push failure nonzero' failure 4.1 4.1 no
+after_case 'NF1 after-push still nonzero' still 4.1 4.1 no
+after_case 'NF1 after-push API error nonzero' api_error 4.1 4.1 no
+after_case 'NF1 after-push no gh nonzero' noauth 4.1 4.1 no
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

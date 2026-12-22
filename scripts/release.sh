@@ -28,7 +28,12 @@ git pull -q --rebase origin "$target" || { echo "release $v: rebase on origin/$t
 git push -q origin "HEAD:$target" || { echo "release $v: push refused (pre-push hook or remote) — see above"; exit 1; }
 
 ok=1
-if [ "$target" = main ]; then out=$(bash scripts/after-push.sh "$v"); echo "$out"; echo "$out" | grep -Fxq "vercel: $v" || ok=0; echo "$out" | grep -q "actions: failure" && ok=0; fi
+if [ "$target" = main ]; then
+  out=$(bash scripts/after-push.sh "$v"); ap=$?; echo "$out"
+  [ "$ap" = 0 ] || ok=0
+  echo "$out" | grep -Fxq "vercel: $v" || ok=0
+  echo "$out" | grep -Eq '^actions: (success|skipped|neutral|no run for this commit)' || ok=0
+fi
 ci=$(bash scripts/ci-result.sh 2>&1); echo "$ci" | head -1
 echo "$ci" | head -1 | grep -qE ': success|no Tests run' || { ok=0; echo "$ci" | tail -n +2 | grep -vE ': clean|: same|: written|^ *$' | head -15; }
 [ $ok = 1 ] && echo "release $v: ready" || { echo "release $v: pushed, but see above"; exit 1; }
