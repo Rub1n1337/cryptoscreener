@@ -15,7 +15,9 @@ const hooks = {};
 // the old file. Progress: sr_learn = {done:{'test/costs': 'YYYY-MM-DD'}, last:'test/costs'}, written only by «Пройдено»
 let LEARN = null, GLOSS = null, learnLoad = null, learnPath = '', learnShown = null;
 const setLearnPath = p => { learnPath = p; };   // the page's readHash, the tab and Ctrl+K open an address; an imported let can't be assigned there
-const loadLearn = () => learnLoad ||= import('../learn.js?v=' + CHANGELOG[0].v).then(m => { LEARN = m.MODULES; GLOSS = m.GLOSS; }).catch(e => { learnLoad = null; throw e; });
+// some browsers remember a module that failed to load: asked again by the same address it fails without a request, so a retry has its own
+let tries = 0; const again = c => tries ? c + 'r=' + tries : '';
+const loadLearn = () => learnLoad ||= import('../learn.js?v=' + CHANGELOG[0].v + again('&')).then(m => { LEARN = m.MODULES; GLOSS = m.GLOSS; }).catch(e => { learnLoad = null; tries++; throw e; });
 const glossBy = id => GLOSS?.find(g => g.id === id);
 // «Справка» → «Словарь терминов»: the entries of GLOSS marked help, in their order, filled on the first open
 const GL_SK = '<b class="wv"></b><span class="wv"></span>'.repeat(6);   // the terms on their way: rows of their size
@@ -273,7 +275,7 @@ async function learnGo(g, x) {
 // ---------- changelog ----------
 // the entries: CHANGELOG in changes.js (imported at the top)
 let CHANGELOG_OLD = [], oldAsked = false;
-const loadOldChangelog = () => { if (oldAsked) return; oldAsked = true; import('../changelog.js').then(m => { CHANGELOG_OLD = m.OLD; renderChangelog(); }).catch(() => { oldAsked = false; }); };
+const loadOldChangelog = () => { if (oldAsked) return; oldAsked = true; import('../changelog.js' + again('?')).then(m => { CHANGELOG_OLD = m.OLD; renderChangelog(); }).catch(() => { oldAsked = false; tries++; }); };
 function renderChangelog() {
   $('#ver').textContent = 'v' + CHANGELOG[0].v;
   $('#ver').classList.toggle('fresh', load('sr_seenv', null) !== CHANGELOG[0].v);   // a dot until the latest version is seen
