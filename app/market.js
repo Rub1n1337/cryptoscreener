@@ -205,16 +205,58 @@ const radLine = r => `${radWord(r)} · <span class="mono" style="color:${pbTxt(r
 function radRender() {
   if (!rows.length) return;
   const sig = rows.filter(r => r.rev && r.score >= S.minScore);
-  if (!radSel || !rows.some(r => r.sym === radSel)) radSel = (sig.sort((a, b) => b.score - a.score)[0] || rows[0]).sym;
+  const ph = isPhone();
+  if (ph ? radSel && !rows.some(r => r.sym === radSel) : !radSel || !rows.some(r => r.sym === radSel)) radSel = ph ? null : (sig.sort((a, b) => b.score - a.score)[0] || rows[0]).sym;
   radarPaint($('#radSvg'), rows);
   $('#radSub').textContent = `${rows.length} ${plural(rows.length, ['монета', 'монеты', 'монет'])} · ${TFL[S.tf] || S.tf} · ${lastScan ? ago(Date.now() - lastScan) + ' назад' : 'ждём данные'}`;
   $('#radLg').innerHTML = [['rd-lo', 'Дешевле', rows.filter(r => r.pB < 0.1).length], ['rd-hi', 'Дороже', rows.filter(r => r.pB > 0.9).length], ['rd-sig', 'Сигналы', sig.length]]
     .map(([c, l, n]) => `<span class="rad-k"><i class="${c}"></i>${l} <span class="mono">${n}</span></span>`).join('');
+  if (ph) return radPhone(sig);
+  $('.rad-big').dataset.z = ''; document.querySelectorAll('#radSvg [data-dim]').forEach(c => c.removeAttribute('data-dim'));
   const r = rows.find(x => x.sym === radSel), dot = $(`#radSvg [data-sym="${radSel}"]`);
   $('#radCoin').innerHTML = `<div class="rad-ch">${radHead(r)}</div><div class="rad-cl">${radLine(r)} · T½ ${radHl(r)}</div>`
     + `<button class="primary rad-go" data-open="${r.sym}">Открыть карточку</button>`;
   radView();
   if (dot) $('#radPin b').textContent = base(r.sym);
+}
+// the phone's radar (canvas RadarPhone, its four states): nothing chosen — what a dot is; a tap takes the nearest coin under the finger
+// (44 px) into the strip at the bottom; several dots as near — their list; a chip above — that part of the coins, «В таблице» filters by it
+let radZone = '', radHeap = null;   // radHeap: {x, y, syms}, x and y in the radar's 0..100
+const RAD_ZONE = {lo:['Дешевле обычного', 'возможен отскок', r => r.pB < 0.1], hi:['Дороже обычного', 'возможен откат', r => r.pB > 0.9], sig:['Сигналы', 'сильный разворот', r => r.rev && r.score >= S.minScore]};
+function radPhone(sig) {
+  if (radHeap) { radHeap.syms = radHeap.syms.filter(s => rows.some(r => r.sym === s)); if (!radHeap.syms.length) radHeap = null; }
+  $('#radLg').innerHTML = [['lo', 'Дешевле', rows.filter(RAD_ZONE.lo[2]).length], ['hi', 'Дороже', rows.filter(RAD_ZONE.hi[2]).length], ['sig', 'Сигналы', sig.length]]
+    .map(([z, l, n]) => `<button class="rad-k" data-rz="${z}" aria-pressed="${radZone === z}"><i class="rd-${z}"></i>${l} <span class="mono">${n}</span></button>`).join('');
+  $('.rad-big').dataset.z = radZone;
+  const lit = radZone === 'sig' ? RAD_ZONE.sig[2] : radZone ? r => (r.pB < 0.5) === (radZone === 'lo') : radHeap ? r => radHeap.syms.includes(r.sym) : () => true;
+  for (const r of rows) $(`#radSvg [data-sym="${r.sym}"]`)?.toggleAttribute('data-dim', !lit(r));
+  const r = rows.find(x => x.sym === radSel), C = $('#radCoin'), n = radZone ? rows.filter(RAD_ZONE[radZone][2]).length : 0, top = C.querySelector('.rad-hl2')?.scrollTop || 0;
+  C.className = 'rad-coin' + (radHeap ? ' heap' : !r && !radZone ? ' tip' : '');
+  C.innerHTML = radZone ? `<span class="rad-ct"><b>${RAD_ZONE[radZone][0]}</b><span><span class="mono">${n}</span> ${plural(n, ['монета', 'монеты', 'монет'])} · ${RAD_ZONE[radZone][1]}</span></span><button class="rad-go" data-rtab${n ? '' : ' disabled'}>В таблице</button>`
+    : radHeap ? `<div class="rad-hh"><b>Здесь ${radHeap.syms.length} ${plural(radHeap.syms.length, ['монета', 'монеты', 'монет'])}</b><span>выберите нужную</span></div><div class="rad-hl2">${radHeap.syms.map(s => { const x = rows.find(q => q.sym === s);
+      return `<button data-open="${s}">${coin(s)}<b>${base(s)}</b><span class="mono">${pxHtml(x.price)}</span><span>${x.label ? labelOf(x) : radWord(x)}</span><span class="mono" style="color:${pbTxt(x.pB)}">${(x.pB * 100).toFixed(1)}%</span></button>`; }).join('')}</div>`
+    : r ? `${coin(r.sym)}<span class="rad-ct"><span class="rad-ch">${radHead(r)}</span><span>${radLine(r)}</span></span><button class="primary rad-go" data-open="${r.sym}">Открыть</button>`
+    : '<b>Точка — монета</b><span>Слева — дешевле своей обычной цены, справа — дороже. Чем дальше от центра, тем сильнее. Золотое кольцо — сильный сигнал. Если точки лежат кучкой, покажем список.</span>';
+  if (radHeap) C.querySelector('.rad-hl2').scrollTop = top;
+  radView();
+  $('#radPin b').textContent = r ? base(r.sym) : ''; $('#radPin').classList.toggle('bare', !r);
+}
+function radTap(e) {   // which coins are under the finger: the nearest one, or the list when others are as near
+  const at = [...document.querySelectorAll('#radSvg .rd-dots [data-sym]')].map(c => { const b = c.getBoundingClientRect(); return {s:c.dataset.sym, d:Math.hypot(b.x + b.width / 2 - e.clientX, b.y + b.height / 2 - e.clientY)}; })
+    .filter(x => x.d <= 22).sort((a, b) => a.d - b.d);
+  if (!at.length) return false;
+  radZone = ''; const near = at.filter(x => x.d < at[0].d + 9);
+  if (near.length === 1) { radSel = at[0].s; radHeap = null; }
+  else { const b = $('#radSvg').getBoundingClientRect(); radSel = null;
+    radHeap = {x:radV.x + (e.clientX - b.left) / b.width * radV.w, y:radV.y + (e.clientY - b.top) / b.height * radV.w, syms:at.map(x => x.s)}; }
+  radRender(); return true;
+}
+function radTable() {   // «В таблице»: the zone as the table's filter
+  const z = radZone; radClose(() => {
+    if (z === 'sig') { $('#fz').value = ''; if ([...$('#fmin').options].some(o => +o.value === S.minScore)) $('#fmin').value = String(S.minScore); setFl('sig'); }
+    else { setFl(''); $('#fz').value = z; }
+    filtersChanged();
+  });
 }
 // the big radar's zoom (canvas «Радар · край крупно»): the wheel or two fingers enlarge the part under them, up to 3×, a double
 // click or tap resets. The view is the svg's viewBox; the dots keep their size (scale back by --rz), the pin follows its dot
@@ -222,8 +264,9 @@ let radV = {x:0, y:0, w:100};
 function radView() {
   const v = radV, S2 = $('#radSvg'); S2.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.w}`); S2.style.setProperty('--rz', String(100 / v.w));
   const dot = radSel && $(`#radSvg [data-sym="${radSel}"]`), P = $('#radPin');
-  const px = dot ? (dot.getAttribute('cx') - v.x) / v.w * 100 : -1, py = dot ? (dot.getAttribute('cy') - v.y) / v.w * 100 : -1;
-  P.classList.toggle('hidden', !dot || px < 0 || px > 100 || py < 0 || py > 100);
+  const at = dot ? {x:+dot.getAttribute('cx'), y:+dot.getAttribute('cy')} : isPhone() ? radHeap : null;
+  const px = at ? (at.x - v.x) / v.w * 100 : -1, py = at ? (at.y - v.y) / v.w * 100 : -1;
+  P.classList.toggle('hidden', !at || px < 0 || px > 100 || py < 0 || py > 100);
   P.style.left = px + '%'; P.style.top = py + '%';
 }
 function radZoom(f, fx, fy) {   // f > 1 enlarges; fx, fy — the fixed point, 0..1 across the radar
@@ -232,7 +275,7 @@ function radZoom(f, fx, fy) {   // f > 1 enlarges; fx, fy — the fixed point, 0
 }
 function radOpen() {
   if (!rows.length) return;
-  radFrom = document.activeElement; radSel = null; radV = {x:0, y:0, w:100}; radRender();
+  radFrom = document.activeElement; radSel = null; radZone = ''; radHeap = null; radV = {x:0, y:0, w:100}; radRender();
   const W = $('#radWin'); W.classList.remove('hidden');
   winOpen(W, $('#radWin .radbox'), radClose, null);   // full screen on a phone: no handle, «Назад» and ✕ close it
   $('#radX').focus({preventScroll:true});
@@ -1189,9 +1232,13 @@ function renderFilters() {
   const sortG = `<div class="mk-fg" role="group" aria-label="Порядок"><div class="mk-fh">Порядок</div><div class="mk-chips">`
     + keys.map(k => { const on = k === sortKey, arr = on && k !== 'ext' ? ` <span aria-hidden="true">${sortDir > 0 ? '↑' : '↓'}</span>` : '';
       return `<button class="mk-chip" data-sort="${k}" aria-pressed="${on}"${on && k !== 'ext' ? ` aria-label="${sName(k)}: ${sortDir > 0 ? 'по возрастанию' : 'по убыванию'}, нажмите — наоборот"` : ''}>${sName(k)}${arr}</button>`; }).join('') + '</div></div>';
-  $('#fGroups').innerHTML = sortG + FGROUPS.map(([s, h]) => `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
+  // a phone: the canvas's four groups first (FiltersSheetPhone), then what only the site has — «Показать», «Порядок», «Сколько монет»
+  const own = ([s]) => s === '#fl' || s === '#top', G = isPhone() ? [...FGROUPS.filter(g => !own(g)), ...FGROUPS.filter(own)] : FGROUPS;
+  const groups = G.map(([s, h]) => `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
     + [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}${s === '#fz' && zone[o.value] && rows.length ? ` <span class="cnt">${rows.filter(zone[o.value]).length}</span>` : ''}</button>`).join('')
-    + '</div></div>').join('');
+    + '</div></div>');
+  if (isPhone()) groups.splice(5, 0, sortG); else groups.unshift(sortG);
+  $('#fGroups').innerHTML = groups.join('');
   const n = $('#tb').querySelectorAll('tr.row').length;
   $('#fShow').textContent = `Показать ${n} ${plural(n, ['монету', 'монеты', 'монет'])}`;
 }
@@ -1204,8 +1251,10 @@ function renderEvents() {
   const strip = near.map((e, i) => `<span class="${i ? 'ev-x' : 'ev-1'}">${i ? '<i aria-hidden="true">·</i>' : ''}${e.short}</span>`).join('') + (E.length > 1 ? `<span class="ev-more"><i aria-hidden="true">·</i>ещё ${E.length - 1}</span>` : '');
   if (strip !== evShown) { evShown = strip; $('#evNextT').innerHTML = strip || 'события'; }
   if (!$('#evPop').classList.contains('open')) return;
-  $('#evList').innerHTML = E.map(e => `<div class="mk-evr"><span>${e.name}</span><span class="mono">${e.left}</span><span class="faint">${e.sub}</span><span class="faint">${e.when}</span></div>`).join('')
-    + `<p class="faint mk-evn">${E.some(e => e.k === 'fed') ? '' : 'Календарь ФРС на следующий год ещё не внесён. '}Даты ФРС и инфляции — из официальных календарей федерального резерва и бюро статистики США. Время — вашего устройства.</p>`;
+  const ph = isPhone();   // the phone's shorter words (canvas EventsCalPhone)
+  $('#evList').innerHTML = E.map(e => ph ? `<div class="mk-evr"><span>${e.pn || e.name}</span><span class="mono">${e.in}</span><span class="faint">${e.ps}</span><span class="faint">${e.pw}</span></div>`
+    : `<div class="mk-evr"><span>${e.name}</span><span class="mono">${e.left}</span><span class="faint">${e.sub}</span><span class="faint">${e.when}</span></div>`).join('')
+    + `<p class="faint mk-evn">${E.some(e => e.k === 'fed') ? '' : 'Календарь ФРС на следующий год ещё не внесён. '}Даты ФРС и инфляции — из официальных календарей${ph ? '' : ' федерального резерва и бюро статистики США'}. Время — вашего устройства.</p>`;
 }
 // the bot's line and the events stay one line (canvas 07.12): «последняя сделка» goes when the line has no room for it
 function fitStrip() {
@@ -1214,6 +1263,12 @@ function fitStrip() {
   l.style.display = ''; if (over()) l.style.display = 'none';
 }
 const marketInView = () => hooks.page() === 'market' && !document.hidden;
+// «Мой бот» → Telegram: the card's button, the phone's «События» and «Ещё»
+export function tgSettings() {
+  if (hooks.page() !== 'journal') go('journal');
+  $('.jm[data-m="mine"]')?.click();
+  requestAnimationFrame(() => { const t = $('#btg'); if (t?.getClientRects().length) { t.scrollIntoView({block:'center', behavior:'smooth'}); t.querySelector('button')?.focus({preventScroll:true}); } });
+}
 export function start(h) {
 hooks = h;
 window.addEventListener('storage', otherTab);
@@ -1362,10 +1417,8 @@ $('#cExp').onclick = expandOb;
 // chart (as L); Telegram — «Мой бот» → Telegram, where signals and trades are switched on
 $('#cBt').onclick = () => coinBt(chartSym);
 $('#cLv').onclick = () => setLevelMode(!levelMode);
-$('#cTg').onclick = () => {
-  go('journal'); $('#journal .jm[data-m="mine"]')?.click();
-  requestAnimationFrame(() => { const t = $('#btg'); if (t?.getClientRects().length) { t.scrollIntoView({block:'center', behavior:'smooth'}); t.querySelector('button')?.focus({preventScroll:true}); } });
-};
+$('#cTg').onclick = tgSettings;
+$('#evJ').onclick = () => popClose(() => $('#botNow').click());
 $('#chartRetry').onclick = () => loadChart();
 $('#cvHint').onclick = e => { if (e.target.closest('button')) setLevelMode(false); };
 // the table filters combine (search + quick filter + position + strength + T½ + side); all but the search are remembered
@@ -1437,7 +1490,11 @@ $('#radX').onclick = () => radClose();
 $('#radWin').onclick = e => {
   if (e.target.id === 'radWin') return radClose();
   const o = e.target.closest('[data-open]'); if (o) return radClose(() => openCoin(o.dataset.open));
-  const d = e.target.closest('#radSvg [data-sym]'); if (d) { radSel = d.dataset.sym; return radRender(); }
+  const z = e.target.closest('[data-rz]')?.dataset.rz;
+  if (z) { radZone = radZone === z ? '' : z; radSel = radHeap = null; radV = {x:0, y:0, w:100}; radRender(); return $(`#radLg [data-rz=${z}]`).focus({preventScroll:true}); }
+  if (e.target.closest('[data-rtab]')) return radTable();
+  if (isPhone() && e.target.closest('#radSvg') && !radPinch && radTap(e)) return;
+  const d = !isPhone() && e.target.closest('#radSvg [data-sym]'); if (d) { radSel = d.dataset.sym; return radRender(); }
   const big = e.target.closest('#radSvg'); if (!big) return;
   if (radPinch) return;   // the end of a two-finger zoom is not a tap
   if (radV.w < 100) { radV = {x:0, y:0, w:100}; return radView(); }   // zoomed in: a tap beside the dots goes back to the whole radar

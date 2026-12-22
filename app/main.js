@@ -17,7 +17,7 @@ import * as LEARN_UI from './learn-ui.js';   // wave 3
 import {LEARN, GLOSS, loadLearn, learnPath, setLearnPath, learnLesson, renderLearn, renderChangelog, loadOldChangelog} from './learn-ui.js';
 import {renderChart, hoverIndex, priceAt, viewRange, wheelPx, wheelZoom, attachZoom, barAt} from './chart.js';   // wave 4 (for beta.js's kit)
 import * as BOT from './bot.js';   // wave 6
-import {J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
+import {tgLinked, J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
   sharedProf, sharedIdle, openPnl, pickProfile, parseShared, showImport, importByLink, openForm, formDirty, drwLeave, syncServerBot, fetchServerBot,
   profileBot, botGone, fetchShared, loadErr, retryJournal, renderBotPanel, renderGuard, renderServer, tgName} from './bot.js';
 import * as JOURNAL from './journal.js';   // wave 5
@@ -25,7 +25,7 @@ import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './jo
 import * as MK from './market.js';   // wave 7
 import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
-  setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, coinBt, labelOf, pxHtml} from './market.js';
+  tgSettings, setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, coinBt, labelOf, pxHtml} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
 // settings both ways and compare
 if (new URLSearchParams(location.search).get('history') === 'off') HS.config({off:true});
@@ -169,7 +169,11 @@ function readHash() {
   return t || 'market';
 }
 const coinLink = () => { if (openCoinSheet) { openCoinSheet = false; setHash(); if (isSheet()) openSheet(); } };
-document.querySelectorAll('.tab[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'learn') setLearnPath(''); go(b.dataset.t); });   // the tab opens the list of modules
+document.querySelectorAll('.tab[data-t]').forEach(b => b.onclick = () => {
+  const t = b.dataset.t; if (t === 'learn') setLearnPath('');   // the tab opens the list of modules
+  if (history.state?.win !== 'navSheet') return go(t);
+  go(t, false); history.replaceState(null, '', '#' + t); setHash();   // from «Ещё»: the section takes its history step, as its rows do
+});
 window.addEventListener('hashchange', () => {
   if (LOCKED) return go(location.hash === '#legal' ? 'legal' : 'gate', false);
   if (location.hash.startsWith('#p=')) { const r = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); go('journal', false); if (r.p) showImport(r.p); else toast('Не получилось открыть профиль', r.error, 'warn'); return; }
@@ -241,8 +245,25 @@ const EV_EMPTY = {sig:'Новых сигналов пока не было.', bot
 const evCat = e => /^(Мой|Общий) бот/.test(e.title) ? 'bot' : / ваш уровень /.test(e.title) ? 'lvl' : 'sig';
 let evF = 'all';
 const evShown = () => evF === 'all' ? EV : EV.filter(e => evCat(e) === evF);
+// a phone (canvas EventsPhone): a page of its own over the screen — back, the chips, the list by days, the switches at the bottom
+const evSide = e => /LONG/.test(e.title) ? 'up' : /SHORT/.test(e.title) ? 'dn' : '';
+const evMark = e => evCat(e) === 'sig' ? [evSide(e) === 'dn' ? '▼' : '▲', evSide(e) || 'up'] : evCat(e) === 'lvl' ? ['—', 'gold'] : ['Σ', /^Общий/.test(e.title) ? 'gold' : ''];
+function eventsPhone(list, unread, on, can) {
+  const day0 = new Date().setHours(0, 0, 0, 0), top = $('#evp .evpl')?.scrollTop || 0;
+  const row = e => { const [g, c] = evMark(e), t = Date.now() - e.t;
+    return `<button class="evpi${evRead.has(e.id) ? '' : ' new'}" data-ev="${e.id}"><i class="${c}" aria-hidden="true">${g}</i><span><b>${plainHtml(e.title.replace(/^[▲▼]\s*/, ''))}</b><span>${e.body ? plainHtml(e.body.replace(/ · клик — открыть график$/, '')) + ' · ' : ''}${t < 864e5 ? ago(t) + ' назад' : new Date(e.t).toLocaleDateString('ru', {day:'numeric', month:'short'}).replace('.', '')}</span></span></button>`; };
+  const grp = (h, l) => l.length ? `<h4>${h}</h4>${l.map(row).join('')}` : '';
+  const sw = (t, k, b, p) => `<div class="evpf"><span>${t}</span><button data-ev="${k}"${p == null ? '' : ` aria-pressed="${p}"`}>${b}</button></div>`;
+  $('#evpIn').innerHTML = `<div class="evph"><button data-ev="close" aria-label="Назад"><svg class="i"><use href="#i-back"/></svg></button><b>События</b><button data-ev="all"${unread ? '' : ' disabled'}>${EV_READ[evF]}</button></div>
+    <div class="evpc" role="group" aria-label="Какие события показать">${Object.entries(EV_CAT).map(([f, l]) => `<button data-evf="${f}" aria-pressed="${f === evF}">${l}</button>`).join('')}</div>
+    <div class="evpl">${list.length ? grp('Сегодня', list.filter(e => e.t >= day0)) + grp('Раньше', list.filter(e => e.t < day0)) + '<p>Последние 50 событий этого устройства — то, что пришло, пока сайт был открыт.</p>'
+      : `<div class="evp0"><svg class="i"><use href="#i-bell"/></svg><b>Пока тихо</b><span>${EV.length ? EV_EMPTY[evF] : 'Новые сигналы и сделки ботов появятся здесь, пока сайт открыт. Чтобы узнавать и при закрытом сайте — включите Telegram.'}</span></div>`}</div>
+    <div class="evps">${can ? sw('Уведомления, пока сайт открыт', 'ntf', on ? 'Выключить' : 'Включить', on) : ''}${sw('Звук при новом сигнале', 'snd', sound ? 'Выключить' : 'Включить', sound)}${sw('Сигналы бота в Telegram', 'tgset', 'Настроить')}</div>`;
+  $('#evp .evpl').scrollTop = top;
+}
 function renderEvents() {
   const on = ntfOn(), can = 'Notification' in window, list = evShown(), unread = list.filter(e => !evRead.has(e.id)).length;
+  if (isPhone()) return eventsPhone(list, unread, on, can);
   const n = f => { const k = (f === 'all' ? EV : EV.filter(e => evCat(e) === f)).filter(e => !evRead.has(e.id)).length; return k ? ` <span class="cnt">${k}</span>` : ''; };
   $('#evpIn').innerHTML = `<div class="evh"><b>События</b><button data-ev="all"${unread ? '' : ' disabled'}>${EV_READ[evF]}</button></div>
     <div class="seg mini evtabs" role="group" aria-label="Какие события показать">${Object.entries(EV_CAT).map(([f, l]) =>
@@ -259,8 +280,8 @@ const openLink = l => {
   if (l.startsWith('c:')) openCoin(l.slice(2));
   else { setJMode(l.slice(2)); save('sr_jmode', jMode); go('journal'); if (jMode === 'shared') fetchShared(); }
 };
-// on a phone the list is a sheet from the bottom on the window layer (canvas «Лист событий»): the handle, a tap beside and «Назад»
-// close it. then: what to do once it is closed and its history step taken back (a link to a coin or the journal)
+// on a phone the list is a page over the whole screen on the window layer (canvas EventsPhone): its arrow, Esc and «Назад» close it,
+// and nothing of the page under it can be pressed. then: what to do once it is closed and its history step taken back (a link to a coin or the journal)
 const evClose = then => {
   if (!$('#evp').classList.contains('open')) return then?.();
   $('#evp').classList.remove('open'); $('#ntf').setAttribute('aria-expanded', 'false');
@@ -272,13 +293,15 @@ $('#ntf').onclick = e => {
   evF = 'all';
   $('#evp').classList.add('open'); $('#ntf').setAttribute('aria-expanded', 'true');
   renderEvents();
-  if (isPhone()) CORE.winOpen($('#evp'), $('#evp'), () => evClose(), $('#evp .evtop'));
+  if (isPhone()) CORE.winOpen($('#evp'), $('#evp'), () => evClose(), null);
 };
 $('#evp').onclick = async e => {
   e.stopPropagation();
   const f = e.target.closest('[data-evf]')?.dataset.evf;
   if (f) { evF = f; renderEvents(); $(`#evp [data-evf=${f}]`).focus(); return; }
   const id = e.target.closest('[data-ev]')?.dataset.ev; if (!id) return;
+  if (id === 'close') return evClose();
+  if (id === 'tgset') return evClose(tgSettings);
   if (id === 'tg') { window.open(`https://t.me/${encodeURIComponent(tgBot)}?start=go`, '_blank', 'noopener'); return; }
   if (id !== 'ntf' && id !== 'snd') evLoad();
   if (id === 'all') evShown().forEach(x => evRead.add(x.id));   // the shown ones: under «Боты» it reads the bots' events
@@ -290,6 +313,7 @@ $('#evp').onclick = async e => {
   renderBell();
 };
 document.addEventListener('click', e => { if (!e.target.closest('#evp')) evClose(); });
+matchMedia('(max-width:700px)').addEventListener('change', () => evClose());   // the phone's page and the popover are two different bodies
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#evp').classList.contains('open')) { e.preventDefault(); evClose(); } });   // one press closes one thing
 // another tab added or read an event, or switched the sound: this one shows it at once (key null: the storage was cleared)
 window.addEventListener('storage', e => {
@@ -306,30 +330,36 @@ $('#guardPill').onclick = e => { e.stopPropagation(); evClose(); const open = $(
 const closeGuard = () => { $('#guard').classList.remove('open'); $('#guardPill').setAttribute('aria-expanded', 'false'); };
 document.addEventListener('click', e => { if (!e.target.closest('#guard')) closeGuard(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#guard').classList.contains('open')) { e.preventDefault(); closeGuard(); } });
+// a phone's market has no bots' pill: the line under the header says the trouble, a tap opens the same window (canvas MarketAlertPhone)
+$('#botAlert').onclick = e => { e.stopPropagation(); evClose(); $('#guard').classList.add('open'); $('#guardPill').setAttribute('aria-expanded', 'true'); };
 // ---------- «Ещё» (a phone's bottom bar, v4 wave 3): the profile, the bots' status, help, what's new, the legal page ----------
-// a sheet on the window layer (app/core.js): «Назад», the handle, Esc and a tap beside close it. A row closes the sheet first; the
-// window it opens (the profile) reuses the sheet's history step
+// a page over the section, the bottom bar stays (canvas MorePhone), on the window layer (app/core.js): «Назад», Esc, «Ещё» again and any
+// tab close it. A row closes it first; the window it opens (the profile) reuses its history step
+const GLASS_N = {0:'выключено', 2:'мягко', 3:'полное'};
 let navBack = null;
 function navOpen() {
   if (!$('#navSheet').classList.contains('hidden')) return navClose();
   evClose(); closeGuard();
   navBack = document.activeElement;
-  const g = $('#guardPill'), me = $('#acct').dataset.l;
-  $('#navBot').textContent = [$('#guardTxt').textContent, $('#guardSub').textContent].filter(Boolean).join(' · ').replace(/\.$/, '');
+  const g = $('#guardPill'), me = $('#acct').dataset.l, ok = g.classList.contains('ok');
+  $('#navBot').textContent = ok ? 'всё в порядке' : g.classList.contains('load') ? 'загрузка' : $('#guardTxt').textContent.toLowerCase();
   $('#navBotDot').className = 'dot ' + ['ok', 'bad', 'idle'].filter(c => g.classList.contains(c)).join(' ');
+  $('#navTg').textContent = tgLinked() ? 'подключён' : 'не подключён';
+  $('#navView').textContent = `${document.documentElement.dataset.theme === 'light' ? 'светлая' : 'тёмная'} · стекло ${GLASS_N[glassNow()]}`;
+  $('#navSnd').textContent = sound ? 'звук вкл.' : 'звук выкл.';
   $('#navMe').textContent = $('#acctTxt').textContent === 'Войти' ? 'Войти через Telegram' : $('#acctTxt').textContent;
   $('#navAv').innerHTML = me ? `<b>${plainHtml(me)}</b>` : '<svg class="i"><use href="#i-user"/></svg>';
-  $('#navVer').classList.toggle('on', $('#ver').classList.contains('fresh'));
+  const fresh = $('#ver').classList.contains('fresh');
+  $('#navVer').textContent = CHANGELOG[0].v + (fresh ? ' ●' : ''); $('#navVer').classList.toggle('on', fresh);
   $('#navSheet').classList.remove('hidden'); $('#navMore').setAttribute('aria-expanded', 'true');
-  CORE.winOpen($('#navSheet'), $('#navSheet .navbox'), navClose, $('#navSheet .navh'));
-  $('#navSheet .navi').focus();
+  CORE.winOpen($('#navSheet'), $('#navSheet .navbox'), navClose, null);
+  $('#navSheet .navbox').scrollTop = 0; $('#navSheet .nv-me').focus({preventScroll:true});
 }
 function navClose() {
   $('#navSheet').classList.add('hidden'); $('#navMore').setAttribute('aria-expanded', 'false'); CORE.winClosed($('#navSheet'));
   if (matchMedia('(hover:hover)').matches) navBack?.focus?.({preventScroll:true});
 }
 $('#navMore').onclick = e => { e.stopPropagation(); navOpen(); };
-$('#navSheetX').onclick = navClose;
 $('#navSheet').onclick = e => {
   e.stopPropagation();   // the document's listeners would close at once the bots' popover a row opens
   if (e.target.id === 'navSheet') return navClose();
@@ -337,6 +367,8 @@ $('#navSheet').onclick = e => {
   const held = history.state?.win === 'navSheet';   // the sheet's history step is on top (a phone)
   navClose();
   if (m === 'acct') openAuth();
+  else if (m === 'view' || m === 'ntf') { openAuth(); $(m === 'view' ? '#profileViewT' : '#profileNtfT').scrollIntoView({block:'start'}); }
+  else if (m === 'tg') { if (held) { go('journal', false); history.replaceState(null, '', '#journal'); } tgSettings(); }
   else if (m === 'guard') { $('#guard').classList.add('open'); $('#guardPill').setAttribute('aria-expanded', 'true'); }
   // a section takes the sheet's step instead of adding one: «Назад» from it returns to where the sheet was opened (a pushed step
   // would stay with the sheet's under it, and one «Назад» would then do nothing visible)

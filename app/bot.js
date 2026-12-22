@@ -855,8 +855,11 @@ function renderGuard() {
   const open = el.classList.contains('open') ? ' open' : '';
   // with all well only a dot is shown, so the words go to the tooltip and to screen readers
   // `sub`: the second line, shown only in the rail with names (1440+), as on the canvas
-  const pill = (state, txt, sub = '') => { const b = $('#guardPill'), t = (sub ? `${txt}. ${sub.replace(/\.$/, '')}` : txt) + ' — подробности';
-    b.className = 'pill ' + state; $('#guardTxt').textContent = txt; $('#guardSub').textContent = sub; b.title = t; b.setAttribute('aria-label', t); };
+  const pill = (state, txt, sub = '', alert = '') => { const b = $('#guardPill'), t = (sub ? `${txt}. ${sub.replace(/\.$/, '')}` : txt) + ' — подробности';
+    b.className = 'pill ' + state; $('#guardTxt').textContent = txt; $('#guardSub').textContent = sub; b.title = t; b.setAttribute('aria-label', t);
+    // a phone's «Рынок»: trouble is a line in words under the header (canvas MarketAlertPhone); with the bot silent its card is gone, as on the board
+    const bad = state === 'bad', say = bad || state === 'idle'; $('#botAlert').classList.toggle('hidden', !say); $('#botAlert').classList.toggle('bad', bad);
+    $('#botAlertT').textContent = say ? alert || txt : ''; document.body.classList.toggle('bot-bad', bad); };
   if (!SJ) {
     el.className = 'guard idle' + open;
     el.innerHTML = `${head('Работа ботов')}<p class="guard-message">${sharedErr ? `Нет связи с сервером, пробуем снова. ${esc(sharedErr.slice(0, 90))}` : 'Получаем данные общего бота…'}</p><div class="guard-bot">${mineTxt}</div>`;
@@ -876,7 +879,7 @@ function renderGuard() {
     <div class="guard-bot"><b class="gt">Общий бот</b>${kv('Проверка рынка', SJ.checked ? ago(age) + ' назад' : '—', stale && !netErr)}${kv('Открыто позиций', `<i>${SJ.open.length}</i>`)}${kv('Итог за 24 ч', `<i>${usd(s.pnl24)}</i>`)}</div><div class="guard-bot">${mineTxt}</div>`;
   const n = SJ.open.length;
   if (state === 'ok') pill(state, n ? 'Общий бот в сделке' : 'Общий бот ждёт', n ? `Открыто позиций: ${n}.` : 'Открытых позиций нет.');
-  else if (state === 'bad') pill(state, ok ? 'Бот не отвечает' : 'Нет тейка или стопа', ok ? `Нет ответа ${dur(age)}.` : 'Проверьте защиту сделки.');
+  else if (state === 'bad') pill(state, ok ? 'Бот не отвечает' : 'Нет тейка или стопа', ok ? `Нет ответа ${dur(age)}.` : 'Проверьте защиту сделки.', ok ? `Общий бот не отвечает уже ${ago(age)}` : 'У позиции нет тейка или стопа');
   else pill(state, netErr ? 'Нет связи с сервером' : 'Ошибка бота', netErr ? `Показано состояние ${ago(age)} назад.` : 'Подробности — по нажатию.');
 }
 
@@ -1198,6 +1201,6 @@ $('#ubdel').onclick = async () => {
 };
 }
 
-export {J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
+export {tgLinked, J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
   sharedProf, sharedIdle, myOpen, openPnl, pickProfile, parseShared, showImport, importByLink, shareUrl, openForm, formDirty, drwLeave, runBot, syncServerBot, fetchServerBot,
   profileBot, botGone, fetchShared, loadErr, retryJournal, renderBotPanel, renderGuard, renderServer, tgName, mktReg, start, startForm, startPanel};

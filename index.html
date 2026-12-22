@@ -277,20 +277,30 @@
   <div class="rad-lg" id="radLg"></div>
   <div class="rad-big"><svg class="radar" id="radSvg" viewBox="0 0 100 100" role="img" aria-label="Радар крупно: точка — монета, слева дешевле обычного, справа дороже"></svg>
     <span class="rad-l">← дешевле обычного</span><span class="rad-r">дороже →</span><span class="rad-pin hidden" id="radPin" aria-hidden="true"><i></i><b class="mono"></b></span></div>
-  <p class="rad-hint">Пунктир — граница канала. Нажмите на точку — монета появится здесь. Колесо или два пальца — увеличить место, где монеты слиплись; нажатие мимо точек — снова весь радар.</p>
+  <p class="rad-hint"><span class="rad-hl">Пунктир — граница канала. Нажмите на точку — монета появится здесь. Колесо или два пальца — увеличить место, где монеты слиплись; нажатие мимо точек — снова весь радар.</span><span class="rad-hs">Пунктир — граница канала. Нажмите на точку — откроется монета, двумя пальцами — увеличить край.</span></p>
   <div class="rad-coin" id="radCoin"></div>
 </div></div>
-<div id="navSheet" class="cmdk dlgwrap hidden"><div class="dlgbox navbox" role="dialog" aria-modal="true" aria-labelledby="navSheetT">
-  <div class="navh"><h3 id="navSheetT">Ещё</h3><button class="icon" id="navSheetX" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
-  <div class="navl">
-    <button class="navi" data-nm="acct"><span class="navav" id="navAv"><svg class="i"><use href="#i-user"/></svg></span><span class="navt"><b id="navMe">Профиль</b><span>вид, уведомления, выход</span></span></button>
-    <button class="navi" data-nm="guard"><span class="navic"><span class="dot" id="navBotDot"></span></span><span class="navt"><b>Работа ботов</b><span id="navBot">Загрузка…</span></span></button>
-    <div class="navg">О сервисе</div>
-    <button class="navi" data-nm="help"><span class="navic"><svg class="i"><use href="#i-help"/></svg></span><span class="navt"><b>Как это работает</b></span></button>
-    <button class="navi" data-nm="changes"><span class="navic"><svg class="i"><use href="#i-changes"/></svg></span><span class="navt"><b>Что нового</b></span><span class="navdot" id="navVer"></span></button>
-    <button class="navi" data-nm="legal"><span class="navic"><svg class="i"><use href="#i-doc"/></svg></span><span class="navt"><b>Правовая информация</b></span></button>
+<!-- the phone's page «Ещё» (canvas MorePhone): between the top of the screen and the bottom bar -->
+<div id="navSheet" class="cmdk hidden"><div class="navbox" role="dialog" aria-labelledby="navSheetT">
+  <h3 id="navSheetT">Ещё</h3>
+  <button class="nv-me" data-nm="acct"><span class="nv-av" id="navAv"><svg class="i"><use href="#i-user"/></svg></span><span class="nv-t"><b id="navMe">Профиль</b><span id="navMeS">Профиль · Telegram</span></span><i aria-hidden="true">›</i></button>
+  <h4>Боты</h4>
+  <div class="nv-g">
+    <button data-nm="guard"><span class="dot" id="navBotDot"></span>Работа ботов<span class="r" id="navBot"></span></button>
+    <button data-nm="tg"><svg class="i"><use href="#i-tg"/></svg>Telegram<span class="r" id="navTg"></span></button>
   </div>
-  <p class="navf">Учебный сервис · не финансовый совет</p>
+  <h4>Настройки</h4>
+  <div class="nv-g">
+    <button data-nm="view"><svg class="i"><use href="#i-tune"/></svg>Вид<span class="r" id="navView"></span></button>
+    <button data-nm="ntf"><svg class="i"><use href="#i-bell"/></svg>Звук и уведомления<span class="r" id="navSnd"></span></button>
+  </div>
+  <h4>О сервисе</h4>
+  <div class="nv-g">
+    <button data-nm="help"><svg class="i"><use href="#i-help"/></svg>Справка</button>
+    <button data-nm="changes"><svg class="i"><use href="#i-changes"/></svg>Что нового<span class="r" id="navVer"></span></button>
+    <button data-nm="legal"><svg class="i"><use href="#i-doc"/></svg>Правовая информация</button>
+  </div>
+  <p>Учебный сервис · не финансовый совет</p>
 </div></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="cmdk" class="cmdk hidden"><div class="cmdbox" role="dialog" aria-modal="true" aria-label="Быстрый переход">
@@ -322,6 +332,8 @@
       </ol>
       <div class="in-f"><span>Не финансовый совет</span><button id="introHelp">Справка</button><button id="introOk" class="primary">Понятно</button></div>
     </div>
+    <!-- a phone: the shared bot's trouble in words under the header (canvas MarketAlertPhone; app/bot.js renderGuard) -->
+    <button class="mk-alert hidden" id="botAlert" aria-haspopup="dialog"><i aria-hidden="true"></i><span id="botAlertT"></span><em>Подробнее</em></button>
     <!-- v4 wave 4: the verdict — the radar, «Настроение рынка» with the market's regime, four counts that filter the table -->
     <div class="mk-verd wait" id="cards" aria-label="Вердикт рынка" role="region">
       <svg class="radar" id="c1r" viewBox="0 0 100 100" role="img" aria-label="Радар рынка: точка — монета, слева дешевле обычного, справа дороже"></svg>
@@ -351,7 +363,7 @@
     <div class="mk-strip" id="mkStrip">
       <div class="botnow sk-bot" id="botNow" title="Открыть журнал общего бота"><span class="bn-dot"></span><span class="bn-main"><i class="wv"></i></span></div>
       <div class="mk-ev mk-pw"><button class="mk-evb" id="evNext" aria-haspopup="dialog" aria-expanded="false" aria-controls="evPop" title="Ближайшие события"><svg class="i"><use href="#i-clock"/></svg><span id="evNextT">—</span><svg class="i mk-chev"><use href="#i-chev"/></svg></button>
-        <div class="mkp mkp-r" id="evPop" role="dialog" aria-label="Ближайшие события"><div class="mkp-h"><b>Ближайшие события</b></div><div class="mkp-b" id="evList"></div></div></div>
+        <div class="mkp mkp-r" id="evPop" role="dialog" aria-label="Ближайшие события"><div class="mkp-h"><b>Ближайшие события</b><button class="mk-quiet mk-evj" id="evJ">Журнал бота</button></div><div class="mkp-b" id="evList"></div></div></div>
     </div>
 
     <div class="grid">
