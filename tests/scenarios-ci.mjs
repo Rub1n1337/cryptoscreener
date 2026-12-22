@@ -333,8 +333,15 @@ scenario('bot-server-buttons', async () => {
   await until(A, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'the server bot\'s position in the journal');
   eq(srv.rpcs('ub_create').length, 1, 'ub_create calls');
   eq([(await ls(A, 'sr_ubot'))?.id, (await ls(A, 'sr_bot')).where], ['b-c1c1', 'server'], 'sr_ubot, sr_bot.where');
+  // a poll answered before the press reaches the page after it (its answer is held for 2.5 s): it must not bring «Закрыть» back
+  await A.waitForTimeout(2000);   // the poll after the bot's creation has come
+  await A.evaluate(async () => { const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (/ub_get/.test(String(u?.url || u))) { window.fetch = f; window.__held = 1; await new Promise(k => setTimeout(k, 2500)); window.__held = 2; } return r; };
+    (await import('/app/bot.js')).fetchServerBot(); });
+  await until(A, () => window.__held === 1, null, 'a poll on its way');
   await click(A, '#jopen [data-close="s-1"]'); await confirm(A);
   await until(A, () => /закрывается/.test(document.querySelector('#jopen [data-close="s-1"]')?.textContent || ''), null, '«закрывается…»');
+  await until(A, () => window.__held === 2, null, 'the old answer'); await quiet(A); await A.evaluate(async () => (await import('/app/journal.js')).renderJournal());
+  ok(await A.evaluate(() => /закрывается/.test(document.querySelector('#jopen [data-close="s-1"]')?.textContent || '')), 'the old answer leaves «закрывается…»');
   eq(srv.rpcs('ub_close').map(c => c.body.p_pos), ['s-1'], 'ub_close');
   await click(A, '#bhero [data-act=off]');
   for (let i = 0; i < 30 && srv.bots[UID1].bot.enabled; i++) await A.waitForTimeout(150);
@@ -887,6 +894,37 @@ scenario('keyboard-stays', async () => {
   await drawer(B, '#tcalSheet'); eq([await walk(B, '#tcalSheet', 3, 'Shift+Tab'), await walk(B, '#tcalSheet', 5, 'Tab')], [0, 0], "the day's sheet keeps the keyboard");
   await B.evaluate(async () => { (await import('/app/journal.js')).renderJournal(); });   // the bot's check draws the journal anew under the sheet
   await B.keyboard.press('Escape'); await drawer(B, '#tcalSheet', false); await B.waitForTimeout(500); eq(await where(B, '.tcal-d'), true, 'the focus is back on the day and stays');
+});
+
+// wave 13: what is pressed stays under the pointer, a section comes back where it was left, the market's small windows and the level
+// mode don't outlive the market (or the coin), and a question over an open one waits instead of taking its place
+scenario('stays-put', async () => {
+  const ctx = await context(fakeServer(), {}), A = await tab(ctx), top = s => A.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().top), s);
+  const on = () => A.evaluate(() => document.querySelector('#cLv').getAttribute('aria-pressed')), y = () => A.evaluate(() => Math.round(scrollY));
+  const sect = t => until(A, t => document.body.dataset.pg === t, t, 'the section ' + t);
+  await until(A, () => document.querySelectorAll('#tb tr.row').length > 5, null, 'the table');
+  await A.evaluate(() => scrollTo({ top: 300, behavior: 'instant' })); await quiet(A); const y0 = await y(); ok(y0 > 50, 'the market scrolls');
+  await click(A, '.tab[data-t=journal]'); await sect('journal'); await quiet(A); eq(await y(), 0, 'a section opened first is at its top');
+  await click(A, '.tab[data-t=market]'); await sect('market'); await quiet(A); eq(await y(), y0, 'the tab brings the market back to its place');
+  await click(A, '.tab[data-t=market]'); await quiet(A); eq(await y(), 0, "the open section's own tab goes to the top");
+  await click(A, '#cset'); await until(A, () => document.querySelector('#chPop').classList.contains('open'), null, 'the channel window');
+  await click(A, '#cLv'); eq(await on(), 'true', 'the level mode');
+  await A.evaluate(() => { location.hash = '#journal'; }); await sect('journal');
+  eq([await A.evaluate(() => document.querySelector('#chPop').classList.contains('open')), await on()], [false, 'false'], 'both are gone with the market');
+  await A.goBack(); await sect('market'); await click(A, '#cLv');
+  await A.evaluate(() => [...document.querySelectorAll('#tb tr.row')].find(r => !r.classList.contains('sel')).click()); await until(A, () => document.querySelector('#cLv').getAttribute('aria-pressed') === 'false', null, 'another coin ends the level mode');
+  // a tablet: the card is a drawer scrolled to its end, «Стакан» is shorter than «Разбор»; the page under the filters likewise
+  await A.setViewportSize({ width: 1024, height: 700 }); await quiet(A);
+  await A.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' })); await quiet(A);
+  await A.evaluate(() => document.querySelector('#more').click()); await quiet(A); const f0 = await top('#more');
+  await A.evaluate(() => document.querySelector('#fPop [data-fs="#fz"][data-v="lo"]').click()); await quiet(A); eq(await top('#more'), f0, 'a filter that leaves few coins');
+  await A.evaluate(() => { document.querySelector('#fPop [data-fclear]').click(); document.querySelector('#fPop #fShow')?.click(); document.querySelector('#tb tr.row').click(); });
+  await until(A, () => document.body.classList.contains('sheet'), null, 'the card'); await A.waitForTimeout(700);
+  await A.evaluate(() => { const c = document.querySelector('#cpanel'); c.scrollTop = 1e6; }); await quiet(A); const c0 = await top('#cmode');
+  await click(A, '#cmode [data-cm=ob]'); await quiet(A); eq(await top('#cmode'), c0, '«Стакан» in a card scrolled to its end');
+  const said = await A.evaluate(async () => { const { ask } = await import('/app/core.js'), got = []; const a = ask({ title: 'first' }).then(v => got.push(['first', v])), b = ask({ title: 'second' }).then(v => got.push(['second', v]));
+    const t = document.querySelector('#dlgT'), seen = [t.textContent]; document.querySelector('#dlgOk').click(); await a; await new Promise(r => setTimeout(r, 50)); seen.push(t.textContent); document.querySelector('#dlgNo').click(); await b; return [seen, got]; });
+  eq(said, [['first', 'second'], [['first', true], ['second', false]]], 'two questions, one after the other');
 });
 
 // «Учёба» (v4 wave 10): a module's card → its lessons → a lesson; an answer, the mark after a reload, a term's hint, «Проверьте сами»

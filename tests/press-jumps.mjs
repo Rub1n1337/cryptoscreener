@@ -322,6 +322,7 @@ const SCREENS = {
 if (!SCREENS[SECTION]) { console.error('unknown section: ' + SECTION + ' (use ' + Object.keys(SCREENS).join(', ') + ')'); process.exit(2); }
 const WIDTHS = {
   '1440': { name: '1440', viewport: { width: 1440, height: 900 } },
+  '1024': { name: '1024', viewport: { width: 1024, height: 768 } },
   '390':  { name: '390', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 };
 if (!WIDTHS[WIDTH]) { console.error('unknown width: ' + WIDTH + ' (use 1440 or 390)'); process.exit(2); }

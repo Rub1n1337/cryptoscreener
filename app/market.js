@@ -574,6 +574,7 @@ let bexp = false;   // «Развернуть»: the market at full width is the
 let whyCopy = () => {};   // the full screen's panel «Разбор» (startLive)
 let chx = null, chStart = null;   // the card's chart: app/chart-ch.js on the live charts' engine, once loaded (startCharts)
 async function loadChart(sym) {
+  if (levelMode && sym && sym !== chartSym) setLevelMode(false);   // the level was meant for the coin that was on the chart
   chartSym = sym || chartSym; save('sr_chart', chartSym);
   if (hooks.page() === 'market') setHash();
   loadWalls();
@@ -584,7 +585,8 @@ async function loadChart(sym) {
   // the signal block and the reasons (another coin: the price too) are a shimmer of their own size, so the card does not jump when
   // the candles come (tests/motion.js, 07.12). Until 15.12 another timeframe kept the old levels and T½ under «разбор по 5м»
   const other = chart?.sym !== want, fresh = chartOf !== chartId();
-  if (fresh) { cardTitle(want, 'загрузка…'); cardWait(want, other); }
+  // the block is lower without a signal: another timeframe keeps its place, so the timeframe buttons stay under the pointer (12 px)
+  if (fresh) { const c = $('#csig'); c.style.minHeight = other ? '' : c.offsetHeight + 'px'; cardTitle(want, 'загрузка…'); cardWait(want, other); }
   chx ? chx.load() : chStart?.();   // the chart says of its own candles what it waits for; its file didn't load: the minute's refresh and «Повторить» try again
   try {
     const K = await klines(want, S.tf, Math.min(1000, S.candles + S.N + 5));
@@ -902,6 +904,7 @@ function openSheet() {
 // the sheet leaves quicker than it came (DESIGN-RULES §13): .sheet-out for --dur-1, then the list is back at the same place.
 // A rotation to a wide screen (now) or reduced motion closes it at once
 function closeSheet(now) {
+  if (levelMode) setLevelMode(false);
   const done = () => { sheetOut = 0; document.body.classList.remove('sheet', 'sheet-out', 'sheet-full'); document.documentElement.style.overflow = ''; scrollTo({top:sheetY, behavior:'instant'}); betaSync(); };
   if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) { clearTimeout(sheetOut); return done(); }
   if (sheetOut) return;
@@ -950,7 +953,22 @@ const typed = (sel, key, dig, apply) => $(sel).onchange = e => {
 };
 // the filters are saved when the person changes them, never by a redraw: sr_tfilt is in the profile, and a redraw used to
 // write whatever the fields showed (2.74 — every redraw a new version for the other devices)
-function filtersChanged() { save('sr_tfilt', Object.fromEntries(TF_FILTERS.map(s => [s, $(s).value]))); renderTable(); }
+function filtersChanged() { save('sr_tfilt', Object.fromEntries(TF_FILTERS.map(s => [s, $(s).value]))); holdTable(renderTable); }
+// fewer rows make the page shorter: scrolled down, it jumped to its new end and took the pressed chip or the open «Фильтры» from under
+// the pointer (up to 225 px, tests/press-jumps.mjs). The list keeps reaching the window's bottom until the person scrolls up
+let tbHeld = false;
+function holdTable(fn) {
+  const P = $('#market .tpanel'), y = scrollY, was = P.offsetHeight; if (fn) { P.style.minHeight = was + 'px'; fn(); }
+  tbHeld = y > 0; P.style.minHeight = tbHeld ? Math.min(was, Math.max(0, Math.ceil(y + innerHeight - P.getBoundingClientRect().top - scrollY))) + 'px' : '';   // never taller than it was
+}
+// the same for the card: «Стакан» is shorter than «Разбор», and the pressed tab went down by up to 176 px in a card scrolled to its end
+function holdCard(fn) {
+  const c = $('#cpanel'), y = c.scrollTop; let h = $('#cHold');
+  if (!h) { if (!fn || !y) return fn?.(); h = document.createElement('div'); h.id = 'cHold'; h.setAttribute('aria-hidden', 'true'); $('#cpanel .cfoot').before(h); }
+  const probe = y + c.clientHeight; h.style.height = probe + 'px'; fn?.();
+  h.style.height = y ? Math.max(0, probe - (c.scrollHeight - probe)) + 'px' : '0px';
+  if (fn) c.scrollTop = y;
+}
 function restoreFilters() {
   const f = load('sr_tfilt', {}) || {}; for (const s of TF_FILTERS) if (f[s] != null && [...$(s).options].some(o => o.value === f[s])) $(s).value = f[s];
   document.querySelectorAll('#flseg .tab').forEach(x => x.classList.toggle('on', x.dataset.fl === $('#fl').value));
@@ -1046,7 +1064,7 @@ function betaSync() {
 // same in both (canvas MarketBook); the book's stream runs only in «Стакан» (app/chart-ch.js)
 function setCmode(m) {
   cmode = m; save('sr_cmode', m);
-  $('#cpanel').classList.toggle('ob', m === 'ob');
+  holdCard(() => $('#cpanel').classList.toggle('ob', m === 'ob'));
   document.querySelectorAll('[data-cm]').forEach(b => { b.classList.toggle('on', b.dataset.cm === m); b.setAttribute('aria-pressed', String(b.dataset.cm === m)); });
   cardSrc(); chx?.mode();
 }
@@ -1279,7 +1297,6 @@ document.querySelectorAll('#tfseg .tab').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tfseg .tab').forEach(x => x.classList.toggle('on', x === b));
 });
 $('#cset').onclick = () => popShow($('#cset'), $('#chPop'), syncInputs);
-addEventListener('hashchange', () => { if (popOpen?.pop === $('#chPop')) popClose(); });   // it stands in <body>: another section would keep it
 // quick filters; the rest behind «Фильтры» (v4: one button with a window, the old row of selects and «more columns» are gone —
 // the column tabs show the columns; sr_more is no longer read)
 document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { setFl(b.dataset.fl); filtersChanged(); });
@@ -1430,6 +1447,7 @@ grab($('#cpanel'), $('#cpanel .chead'), () => $('#sheetBack').click(), () => doc
 // ≥ 1100 the part of the card under the window's edge is added to its scroll (cfroom, app.css), so its end is the true end there too
 // and under the phone's stuck head while the card is scrolled (data-up)
 { const c = $('#cpanel'), more = perFrame(() => { c.toggleAttribute('data-more', c.scrollHeight - c.scrollTop - c.clientHeight > 1); c.toggleAttribute('data-up', c.scrollTop > 1); });
+  c.addEventListener('scroll', () => { if ($('#cHold')?.offsetHeight) holdCard(); }, {passive:true}); addEventListener('scroll', () => { if (tbHeld) holdTable(); }, {passive:true});
   c.addEventListener('scroll', more, {passive:true}); addEventListener('scroll', more, {passive:true}); const ro = new ResizeObserver(more); [c, ...c.children].forEach(k => ro.observe(k)); }
 // Esc closes the sheet or drawer (as its ✕ says) — after a window, a popup or the level mode have taken theirs
 document.addEventListener('keydown', e => {
@@ -1580,6 +1598,9 @@ document.addEventListener('visibilitychange', () => {   // armed once: a repeate
 }
 // readHash: the address's coin
 export const setChartSym = s => { chartSym = s; };
+// another section: an open small window and the level mode belong to the market («Канал» stands in <body> and stayed over the journal
+// after Ctrl+K; «Фильтры» opened by themselves on the way back)
+export function marketLeave() { popClose(); if (levelMode) setLevelMode(false); }
 export const loadBeta = async () => betaMod = await betaLoad();   // the lessons' «Проверьте сами»
 
 export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,

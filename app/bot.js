@@ -200,7 +200,7 @@ function pushServerBot() {
   if (BP.where !== 'server' || !UB) return;   // the bot went meanwhile (deleted, the profile too)
   const args = ubArgs({p_config:serverConfig(), p_enabled:en});
   // keepalive: the request outlives a page closed right after the press (a body over 64 KB can't have it)
-  rpc('ub_set', args, {keepalive:JSON.stringify(args).length < 2e4}).then(() => fetchServerBot()).catch(e => {
+  rpc('ub_set', args, {keepalive:JSON.stringify(args).length < 2e4}).then(() => { if (ubOn == null) { ubStale(); fetchServerBot(); } }).catch(e => {
     toast('Не удалось сохранить на сервере', String(e.message || e), 'bad');
     // refused: the browser bot's flag goes back too (until 3.2 it stayed as pressed), unless the person has pressed again
     if (en != null && was != null) { if (ubOn == null) { J.on = was; save('sr_jon', was); } else ubWas = was; }
@@ -215,6 +215,9 @@ let ubReq = 0, ubSeen = 0, shReq = 0, shSeen = 0;
 // the last answers as text: an open journal is drawn again only when the answer changed — opening it drew it twice (go() and
 // then the poll with the same data), ~55 ms each, ~200 ms on a slow phone (tests/motion.js, 07.12)
 let ubKey = '', shKey = '';
+// «Закрыть», «Пауза» and «Продолжить» make the answers already on their way old: one sent before the press and come after it put the
+// button back as it was, until the next poll
+const ubStale = () => { ubSeen = ++ubReq; };
 async function fetchServerBot() {
   if (BP.where !== 'server' || !UB) return;
   const id = UB.id, sent = Date.now(), req = ++ubReq;
@@ -604,6 +607,8 @@ function renderTg(force = false) {
   if ($('#tgDlg').classList.contains('hidden')) return;
   if (!srv) { tgClose(); return; }   // the bot moved to the browser or was deleted, here or in another tab: nothing to set
   if (!SB_MINE) return;
+  // a phone's window is as tall as its lines: «Выключить» hides them, and the button fell 600 px from under the finger
+  const bx = /** @type {HTMLElement} */ ($('#tgDlg').firstElementChild); bx.style.minHeight = isPhone() ? bx.offsetHeight + 'px' : '';
   const html = tgBody(v);
   if (force || html !== tgHtml) $('#tgBody').innerHTML = tgHtml = html;
 }
@@ -666,7 +671,7 @@ function drwKeys(el, close) {
   document.addEventListener('keydown', e => { if (e.target === document.body && !e.defaultPrevented && winTop(el) && $('#cmdk').classList.contains('hidden')) key(e); });
 }
 const tgClose = () => drwClose($('#tgDlg'));
-function tgOpen() { drwOpen($('#tgDlg'), tgClose); renderTg(true); $('#tgClose').focus({preventScroll:true}); }
+function tgOpen() { /** @type {HTMLElement} */ ($('#tgDlg').firstElementChild).style.minHeight = ''; $('#tgBody').innerHTML = ''; drwOpen($('#tgDlg'), tgClose); renderTg(true); $('#tgClose').focus({preventScroll:true}); }
 function renderBotPanel() { return keepFocus(renderBotPanelNow); }
 function renderBotPanelNow() {
   renderTg();
@@ -943,8 +948,8 @@ async function closeMine(id) {
   if (BP.where === 'server' && UB) {
     try { await rpc('ub_close', ubArgs({p_pos:id})); }
     catch (e) { const m = String(e.message || e); toast('Не удалось закрыть', rpcIs(e, /ub_close|PGRST202|Could not find/) ? 'Закрытие позиций на сервере ещё не включено — скоро заработает. В браузерном режиме уже работает.' : m, 'bad'); return; }
-    for (const p of open) p.closeReq = true;
-    renderJournal(); toast(id == null ? 'Позиции закрываются' : 'Позиция закрывается', 'Бот на сервере закроет по рынку в течение минуты.', 'info');
+    ubStale(); for (const s of myOpen()) if (open.some(p => p.id === s.id)) s.closeReq = true;   // a poll may have brought new objects while it was sent
+    fetchServerBot(); renderJournal(); toast(id == null ? 'Позиции закрываются' : 'Позиция закрывается', 'Бот на сервере закроет по рынку в течение минуты.', 'info');
     setTimeout(fetchServerBot, 65e3); return;
   }
   const now = Date.now(); let net = 0, done = 0, noPrice = 0;
@@ -1019,7 +1024,7 @@ async function drwLeave(force) {
 async function formClose() { if (formAsk) return; formAsk = true; try { if (await formLeave()) formHide(); } finally { formAsk = false; } }
 // main button of the status card: pause / resume / move to the server
 // only the flag is written, not the journal: a step or a close in another tab neither undoes it nor is undone by it
-const setOn = v => { readOn(); if (BP.where === 'server' && UB && ubOn == null) ubWas = J.on; J.on = v; save('sr_jon', v); if (SB_MINE) SB_MINE.on = v; renderGuard(); renderBotPanel(); renderJournal(); syncServerBot(v); };
+const setOn = v => { readOn(); if (BP.where === 'server' && UB && ubOn == null) ubWas = J.on; J.on = v; save('sr_jon', v); ubStale(); if (SB_MINE) SB_MINE.on = v; renderGuard(); renderBotPanel(); renderJournal(); syncServerBot(v); };
 const pickProfile = id => { if (BP.active === id && BP.mode === 'single') return; BP.active = id; BP.mode = 'single'; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot();
   toast(`Бот торгует по профилю «${profById(id).name}»`, BP.where === 'server' ? 'сервер подхватит его на следующей проверке — в течение минуты' : 'со следующей проверки рынка', 'ok'); };
 // the shared bot's rules as a profile, for showing them and for the backtest

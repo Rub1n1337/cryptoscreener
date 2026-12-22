@@ -235,7 +235,10 @@ function winStart() {
 // The cancel label is noText: a parameter named `no` was shadowed by the `const no` below and every dialog threw (2.64–2.74)
 // dismiss: what closing without a choice (Esc, a tap beside the window) returns, when it must differ from the «no» button
 // rows: what the question is about, line by line — [{sym, side, v}] (a phone's sheet, ConfirmSheetPhone; wider the words say it)
-function ask({title, text = '', rows = null, ok = 'Готово', no:noText = 'Отмена', danger = false, input = null, dismiss}) {
+let asked = Promise.resolve();   // the last question's answer
+// a question over an open one waits for its answer: both share #dlg, and the first one's caller was left waiting for ever
+function ask(q) { const w = $('#dlg').classList.contains('hidden') ? askNow(q) : asked.then(() => askNow(q)); asked = w; return w; }
+function askNow({title, text = '', rows = null, ok = 'Готово', no:noText = 'Отмена', danger = false, input = null, dismiss}) {
   return new Promise(res => {
     const back = /** @type {HTMLElement | null} */ (document.activeElement), inp = $('#dlgIn'), withInput = input != null;
     $('#dlgT').textContent = title; $('#dlgD').innerHTML = esc(text).replace(/[+−-]?\$[\d\s.,]*\d/, m => rows ? `<span class="num ${cl(/^[−-]/.test(m) ? -1 : 1)}">${m}</span>` : m); $('#dlgD').classList.toggle('hidden', !text);

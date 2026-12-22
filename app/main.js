@@ -25,7 +25,7 @@ import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './jo
 import * as MK from './market.js';   // wave 7
 import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
-  tgSettings, setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, coinBt, labelOf, pxHtml} from './market.js';
+  tgSettings, setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, marketLeave, coinBt, labelOf, pxHtml} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
 // settings both ways and compare
 if (new URLSearchParams(location.search).get('history') === 'off') HS.config({off:true});
@@ -96,7 +96,10 @@ function pageEnter(t) {   // the set lives on the function: a go() during the mo
   // animation:none until it is hidden; go() gives the plain animation back for the next opening
   setTimeout(() => { s.style.animation = 'none'; s.classList.remove('enter'); }, 900);
 }
-function go(t, push = true) {
+// where each section was left: its tab and «Назад» bring it back there; a press on the open section's own tab goes to the top,
+// and so does any other way in (a coin, a notification, a link) — it shows something of its own
+const PLACE = {};
+function go(t, push = true, back = false) {
   if (!PAGES.includes(t)) t = 'market';
   if (LOCKED && t !== 'legal') { t = 'gate'; push = false; }   // signed out: the sign-in screen; the address keeps where a link led
   // a phone's open sheet belongs to the market: a notification that leads to another section closes it (it would stay
@@ -106,6 +109,9 @@ function go(t, push = true) {
   if (t !== 'backtest') btTradesClose();   // so does a phone's page of the backtest's trades
   closeModal();   // an open trade card belongs to the section it was opened from («Назад», a toast, a link)
   if (t !== 'journal') drwLeave(LOCKED);
+  if (t !== 'market') marketLeave();
+  if (t !== page && !bexp) PLACE[page] = scrollY;   // under the full screen the page stands at its top
+  const y = back && t !== page && !['learn', 'help'].includes(t) ? PLACE[t] || 0 : 0;   // «Учёба» opens another page of its own, the help starts from its beginning
   page = t; document.body.dataset.pg = t;   // CSS: the market's heading in a phone's top bar shows only on the market
   document.querySelectorAll('.tab[data-t]').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.dataset.t === t ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
   // a phone's bottom bar has no «Справка», «Что нового» or the legal page: they live in «Ещё», which is marked while one is open
@@ -122,7 +128,7 @@ function go(t, push = true) {
   if (t === 'journal') { renderJournal(); fetchShared(); fetchServerBot(); }
   if (t === 'learn') renderLearn();
   setTitle();
-  window.scrollTo({top:0, behavior:'instant'});
+  window.scrollTo({top:y, behavior:'instant'});
 }
 // a phone's top bar holds «Рынок · 12 с назад» (canvas «Рынок на телефоне»), the journal's heading with its switch and the backtest's
 // (JournalPhone, BacktestPhone; app.css shows the one of the open section). The heading node itself moves there: kept in the
@@ -173,13 +179,13 @@ function readHash() {
 const coinLink = () => { if (openCoinSheet) { openCoinSheet = false; setHash(); if (isSheet()) openSheet(); } };
 document.querySelectorAll('.tab[data-t]').forEach(b => b.onclick = () => {
   const t = b.dataset.t; if (t === 'learn') setLearnPath('');   // the tab opens the list of modules
-  if (history.state?.win !== 'navSheet') return go(t);
-  go(t, false); history.replaceState(null, '', '#' + t); setHash();   // from «Ещё»: the section takes its history step, as its rows do
+  if (history.state?.win !== 'navSheet') return go(t, true, true);
+  go(t, false, true); history.replaceState(null, '', '#' + t); setHash();   // from «Ещё»: the section takes its history step, as its rows do
 });
 window.addEventListener('hashchange', () => {
   if (LOCKED) return go(location.hash === '#legal' ? 'legal' : 'gate', false);
   if (location.hash.startsWith('#p=')) { const r = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); go('journal', false); if (r.p) showImport(r.p); else toast('Не получилось открыть профиль', r.error, 'warn'); return; }
-  const prev = chartSym; const t = readHash(); go(t, false); if (chartSym !== prev) loadChart(chartSym); coinLink(); });
+  const prev = chartSym; const t = readHash(); go(t, false, !openCoinSheet && chartSym === prev); if (chartSym !== prev) loadChart(chartSym); coinLink(); });
 document.addEventListener('keydown', e => {
   if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); $('#cmdbtn').click(); }   // the table's own search is gone (canvas check 07.12): «/» opens the quick search
 });
@@ -201,7 +207,9 @@ function syncProfileNtf() {   // the same switch as in the bell's list, with the
     : 'Приходят, пока сайт открыт, в том числе в свёрнутой вкладке. Сигналы и сделки бота в Telegram — в «Журнале», «Мой бот» → Telegram.';
 }
 const syncNtf = () => { $('#ntf').classList.toggle('on', ntfOn()); syncProfileNtf(); };
-$('#profileNtf').onchange = async e => { const b = e.currentTarget; b.disabled = true; await toggleNtf(); syncProfileNtf(); b.focus(); };   // a double click would ask and toast twice
+$('#profileNtf').onchange = async e => { const b = e.currentTarget; b.disabled = true;
+  const n = $('#profileNtfNote'); n.style.minHeight = n.offsetHeight + 'px';   // a shorter answer doesn't move the switch in a window scrolled to its end
+  await toggleNtf(); syncProfileNtf(); b.focus(); };   // a double click would ask and toast twice
 async function toggleNtf() {
   if (!('Notification' in window)) { toast('Браузер не поддерживает уведомления', '', 'warn'); return; }
   if (ntfOn()) { save('sr_ntf', false); syncNtf(); toast('Уведомления выключены', '', 'info'); return; }
