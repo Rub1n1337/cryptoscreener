@@ -449,6 +449,30 @@ for (const phone of [false, true]) scenario(phone ? 'card-draw-phone' : 'card-dr
   await A.mouse.move(r[0] + 60, r[1] + 90); await A.mouse.down(); await A.mouse.move(r[0] + r[2] - 80, r[1] + 90, { steps: 8 }); await A.mouse.up(); await A.waitForTimeout(300);
   ok(await A.evaluate(m => { const p = window.__sr.chx.panes()[0]; return p.d.c.length - 1 - p.geo.e > m; }, moved), 'and by a drag');
 });
+// the chart's settings (owner 22.12): the channel's three prices on the scale like the price's own, the volume and RSI panes off and on;
+// kept over a reload, the full screen has the same switch for the prices
+scenario('chart-shows', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {});
+  await ctx.addInitScript(() => {
+    const P = CanvasRenderingContext2D.prototype, clear = P.clearRect, text = P.fillText; window.__t = { cv: [], bcv: [] };
+    const k = c => c.id === 'cv' ? 'cv' : c.classList.contains('bcv') ? 'bcv' : null;
+    P.clearRect = function (...a) { const i = k(this.canvas); if (i) window.__t[i] = []; return clear.apply(this, a); };
+    P.fillText = function (t, ...a) { const i = k(this.canvas); if (i) window.__t[i].push(String(t)); return text.call(this, t, ...a); };
+  });
+  const A = await tab(ctx), drew = () => until(A, () => !!window.__sr.chx?.panes()[0]?.geo && window.__t.cv.length > 5, null, 'the card\'s chart drew');
+  const got = async (full = false) => { await A.waitForTimeout(400); return A.evaluate(async full => {
+    const m = await import('/app/chart-pane.js'), p = full ? m.act() : window.__sr.chx.panes()[0], n = p.d.c.length - 1, B = p.d.B, T = window.__t[full ? 'bcv' : 'cv'].map(t => t.replace(/[\s↑↓]/g, ''));
+    return [[B.up, B.mid, B.lo].map(x => T.includes(m.K.fp(x[n]).replace('$', ''))), T.some(t => t.startsWith('Объём')), T.some(t => t.startsWith('RSI14')), p.geo.pH]; }, full); };
+  await drew(); const a = await got(); eq(a.slice(0, 3), [[false, false, false], true, true], 'at first: no prices of the channel, the volume and RSI');
+  await click(A, '#cset'); eq(await A.evaluate(() => ['#cChp', '#cVol', '#cRsi'].map(s => document.querySelector(s).checked)), [false, true, true], 'the switches');
+  await click(A, '#cChp'); eq((await got())[0], [true, true, true], 'the three prices on the scale');
+  await click(A, '#cVol'); const b = await got(); eq(b.slice(1, 3), [false, true], 'no volume'); await click(A, '#cRsi'); const c = await got(); eq(c.slice(1, 3), [false, false], 'no RSI');
+  ok(b[3] > a[3] && c[3] > b[3], 'the price takes their room: ' + [a[3], b[3], c[3]]);
+  await A.reload(); await ready(A); await drew(); eq((await got()).slice(0, 3), [[true, true, true], false, false], 'kept over a reload');
+  await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && window.__t.bcv.length > 5, null, 'the full screen'); await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(800);
+  eq((await got(true)).slice(0, 3), [[true, true, true], true, true], 'the full screen: the prices, its own volume and RSI'); await click(A, '#bIndBtn'); eq(await A.evaluate(() => document.querySelector('#bChp').checked), true, 'its switch is the same');
+  await click(A, '#bChp'); eq([(await got(true))[0], (await ls(A, 'sr_settings')).chp], [[false, false, false], false], 'off for both');
+});
 // the full screen's chart by its board (ChartFull): the candles' number, the last one at the edge, the signal in words, no prices at the
 // channel's borders; the change over 24 hours is one number in the table, the card and the full screen
 scenario('full-draw', async () => {

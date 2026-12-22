@@ -304,7 +304,7 @@
       <div class="seg mini ind-tabs" role="tablist" aria-label="Что показать"><button class="tab on" data-indtab="all" role="tab" aria-selected="true">Все</button><button class="tab" data-indtab="sel" role="tab" aria-selected="false">Выбрано <span class="ind-n">0</span></button></div>
       <div class="ind-quick"><div class="cmdg">Быстрый выбор</div><div id="bQuick" class="ind-chips"></div></div>
       <div class="cmdin"><svg class="i"><use href="#i-search"/></svg><input id="bIndQ" placeholder="Найти индикатор…" autocomplete="off"></div>
-      <div class="ind-body"><div id="bCats" class="ind-cats"></div><div class="ind-sel"><div class="ind-selh"><b>Выбрано · <span id="bIndN3">0</span></b><button id="bIndClear">Очистить</button></div><label class="ind-lbl" title="Текст у стен, VWAP, POC и подсказки на графике"><input type="checkbox" id="bLabels" checked> подписи на графике</label><label class="ind-lbl" title="Сколько осталось до закрытия свечи — рядом с ценой на шкале"><input type="checkbox" id="bCount"> время до закрытия свечи</label><div id="bSel"></div></div></div>
+      <div class="ind-body"><div id="bCats" class="ind-cats"></div><div class="ind-sel"><div class="ind-selh"><b>Выбрано · <span id="bIndN3">0</span></b><button id="bIndClear">Очистить</button></div><label class="ind-lbl" title="Текст у стен, VWAP, POC и подсказки на графике"><input type="checkbox" id="bLabels" checked> подписи на графике</label><label class="ind-lbl" title="Сколько осталось до закрытия свечи — рядом с ценой на шкале"><input type="checkbox" id="bCount"> время до закрытия свечи</label><label class="ind-lbl" title="Верхняя граница, середина и нижняя граница канала — ценниками на шкале, как текущая цена"><input type="checkbox" id="bChp"> цены канала на шкале</label><div id="bSel"></div></div></div>
     </div></div>
 <div class="wrap">
   <div class="banner info away hidden" id="away" role="status"></div>
@@ -371,7 +371,7 @@
         <div class="csig" id="csig"><div class="csig-b wv" aria-hidden="true"></div></div>
         <div class="ctbar">
           <div class="seg mini" id="tfseg" role="group" aria-label="Таймфрейм графика"><button class="tab" data-tf="5m">5м</button><button class="tab" data-tf="15m">15м</button><button class="tab" data-tf="1h">1ч</button><button class="tab" data-tf="4h">4ч</button><button class="tab" data-tf="1d" title="Дневные свечи">1д</button><button class="tab" data-tf="1w" title="Недельные свечи">1н</button></div>
-          <button class="c-ico" id="cset" title="Настройки канала: модель, N, k" aria-label="Настройки канала" aria-expanded="false"><svg class="i"><use href="#i-tune"/></svg></button>
+          <button class="c-ico" id="cset" title="Настройки графика: канал, цены канала, объём, RSI" aria-label="Настройки графика" aria-expanded="false"><svg class="i"><use href="#i-tune"/></svg></button>
           <button class="c-ico" id="cExp" aria-label="График во весь экран" title="График во весь экран (F)"><svg class="i"><use href="#i-full"/></svg></button>
         </div>
         <div class="ctrl hidden" id="sheet">
@@ -386,6 +386,11 @@
           <label title="Ширина канала в σ. 2 — классические полосы Боллинджера, 3 — только редкие выходы">k <input type="range" id="k" min="1" max="5" step="0.1"><input type="number" id="kv" enterkeyhint="done" min="1" max="5" step="0.1" aria-label="k: ширина канала в σ"></label>
           <label title="Сколько свечей истории загрузить. Сколько из них видно — меняется колёсиком, клавишами − + или двумя пальцами">История <input type="range" id="cn" min="100" max="800" step="10"><input type="number" id="cnv" inputmode="numeric" enterkeyhint="done" min="100" max="800" step="10" aria-label="История: сколько свечей загрузить"></label>
           <button id="reset" title="Вернуть стандартные настройки">Сбросить</button>
+          <div class="ctrl-sw" role="group" aria-label="Что показать на графике">
+            <label title="Верхняя граница, середина и нижняя граница канала — ценниками на шкале, как текущая цена"><input type="checkbox" class="tog" id="cChp"> Цены канала на шкале</label>
+            <label title="Панель объёма под свечами"><input type="checkbox" class="tog" id="cVol" checked> Объём</label>
+            <label title="Панель RSI под свечами"><input type="checkbox" class="tog" id="cRsi" checked> RSI</label>
+          </div>
           <div class="mute" style="font-size:12px;flex-basis:100%" id="mhint"></div>
         </div>
         <div class="cpair" id="cpair" style="margin-top:12px">
@@ -770,7 +775,7 @@
           <li><b>Масштаб и время:</b> нажмите на график и крутите колёсико (или держите Ctrl), либо клавиши − и +; на тачпаде — движение двумя пальцами вверх-вниз. Время — перетаскивание, свайп тачпада вбок, Shift + колёсико или стрелки ← →; на телефоне — два пальца и свайп. Двойной клик, двойное касание или клавиша 0 — обычный вид. Кнопка «К последней свече» возвращает к текущему моменту.</li>
           <li><b>Свой уровень:</b> кнопка «Уровень» внизу карточки (или нажмите на график и клавишу L), затем нажмите на нужную цену; на телефоне — через поиск: «Провести свой уровень». Когда цена пересечёт уровень, придёт событие. Удалить — крестиком под графиком или правым кликом по линии.</li>
           <li><b>Второй таймфрейм:</b> на компьютере нажмите на график в карточке и клавишу T — появится та же монета на другом таймфрейме, ещё раз T — уберёт.</li>
-          <li><b>Настройки канала</b> (модель, N, k): на компьютере — кнопка над графиком, на телефоне — через поиск: «Настройки канала».</li>
+          <li><b>Настройки канала</b> (модель, N, k): на компьютере — кнопка над графиком, на телефоне — через поиск: «Настройки канала». Там же включаются цены канала на шкале и выключаются объём и RSI.</li>
           <li><b>Позиции ботов:</b> зелёная зона — от входа до тейка, красная — от входа до стопа.</li>
           <li><b>Во весь экран:</b> кнопка над графиком или клавиша F. Справа — «Разбор», «Стакан» и «Монеты». «Рынок» или Esc возвращает к карточке, на телефоне — «Свернуть».</li>
           <li><b>Наборы:</b> кнопка «Набор» во весь экран. Четыре готовых ставят свечу, рынок, индикаторы и вкладку справа; свой состав можно сохранить под своим названием.</li>

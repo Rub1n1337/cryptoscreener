@@ -896,10 +896,13 @@ function coinBt(sym) {
 }
 
 // ---------- the market's settings, filters and chart header (from UI wiring) ----------
+// the full screen reads and turns the channel's prices through the kit (beta.js)
+export const chPrices = v => { if (v !== undefined) { S.chp = v; save('sr_settings', S); syncInputs(); drawChart(); } return !!S.chp; };
 function syncInputs() {
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top; $('#mhint').textContent = METHOD_HINT[S.method];
   $('#N').value = $('#Nv').value = S.N; $('#k').value = $('#kv').value = S.k; $('#cn').value = $('#cnv').value = S.candles;
   document.querySelectorAll('#tfseg .tab').forEach(b => { b.classList.toggle('on', b.dataset.tf === S.tf); b.setAttribute('aria-pressed', String(b.dataset.tf === S.tf)); });
+  $('#cChp').checked = !!S.chp; $('#cVol').checked = !S.novol; $('#cRsi').checked = !S.norsi;
   cardSrc();
   $('#ttfL').textContent = TFL[S.tf] || S.tf; document.querySelectorAll('#ttfG [data-ttf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ttf === S.tf)));
 }
@@ -1331,6 +1334,10 @@ typed('#cnv', 'candles', 0, () => { chartView = null; $('#cn').onchange(); });
 $('#method').onchange = e => { S.method = e.target.value; $('#mhint').textContent = METHOD_HINT[S.method]; computeChart(); rescanSoon(); };
 $('#tf').onchange = e => { S.tf = e.target.value; syncInputs(); loadChart(); rescanSoon(); };
 $('#top').onchange = e => { S.top = +e.target.value; rescanSoon(); };
+// what the chart shows besides the candles: the channel's prices on the scale (the full screen too), the volume and RSI panes (the full
+// screen has its own in «Индикаторы»). The switches keep no numbers of the scan, so nothing is counted again
+for (const [id, k, no] of [['#cChp', 'chp', false], ['#cVol', 'novol', true], ['#cRsi', 'norsi', true]])
+  $(id).onchange = e => { S[k] = e.target.checked !== no; save('sr_settings', S); drawChart(); };
 $('#reset').onclick = () => { Object.assign(S, {method:DEF.method, N:DEF.N, k:DEF.k, tf:DEF.tf, candles:DEF.candles}); syncInputs(); loadChart(); rescanSoon(); };
 $('#csym').onkeydown = e => {
   if (e.key !== 'Enter') return;

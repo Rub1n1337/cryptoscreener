@@ -518,7 +518,7 @@ const CMD_SETTINGS = [
   {label:'Удалить моего бота с сервера', kw:['удалить', 'delete', 'сервер', 'данные'], run:() => UB ? openMore('#ubdel') : go('legal')},
   {label:'Новый профиль', kw:['новый', 'создать', 'new', 'профиль', 'profile'], run:async () => { if (!await openMine()) return; openForm(null); focusEl('#pfName'); }},
   {label:'Добавить профиль по ссылке', kw:['импорт', 'import', 'ссылк', 'добавить', 'поделить', 'share'], run:async () => { if (await openMine()) importByLink(); }},
-  {label:'Настройки канала: модель, N, k', kw:['модель', 'канал', 'боллинджер', 'bollinger', 'сигма', 'sigma', 'ширина'], run:() => { showCh(); if ($('#sheet').classList.contains('hidden')) $('#cset').click(); focusEl('#method'); }},
+  {label:'Настройки канала: модель, N, k', kw:['объём', 'rsi', 'цены канала', 'шкала', 'модель', 'канал', 'боллинджер', 'bollinger', 'сигма', 'sigma', 'ширина'], run:() => { showCh(); if ($('#sheet').classList.contains('hidden')) $('#cset').click(); focusEl('#method'); }},
   {label:'Бэктест за год', ico:'backtest', kw:['бэктест', 'backtest', 'история', 'год', '365'], run:() => { go('backtest'); $('#btDays').value = '365'; btEstimate(); focusEl('#btRun'); }},
   {label:'Уведомления браузера', ico:'bell', kw:['уведомлен', 'notification', 'колокол', 'push'], run:() => focusEl('#ntf')},
   {label:'Звук сигнала', ico:'vol', kw:['звук', 'sound', 'beep'], run:toggleSound},
@@ -710,5 +710,5 @@ setInterval(checkUpdate, 3 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 window.__sr = {get rows() { return rows; }, get J() { return J; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
 // the toolkit the Beta module (beta.js) builds on — the same chart, zoom, data and helpers as the rest of the site
-window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, load, save, isPhone, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), setLevels:(sym, L) => MK.setLv(L, sym),
+window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, load, save, isPhone, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), setLevels:(sym, L) => MK.setLv(L, sym),
   PC, winOpen:CORE.winOpen, winClosed:CORE.winClosed, get rows() { return rows; }, get favs() { return favs; }, get cache() { return cache; }};

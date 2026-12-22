@@ -278,6 +278,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 input[type=range]{padding:0;width:120px;accent-color:var(--acc)}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--s2);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:10px 0}
 .ctrl label{color:var(--mute);font-size:12px;display:flex;align-items:center;gap:8px}
+.ctrl .ctrl-sw{display:flex;flex-wrap:wrap;gap:10px 18px;flex:1 1 100%}.ctrl .ctrl-sw label{flex:none;cursor:pointer}
+.ctrl button{background:var(--s3)}@media (hover:hover){.ctrl button:hover{box-shadow:inset 0 0 0 100px var(--hover)}}   /* the panel itself is --s2 */
 .ctrl input[type=number]{width:76px;flex:0 0 auto;font-variant-numeric:tabular-nums}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}.filters>*{flex:1;min-width:110px}
 .filters>.icon,.filters>.seg{flex:0 0 auto;min-width:0}
@@ -1224,28 +1226,21 @@ details.dis>.dbody{padding:0 16px 16px}
 /* ---------- glass (Lovable, the owner's pick): light sits on surfaces — a pearl top edge, a cool reflection, a darker
    bottom — on the header, its tools, menus and dialogs; gold stays for what is chosen. Rows, numbers and chart pixels stay
    opaque and sharp; the header's own rules are with .top ---------- */
-.top .tools button:not(.primary,.on,.bad),.ctools button:not(.on),button.icon:not(.on),button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)){background-image:var(--glass-reflection),var(--control-shine);background-size:240% 100%,100% 100%;background-position:100% 0,0 0;border-color:var(--glass-line);box-shadow:var(--glass-inset)}
+/* buttons are flat (canvas «Состояния элементов», owner 22.12: the sheen, the lit edge and the frame of 3.x were still on them): an ordinary
+   one is --s2, --s3 under the pointer; an icon has no fill until then; the gold one is plain gold */
+.top .tools button:not(.primary,.on,.bad),.ctools button:not(.on),button.icon:not(.on),button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)){border-color:transparent;box-shadow:none}
+button.icon:not(.on){background:transparent;color:var(--mute)}
+@media (hover:hover){button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):hover{background:var(--s3);border-color:transparent}button.icon:not(.on):hover{background:var(--s2);border-color:transparent;color:var(--text)}}
 .top .tools button:not(.primary,.on,.bad){background-color:var(--s2)}
-.top .tools button:not(.primary,.on,.bad):focus-visible{border-color:var(--glass-rim);box-shadow:var(--glass-inset),var(--glass-hover-shadow)}
-/* hover glass only with a real pointer: a phone keeps :hover on the last tapped button — the bell stayed framed after the tap
-   that closed its panel (2.81; the fill was moved under hover:hover in 2.80, this border wasn't) */
-@media (hover:hover){.top .tools button:not(.primary,.on,.bad):hover,.ctools button:not(.on):hover,button.icon:not(.on):hover,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):hover{border-color:var(--glass-rim);box-shadow:var(--glass-inset),var(--glass-hover-shadow)}}
-/* on hover a reflection crosses the button once */
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  .top .tools button:not(.primary,.on,.bad),.ctools button:not(.on),button.icon:not(.on),button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)){transition:background-position var(--dur-3) var(--ease),border-color var(--dur-1) var(--ease),box-shadow var(--dur-2) var(--ease),color var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
-  .top .tools button:not(.primary,.on,.bad):hover,.ctools button:not(.on):hover,button.icon:not(.on):hover,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):hover{background-position:0 0,0 0}
-}
 .top .tools button:not(.primary):active,.seg .tab:active,.ctools button:active,button.icon:active,button:not([class]):not(:where(.bmain *,.bside *,#bInd *,.bpop *)):active{box-shadow:inset 0 0 0 100px var(--prs)}
 /* a toggle whose selected state is drawn with box-shadow (a ring, a gold edge) does not animate box-shadow: the press fill
    (inset 100 px) shrank into the ring and the gold ring faded in — a change of selection only moves it (owner 08.12) */
 .seg .tab,.c-act,.tcal-d,.card[data-cf]{transition:background var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
 .top .tab.on::after{box-shadow:0 2px 8px var(--light-edge)}
 /* segmented controls (timeframes, filters, modes) are a glass track; the chosen tab sits in it as a lighter pane */
-.seg{background:var(--control-shine),var(--s2);border-color:var(--glass-line);box-shadow:var(--glass-inset)}
-.seg .tab.on:not([data-fl]){background:var(--control-shine),var(--ui-selected);box-shadow:inset 0 0 0 1px var(--line2),var(--ui-shadow);color:var(--text);border-radius:var(--r-s)}
-button.primary,.authgo,button.primary:hover,.authgo:hover{background-image:var(--control-shine)}
-button.primary,.authgo{box-shadow:var(--glass-inset),0 4px 12px -8px var(--light-edge)}
-button.primary:hover,.authgo:hover{box-shadow:var(--glass-inset),0 4px 16px -6px var(--light-edge)}
+.seg{background:var(--s2);border-color:transparent;box-shadow:none}
+.seg .tab.on:not([data-fl]){background:var(--ui-selected);box-shadow:none;color:var(--text);border-radius:var(--r-s)}
+@media (hover:hover){button.primary:not(:disabled):hover,.authgo:hover{background:color-mix(in srgb,var(--acc) 88%,var(--text));border-color:transparent}}
 /* the summary strip: warm light from the top-left; a card lights up in its meaning's colour */
 .cards,.statrow{background:var(--surface-light),var(--s1)}
 /* every card on a page is the same glass — panels, strips, collapsibles, the balance hero, the backtest form, profiles,

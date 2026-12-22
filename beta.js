@@ -688,6 +688,7 @@ function wire() {
   $('#bIndQ').oninput = renderInd;
   $('#bIndClear').onclick = () => { sel.clear(); hidden.clear(); saveInd(); };
   $('#bLabels').checked = labels; $('#bLabels').onchange = e => { put({labels:e.target.checked}); K.save('sr_blabels', labels); redrawAll(); };
+  $('#bChp').checked = K.chPrices(); $('#bChp').onchange = e => { K.chPrices(e.target.checked); redrawAll(); };
   $('#bCount').checked = prefs.count; $('#bCount').onchange = e => { prefs.count = e.target.checked; K.save('sr_bcount', prefs.count); redrawAll(); };
   $('#bInd').addEventListener('click', e => {
     const t = e.target.closest('[data-tog]')?.dataset.tog, eye = e.target.closest('[data-eye]')?.dataset.eye, cf = e.target.closest('[data-cfg]')?.dataset.cfg;
@@ -848,6 +849,7 @@ export function open(kit, sym, tf = null) {
     // v4 Г4: each chart has its own indicators — at the move every chart gets the ones shown until now (sr_binds, see indConf)
     if (!K.load('sr_bind', null)) K.save('sr_bind', [...sel]);
     if (!Array.isArray(K.load('sr_binds', null))) K.save('sr_binds', Array.from({length:4}, () => ({ind:[...sel], set:null})));
+    $('#bChp').checked = K.chPrices();   // the card's switch is the same one
     prefs.count = !!K.load('sr_bcount', false); put({labels:K.load('sr_blabels', true), cfg:K.load('sr_bcfg', {}) || {}}); if (cfg.domStep && cfg.domStp == null) { cfg.domStp = cfg.domStep + 5; delete cfg.domStep; }   // the book step list got 5 finer steps in front
     put({drawings:K.load('sr_bdraw', {}) || {}, link:K.load('sr_blink', true), active:K.load('sr_bact', 0)});
     // v4 Г4: the price scale, the magnet and hidden drawings — this device's (sr_bscale, sr_bmag, sr_bdhide)

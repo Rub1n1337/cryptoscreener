@@ -103,6 +103,12 @@ const boardColors = () => {
   const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); bcT = th;
   return bc = {text:v('--text'), mute:v('--mute'), faint:v('--faint'), lo:[v('--lo-t'), v('--lo-tint')], up:[v('--up-t'), v('--up-tint')]};
 };
+// the prices of the channel now — the upper border, the middle, the lower — as tags like the price's own (a switch, S.chp: off, as on
+// the boards; owner 22.12). Off the visible range they stay at the edge with an arrow
+export function chTags(B, i) {
+  const PC = K.PC, tx = v => K.fp(v).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2');
+  return [[B.up[i], PC.up], [B.mid[i], PC.label], [B.lo[i], PC.lo]].filter(x => isFinite(x[0])).map(([v, col]) => ({v, text:tx(v), col, pin:true, fill:true}));
+}
 // the signal's ▲ / ▼ (boards Market, CoinPhone, ChartFull; the half sheet has none): at the extreme of the excursion it came from — the
 // furthest candle from TOUCH_BARS before the last touch on. x: the market's cardSig(); words: «▲ LONG» in the full screen
 function sigMark(d, x, words = false) {
@@ -576,7 +582,7 @@ class Pane {
     // VWAP lines get their value as a tag on the price scale (a text label next to the line collided with the price tags)
     const e = r.e, vv = this.on('vwapv') ? avwap(d, d.t[r.s]) : null, dr = prefs.hide ? [] : drw(this.sym), av = dr.filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
     const lv = lvOf(this.sym);
-    const tags = [...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.vwap, pin:true}] : []),
+    const tags = [...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + K.fp(a.arr[e]), col:PC.vwap, pin:true})),
       ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + K.fp(vv[e]), col:PC.vwap, pin:true}] : []),
       ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + K.fp(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
