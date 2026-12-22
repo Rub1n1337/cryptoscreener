@@ -14,7 +14,8 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 bad=()
 top=$(grep -o "v:'[0-9.]*'" app/changes.js | head -1)
 [ "$top" = "v:'$v'" ] || bad+=("CHANGELOG[0] is $top, not v:'$v' (app/changes.js)")
-grep -q "$v" docs/AUDIT-STATE.md || bad+=("docs/AUDIT-STATE.md doesn't mention $v (CLAUDE.md: update it with every release)")
+v_re=$(printf '%s' "$v" | sed 's/[^0-9A-Za-z_-]/\\&/g')
+grep -Eq "(^|[^0-9])${v_re}([^0-9]|$)" docs/AUDIT-STATE.md || bad+=("docs/AUDIT-STATE.md doesn't mention $v (CLAUDE.md: update it with every release)")
 [ -z "$(git status --porcelain --untracked-files=no)" ] || bad+=("uncommitted changes: commit them first ($(git status --porcelain --untracked-files=no | wc -l) files)")
 enc=$(bash scripts/check-encoding.sh 2>&1) || bad+=("encoding: $enc")
 if [ ${#bad[@]} -gt 0 ]; then printf 'release %s: not pushed —\n' "$v"; printf '  - %s\n' "${bad[@]}"; exit 1; fi
@@ -27,7 +28,7 @@ git pull -q --rebase origin "$target" || { echo "release $v: rebase on origin/$t
 git push -q origin "HEAD:$target" || { echo "release $v: push refused (pre-push hook or remote) — see above"; exit 1; }
 
 ok=1
-if [ "$target" = main ]; then out=$(bash scripts/after-push.sh "$v"); echo "$out"; echo "$out" | grep -q "vercel: $v" || ok=0; echo "$out" | grep -q "actions: failure" && ok=0; fi
+if [ "$target" = main ]; then out=$(bash scripts/after-push.sh "$v"); echo "$out"; echo "$out" | grep -Fxq "vercel: $v" || ok=0; echo "$out" | grep -q "actions: failure" && ok=0; fi
 ci=$(bash scripts/ci-result.sh 2>&1); echo "$ci" | head -1
 echo "$ci" | head -1 | grep -qE ': success|no Tests run' || { ok=0; echo "$ci" | tail -n +2 | grep -vE ': clean|: same|: written|^ *$' | head -15; }
 [ $ok = 1 ] && echo "release $v: ready" || { echo "release $v: pushed, but see above"; exit 1; }
