@@ -4,7 +4,7 @@
   "about": "Данные доски и фикстуры разные: сравниваются места, размеры, шрифты и цвета общих элементов. Стекло выключено.",
   "site": {
     "hash": "#journal",
-    "ready": "document.querySelectorAll('#jtable tr').length > 3",
+    "ready": "!!document.querySelector('#jclosed tr.row')",
     "do": [
       {
         "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
@@ -14,8 +14,16 @@
         "wait": 700
       },
       {
+        "eval": "const s = document.querySelector('#jfilters .tp-res select') || document.querySelector('#journal .tp-res select'); s.value = 'win'; s.dispatchEvent(new Event('change', {bubbles:true}))",
+        "wait": 400
+      },
+      {
         "eval": "document.querySelector('#jcoins tr.crow').click()",
         "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#jview').closest('.panel').scrollIntoView({block:'start'}); scrollBy(0, -60)",
+        "wait": 500
       }
     ]
   },
@@ -23,13 +31,20 @@
     {
       "board": "CoinsOpen390",
       "theme": "dark"
-    },
-    {
-      "board": "CoinsOpen320Light",
-      "theme": "light"
     }
   ],
   "rows": [
-    {"id":"a2","what":"«Закрытые сделки»","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#jclosedP>div:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"],"notIn":["CoinsOpen320Light"]}
+    {"id":"a3","what":"«Сделки»","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#jview>button[data-v=\"list\"]","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"a3b","what":"плашка «Сделки»","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)","site":"#jview","rel":[null,"a3"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"a4","what":"«Календарь»","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#jview>button[data-v=\"cal\"]","rel":[null,"a3"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5","what":"«По монетам»","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(3)","site":"#jview>button[data-v=\"coins\"]","rel":[null,"a3"],"glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «По монетам»","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(3)","site":"#jview>button[data-v=\"coins\"]","rel":[null,"a3"],"props":["x","y","w","h","radius","bg"]},
+    {"id":"p5","what":"якорь: монета","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>button:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(2)","site":"#jcoins tr.crow.open .coin b","glyphs":true,"props":["x","fs","fw","color"]},
+    {"id":"p6","what":"раскрытая: сторона","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(4)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#jcoins>tbody:nth-of-type(1)>tr:nth-of-type(2)>td:nth-of-type(1)>div:nth-of-type(3)>button:nth-of-type(1)>span:nth-of-type(2)","rel":[null,"p5"],"glyphs":true,"props":["x","y","fs","fw"]},
+    {"id":"p7","what":"раскрытая: дата","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(4)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#jcoins>tbody:nth-of-type(1)>tr:nth-of-type(2)>td:nth-of-type(1)>div:nth-of-type(3)>button:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"p5"],"glyphs":true,"props":["x","y","fs","color"]},
+    {"id":"p8","what":"раскрытая: длительность","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(4)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(2)","site":"#jcoins>tbody:nth-of-type(1)>tr:nth-of-type(2)>td:nth-of-type(1)>div:nth-of-type(3)>button:nth-of-type(1)>span:nth-of-type(5)","rel":[null,"p5"],"glyphs":true,"props":["y","fs","color"]},
+    {"id":"p9","what":"раскрытая: R","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(4)>div:nth-of-type(2)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#jcoins>tbody:nth-of-type(1)>tr:nth-of-type(2)>td:nth-of-type(1)>div:nth-of-type(3)>button:nth-of-type(1)>span:nth-of-type(7)","rel":[null,"p5"],"glyphs":true,"props":["y","fs","color"]},
+    {"id":"p10","what":"вторая сделка: сторона","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#jcoins>tbody:nth-of-type(1)>tr:nth-of-type(2)>td:nth-of-type(1)>div:nth-of-type(3)>button:nth-of-type(2)>span:nth-of-type(2)","rel":[null,"p5"],"glyphs":true,"props":["x","y"]},
+    {"id":"p11","what":"вторая сделка: дата","board":":is(.v4d,.v4l)>main:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#jcoins>tbody:nth-of-type(1)>tr:nth-of-type(2)>td:nth-of-type(1)>div:nth-of-type(3)>button:nth-of-type(2)>span:nth-of-type(1)","rel":[null,"p5"],"glyphs":true,"props":["x","y"]}
   ]
 }

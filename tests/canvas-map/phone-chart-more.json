@@ -25,8 +25,12 @@
         "wait": 800
       },
       {
-        "eval": "[...document.querySelectorAll('#bPop button')].find(b => b.textContent.trim() === 'log').click()",
+        "eval": "document.querySelector('#bPop [data-scale=log]').click()",
         "wait": 500
+      },
+      {
+        "eval": "document.querySelector('#bPop:not(.hidden)') || document.querySelector('#bNav [data-nav=more]').click()",
+        "wait": 700
       }
     ]
   },
@@ -37,6 +41,21 @@
     }
   ],
   "rows": [
-
+    {"id":"a1","what":"«График»","board":".sheet>div:nth-of-type(2)","site":"#bPop>h4:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"«Рынок»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3","what":"«Спот»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>div:nth-of-type(1)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a3b","what":"плашка «Спот»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>div:nth-of-type(1)>button:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a4","what":"«Фьючерсы»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>div:nth-of-type(1)>button:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a4b","what":"плашка «Фьючерсы»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>div:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>div:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a5","what":"«Графиков»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(2)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a6","what":"«Шкала цены»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(3)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7","what":"«авто»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(3)>div:nth-of-type(1)>button:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a7b","what":"плашка «авто»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)>div:nth-of-type(1)","site":"#bPop>div:nth-of-type(3)>div:nth-of-type(1)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a8","what":"«log»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(3)>div:nth-of-type(1)>button:nth-of-type(2)","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a8b","what":"плашка «log»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#bPop>div:nth-of-type(3)>div:nth-of-type(1)>button:nth-of-type(2)","props":["x","y","w","h","radius","bg"]},
+    {"id":"a9","what":"«Перейти к дате»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(4)>button[data-act=\"date\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a9b","what":"плашка «Перейти к дате»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(4)>button[data-act=\"date\"]","props":["x","y","w","h","radius","bg"]},
+    {"id":"a10","what":"«Снимок»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)>span:nth-of-type(2)","site":"#bPop>div:nth-of-type(4)>button[data-act=\"snap\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a10b","what":"плашка «Снимок»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(4)>span:nth-of-type(2)","site":"#bPop>div:nth-of-type(4)>button[data-act=\"snap\"]","props":["x","y","w","h","radius","bg"]}
   ]
 }

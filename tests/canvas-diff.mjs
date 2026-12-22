@@ -15,7 +15,7 @@
 //                                                    support.js in it) and the pictures side by side «board | site»
 //   node tests/canvas-diff.mjs --boards=<dir> --snap  write the board numbers (after a new canvas copy or a map change), then compare
 //   --skip=chart-full,chart-book                     all maps but these (CI runs the charts and the other screens as two jobs)
-//   --jobs=2                                         that many maps at a time, each in a process of its own (CI: 2 by itself when there are many maps)
+//   --jobs=2                                         that many maps at a time, each in a process of its own (CI: 4 by itself when there are many maps)
 //   --url=http://localhost:8000/index.html          a site already served (CI); without it the script serves this folder itself
 //   CHROME=<path to chrome / msedge>                 a local browser instead of Playwright's own
 //
@@ -221,7 +221,7 @@ async function steps(page, list = []) {
 const BOARD_MS = 90_000;
 const within = (p, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what}: не ответила за ${BOARD_MS / 1000} с`)), BOARD_MS); })]).finally(() => clearTimeout(t)); };
 // many maps: the same script on a share of them each, side by side (the phone's boards doubled the CI job); one report of all
-const JOBS = Math.min(+arg('jobs', process.env.CI && maps.length > 12 ? 2 : 1), maps.length), PART = arg('part');
+const JOBS = Math.min(+arg('jobs', process.env.CI && maps.length > 12 ? 4 : 1), maps.length), PART = arg('part');
 if (JOBS > 1) {
   const n = m => JSON.parse(readFileSync(join(MAPS, m + '.json'), 'utf8')).variants.length;
   const parts = Array.from({ length: JOBS }, () => ({ maps: [], n: 0 }));
@@ -229,7 +229,10 @@ if (JOBS > 1) {
   const rest = process.argv.slice(2).filter(a => !/^--(only|skip|jobs|part)=/.test(a));
   const codes = await Promise.all(parts.map((p, i) => new Promise(done => {
     const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...rest, '--jobs=1', `--part=${i + 1}`, '--only=' + p.maps.join(',')], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
-    let out = ''; c.stdout.on('data', d => out += d); c.on('close', code => { console.log(out); if (summary) appendFileSync(summary, out.split('\n').filter(l => !l.startsWith('::')).join('\n')); done(code ?? 1); });
+    // a board's lines are said together as soon as the next one begins: a job cut by its time limit still tells what it had measured
+    let out = ''; const say = s => { process.stdout.write(s); if (summary) appendFileSync(summary, s.split('\n').filter(l => !l.startsWith('::')).join('\n')); };
+    c.stdout.setEncoding('utf8').on('data', d => { out += d; const i = out.lastIndexOf('\n### ') + 1; if (i) { say(out.slice(0, i)); out = out.slice(i); } });
+    c.on('close', code => { say(out); done(code ?? 1); });
   })));
   writeFileSync(join(OUT, 'report.md'), parts.map((p, i) => { const f = join(OUT, `report-${i + 1}.md`); return existsSync(f) ? readFileSync(f, 'utf8') : `Часть ${i + 1} (${p.maps.join(', ')}) не дошла до отчёта.\n`; }).join('\n'));
   process.exit(codes.some(Boolean) ? 1 : 0);
@@ -258,7 +261,8 @@ async function sitePage(map, v, size) {
   const hash = v.hash || map.site?.hash || '#market';
   await page.goto(siteUrl + hash);
   if (!await until(page, () => !!document.querySelector('#ver')?.textContent, 60_000)) throw new Error('сайт не запустился за 60 с');
-  if (map.site?.ready) await until(page, map.site.ready, 30_000);
+  // «ready» that never comes is a mistake of the map: it cost 30 s a board and said nothing (wave 12, a selector that no longer existed)
+  if (map.site?.ready && !await until(page, map.site.ready, 30_000)) throw new Error('не дождался ready: ' + map.site.ready);
   await settle(page);
   await steps(page, [...(map.site?.do || []), ...(v.do || [])]);
   await page.evaluate(() => document.fonts.ready);
@@ -294,6 +298,7 @@ for (const name of maps) {
   report.push(`## ${map.title || name} (${name}.json${map.wave ? ', волна ' + map.wave : ''})`, '');
   for (const v of map.variants.filter(v => !VARIANT || v.board === VARIANT)) {
     const label = `${name} · ${v.board} (${v.theme})`, rows = rowsFor(map, v), lines = [];
+    const T0 = Date.now();
     let size, board, site, bshot = null, sshot = null;
     try {
       size = boardSize(fileOf(v));
@@ -378,11 +383,12 @@ for (const name of maps) {
         boxes.site.push({ x: s.ax ?? s.x, y: s.ay ?? s.y, w: s.w, h: s.h, label: r.id });
       }
     }
+    if (!rows.length) lines.push({ fail: true, text: 'карта не сверяет на этой доске ни одного элемента' });
     for (const l of lines) if (l.fail) nBad++;
     const ok = !nBad;
     if (!ok) red++;
     const head = `${ok ? '✓' : '✗'} ${v.board} (${v.theme}, ${size.width}×${size.height}): совпало ${nOk}, известных ${nKnown}, расхождений ${nBad}`;
-    note(`### ${head}`);
+    note(`### ${head} · ${((Date.now() - T0) / 1000).toFixed(0)} с`);
     report.push(`### ${head}`, '');
     if (table.length) {
       const t = ['| элемент | что | свойство | доска | сайт | итог |', '|---|---|---|---|---|---|', ...table.map(c => '| ' + c.map(x => String(x).replace(/\|/g, '\\|')).join(' | ') + ' |')];

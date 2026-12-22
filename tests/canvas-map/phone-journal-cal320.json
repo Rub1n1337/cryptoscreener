@@ -1,0 +1,50 @@
+{
+  "title": "Календарь журнала на телефоне, 320",
+  "wave": "12",
+  "about": "Поля 320: на этих двух досках 12 px, на Journal320 — 16; на сайте 16, поэтому места по горизонтали здесь не сверяются.",
+  "site": {
+    "hash": "#journal",
+    "ready": "!!document.querySelector('#jclosed tr.row')",
+    "do": [
+      {
+        "eval": "localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"
+      },
+      {
+        "eval": "document.querySelector('#jview [data-v=cal]').click()",
+        "wait": 700
+      },
+      {
+        "eval": "document.querySelector('#jcalW [data-calgo]').click()",
+        "wait": 400
+      },
+      {
+        "eval": "document.querySelector('#jview').closest('.panel').scrollIntoView({block:'start'}); scrollBy(0, -60)",
+        "wait": 500
+      }
+    ]
+  },
+  "variants": [
+    {
+      "board": "CalJ320",
+      "theme": "dark"
+    }
+  ],
+  "rows": [
+    {"id":"a4","what":"«Закрытые сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#jclosedP>div:nth-of-type(1)","glyphs":true,"props":["fs","fw","color"]},
+    {"id":"a5","what":"«Сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(1)","site":"#jview>button[data-v=\"list\"]","rel":[null,"a4"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a5b","what":"плашка «Сделки»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)","site":"#jview","rel":[null,"a4"],"props":["y","h","radius","bg"]},
+    {"id":"a6","what":"«Календарь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#jview>button[data-v=\"cal\"]","rel":[null,"a4"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a6b","what":"плашка «Календарь»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(2)","site":"#jview>button[data-v=\"cal\"]","rel":[null,"a4"],"props":["y","h","radius","bg"]},
+    {"id":"a7","what":"«По монетам»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(3)>span:nth-of-type(3)","site":"#jview>button[data-v=\"coins\"]","rel":[null,"a4"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a8","what":"«Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#jfilters>label:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"a4"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a8b","what":"плашка «Все ▾»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(4)>span:nth-of-type(1)","site":"#jfilters>label:nth-of-type(1)","rel":[null,"a4"],"props":["y","h","radius","bg"]},
+    {"id":"a10","what":"«Ноябрь 2026»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(5)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(1)>div:nth-of-type(1)","rel":[null,"a4"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a12","what":"«Пн»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(1)","glyphs":true,"props":["fs","fw","color"]},
+    {"id":"a13","what":"«Вт»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(2)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)","rel":[null,"a12"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a14","what":"«Ср»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(3)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(3)","rel":[null,"a12"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a15","what":"«Чт»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(4)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(4)","rel":[null,"a12"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a16","what":"«Пт»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(5)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(5)","rel":[null,"a12"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a17","what":"«Сб»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(6)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(6)","rel":[null,"a12"],"glyphs":true,"props":["y","fs","fw","color"]},
+    {"id":"a18","what":"«Вс»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(6)>div:nth-of-type(1)>span:nth-of-type(7)>span:nth-of-type(1)","site":"#jcalW>div:nth-of-type(2)>div:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(7)","rel":[null,"a12"],"glyphs":true,"props":["y","fs","fw","color"]}
+  ]
+}
