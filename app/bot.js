@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, firstShow, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed} from './core.js';
+import {$, firstShow, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, openTrade} from './journal.js';
@@ -663,7 +663,7 @@ function drwKeys(el, close) {
   };
   el.addEventListener('keydown', key);
   // a press on an empty place or on a message leaves the focus on the page itself: the keys still belong to the open drawer
-  document.addEventListener('keydown', e => { if (e.target === document.body && !el.classList.contains('hidden') && $('#dlg').classList.contains('hidden')) key(e); });
+  document.addEventListener('keydown', e => { if (e.target === document.body && !e.defaultPrevented && winTop(el) && $('#cmdk').classList.contains('hidden')) key(e); });
 }
 const tgClose = () => drwClose($('#tgDlg'));
 function tgOpen() { drwOpen($('#tgDlg'), tgClose); renderTg(true); $('#tgClose').focus({preventScroll:true}); }

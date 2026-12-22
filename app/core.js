@@ -179,6 +179,8 @@ function winOpen(el, box, close, head = box) {
     s?.win && !WIN.some(x => x !== w && x.n === s.n) ? history.replaceState(st, '') : history.pushState(st, '');
   }
 }
+// is this window the top one: the keys belong to it alone (one Esc closes one window)
+const winTop = el => WIN.at(-1)?.el === el;
 function winClosed(el, then) {
   const i = WIN.findIndex(w => w.el === el); if (i < 0) return then?.();
   const [w] = WIN.splice(i, 1);
@@ -230,16 +232,19 @@ function ask({title, text = '', ok = 'Готово', no:noText = 'Отмена',
     winOpen($('#dlg'), $('#dlg .dlgbox'), () => away());
     if (withInput) { inp.focus(); inp.select(); } else (danger ? $('#dlgNo') : $('#dlgOk')).focus();
     const done = v => {
-      $('#dlg').classList.add('hidden'); winClosed($('#dlg'));
+      $('#dlg').classList.add('hidden'); winClosed($('#dlg')); document.removeEventListener('keydown', onPage);
       $('#dlg').onkeydown = $('#dlg').onclick = $('#dlgOk').onclick = $('#dlgNo').onclick = null;
       back?.focus?.({preventScroll:true}); res(v);
     };
     const no = () => done(withInput ? null : false), away = () => dismiss === undefined ? no() : done(dismiss);
+    // a press on the question's text leaves the focus on the page itself: the keys still belong to the question
+    const onPage = e => { if (e.target === document.body) $('#dlg').onkeydown?.(e); };
+    document.addEventListener('keydown', onPage);
     $('#dlgOk').onclick = () => done(withInput ? inp.value : true);
     $('#dlgNo').onclick = no;
     $('#dlg').onclick = e => { if (e.target.id === 'dlg') away(); };
     $('#dlg').onkeydown = e => {
-      if (e.key === 'Escape') { e.stopPropagation(); away(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); away(); }
       if (e.key === 'Enter' && e.target === inp) { e.preventDefault(); done(inp.value); }
       if (e.key === 'Tab') {   // keep focus inside the dialog
         const f = [inp, $('#dlgNo'), $('#dlgOk')].filter(x => !x.classList.contains('hidden'));
@@ -338,4 +343,4 @@ function tickLive() {
 }
 
 export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, load, save, setOnSaved, PC, pal, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, grab, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};

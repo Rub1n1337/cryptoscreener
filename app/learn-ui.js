@@ -19,12 +19,14 @@ const loadLearn = () => learnLoad ||= import('../learn.js?v=' + CHANGELOG[0].v).
 const glossBy = id => GLOSS?.find(g => g.id === id);
 // «Справка» → «Словарь терминов»: the entries of GLOSS marked help, in their order, filled on the first open
 const GL_SK = '<b class="wv"></b><span class="wv"></span>'.repeat(6);   // the terms on their way: rows of their size
-async function fillHelpGloss(now = false) {   // now — asked by the search, the block may be closed
+let glBusy = false, glErr = false, helpRun = () => {};   // helpRun: the search looks again once the terms are here (or didn't come)
+function fillHelpGloss(now) {   // now === true — asked by the search, the block may be closed
   const box = $('#hGloss');
-  if (now !== true && !$('#hGlossD').open || !box.hasAttribute('aria-busy')) return;
-  box.innerHTML = GL_SK;
-  return loadLearn().then(() => { box.removeAttribute('aria-busy'); box.innerHTML = GLOSS.filter(g => g.help).map(g => `<b>${g.t}</b><span>${g.d}</span>`).join(''); },
-    () => { box.innerHTML = '<span class="mute">Не удалось загрузить словарь. Проверьте интернет.</span><span><button id="hGlossR">Повторить</button></span>'; $('#hGlossR').onclick = fillHelpGloss; });
+  if (now !== true && !$('#hGlossD').open || !box.hasAttribute('aria-busy') || glBusy) return;
+  box.innerHTML = GL_SK; glBusy = true; glErr = false;
+  loadLearn().then(() => { box.removeAttribute('aria-busy'); box.innerHTML = GLOSS.filter(g => g.help).map(g => `<b>${g.t}</b><span>${g.d}</span>`).join(''); },
+    () => { box.innerHTML = '<span class="mute">Не удалось загрузить словарь. Проверьте интернет.</span><span><button id="hGlossR">Повторить</button></span>'; $('#hGlossR').onclick = fillHelpGloss; glErr = true; })
+    .then(() => { glBusy = false; helpRun(); });
 }
 // ---------- «Справка» and «Правовая информация»: the list of sections at the left (canvas Help, Legal) ----------
 // A section is .hs (a block or a <details>); its heading is the entry's name. The entry of the section being read is marked
@@ -56,21 +58,22 @@ function helpFind(doc) {
   const inp = $('#helpQ'), norm = s => s.toLowerCase().replace(/ё/g, 'е'), was = new Map();
   const run = () => {
     const q = norm(inp.value.trim());
-    if (q && $('#hGloss').hasAttribute('aria-busy')) fillHelpGloss(true).then(run);   // the terms come from learn.js: searched once they are here
+    if (q && !glErr) fillHelpGloss(true);   // the terms come from learn.js: searched once they are here; after a failure only «Повторить» asks again
     let n = 0;
     doc.secs.forEach((s, i) => {
       const units = [...s.querySelectorAll('li,.lr,.step,p,h4')], pairs = [...s.querySelectorAll('.gloss>b')];
       const head = !q || norm(doc.btns[i].textContent).includes(q), has = el => head || el.tagName !== 'H4' && norm(el.textContent).includes(q);
-      let any = head;
+      let any = head || glErr && s.id === 'hGlossD';   // the terms didn't come: said, not «nothing found»
       for (const u of units) { const y = has(u) || u.closest('.step') !== u && u.closest('.step') && has(u.closest('.step')); u.classList.toggle('hidden', !y); any ||= y; }
       for (const b of pairs) { const y = head || norm(b.textContent + ' ' + b.nextElementSibling.textContent).includes(q); b.classList.toggle('hidden', !y); b.nextElementSibling.classList.toggle('hidden', !y); any ||= y; }
       s.classList.toggle('hidden', !any); doc.btns[i].classList.toggle('hidden', !any);
       if (any) n++;
       if (s.tagName === 'DETAILS') { if (q) { if (!was.has(s)) was.set(s, s.open); s.open = true; } else if (was.has(s)) { s.open = was.get(s); was.delete(s); } }
     });
-    $('#helpNone').classList.toggle('hidden', n > 0);
+    $('#helpNone').classList.toggle('hidden', n > 0 || glBusy);
     doc.mark();
   };
+  helpRun = run;
   inp.oninput = () => { run(); scrollTo({top:0, behavior:'instant'}); };
   inp.onkeydown = e => { if (e.key === 'Escape' && inp.value) { e.preventDefault(); inp.value = ''; run(); } };
 }

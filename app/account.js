@@ -2,7 +2,7 @@
 // (syncEarly, awaited at the top level — every module that reads its settings at load imports this one, so the read waits for
 // it), sign-in through the Telegram bot and the profile sync. What ran at load in the page is start(), called by the page at
 // the same place as before.
-import {$, load, save, toast, ask, esc, sleep, setOnSaved, winOpen, winClosed} from './core.js';
+import {$, load, save, toast, ask, esc, sleep, setOnSaved, winOpen, winClosed, winTop} from './core.js';
 
 // ---------- the session and the first look at the profile (accounts; docs/PLAN-UNTANGLE-accounts.md, fixes 3 and 4) ----------
 // Both run before anything below reads its settings: a signed-in page puts the profile's newer values into storage first.
@@ -446,7 +446,7 @@ for (const d of [$('#authDlg'), $('#profDlg')]) {
   };
   d.addEventListener('keydown', key);
   // a press on an empty place leaves the focus on the page itself: the keys still belong to the open window
-  document.addEventListener('keydown', e => { if (e.target === document.body && !d.classList.contains('hidden') && ['#dlg', '#cmdk'].every(s => $(s).classList.contains('hidden'))) key(e); });
+  document.addEventListener('keydown', e => { if (e.target === document.body && !e.defaultPrevented && winTop(d) && $('#cmdk').classList.contains('hidden')) key(e); });
 }
 window.addEventListener('storage', e => {   // sr_journal from another tab: the page's own listener, next to this start() call
   if (e.key !== 'sr_auth') return;
@@ -471,4 +471,4 @@ renderAcct(); scheduleRefresh();
   return loadMe().then(() => syncStart()).catch(e => console.error('sync', e));
 }
 
-export {SB_URL, SB_KEY, FN_URL, AUTH, ME, LOCKED, KEYS, SYNC, foreignData, syncReady, canon, fits, authedFetch, authFetch, openAuth};
+export {SB_URL, SB_KEY, FN_URL, AUTH, ME, LOCKED, KEYS, SYNC, foreignData, syncReady, canon, fits, authedFetch, authFetch, openAuth, closeAuth};

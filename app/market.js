@@ -1567,4 +1567,4 @@ export const loadBeta = async () => betaMod ||= await import('../beta.js');   //
 
 export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
-  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, renderCards, coinBt, labelOf};
+  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, renderCards, coinBt, labelOf, pxHtml};

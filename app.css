@@ -3198,8 +3198,8 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
 .pr-b{display:flex;flex-wrap:wrap;gap:8px}#profDlg :is(.pr-b button,#authDel){height:var(--hc);padding:0 16px;background:var(--s2);font-weight:500}
 #profDlg #authOutAll{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
 .pr-del{margin-top:auto;background:var(--del-bg)}.pr-del h4{color:var(--up)}#profDlg #authDel{align-self:flex-start;background:var(--up-tint);color:var(--up)}
-@media(hover:hover){#profDlg :is(#authOut,#authOutAll):hover{background:var(--s1)}#profDlg #authDel:hover{background:color-mix(in srgb,var(--up) 20%,transparent)}}
-#profDlg .pr-s button:active:not(:disabled,.on){box-shadow:inset 0 0 0 100px var(--prs)}
+@media(hover:hover){#profDlg .pr-b button:hover{background:var(--s3)}#profDlg #authOutAll:hover{background:var(--hov)}#profDlg #authDel:hover{background:color-mix(in srgb,var(--up) 20%,transparent)}}
+#profDlg .pr-s button:active:not(:disabled,.on){box-shadow:inset 0 0 0 100px var(--prs)}#profDlg #authOutAll:active:not(:disabled){box-shadow:inset 0 0 0 1px var(--line2),inset 0 0 0 100px var(--prs)}
 @media(pointer:coarse){#profDlg .pr-seg button{height:38px}#profDlg :is(.pr-b button,#authDel){height:var(--hc-touch)}.pdl .drwtg{min-height:44px}}
 @media(max-width:700px){.pdl .drwh .grab{margin-bottom:0}}
 /* the first visit */
@@ -3212,6 +3212,7 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
 .in-f{display:flex;align-items:center;gap:8px;padding-top:4px}.in-f>span{flex:1;font-size:var(--fs-12);color:var(--faint)}
 .intro .in-f button{height:38px;padding:0 18px;border:0;background-image:none;box-shadow:none;font-size:var(--fs-14);font-weight:500}.intro #introHelp{background:none;color:var(--mute)}
 @media(hover:hover){.intro #introHelp:hover{background:var(--hov);color:var(--text)}}
+@media(max-width:360px){.intro .in-f button{padding:0 12px}.in-f{gap:6px}}
 #introRing{position:fixed;z-index:70;border-radius:6px;box-shadow:0 0 0 2px var(--acc),0 0 0 9999px var(--dimi);pointer-events:none}
 body>.intro{position:fixed;z-index:71;width:420px;box-sizing:border-box;margin:0;padding:22px 24px;gap:16px;border-radius:14px;background:var(--s3);box-shadow:0 0 0 1px var(--line2),0 40px 100px -30px var(--shd)}
 :root:not([data-theme=light]) body>.intro{--faint:#8B9098}:root[data-theme=light] body>.intro{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
@@ -3240,6 +3241,7 @@ body>.intro.wait{visibility:hidden}
 @media(max-width:800px){#cmdk .cmdbox{width:100%}}
 @media(max-width:1100px){#cmdk{padding-top:64px}#cmdk .cmdl{max-height:min(560px,calc(100dvh - 214px))}}
 @media(max-width:767px){#cmdk{padding:10px}#cmdk .cmdl{max-height:calc(80dvh - 60px)}#cmdk .cmdi{height:auto;min-height:44px;padding:4px 10px}#cmdk .cmdi kbd{display:none!important}#cmdk .cmdi .ct{flex:1 1 50%;white-space:normal}#cmdk .cmdi .ch{flex:0 1 auto;white-space:normal;text-align:right}#cmdk .cprice{width:auto;min-width:76px}#cmdk .cmdf{display:none}}
+@media(max-width:360px){#cmdk .cq{display:none}#cmdk .cmdi{gap:8px}}   /* room for the whole price beside a signal */
 
 /* ---------- wave 11: «Что нового» (canvas «Что нового») ---------- */
 #changes{max-width:720px;margin:0 auto;padding:30px 0 var(--sp10)}
@@ -3309,16 +3311,19 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 /* ---------- wave 11: nothing here yet (canvas States): what it is waiting for and the buttons that start it ---------- */
 .nil{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:380px;text-align:left}
 .nil b{font-size:var(--fs-18);line-height:normal;font-weight:500;color:var(--text)}.nil p{margin:0;font-size:var(--fs-14);line-height:1.5;color:var(--mute);text-wrap:pretty}
-.nil-a{display:flex;flex-wrap:wrap;gap:8px}
+.nil-a{display:flex;flex-wrap:wrap;gap:8px;font-variant-numeric:normal}.nil-a button{font-variant-numeric:inherit}
 :is(.nil-a,.tbl-err) button:not(.x){height:36px;margin:0;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s3);box-shadow:none;font-size:var(--fs-13);font-weight:500;color:var(--text);display:inline-flex;align-items:center;justify-content:center}
 .nil-a button[data-nil=prof]:not(.x){background:transparent;color:var(--mute);font-weight:400}
 .nil-a.col{flex-direction:column;width:260px;max-width:100%}.nil-a.col button:not(.x){height:40px}.nil-a button.primary:not(.x){background:var(--acc);color:var(--on-acc)}
-@media(hover:hover){.nil-a button:not(.primary,.x):hover,.tbl-err button:not(.x):hover{background:var(--s2);color:var(--text)}.nil-a button.primary:not(.x):hover{background:var(--acc-h)}}
+@media(hover:hover){:is(.nil-a,.tbl-err) button:not(.primary,.x):hover{box-shadow:inset 0 0 0 100px var(--hov);color:var(--text)}.nil-a button.primary:not(.x):hover{background:var(--acc-h)}}
+/* pressed (canvas «Состояния элементов»): a step more than under the pointer; these buttons take the common shadow off, the rule for :active went with it */
+:is(.nil-a,.tbl-err,.intro .in-f,.banner.away) button:not(#_):active,.gate button.gate-in:active,.authb .authgo:active{box-shadow:inset 0 0 0 100px var(--prs)}
 @media(pointer:coarse){:is(.nil-a,.tbl-err) button:not(.x),.nil-a.col button:not(.x){height:44px}}
 .bli-sk{display:flex;justify-content:space-between;padding:12px}.bli-sk i{height:14px;width:64px}.bli-sk i+i{width:48px}
 .gloss .wv{height:16px;border-radius:var(--r-s)}
 #jclosedP td.tbl-empty .nil-a button{margin:0}#journal #jclosed td.tbl-empty:has(.nil){padding:24px 0}
-#tcvW.first{border-radius:var(--r);background:var(--s1)}#tcvW.first canvas{visibility:hidden}#tcvW.first .cvsk{stroke:var(--s3);z-index:1}#tcvW.first .cvsk .b{fill:var(--s3)}#tcvW.first .ctools{visibility:hidden}#tcvW.first[data-wait]::after{text-align:center;top:calc(50% + 140px)}
+#tcvW.first{border-radius:var(--r);background:var(--s1)}#tcvW.first canvas{visibility:hidden}#tcvW.first .cvsk{stroke:var(--s3);z-index:1}#tcvW.first .cvsk .b{fill:var(--s3)}#tcvW.first .ctools{visibility:hidden}#tcvW.first[data-wait]::after{top:calc(50% + 140px)}
+:root[data-theme=light] #tcvW.first{background:none}:root[data-theme=light] #tcvW.first .cvsk{stroke:var(--s2)}:root[data-theme=light] #tcvW.first .cvsk .b{fill:var(--s2)}   /* this window is white itself: its --s3 is white too */
 
 /* ---------- wave 11: «Пока вас не было» (canvas Dialogs): one line over the market's verdict ---------- */
 .banner.away{display:flex;align-items:center;gap:12px;margin:0;padding:12px 16px;border:0;border-radius:var(--r);background:var(--s1);box-shadow:none;font-size:var(--fs-13);line-height:normal;color:var(--mute)}

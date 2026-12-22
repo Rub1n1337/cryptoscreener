@@ -7,7 +7,7 @@ import {CHANGELOG} from './changes.js';
 // shared helpers and the account (wave 1 of docs/PLAN-UNTANGLE-modules.md): account.js awaits the profile at its top level, so
 // everything below, which reads the settings, starts after the profile's newer values are in storage
 import * as CORE from './core.js';
-import {$, SCAN_MS, load, save, PC, pal, fp, curH, coin, usd, cl, hm, dt, dur, base, pair, plainHtml, toast, api,
+import {$, SCAN_MS, load, save, PC, pal, fp, coin, usd, cl, hm, dt, dur, base, pair, plainHtml, toast, api,
   beep, money, plural, isPhone, isSheet, layoutFix, coinQ, normQ, ago, liveTag, tickLive} from './core.js';
 import * as ACC from './account.js';
 import {LOCKED, KEYS, openAuth} from './account.js';
@@ -25,7 +25,7 @@ import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './jo
 import * as MK from './market.js';   // wave 7
 import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon, drawChart2Soon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
-  setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, coinBt, labelOf} from './market.js';
+  setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, coinBt, labelOf, pxHtml} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
 // settings both ways and compare
 if (new URLSearchParams(location.search).get('history') === 'off') HS.config({off:true});
@@ -102,6 +102,7 @@ function go(t, push = true) {
   // a phone's open sheet belongs to the market: a notification that leads to another section closes it (it would stay
   // «open» out of sight and keep the page from scrolling)
   if (t !== 'market' && document.body.classList.contains('sheet')) closeSheet(true);
+  ACC.closeAuth();   // «Назад» or a notification with the profile open: the section would change under it
   closeModal();   // an open trade card belongs to the section it was opened from («Назад», a toast, a link)
   if (t !== 'journal') drwLeave(LOCKED);
   page = t; document.body.dataset.pg = t;   // CSS: the market's heading in a phone's top bar shows only on the market
@@ -532,7 +533,7 @@ let cmdItems = [], cmdIdx = 0, cmdBack = null;
 const recentGet = () => load('sr_recent', []);
 const recentAdd = id => save('sr_recent', [id, ...recentGet().filter(x => x !== id)].slice(0, 5));
 // a coin's row: logo, what is happening with it, the price
-const cmdCoin = r => ({id:'c:' + r.sym, sym:r.sym, run:() => openCoin(r.sym), hint:r.rev ? `<span class="tag ${r.side === 'low' ? 'loc' : 'upc'}${r.score < S.minScore ? ' weak' : ''}">${labelOf(r)}</span>` : r.label ? `<span class="cst">${labelOf(r)}</span>` : '—', px:curH(fp(r.price))});
+const cmdCoin = r => ({id:'c:' + r.sym, sym:r.sym, run:() => openCoin(r.sym), hint:r.rev ? `<span class="tag ${r.side === 'low' ? 'loc' : 'upc'}${r.score < S.minScore ? ' weak' : ''}">${labelOf(r)}</span>` : r.label ? `<span class="cst">${labelOf(r)}</span>` : '—', px:pxHtml(r.price)});
 function cmdBuild(raw) {
   const q = raw.trim().toLowerCase(), qs = q ? [...new Set([q, layoutFix(q)])] : [];
   const hit = (label, kw = []) => qs.some(x => label.toLowerCase().includes(x) || kw.some(k => k.startsWith(x) || (x.length >= 3 && k.includes(x))));
@@ -586,12 +587,14 @@ function cmdRender() {
   $('#cmdl .cmdi.on')?.scrollIntoView({block:'nearest'});
   $('#cmdq').setAttribute('aria-activedescendant', cmdItems.length ? 'cmdo' + cmdIdx : '');
 }
-function cmdOpen() { if (LOCKED) return; cmdBack = document.activeElement; $('#cmdk').classList.remove('hidden'); document.documentElement.style.overflow = 'hidden'; $('#cmdq').value = ''; cmdIdx = 0; cmdRender(); $('#cmdq').focus(); }
+function cmdOpen() { if (LOCKED || !$('#dlg').classList.contains('hidden')) return;   // not under an open question
+  cmdBack = document.activeElement; $('#cmdk').classList.remove('hidden'); document.documentElement.style.overflow = 'hidden'; $('#cmdq').value = ''; cmdIdx = 0; cmdRender(); $('#cmdq').focus(); }
 // focus goes back to where it was only with a keyboard and a mouse: on a phone it lit the search button up as focused (the field
 // before it counts as keyboard focus), and a phone has no keyboard path to keep
-function cmdClose() { $('#cmdk').classList.add('hidden'); document.documentElement.style.overflow = ''; if (matchMedia('(hover:hover)').matches) cmdBack?.focus?.({preventScroll:true}); }
+function cmdClose() { $('#cmdk').classList.add('hidden'); document.documentElement.style.overflow = document.body.classList.contains('sheet') ? 'hidden' : '';   // the coin's drawer keeps the page under it still
+  if (matchMedia('(hover:hover)').matches) cmdBack?.focus?.({preventScroll:true}); }
 $('#cmdx').onclick = cmdClose;
-function cmdRun(i) { const it = cmdItems[i]; if (!it) return; cmdClose(); if (/^[cg]:/.test(it.id)) recentAdd(it.id); it.run(); }
+function cmdRun(i) { const it = cmdItems[i]; if (!it) return; cmdClose(); ACC.closeAuth(); if (/^[cg]:/.test(it.id)) recentAdd(it.id); it.run(); }
 $('#cmdbtn').onclick = cmdOpen;
 if (/Mac|iPhone|iPad/.test(navigator.platform)) {
   $('#cmdbtn').title = $('#cmdbtn').title.replace('Ctrl K', '⌘K'); $('#cmdbtn kbd').textContent = '⌘K';
@@ -610,6 +613,7 @@ $('#cmdq').onkeydown = e => {
 $('#cmdl').onclick = e => { const b = e.target.closest('.cmdi'); if (b) cmdRun(+b.dataset.i); };
 $('#cmdl').onmousemove = e => { const b = e.target.closest('.cmdi'); if (b && +b.dataset.i !== cmdIdx) { cmdIdx = +b.dataset.i; $('#cmdl .cmdi.on')?.classList.remove('on'); b.classList.add('on'); $('#cmdq').setAttribute('aria-activedescendant', b.id); } };
 $('#cmdk').onclick = e => { if (e.target.id === 'cmdk') cmdClose(); };
+$('#cmdk').onmousedown = e => { if (e.target.id !== 'cmdq') e.preventDefault(); };   // the keys stay with the field: a press on a group's name took them
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); $('#cmdk').classList.contains('hidden') ? cmdOpen() : cmdClose(); }
 });

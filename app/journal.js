@@ -3,7 +3,7 @@
 // called by the page at the same place as before. The journals themselves (J, SJ, SB_MINE), closing by hand and the reset are with
 // the bot, app/bot.js; the page hands them over in start(): an import here would close a circle (bot.js imports this module).
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, SLOW_MS, SLOW_TXT, netErr, firstShow, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, reasonTag, METHOD_NAME, api, winOpen, winClosed} from './core.js';
+import {$, SLOW_MS, SLOW_TXT, netErr, firstShow, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, reasonTag, METHOD_NAME, api, winOpen, winClosed, winTop} from './core.js';
 import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {tradesPanel} from './trades.js';
@@ -413,7 +413,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('focusout', e => { if (e.target.matches?.('.hchart[data-eq]') && !EQH.sticky) eqHide(e.target); });
 $('#mclose').onclick = closeModal;
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#modal'))) { e.preventDefault(); closeModal(); } });   // not under the profile or a question
 // Tab stays inside the open card instead of walking the page behind it
 document.addEventListener('keydown', e => {
   if (e.key !== 'Tab' || $('#modal').classList.contains('hidden')) return;

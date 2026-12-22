@@ -107,8 +107,8 @@
   "rows": [
     {"id":"jt","what":"заголовок","board":"section[aria-label=\"Журнал без сделок\"] > div:last-child > div >> nth=0","site":"#jclosed .nil > b","props":["fs","fw","color","text"],"in":["StatesJr","StatesLightJr"]},
     {"id":"jp","what":"текст","board":"section[aria-label=\"Журнал без сделок\"] > div:last-child > div >> nth=1","site":"#jclosed .nil > p","rel":"jt","props":["y","fs","lh","color","text"],"in":["StatesJr","StatesLightJr"]},
-    {"id":"j1","what":"«На сервере 24/7»","board":"section[aria-label=\"Журнал без сделок\"] > div:last-child button >> nth=0","site":"#jclosed .nil button >> nth=0","props":["h","pad","radius","bg","color","fs","fw","text"],"in":["StatesJr","StatesLightJr"]},
-    {"id":"j2","what":"«Выбрать профиль»","board":"section[aria-label=\"Журнал без сделок\"] > div:last-child button >> nth=1","site":"#jclosed .nil button >> nth=1","rel":"j1","props":["h","pad","radius","color","fs","fw","text"],"in":["StatesJr","StatesLightJr"]},
+    {"id":"j1","what":"«На сервере 24/7»","board":"section[aria-label=\"Журнал без сделок\"] > div:last-child button >> nth=0","site":"#jclosed .nil button >> nth=0","props":["w","h","pad","radius","bg","color","fs","fw","text"],"in":["StatesJr","StatesLightJr"]},
+    {"id":"j2","what":"«Выбрать профиль»","board":"section[aria-label=\"Журнал без сделок\"] > div:last-child button >> nth=1","site":"#jclosed .nil button >> nth=1","rel":"j1","props":["w","h","pad","radius","color","fs","fw","text"],"in":["StatesJr","StatesLightJr"]},
     {"id":"bt","what":"заголовок","board":"section[aria-label=\"Бэктест до запуска\"] > div:last-child > div >> nth=0","site":"#btEmpty > b","props":["fs","fw","color","text"],"in":["StatesBt","StatesLightBt"]},
     {"id":"bp","what":"текст","board":"section[aria-label=\"Бэктест до запуска\"] > div:last-child > div >> nth=1","site":"#btEmpty > p","rel":"bt","props":["y","fs","lh","color","text"],"in":["StatesBt","StatesLightBt"]},
     {"id":"b1","what":"«Правила общего бота»","board":"section[aria-label=\"Бэктест до запуска\"] > div:last-child button >> nth=0","site":"#btEmpty button >> nth=0","props":["h","radius","bg","color","fs","fw","text"],"in":["StatesBt","StatesLightBt"]},
@@ -116,7 +116,7 @@
     {"id":"mt","what":"заголовок","board":"section[aria-label=\"Ошибка загрузки\"] > div:last-child > div >> nth=0","site":".tbl-err > b","props":["fs","fw","color","text"],"in":["StatesMk","StatesLightMk"]},
     {"id":"md","what":"точка","board":"section[aria-label=\"Ошибка загрузки\"] > div:last-child > div >> nth=0 >> span","site":".tbl-err > b > i","rel":"mt","props":["x","w","h","bg","radius"],"in":["StatesMk","StatesLightMk"]},
     {"id":"mp","what":"текст","board":"section[aria-label=\"Ошибка загрузки\"] > div:last-child > div >> nth=1","site":".tbl-err > span","rel":"mt","props":["y","fs","lh","color"],"in":["StatesMk","StatesLightMk"]},
-    {"id":"m1","what":"«Повторить сейчас»","board":"section[aria-label=\"Ошибка загрузки\"] > div:last-child button","site":".tbl-err button","props":["h","pad","radius","bg","color","fs","fw","text"],"in":["StatesMk","StatesLightMk"]}
+    {"id":"m1","what":"«Повторить сейчас»","board":"section[aria-label=\"Ошибка загрузки\"] > div:last-child button","site":".tbl-err button","props":["w","h","pad","radius","bg","color","fs","fw","text"],"in":["StatesMk","StatesLightMk"]}
   ],
   "known": []
 }

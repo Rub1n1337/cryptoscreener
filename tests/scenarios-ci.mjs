@@ -1207,6 +1207,7 @@ scenario('trade-card-load', async () => {
   const A = await tab(ctx); await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jclosed tr.row');
   const st = () => A.evaluate(() => { const w = document.querySelector('#tcvW'); return [w.classList.contains('first'), w.dataset.wait || '', document.querySelector('#tcvRetry').getClientRects().length > 0]; });
   mode = 'hang'; await A.click('#jclosed tr.row'); await A.waitForTimeout(300); eq(await st(), [true, 'Загружаю свечи…', false], 'on their way');
+  eq(await A.evaluate(() => { document.documentElement.dataset.theme = 'light'; const v = [getComputedStyle(document.querySelector('#tcvW')).backgroundColor, getComputedStyle(document.querySelector('#tcvW .cvsk .b')).fill]; delete document.documentElement.dataset.theme; return v; }), ['rgba(0, 0, 0, 0)', 'rgb(231, 231, 227)'], 'light: grey candles on the white window');
   mode = 'fail'; for (const r of held.splice(0)) await r.abort(); await until(A, () => document.querySelector('#tcvW').classList.contains('err'), null, 'failed'); eq(await st(), [false, '', true], 'said with a button');
   mode = ''; await A.click('#tcvRetry'); await until(A, () => !document.querySelector('#tcvW').matches('.err,.first'), null, 'came'); eq(await st(), [false, '', false], 'the chart');
   await A.keyboard.press('Escape'); await A.click('.jm[data-m=mine]'); await A.waitForSelector('#jclosed .nil');
@@ -1220,6 +1221,69 @@ scenario('away-line', async () => {
   await until(A, () => /Пока вас не было.*Общий бот.*Мой бот/.test(document.querySelector('#away').textContent), null, 'both bots are named'); ok(await seen(), 'the line is shown');
   await A.click('#away .away-x'); eq(await seen(), false, 'the cross closes it');
   await A.reload(); await quiet(A); await A.waitForTimeout(800); eq(await seen(), false, 'a reload does not bring it back');
+});
+
+// «Справка» without the network: the search asks for the terms once, says what didn't load, «Повторить» brings them
+scenario('help-search-offline', async () => {
+  const ctx = await context(fakeServer()); let down = true, asked = 0;
+  await ctx.route(/\/learn\.js/, r => { asked++; return down ? r.abort() : r.fallback(); });
+  const A = await tab(ctx, '#help'); await quiet(A); asked = 0;
+  await A.click('#helpQ'); await A.keyboard.type('спред'); await until(A, () => /Повторить/.test(document.querySelector('#hGloss').textContent), null, 'said with a button');
+  const n = asked; await A.waitForTimeout(1500); ok(n <= 2 && asked === n, 'not asked again by itself: ' + asked);
+  eq(await A.evaluate(() => !!document.querySelector('#helpNone').getClientRects().length), false, 'no «ничего не нашлось» while the terms are missing');
+  down = false; await A.locator('#hGloss button', { hasText: 'Повторить' }).click(); await until(A, () => [...document.querySelectorAll('#hGloss>b')].some(b => b.getClientRects().length && /Проскальзывание/.test(b.textContent)), null, 'the terms came and are filtered');
+  ctx.errors.splice(0, ctx.errors.length, ...ctx.errors.filter(e => !/ERR_FAILED/.test(e)));   // the refused request is the scenario's own
+});
+
+// one Esc closes one window — also when the keyboard is on the page (after a press on an empty place)
+scenario('one-esc-one-window', async () => {
+  const ctx = await context(fakeServer(), { ...botSeed('browser'), sr_jmode: 'shared' }), t0 = Date.now() - 864e5;
+  await ctx.route(/rest\/v1\/trades/, r => json(r, [{ id: 't1', sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, topen: t0, tclose: t0 + 36e5 }]));
+  const A = await tab(ctx, '#journal'), hid = s => A.evaluate(s => document.querySelector(s).classList.contains('hidden'), s);
+  const profile = async () => { await A.evaluate(() => document.querySelector('#acct').click()); await drawer(A, '#profDlg'); await A.click('#profileDataT'); eq(await A.evaluate(() => document.activeElement.tagName), 'BODY', 'the keyboard is on the page'); await A.keyboard.press('Escape'); await drawer(A, '#profDlg', false); await quiet(A); };
+  await A.waitForSelector('#jclosed tr.row'); await A.click('#jclosed tr.row'); await drawer(A, '#modal'); await profile(); eq(await hid('#modal'), false, 'the trade card stays'); await A.keyboard.press('Escape'); await drawer(A, '#modal', false);
+  await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); await setF(A, 'pfK', '2.5'); await profile(); eq([await hid('#bform'), await hid('#dlg')], [false, true], 'the form stays and asks nothing');
+  // a question: Esc after a press on its text; Ctrl+K does not open under it
+  await A.keyboard.press('Escape'); await dlgOpen(A); await A.keyboard.press('Control+KeyK'); await quiet(A); eq(await hid('#cmdk'), true, 'no search under a question');
+  await A.click('#dlg h3, #dlg p'); await A.keyboard.press('Escape'); await drawer(A, '#dlg', false); eq(await hid('#bform'), false, 'Esc refused the question only');
+});
+
+// Ctrl+K over other windows; a section opened by a command or «Назад» does not open under the profile
+scenario('search-over-windows', async () => {
+  const ctx = await context(fakeServer()), A = await tab(ctx); const pick = async (q, t) => { await A.keyboard.press('Control+KeyK'); await A.keyboard.type(q); await A.waitForTimeout(300); await A.click(`#cmdl .cmdi:has-text("${t}")`); await quiet(A); };
+  await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A);
+  await A.click('#acct'); await drawer(A, '#profDlg'); await A.goBack(); await quiet(A); eq(await A.evaluate(() => [location.hash.slice(0, 7), document.querySelector('#profDlg').classList.contains('hidden'), document.documentElement.classList.contains('win-open')]), ['#market', true, false], '«Назад» closes the profile');
+  await A.click('#acct'); await drawer(A, '#profDlg'); await pick('учёба', 'Учёба'); eq(await A.evaluate(() => [location.hash.slice(0, 6), document.querySelector('#profDlg').classList.contains('hidden')]), ['#learn', true], 'a command closes the profile');
+  // the coin's drawer on a tablet keeps the page under it still after Ctrl+K
+  await A.setViewportSize({ width: 900, height: 900 }); await A.evaluate(() => { location.hash = '#market'; }); await quiet(A); await A.click('#tb tr.row:nth-of-type(3)'); await until(A, () => document.body.classList.contains('sheet'), null, 'the coin');
+  const over = () => A.evaluate(() => document.documentElement.style.overflow); const was = await over(); await A.keyboard.press('Control+KeyK'); await quiet(A); await A.keyboard.press('Escape'); await quiet(A); eq([was, await over(), await A.evaluate(() => document.body.classList.contains('sheet'))], ['hidden', 'hidden', true], 'the drawer and its lock stay');
+  await A.keyboard.press('Escape'); await until(A, () => !document.body.classList.contains('sheet') && !document.documentElement.style.overflow, null, 'closed: the page scrolls');
+});
+
+// 320 px: the price in Ctrl+K is whole, its thousands spaced as in the table; the first visit's buttons are inside its card.
+// The phone's «Назад» closes the profile and stays in the section
+scenario('narrow-phone', async () => {
+  const ctx = await context(fakeServer(), { sr_intro: false }, UID1, true), A = await tab(ctx); await A.setViewportSize({ width: 320, height: 640 });
+  await until(A, () => document.querySelector('#intro').checkVisibility({ visibilityProperty: true }), null, 'the first visit');
+  ok(await A.evaluate(() => { const c = document.querySelector('#intro').getBoundingClientRect(), s = getComputedStyle(document.querySelector('#intro')); return document.querySelector('#introOk').getBoundingClientRect().right <= c.right - parseFloat(s.paddingRight) + 1; }), '«Понятно» inside the card');
+  await A.click('#introOk'); await quiet(A); await A.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, bubbles: true }))); await quiet(A);
+  if (await A.evaluate(() => document.querySelector('#cmdk').classList.contains('hidden'))) await A.click('#cmdbtn'); await quiet(A);
+  const cut = () => A.evaluate(() => [...document.querySelectorAll('#cmdl .cprice')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right > document.querySelector('#cmdl').getBoundingClientRect().right - 6 || e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent));
+  await A.evaluate(async () => { for (const r of (await import('/app/market.js')).rows) Object.assign(r, { rev: true, side: 'up', score: 10, kind: 'sig', confirmed: false }); });   // the widest row: a waiting signal
+  for (const q of ['a', '', 'e']) { await A.fill('#cmdq', q); await quiet(A); ok(await A.evaluate(() => document.querySelectorAll('#cmdl .cprice').length > 0), 'coins with prices'); eq(await cut(), [], 'whole prices: ' + q); }
+  await A.fill('#cmdq', 'btc'); await quiet(A); ok(await A.evaluate(() => /^\$\d{2,3}\s\d{3}$/.test(document.querySelector('#cmdl .cprice').textContent)), 'thousands spaced'); eq(await cut(), [], 'found: whole prices');
+  await A.click('.cmdx'); await quiet(A); await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A);
+  await A.evaluate(() => document.querySelector('#acct').click()); await drawer(A, '#profDlg'); await quiet(A); await A.goBack(); await drawer(A, '#profDlg', false); await quiet(A); eq(await A.evaluate(() => location.hash), '#journal', '«Назад» closes the profile only');
+});
+
+// the buttons of the empty, sign-in and first-visit blocks answer a press (canvas «Состояния элементов»): the --prs layer
+scenario('pressed-buttons', async () => {
+  const press = async (p, sel) => { await p.locator(sel).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(200); const b = await p.locator(sel).first().boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.waitForTimeout(250); await p.mouse.down(); await p.waitForTimeout(250);
+    const v = await p.locator(sel).first().evaluate(e => getComputedStyle(e).boxShadow); await p.mouse.move(2, 2); await p.mouse.up(); ok(/100px inset/.test(v), sel + ' pressed: ' + v); };
+  const out = await tab(await context(fakeServer(), {}, null)); await press(out, '#gateIn');
+  const A = await tab(await context(fakeServer(), { sr_seen: Date.now() - 14 * 36e5 }), '#backtest'); await quiet(A); await press(A, '#btEmpty button:nth-child(2)'); await press(A, '#btEmpty button.primary');
+  await A.click('#acct'); await drawer(A, '#profDlg'); await quiet(A); for (const s of ['#authOut', '#authOutAll', '#authDel']) await press(A, s); await A.keyboard.press('Escape');
+  const B = await tab(await context(fakeServer(), { sr_intro: false })); await until(B, () => document.querySelector('#intro').checkVisibility({ visibilityProperty: true }), null, 'the first visit'); await quiet(B); await press(B, '#introHelp'); await press(B, '#introOk');
 });
 
 // ---------- run ----------
