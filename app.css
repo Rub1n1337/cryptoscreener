@@ -3624,8 +3624,10 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #dlg .dlgbox{padding:0 16px calc(26px + env(safe-area-inset-bottom))}#dlg h3{margin:4px 0 0;font-size:19px;line-height:24px;font-weight:500}#dlg p{margin:12px 0 0;font-size:var(--fs-14);line-height:1.55;color:var(--mute)}
   #dlgR:not(.hidden){display:block;margin-top:12px;border-bottom:1px solid var(--line)}#dlgR>div{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:var(--fs-14);line-height:18px}#dlgR b{font-weight:500}#dlgR .num{font-family:var(--mono)}
   #dlgD .num{font-family:var(--mono)}
+  :root[data-theme=light]:not([data-glass="0"],[data-glass="3"]) :is(#dlg,#tcalSheet){background:var(--dim-soft)}   /* «Мягко», light: the dim of «Фильтры» instead of the whitish one; the glass itself is the same */
   :root[data-glass="0"] #dlg{background:var(--dim)}:root[data-glass="0"] #dlg .dlgbox{background:var(--sheet)}
   #dlg .dlga{gap:8px;margin-top:20px}#dlg .dlga button{height:50px;border:0;font-size:var(--fs-15);font-weight:500}#dlg .dlga button:not(.primary,.danger){background:var(--s3)}:root[data-theme=light] #dlg .dlga button:not(.primary,.danger){background:#E7E7E3}
+  :root[data-theme=light]:not([data-glass="0"],[data-glass="3"]) #dlg .dlga button:not(.primary,.danger){background:var(--line2)}   /* a step darker than the glass, whatever shows through it */
 }
 
 /* ---------- the backtest on a phone (BacktestPhone, BacktestTradesPhone, BacktestCoinsPhone, CalBt390; app/backtest.js): the answer first, what was
