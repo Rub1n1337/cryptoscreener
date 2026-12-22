@@ -352,6 +352,7 @@ class Live {
     }
     g.textAlign = 'left'; g.restore();
     if (!wide) hint('футпринт: приблизьте график, чтобы увидеть цифры');
+    return wide;   // the numbers are on the screen
   }
   // history and the far book from our server, when it follows this coin
   async fromServer() {

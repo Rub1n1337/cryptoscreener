@@ -39,34 +39,34 @@ const BOOK_IDS = ['dom', 'imb', 'act', 'obsum', 'heat', 'walls'], TRADE_IDS = ['
 // v4 Г4: each chart has its own (Pane.sel, Pane.hid); sel and hidden are the active chart's — the same Sets, for the page around it
 let sel = new Set(), hidden = new Set(), labels = true;      // chosen indicators, chosen-but-hidden ones (the eye), text labels on the chart
 // per-indicator settings (the gear next to a chosen indicator); values live in cfg and are saved in localStorage
-const stepParam = {k:'stepX', name:'Шаг цены: уровни склеиваются в строки по', min:0.5, max:10, step:0.5, def:1, u:v => { const p = act(); return p?.base ? '$' + niceNum(p.base * v) : v + '×'; }};
+const stepParam = {k:'stepX', name:'Шаг цены: уровни склеиваются в строки', min:0.5, max:10, step:0.5, def:1, u:v => { const p = act(); return p?.base ? '$' + niceNum(p.base * v) : v + '×'; }};
 const PARAMS = {
-  dom:[{k:'domStp', name:'Шаг цены стакана (колёсико над стаканом — то же)', min:0, max:17, step:1, def:0, u:v => { const p = act(); return v ? (p?.base ? '$' + niceNum(p.base * DOM_STEPS[v - 1]) : DOM_STEPS[v - 1] + '×') : 'авто — по масштабу'; }},
+  dom:[{k:'domStp', name:'Шаг цены стакана', tip:'Колёсико над стаканом меняет то же самое', min:0, max:17, step:1, def:0, u:v => { const p = act(); return v ? (p?.base ? '$' + niceNum(p.base * DOM_STEPS[v - 1]) : DOM_STEPS[v - 1] + '×') : 'авто — по масштабу'; }},
     {k:'domRows', name:'В режиме «авто»: высота строки', min:10, max:40, step:2, def:16, u:v => v + ' px'},
     {k:'domUnit', name:'Размер заявок', def:0, opts:[[0, 'в $'], [1, 'в монетах']]},
-    {k:'domAnchor', name:'Строки отсчитываются', def:0, opts:[[0, 'от текущей цены'], [1, 'от круглых уровней']]}],
+    {k:'domAnchor', name:'Строки отсчитываются', def:0, opts:[[0, 'от цены'], [1, 'от круглых']]}],
   act:[{k:'actWin', name:'За сколько секунд', def:30, opts:[[10, '10 с'], [30, '30 с'], [60, '1 мин'], [120, '2 мин']]}],
   imb:[{k:'imbRange', name:'Зона подсчёта у цены', min:0.2, max:3, step:0.1, def:1, u:v => '±' + v + '%'}],
-  heat:[{k:'heatScheme', name:'Цвет', def:1, opts:[[0, 'жёлто-синий'], [1, 'покупка / продажа'], [2, 'моно']]},
+  heat:[{k:'heatScheme', name:'Цвет', def:1, opts:[[0, 'жёлто-синий'], [1, 'сторона', 'Покупка — зелёным, продажа — красным'], [2, 'моно']]},
     {k:'heatOp', name:'Непрозрачность', min:20, max:100, step:5, def:70, u:v => v + '%'},
-    {k:'heatFloor', name:'Порог отсечения: слабее — не рисовать', min:0, max:50, step:1, def:12, u:v => v + '% от самых плотных'},
+    {k:'heatFloor', name:'Порог отсечения: слабее — не рисовать', min:0, max:50, step:1, def:12, tip:'В процентах от самых плотных уровней', u:v => v + '%'},
     {k:'heatCut', name:'Контраст: самые яркие — верхние', min:0.5, max:20, step:0.5, def:3, u:v => v + '% уровней'}, stepParam],
-  walls:[{k:'domRange', name:'Искать стены в пределах (дальше ±1–2% — только с сервером)', min:0.5, max:15, step:0.5, def:M.WALL.range, u:v => '±' + v + '%'},
-    {k:'wallAlert', name:'Уведомлять о новой стене от', min:0, max:50e6, step:1e6, def:5e6, u:v => v ? '$' + fmtUsd(v) : 'не уведомлять'},
+  walls:[{k:'domRange', name:'Искать стены в пределах', min:0.5, max:15, step:0.5, def:M.WALL.range, u:v => '±' + v + '%'},
+    {k:'wallAlert', name:'Уведомлять о новой стене от', min:0, max:50e6, step:1e6, def:5e6, u:v => v ? '$' + fmtUsd(v).replace('.0', '') : 'не уведомлять'},
     {k:'wallX', name:'Стена — во сколько раз больше обычного уровня', min:2, max:20, step:1, def:M.WALL.x, u:v => v + '×'},
-    {k:'wallMin', name:'И не меньше', min:5e3, max:2e6, step:5e3, def:M.WALL.min, u:v => '$' + fmtUsd(v)},
+    {k:'wallMin', name:'И не меньше', min:5e3, max:2e6, step:5e3, def:M.WALL.min, u:v => '$' + fmtUsd(v).replace('.0', '')},
     {k:'wallN', name:'Стен с каждой стороны', min:1, max:5, step:1, def:M.WALL.n, u:v => v}],   // the defaults: math.js WALL (the coin card uses them too)
   bubbles:[{k:'bubPct', name:'Показывать самые крупные сделки', min:0.2, max:5, step:0.1, def:1.5, u:v => v + '% от всех'},
     {k:'bubMin', name:'И не меньше', min:1e3, max:1e6, step:1e3, def:5e3, u:v => '$' + fmtUsd(v)}],
-  mk:[{k:'mkMode', name:'Что отмечать', def:0, opts:[[0, 'покупки / продажи'], [1, 'перевес на уровне'], [2, 'общий объём']]},
+  mk:[{k:'mkMode', name:'Что отмечать', def:0, opts:[[0, 'стороны', 'Крупные покупки и продажи'], [1, 'перевес', 'Перевес одной стороны на уровне'], [2, 'объём', 'Общий объём уровня']]},
     {k:'mkTop', name:'Отмечать самые крупные уровни', min:0.5, max:10, step:0.5, def:2, u:v => v + '% от видимых'},
-    {k:'mkLines', name:'Линии вправо, пока цена не вернётся к уровню', def:1, opts:[[0, 'выкл'], [1, 'вкл']]}],
-  fp:[{k:'fpImb', name:'Подсвечивать перевес (покупки к продажам уровнем ниже и наоборот)', def:3, opts:[[0, 'выкл'], [2, '2×'], [3, '3×'], [4, '4×']]},
-    {k:'fpStep', name:'Шаг строк (авто — средний размах свечи / 10)', min:0, max:12, step:1, def:0, u:v => { const p = act(); return v ? (p?.base ? '$' + niceNum(p.base * BOOK_STEPS[v - 1]) : BOOK_STEPS[v - 1] + '×') : 'авто'; }}],   // the steps fpStepFor uses
+    {k:'mkLines', name:'Линии вправо, пока цена не вернётся', def:1, opts:[[0, 'выкл'], [1, 'вкл']]}],
+  fp:[{k:'fpImb', name:'Подсвечивать перевес', tip:'Покупки к продажам уровнем ниже и наоборот', def:3, opts:[[0, 'выкл'], [2, '2×'], [3, '3×'], [4, '4×']]},
+    {k:'fpStep', name:'Шаг строк', tip:'Авто — средний размах свечи, делённый на 10', min:0, max:12, step:1, def:0, u:v => { const p = act(); return v ? (p?.base ? '$' + niceNum(p.base * BOOK_STEPS[v - 1]) : BOOK_STEPS[v - 1] + '×') : 'авто'; }}],   // the steps fpStepFor uses
   vp:[{k:'vpPx', name:'Толщина строки профиля', min:2, max:10, step:1, def:4, u:v => v + ' px'},
     {k:'vpW', name:'Ширина профиля', min:10, max:50, step:5, def:22, u:v => v + '% графика'}],
   vwap:[{k:'vwapPer', name:'С начала', def:0, opts:[[0, 'дня'], [1, 'недели'], [2, 'месяца']]},
-    {k:'vwapBand', name:'Полосы отклонения (σ по объёму)', def:0, opts:[[0, 'выкл'], [1, '±1σ'], [2, '±1σ и ±2σ']]}],
+    {k:'vwapBand', name:'Полосы отклонения', tip:'σ считается по объёму', def:0, opts:[[0, 'выкл'], [1, '±1σ'], [2, '±1σ, ±2σ']]}],
   bb:[{k:'bbN', name:'Длина канала', min:20, max:300, step:10, def:210, u:v => v + ' свечей'},
     {k:'bbK', name:'Ширина канала', min:1.5, max:4, step:0.5, def:3, u:v => v + 'σ'}],
 };
@@ -625,9 +625,10 @@ class Pane {
         if (this.on('tape') && !aside) this.drawTape(g, G);
         this.drawLevels(g, G, lv);
         if (this.on('heat') && !mirror) this.drawHeatHover(g, G, hI, hY);
-        if (this.on('fp')) this.drawFootprint(g, G);
-        if (this.on('mk')) this.drawMarkers(g, G);
-        if (this.on('bubbles')) this.drawBubbles(g, G);
+        const nums = this.on('fp') && this.drawFootprint(g, G);
+        // while the clusters' numbers are readable, the markers and the bubbles go out: the same trades twice (IndicatorRules)
+        if (this.on('mk') && !nums) this.drawMarkers(g, G);
+        if (this.on('bubbles') && !nums) this.drawBubbles(g, G);
         if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);

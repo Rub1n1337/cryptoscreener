@@ -281,11 +281,11 @@ function openPop(anchor, html, cls = '') {
   pop.style.top = Math.max(8, anchor.closest?.('#bFoot') ? a.top - host.top - h - 10 : clamp(a.bottom - host.top + (ui.full() ? 8 : 6), vTop, Math.max(vTop, vBot))) + 'px';   // the footer's windows open upwards (ChartFull)
   popFor?.removeAttribute('aria-expanded'); popFor = anchor.getBoundingClientRect ? anchor : null; if (popFor?.hasAttribute('aria-haspopup')) popFor.setAttribute('aria-expanded', 'true');
   popAt = performance.now();
-  pop.querySelector('textarea, [data-tf].on, [data-range].on, input')?.focus({preventScroll:true});
+  (cls === 'cfg' ? pop : pop.querySelector('textarea, [data-tf].on, [data-range].on, input'))?.focus({preventScroll:true});
   // a phone: a sheet along the bottom on the site's window layer — «Назад» and the handle close it (the handle is made with the content, which is rebuilt each time)
   if (K.isPhone()) { K.winOpen?.(pop, pop, closePop, null); K.grab?.(pop, pop.querySelector('h4'), closePop); }
 }
-const closePop = () => { $('#bPop').classList.add('hidden'); popFor?.removeAttribute('aria-expanded'); popFor = null; K.winClosed?.($('#bPop')); const s = $('#bPop .bsym'); if (s) $('#bCoinBtn').before(s); };
+const closePop = () => { if (cfgId) { cfgId = null; renderChips(); } $('#bPop').classList.add('hidden'); popFor?.removeAttribute('aria-expanded'); popFor = null; K.winClosed?.($('#bPop')); const s = $('#bPop .bsym'); if (s) $('#bCoinBtn').before(s); };
 const head = t => `<h4>${t}<button data-close aria-label="Закрыть">${ic('x')}</button></h4>`;
 // a cheat sheet of chart gestures, behind the "?" on every chart
 function helpPop(btn) {
@@ -410,13 +410,24 @@ function rangePop() {
 // settings of one indicator, next to the chart (like order-flow terminals): choices as segmented buttons, numbers as
 // sliders with the value on the right; changes apply at once
 const ctl = p => p.opts
-  ? `<div class="pf"><span>${p.name}</span><div class="pseg" role="group" aria-label="${p.name}">${p.opts.map(([v, l]) => `<button data-k="${p.k}" data-val="${v}" class="${C(p.k) === v ? 'on' : ''}" aria-pressed="${C(p.k) === v}">${l}</button>`).join('')}</div></div>`
-  : `<label class="pf"><span>${p.name}<b data-v="${p.k}">${p.u(C(p.k))}</b></span><input type="range" data-k="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${C(p.k)}"></label>`;
+  ? `<div class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}</span><div class="cf-s" role="group" aria-label="${p.name}">${p.opts.map(([v, l, t]) => `<button data-k="${p.k}" data-val="${v}" class="${C(p.k) === v ? 'on' : ''}" aria-pressed="${C(p.k) === v}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('')}</div></div>`
+  : `<label class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}<b data-v="${p.k}">${p.u(C(p.k))}</b></span><input type="range" data-k="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${C(p.k)}" style="--k:${cfgK(p)}" aria-valuetext="${p.u(C(p.k))}"><span class="cf-e"><i>${p.u(p.min)}</i><i>${p.u(p.max)}</i></span></label>`;
+const cfgK = p => ((C(p.k) - p.min) / (p.max - p.min)).toFixed(3);
+// v4 (IndicatorSettings, IndicatorAll): the window of one indicator — its name in short words, the eye, the numbers, «По умолчанию» and
+// «Убрать с графика». An indicator without settings has the same window: the eye and the removal
+const CHINT = {act:'где за последние секунды заявки ставили и снимали', imb:'доля покупателей и продавцов у цены', walls:'заявок намного больше обычного', fp:'покупки × продажи по ценам внутри свечи', mk:'уровни внутри свечей, где прошло особенно много',
+  vp:'объём по ценам в видимой части', vwap:'средняя цена с учётом объёма', bb:'лог-канал, как на рынке'};
+const CNOTE = {walls:'По умолчанию — те же пороги, что у стен в карточке монеты на «Рынке». Дальше ±1–2% от цены стены видны только с данными нашего сервера.'};
+let cfgId = null;   // whose window is open: its chip has a gold ring
+const cfgChip = id => act()?.el.querySelector(`.bchips [data-lchip="${id}"]`) || (PHONE.matches && $(`#bPhChips [data-lchip="${id}"]`));
 function cfgPop(id, anchor) {
-  const it = ITEMS.find(x => x.id === id), P = PARAMS[id];
-  openPop(anchor || $('#bIndBtn'), head(it.name) + `<p class="phint" style="margin:-4px 0 12px">${it.hint}</p><div class="sel-cfg">${P.map(ctl).join('')}</div>`
-    + `<div class="pact"><button data-back>Все индикаторы</button><button data-def="${id}">По умолчанию</button></div>`, 'cfg');
-  cfgAnchor = anchor;
+  const it = ITEMS.find(x => x.id === id), P = PARAMS[id] || [], off = hidden.has(id);
+  if (!anchor || anchor.isConnected === false) anchor = cfgChip(id) || $('#bIndBtn');   // the chips are drawn anew with every change
+  openPop(anchor, `<h4 class="cfg-h"><svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg><span><b>${it.name}</b><span>${CHINT[id] || it.hint}</span></span>`
+    + (PHONE.matches ? '' : `<button data-hide="${id}" aria-pressed="${off}" aria-label="${off ? 'Показать' : 'Скрыть'} на графике" title="${off ? 'Показать' : 'Скрыть'} на графике">${ic(off ? 'eyeoff' : 'eye')}</button>`) + `<button data-close aria-label="Закрыть">${ic('x')}</button></h4>`
+    + P.map(ctl).join('') + (CNOTE[id] ? `<p class="cfg-n">${CNOTE[id]}</p>` : '')
+    + `<div class="cfg-a${P.length ? '' : ' one'}">${P.length ? `<button data-def="${id}">${ic('reset')}По умолчанию</button>` : ''}<button data-rm="${id}">${ic('bin')}Убрать с графика</button></div>`, 'cfg');
+  cfgAnchor = anchor; cfgId = id; renderChips();
 }
 let cfgAnchor = null;
 const SHAPE = {trend:'Трендовая линия', ray:'Луч', rect:'Прямоугольник'};
@@ -477,7 +488,8 @@ function wirePop() {
     if (ds.layset) { closePop(); setLayout(+ds.layset); }
     if (ds.tf) { p.tf = ds.tf; if (p.range > maxDays(p.tf)) p.range = 0; savePanes(); syncBar(); closePop(); p.restart(); }
     if (ds.range != null && ds.range !== '') { p.range = +ds.range; savePanes(); syncBar(); closePop(); p.restart(); }
-    if ('back' in ds) { closePop(); openInd(); }
+    if (ds.hide) { hidden.has(ds.hide) ? hidden.delete(ds.hide) : hidden.add(ds.hide); saveInd(); cfgPop(ds.hide, cfgAnchor); pop.querySelector('[data-hide]')?.focus(); }
+    if (ds.rm) { sel.delete(ds.rm); hidden.delete(ds.rm); saveInd(); closePop(); }
     if (ds.def) { for (const q of PARAMS[ds.def]) delete cfg[q.k]; applyCfg(); cfgPop(ds.def, cfgAnchor); }
     if (ds.val != null && ds.k) { cfg[ds.k] = +ds.val; pop.querySelectorAll(`[data-k="${ds.k}"][data-val]`).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); applyCfg(); }
     if (ds.col) { noteDraft.col = ds.col; pop.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); }
@@ -488,7 +500,7 @@ function wirePop() {
   pop.addEventListener('input', e => {
     const k = e.target.dataset?.k; if (!k) return;
     cfg[k] = +e.target.value; const q = ALLP.find(x => x.k === k);
-    pop.querySelectorAll(`[data-v="${k}"]`).forEach(b => b.textContent = q.u(cfg[k])); applyCfg();
+    pop.querySelectorAll(`[data-v="${k}"]`).forEach(b => b.textContent = q.u(cfg[k])); e.target.style.setProperty('--k', cfgK(q)); e.target.setAttribute('aria-valuetext', q.u(cfg[k])); applyCfg();
   });
   pop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'bNoteT' && !e.shiftKey) { e.preventDefault(); saveNote(); } if (e.key === 'Enter' && e.target.id === 'bGoDate') { e.preventDefault(); goDate(); }
     if (e.key === 'Enter' && e.target.id === 'bSetN') { e.preventDefault(); pop.querySelector('[data-setname]').click(); } });
@@ -634,7 +646,7 @@ function renderChips() {
 }
 function paneChips(p) {
   const hidden = p.hid;
-  const html = chipIds(p).map(id => { const off = hidden.has(id); return `<button class="lchip${off ? ' off' : ''}" data-lchip="${id}" title="${esc(ITEMS.find(x => x.id === id).name)}: ${PARAMS[id] ? 'настройки' : 'в окне индикаторов'}${off ? ' (скрыт)' : ''}">${layout > 1 ? '' : `<svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg>`}${chipName(id)}</button>`; }).join('');
+  const html = chipIds(p).map(id => { const off = hidden.has(id); return `<button class="lchip${off ? ' off' : ''}${id === cfgId && p === act() ? ' cfg' : ''}" data-lchip="${id}" title="${esc(ITEMS.find(x => x.id === id).name)}: ${PARAMS[id] ? 'настройки' : 'скрыть или убрать'}${off ? ' (скрыт)' : ''}">${layout > 1 ? '' : `<svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg>`}${chipName(id)}</button>`; }).join('');
   const box = p.el.querySelector('.bchips'); if (box.innerHTML !== html) box.innerHTML = html;
 }
 function wireChips() {
@@ -642,7 +654,7 @@ function wireChips() {
     const b = e.target.closest('.bchips button,.bphc button'); if (!b) return;
     const ds = b.dataset;
     if ('chips' in ds) { chipsOpen = !chipsOpen; K.save('sr_bchips', chipsOpen); renderChips(); return; }
-    if (ds.lchip) { const id = ds.lchip; setTimeout(() => PARAMS[id] ? cfgPop(id, b) : openInd()); }
+    if (ds.lchip) { const id = ds.lchip; setTimeout(() => cfgPop(id, b)); }
   });
   // with 2 and 4 charts the chips are one line: the wheel over it scrolls it sideways
   $('#bPanes').addEventListener('wheel', e => {
@@ -656,25 +668,29 @@ const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 const ICONS = {dom:'dom', imb:'imb', act:'act', tape:'tape', obsum:'sigma', heat:'heat', walls:'wall', bubbles:'bubble', vol:'volbars', delta:'delta', cvd:'cvd', trades:'trades', dtint:'tint',
   liq:'liq', liqheat:'liqheat', oi:'oi', fp:'fp', mk:'mk', vp:'vp', poc:'poc', dpoc:'dpoc', frvp:'range', vwap:'vwap', vwapv:'vwapv', bb:'channel', rsi:'rsi', fibt:'fib', rafft:'raff'};
 function renderInd() {
+  // drawn anew with every press: the keyboard stays on what it pressed
+  const a = document.activeElement, box = ['bIndSets', 'bQuick', 'bCats', 'bSel'].find(i => $('#' + i).contains(a)), key = box && ['iset', 'tog', 'eye', 'cfg'].find(k => a.dataset[k]), was = key && a.dataset[key];
+  drawInd();
+  if (key) $(`#${box} [data-${key}="${CSS.escape(was)}"]`)?.focus({preventScroll:true});
+}
+const ICOLS = [[0], [1, 2], [3, 4, 5, 6]];   // the board's columns of the groups
+function drawInd() {
   const ph = PHONE.matches, n = ph ? shown().length : sel.size; ['#bIndN', '#bIndN2', '#bIndN3'].forEach(s => $(s).textContent = n);
   if (act()) $('#bIndN').textContent = chipIds(act()).length;   // as many as labels on the chart (ChartBook)
   $('#bIndN').classList.toggle('hidden', !n);   // the button's own count only when something is on: a «0» read as a fault
-  $('#bQuick').innerHTML = QUICK.map(id => { const it = ITEMS.find(x => x.id === id); return `<button class="ind-chip${sel.has(id) ? ' on' : ''}" data-tog="${id}">${ic(sel.has(id) ? 'check' : 'plus')}${it.name}</button>`; }).join('');
+  $('#bQuick').innerHTML = QUICK.map(id => { const it = ITEMS.find(x => x.id === id); return `<button class="ind-chip${sel.has(id) ? ' on' : ''}" data-tog="${id}" aria-pressed="${sel.has(id)}">${ic(ICONS[id])}${it.name}</button>`; }).join('');
+  const own = act()?.set; $('#bIndSets').innerHTML = [...SETS, ...ownSets()].map(s => `<button class="tab${s.id === own ? ' on' : ''}" data-iset="${esc(s.id)}" aria-pressed="${s.id === own}">${esc(s.n)}</button>`).join('');
   const q = $('#bIndQ').value.trim().toLowerCase();
   if (ph) return phoneInd(q);
-  $('#bCats').innerHTML = CATS.map(c => {
-    const items = c.items.filter(it => !q || (it.name + ' ' + it.hint).toLowerCase().includes(q)); if (!items.length) return '';
-    const cnt = items.filter(it => sel.has(it.id)).length;
-    return `<details class="ind-cat"${q || cnt ? ' open' : ''}><summary>${c.name}${cnt ? ` <span class="ind-n">${cnt}</span>` : ''}</summary>`
-      + items.map(it => `<div class="ind-it${sel.has(it.id) ? ' on' : ''}${it.soon ? ' soon' : ''}"><span class="ii">${ic(ICONS[it.id] || 'sliders')}</span><span class="it"><b>${it.name}</b><span>${it.soon ? 'скоро · ' : ''}${it.hint}</span></span>`
-        + (it.soon ? '' : it.tool ? `<button data-usetool="${it.tool === true ? it.id : it.tool}" title="Взять инструмент" aria-label="Взять инструмент: ${it.name}">${ic(ICONS[it.id] || 'range')}</button>` : `<button data-tog="${it.id}" aria-label="${sel.has(it.id) ? 'Убрать' : 'Добавить'} ${it.name}">${ic(sel.has(it.id) ? 'check' : 'plus')}</button>`) + '</div>').join('') + '</details>';
-  }).join('') || '<div class="mute" style="padding:12px">Ничего не нашлось.</div>';
-  $('#bSel').innerHTML = [...sel].map(id => { const it = ITEMS.find(x => x.id === id);
-    return `<div class="sel-it"><span class="${hidden.has(id) ? 'off' : ''}">${it.name}</span>`
-      + `<button data-eye="${id}" aria-label="${hidden.has(id) ? 'Показать' : 'Скрыть'} ${it.name}" title="${hidden.has(id) ? 'Показать' : 'Скрыть'}">${ic(hidden.has(id) ? 'eyeoff' : 'eye')}</button>`
-      + (PARAMS[id] ? `<button data-cfg="${id}" aria-label="Настройки: ${it.name}" title="Настройки — откроются рядом с графиком">${ic('gear')}</button>` : '')
-      + `<button data-tog="${id}" aria-label="Убрать ${it.name}" title="Убрать">${ic('x')}</button></div>`; }).join('')
-    || '<div class="faint" style="font-size:13px">Ничего не выбрано — только свечи и объём.</div>';
+  const row = it => { const y = sel.has(it.id); return `<button class="ir${y ? ' on' : ''}" title="${it.tool ? 'Нарисовать: ' : ''}${it.hint}" ${it.tool ? `data-usetool="${it.tool === true ? it.id : it.tool}"` : `data-tog="${it.id}" role="checkbox" aria-checked="${y}"`}${it.soon ? ' disabled' : ''}>${ic(ICONS[it.id] || 'sliders')}<span>${it.name}</span>${it.tool ? `<em>${ic('pen')}</em>` : `<b>${y ? ic('check') : ''}</b>`}</button>`; };
+  const grp = i => { const c = CATS[i], L = c.items.filter(it => !q || (it.name + ' ' + it.hint).toLowerCase().includes(q)); return L.length ? `<div class="ir-g">${c.name}${i < 2 ? '<span>вживую</span>' : ''}</div>` + L.map(row).join('') : ''; };
+  const cols = ICOLS.map(g => g.map(grp).join(''));
+  $('#bCats').innerHTML = cols.some(Boolean) ? cols.map(h => `<div>${h}</div>`).join('') : '<div class="mute">Ничего не нашлось.</div>';
+  const sub = {bb:`${C('bbN')} · ${C('bbK')}`, rsi:'14'};
+  $('#bSel').innerHTML = [...sel].map(id => { const it = ITEMS.find(x => x.id === id), off = hidden.has(id);
+    return `<div class="sel-it${off ? ' off' : ''}"><button class="si-n" data-cfg="${id}" title="Настройки — откроются рядом с графиком"><svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg><span>${it.name}</span>${sub[id] ? `<i>${sub[id]}</i>` : ''}</button>`
+      + `<button data-eye="${id}" aria-label="${off ? 'Показать' : 'Скрыть'} ${it.name}" title="${off ? 'Показать' : 'Скрыть'}">${ic(off ? 'eyeoff' : 'eye')}</button><button data-tog="${id}" aria-label="Убрать ${it.name}" title="Убрать">${ic('x')}</button></div>`; }).join('')
+    || '<div class="faint">Ничего не выбрано — только свечи.</div>';
 }
 // a phone (ChartPhoneInd): one list — what is chosen on top, then the groups; a row turns its indicator on and off
 function phoneInd(q) {
@@ -714,6 +730,7 @@ function wire() {
     if (e.target.closest('[data-indclear]')) { sel.clear(); hidden.clear(); saveInd(); }
     if (t) { PHONE.matches && hidden.has(t) ? hidden.delete(t) : sel.has(t) ? (sel.delete(t), hidden.delete(t)) : sel.add(t); oneOf(t); saveInd(); }
     if (eye) { hidden.has(eye) ? hidden.delete(eye) : hidden.add(eye); saveInd(); }
+    const st = e.target.closest('[data-iset]')?.dataset.iset; if (st) useSet(st);
     if (cf) { closeInd(); setTimeout(() => cfgPop(cf)); }
     const ut = e.target.closest('[data-usetool]')?.dataset.usetool; if (ut) { closeInd(); setTool(ut); }
   });

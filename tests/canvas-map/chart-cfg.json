@@ -1,0 +1,31 @@
+{
+  "title": "Окно настроек индикатора: «Стены в стакане»",
+  "wave": "13",
+  "about": "Место окна зависит от чипа под ним: сверяются размеры и строки внутри. Стекло выключено.",
+  "site": {"hash":"#coin/BTC","ready":"!!document.querySelector('#cExp')","do":[{"eval":"localStorage.setItem('sr_glass', '0'); document.documentElement.dataset.glass = '0'"},{"eval":"localStorage.setItem('sr_bsets', JSON.stringify([{id:'u1', n:'Утро BTC', tf:'1m', mkt:'spot', ind:['dom'], tab:'book'}]))","wait":50},{"eval":"document.querySelector('#cExp').click()","wait":1500},{"click":"#bSetBtn"},{"click":"#bPop [data-set=ob]","wait":900},{"click":"#bPanes .lchip[data-lchip=walls]","wait":500}]},
+  "variants": [
+    {"board":"IndicatorSettings","theme":"dark"},
+    {"board":"IndicatorSettingsLight","theme":"light"}
+  ],
+  "rows": [
+    {"id":"win","what":"окно","board":".win[role=dialog]","site":"#bPop","props":["w","h","bg","radius","pad"]},
+    {"id":"n","what":"имя","board":".win[role=dialog] > div >> nth=0 >> :scope > div > span >> nth=0","site":"#bPop .cfg-h b","rel":"win","props":["x","y","text","fs","fw","color"]},
+    {"id":"h","what":"пояснение","board":".win[role=dialog] > div >> nth=0 >> :scope > div > span >> nth=1","site":"#bPop .cfg-h span span","rel":"win","props":["x","y","text","fs","fw","color"]},
+    {"id":"eye","what":"глаз","board":".win[role=dialog] button[title='Скрыть на графике']","site":"#bPop [data-hide]","rel":"win","props":["x","w","h","color"]},
+    {"id":"x","what":"закрыть","board":".win[role=dialog] button[aria-label='Закрыть']","site":"#bPop [data-close]","rel":"win","props":["x","w","h","color"]},
+    {"id":"p0","what":"строка 1","board":".win[role=dialog] .p >> nth=0","site":"#bPop .cf >> nth=0","rel":"win","props":["x","y","w","h"]},
+    {"id":"p0n","what":"её имя","board":".win[role=dialog] .p >> nth=0 >> .h > span","site":"#bPop .cf >> nth=0 >> .cf-h","rel":"win","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"p0v","what":"её число","board":".win[role=dialog] .p >> nth=0 >> .h b","site":"#bPop .cf >> nth=0 >> .cf-h b","rel":"win","props":["x","font","text","fs","fw","color"]},
+    {"id":"p1","what":"строка 2","board":".win[role=dialog] .p >> nth=1","site":"#bPop .cf >> nth=1","rel":"win","props":["x","y","w","h"]},
+    {"id":"p1n","what":"её имя","board":".win[role=dialog] .p >> nth=1 >> .h > span","site":"#bPop .cf >> nth=1 >> .cf-h","rel":"win","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"p1v","what":"её число","board":".win[role=dialog] .p >> nth=1 >> .h b","site":"#bPop .cf >> nth=1 >> .cf-h b","rel":"win","props":["x","font","text","fs","fw","color"]},
+    {"id":"p4","what":"строка 5","board":".win[role=dialog] .p >> nth=4","site":"#bPop .cf >> nth=4","rel":"win","props":["x","y","w","h"]},
+    {"id":"p4n","what":"её имя","board":".win[role=dialog] .p >> nth=4 >> .h > span","site":"#bPop .cf >> nth=4 >> .cf-h","rel":"win","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"p4v","what":"её число","board":".win[role=dialog] .p >> nth=4 >> .h b","site":"#bPop .cf >> nth=4 >> .cf-h b","rel":"win","props":["x","font","text","fs","fw","color"]},
+    {"id":"e","what":"край шкалы","board":".win[role=dialog] .p >> nth=0 >> :scope > div >> nth=2 >> span >> nth=0","site":"#bPop .cf >> nth=0 >> .cf-e i >> nth=0","rel":"win","props":["x","y","font","text","fs","fw","color"]},
+    {"id":"nt","what":"примечание","board":".win[role=dialog] > div >> nth=-2","site":"#bPop .cfg-n","rel":"win","props":["x","y","w","text","fs","fw","color"]},
+    {"id":"d","what":"«По умолчанию»","board":".win[role=dialog] .btn >> nth=0","site":"#bPop [data-def]","rel":"win","props":["x","y","w","h","bg","radius","text","fs","fw","color"]},
+    {"id":"r","what":"«Убрать с графика»","board":".win[role=dialog] .btn >> nth=1","site":"#bPop [data-rm]","rel":"win","props":["x","y","w","h","bg","radius","text","fs","fw","color"]}
+  ],
+  "known": []
+}

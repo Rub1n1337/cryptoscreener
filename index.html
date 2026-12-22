@@ -95,6 +95,7 @@
   <symbol id="i-user" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.4-5.3M5 4.5V8.2h3.7"/></symbol>  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5z"/></symbol>  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M5 7h14M10 4.5h4M7 7l.8 12h8.4L17 7M10.3 10.5v5M13.7 10.5v5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5h9M4 9h13M4 13h6M4 17h11"/><path d="M20 4v16" opacity=".5"/></symbol>
   <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></symbol>
@@ -312,10 +313,10 @@
 </div></div>
     <!-- indicator picker, modelled on the "Индикаторы" window of order-flow terminals -->
     <div id="bInd" class="cmdk hidden"><div class="cmdbox indbox" tabindex="-1" role="dialog" aria-modal="true" aria-label="Индикаторы">
-      <div class="ind-h"><b>Индикаторы <span class="ind-n" id="bIndN2">0</span></b><button class="ind-cl" data-indclear>Очистить</button><button class="icon" id="bIndClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="ind-h"><b>Индикаторы <span class="ind-n" id="bIndN2">0</span></b><div class="ind-set"><span>Набор</span><div class="seg" id="bIndSets" role="group" aria-label="Готовый набор"></div></div><button class="ind-cl" data-indclear>Очистить</button><button class="icon" id="bIndClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div class="ind-quick"><div class="cmdg">Быстрый выбор</div><div id="bQuick" class="ind-chips"></div></div>
       <div class="cmdin"><svg class="i"><use href="#i-search"/></svg><input id="bIndQ" placeholder="Найти индикатор…" autocomplete="off"></div>
-      <div class="ind-body"><div id="bCats" class="ind-cats"></div><div class="ind-sel"><div class="ind-selh"><b>Выбрано · <span id="bIndN3">0</span></b><button id="bIndClear" data-indclear>Очистить</button></div><label class="ind-lbl" title="Текст у стен, VWAP, POC и подсказки на графике"><input type="checkbox" id="bLabels" checked> подписи на графике</label><label class="ind-lbl" title="Сколько осталось до закрытия свечи — рядом с ценой на шкале"><input type="checkbox" id="bCount"> время до закрытия свечи</label><label class="ind-lbl" title="Верхняя граница, середина и нижняя граница канала — ценниками на шкале, как текущая цена"><input type="checkbox" id="bChp"> цены канала на шкале</label><div id="bSel"></div></div></div>
+      <div class="ind-body"><div id="bCats" class="ind-cats"></div><div class="ind-sel"><div class="ind-selh"><b>Выбрано · <span id="bIndN3">0</span></b><button id="bIndClear" data-indclear>Очистить</button></div><div id="bSel"></div><div class="ind-ls"><label class="ind-lbl" title="Текст у стен, VWAP, POC и подсказки на графике"><input type="checkbox" id="bLabels" checked> Подписи на графике</label><label class="ind-lbl" title="Сколько осталось до закрытия свечи — рядом с ценой на шкале"><input type="checkbox" id="bCount"> Время до закрытия свечи</label><label class="ind-lbl" title="Верхняя граница, середина и нижняя граница канала — ценниками на шкале, как текущая цена"><input type="checkbox" id="bChp"> Цены канала на шкале</label></div><p class="ind-note">Подписи — текст у стен, VWAP, POC и подсказки на графике. Живые индикаторы копят данные с момента включения; пока они выключены, поток Binance не идёт.</p></div></div>
       <div class="ind-f"><button class="primary" id="bIndDone">Готово</button></div>
     </div></div>
 <div class="wrap">
@@ -524,7 +525,7 @@
           </div>
           <div class="bfoot" id="bFoot" role="group" aria-label="История, дата и шкала цены"><span class="bsep"></span><button class="pick-btn" data-act="date" aria-haspopup="dialog" title="Перейти к дате"><svg class="i"><use href="#i-cal"/></svg>Перейти к дате</button><span class="bf-sp" id="bFootLive"><span id="bLive"></span></span><span class="bclock" id="bClock"></span><span class="bsep"></span><button class="pick-btn" data-sc="pct" aria-pressed="false" title="Шкала в процентах от первой свечи на экране">%</button><button class="pick-btn" data-sc="log" aria-pressed="false" title="Логарифмическая шкала">log</button><button class="pick-btn" data-sc="auto" aria-pressed="true" title="Автомасштаб цены (A, двойной клик по шкале)">авто</button></div>
           <div class="bnote" id="bNote"></div>
-          <div class="bpop hidden" id="bPop" role="dialog"></div>
+          <div class="bpop hidden" id="bPop" tabindex="-1" role="dialog"></div>
         </div>
         <div class="panel bside" id="bSide" data-tab="coins">
           <!-- v4 Г3 (ChartFull): the panel right of the full-screen charts — the active coin's «Разбор» (the card's signal, reasons and
