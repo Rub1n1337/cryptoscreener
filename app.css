@@ -356,14 +356,14 @@ canvas:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
 /* the coin card's charts (canvas, owner 15.12): no buttons on them; the lines' names small over the candles, none on a phone. Only
    «к последней свече →» while the view is in the past — over the chart at every width, so it moves nothing */
-#cpair .ctools{position:absolute;top:28px;left:8px;margin:0}
+#cpair .ctools{position:absolute;top:5px;left:auto;right:64px;margin:0}
 .clg{position:absolute;left:10px;top:8px;z-index:1;display:flex;gap:var(--sp3);font-size:var(--fs-11);line-height:normal;color:var(--faint);white-space:nowrap;pointer-events:none}
 /* own level being placed: what to do, where the names of the lines are */
 .cvh{position:absolute;left:var(--sp2);right:var(--sp2);top:6px;z-index:3;display:flex;align-items:center;gap:var(--sp2);padding:3px 3px 3px var(--sp3);border-radius:var(--r-l);background:var(--s2);color:var(--text);font-size:var(--fs-12);line-height:1.3}
 .cvh.hidden{display:none}.cvh button{margin-left:auto;flex:none;height:28px;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:var(--s3);font-size:var(--fs-12)}.cvwrap:has(.cvh:not(.hidden)) .clg{visibility:hidden}
 @media(pointer:coarse){.cvh button{height:36px}}
 .clg i{font-style:normal}.clg .u{color:var(--up)}.clg .l{color:var(--lo)}
-@media(max-width:700px){#cpair .ctools{top:8px}.clg,#tf2box{display:none}}
+@media(max-width:700px){#cpair .ctools{top:8px;right:8px}.clg,#tf2box{display:none}}
 .zoomhint{font-size:12px;color:var(--faint);margin-top:6px}
 .hint-touch{display:none}@media (pointer:coarse){.hint-mouse{display:none}.hint-touch{display:inline}}
 
@@ -1692,14 +1692,13 @@ html.win-open{overflow:hidden}
 .ch-m button{height:36px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:var(--r-s);background:transparent;box-shadow:none;color:var(--mute);font-size:var(--fs-13);font-weight:400;text-align:left}
 .ch-m button[aria-checked=true]{background:var(--s2);color:var(--text)}.ch-m button .i{width:16px;height:16px;color:var(--acc)}.ch-m button:not([aria-checked=true]) .i{display:none}
 @media(hover:hover){.ch-m button:hover{background:var(--hov);color:var(--text)}}
-.ch-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ch-n label{display:flex;flex-direction:column;gap:6px;white-space:nowrap}
+.ch-n{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ch-n label{display:flex;flex-direction:column;gap:6px;white-space:nowrap}
 .ch-pop .ch-n input{width:100%;min-width:0;height:34px;min-height:0;box-sizing:border-box;padding:0 10px;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text);font:400 var(--fs-14)/normal var(--mono);-moz-appearance:textfield;appearance:textfield}
 .ch-n input::-webkit-inner-spin-button{display:none}
 .ch-sw{display:flex;flex-wrap:wrap;gap:10px 20px;padding-top:12px;border-top:1px solid var(--line)}.ch-sw label{display:inline-flex;align-items:center;gap:8px;color:var(--mute);cursor:pointer}
 .ch-pop .mkp-f{display:flex;justify-content:space-between;margin-top:12px}.ch-pop .mkp-f button{width:auto;height:34px;min-height:0;padding:0 14px;border:0;font-size:var(--fs-13);font-weight:500}.ch-pop .mkp-f button:not(.mk-quiet){background:var(--s2)}
 @media(min-width:701px){body>.ch-pop{position:fixed;z-index:61;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:thin}}
 @media(max-width:700px){.ch-pop{width:auto}.ch-m button[aria-checked=true]{background:var(--s1)}.ch-pop :is(.ch-m button,.ch-n input,.mkp-f button){height:44px}.ch-pop .ch-n input{font-size:16px}.ch-sw{flex-direction:column;gap:0}.ch-sw label{justify-content:space-between;min-height:44px;font-size:var(--fs-14)}}
-@media(max-width:360px){.ch-n{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* widths: the radar 92 / 132 / 160; the last trade and all the events from 1440 */
 @media(min-width:701px){.mk-verd{grid-template-columns:auto minmax(0,1fr)}}
 @media(min-width:1100px){.mk-verd{--rad:132px}}
@@ -2703,8 +2702,10 @@ body.sheet #cpanel{overscroll-behavior:none}
 @media(min-width:701px) and (max-width:1439px){#cpanel .csig-g.l9 b{font-size:var(--fs-13)}}
 /* the chart in the card: lower than in 3.x so the card's answer fits the first screen (the canvas draws 150–300 px; the real chart
    keeps room for its tools); the line of mouse hints only in the chart's wide mode */
-@media(min-width:701px){body:not(.wide) #cpanel #cv{height:clamp(260px,36vh,420px)}}
-@media(max-width:700px){body.sheet #cpanel #cv{height:clamp(240px,38vh,340px)}}
+@media(min-width:701px){body:not(.wide) #cpanel #cv{height:calc(clamp(200px,28vh,300px) + var(--subs,0) * 40px)}}
+/* beside the list the card starts under the market's summary: the breakdown shows without a scroll (canvas: 144; owner 23.12) */
+@media(min-width:1100px){body:not(.wide) #cpanel #cv{height:calc(clamp(144px,17vh,300px) + var(--subs,0) * 40px)}}
+@media(max-width:700px){body.sheet #cpanel #cv{height:calc(clamp(190px,30vh,280px) + var(--subs,0) * 36px)}}
 body:not(.wide) #cpanel #cv{background:var(--s1);border:0}   /* canvas: the chart on the block's surface, no outline */
 #cpanel>.legend{gap:4px 12px;font-size:var(--fs-11);color:var(--faint);margin-top:-4px!important}
 body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.legend{display:none}}
@@ -3796,3 +3797,39 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   :root:not([data-nav=rail]):not(.locked) #market .mk-head{height:61px;box-sizing:border-box;padding:0 var(--sp7);gap:var(--sp4);border-bottom:1px solid var(--line)}:root:not([data-nav=rail]):not(.locked) #market .mk-head h2{line-height:normal}:root:not([data-nav=rail]):not(.locked) #market .mk-find{height:34px}
   :root:not([data-nav=rail]):not(.locked) #learn:not([data-v=lesson]){padding-inline:12px}
 }
+
+/* ---------- «Мой бот»: Telegram, the profiles, «Дополнительно» (no board; owner 23.12: «в старом дизайне»). Surfaces without outlines
+   like the journal's other blocks; the profiles are rows on hairlines, the chosen one a step lighter; one sentence of rules in a row,
+   the rest in its tooltip and in the form ---------- */
+#jmine :is(.btg,details.dis){margin:0;border:0;border-radius:var(--r);background:var(--s1);box-shadow:none}
+#journal #jmine{display:flex;flex-direction:column;gap:var(--sp3);padding:0;border:0;border-radius:0;background:none;box-shadow:none}#journal #jmine.hidden{display:none}
+#jmine>:empty,#jmine>.hidden{display:none}
+#jmine .btg{padding:14px 18px}#jmine .btg-i{background:var(--s2);color:var(--mute)}#jmine .btg :is(b){font-weight:500}
+#jmine details.dis>summary{padding:16px 46px 16px 18px;font-size:var(--fs-14);font-weight:500}#jmine details.dis>summary::after{width:6px;height:6px;border-width:1.5px;top:22px;right:22px}
+#jmine details.dis>.dbody{padding:0 18px 18px}
+#jmine .bsech h3{font-size:var(--fs-13);font-weight:400;color:var(--mute)}
+#jmine .seg.mini{display:inline-flex;padding:3px;gap:2px;border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none}
+#jmine .seg.mini .tab{height:30px;padding:0 14px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--mute);font-size:var(--fs-13);font-weight:400;box-shadow:none}
+@media(hover:hover){#jmine .seg.mini .tab:hover{background:var(--hov);color:var(--text)}}#jmine .seg.mini .tab.on{background:var(--s3);color:var(--text)}
+#jmine #bhint{margin:10px 0 var(--sp3);font-size:var(--fs-13);color:var(--faint)}
+#jmine .prof{margin:0 -18px;padding:14px 18px;gap:14px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;transform:none}
+#jmine .prof.on{background:var(--s2)}
+@media(hover:hover){#jmine .prof.pick:not(.on):hover{background:var(--hov)}}
+#jmine .prof .radio{width:16px;height:16px;border:1.5px solid var(--faint);background:none}#jmine .prof.on .radio{border-color:var(--text);background:var(--text);box-shadow:inset 0 0 0 3px var(--s2)}
+.bpr-t{flex:1;min-width:0}.bpr-n{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}#jmine .prof b{font-weight:500}
+.bpr-n .tag{border:0;background:none;padding:0;color:var(--faint);font-weight:400;font-size:var(--fs-12)}
+.bpr-on{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-12);color:var(--mute)}.bpr-on.live{color:var(--lo-t)}.bpr-on.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lo)}
+#jmine .prof .pplain{margin-top:4px;color:var(--mute);line-height:1.45;text-wrap:pretty}
+#jmine .prof .pa{gap:var(--sp1);align-items:center}#jmine .prof .pa button{height:32px;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:transparent;color:var(--mute);font-size:var(--fs-13);font-weight:400;box-shadow:none}
+@media(hover:hover){#jmine .prof .pa button:not(:disabled):hover{background:var(--hov);color:var(--text)}#jmine .prof .pa [data-pd]:not(:disabled):hover{color:var(--up-t)}}
+#jmine .prof .pa .bpr-i{width:32px;padding:0;display:inline-grid;place-items:center;flex:none}.bpr-i .i{width:16px;height:16px}
+#jmine .chipb{height:30px;border:0;background:var(--s3);color:var(--mute);font-weight:400;box-shadow:none}#jmine .chipb.on{color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+#jmine .bopt>.seg{flex:none}#jmine .bopt select{border:0;border-radius:var(--r-pill);background-color:var(--s2);box-shadow:none;font-size:var(--fs-13)}#jmine .bopt b{font-weight:500}
+#jmine .bpr-f{justify-content:flex-start;margin:0 -18px;padding:14px 18px 0;gap:var(--sp2);border-top:1px solid var(--line)}
+@media(max-width:700px){#jmine .btg,#jmine .prof,#jmine .bpr-f{padding-left:14px;padding-right:14px}#jmine details.dis>.dbody{padding:0 14px 14px}#jmine :is(.prof,.bpr-f){margin-left:-14px;margin-right:-14px}#jmine details.dis>summary{padding-left:14px}
+  #jmine .prof{flex-wrap:wrap;gap:var(--sp2) var(--sp3);align-items:flex-start}#jmine .prof .radio{margin-top:2px}#jmine .prof .pa{width:100%;flex-wrap:nowrap}#jmine .prof.pick .pa{padding-left:16px}#jmine .prof .pa button{flex:none;height:40px}#jmine .prof .pa .bpr-i{width:40px}#jmine .prof .pa [data-ps]{margin-left:auto}
+  #jmine #bmode{display:flex}#jmine #bmode .tab{flex:1 1 auto;height:36px;padding:0 8px}}
+/* the card's way back to the latest candle: a quiet pill in the row of the lines' names, which give it their place */
+#cpair .ctools.away .ct-latest{height:24px;min-height:0;padding:0 10px;border:0;border-radius:var(--r-pill);background:var(--s3);color:var(--text);font-size:var(--fs-12);font-weight:400;box-shadow:none}
+@media(pointer:coarse){#cpair .ctools.away .ct-latest{height:36px;min-width:40px}}
+.cvwrap:has(.ctools.away) .clg{visibility:hidden}

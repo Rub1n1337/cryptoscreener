@@ -399,13 +399,13 @@
             <div class="ch-n">
               <label title="Длина окна: по скольким последним свечам считается канал">N — свечей, 20–300<input type="number" id="Nv" inputmode="numeric" enterkeyhint="done" min="20" max="300" step="1"></label>
               <label title="Ширина канала в σ. 2 — классические полосы Боллинджера, 3 — только редкие выходы">k — ширина в σ, 1–5<input type="number" id="kv" inputmode="decimal" enterkeyhint="done" min="1" max="5" step="0.1"></label>
-              <label title="Сколько свечей истории загрузить. Сколько из них видно — меняется колёсиком, клавишами − + или двумя пальцами">История, 100–800<input type="number" id="cnv" inputmode="numeric" enterkeyhint="done" min="100" max="800" step="10"></label></div>
+            </div>
             <div class="ch-sw" role="group" aria-label="Что показать на графике">
               <label title="Верхняя граница, середина и нижняя граница канала — ценниками на шкале, как текущая цена">Цены канала на шкале<input type="checkbox" class="tog" id="cChp"></label>
-              <label title="Панель объёма под свечами">Объём<input type="checkbox" class="tog" id="cVol" checked></label>
-              <label title="Панель RSI под свечами">RSI<input type="checkbox" class="tog" id="cRsi" checked></label></div>
+              <label title="Панель объёма под свечами">Объём<input type="checkbox" class="tog" id="cVol"></label>
+              <label title="Панель RSI под свечами">RSI<input type="checkbox" class="tog" id="cRsi"></label></div>
             <p class="faint">Шире канал — реже сигналы и дальше от центра. Проверить, как настройка работала на истории, — в «Бэктесте».</p></div>
-            <div class="mkp-f"><button class="mk-quiet" id="reset" title="Вернуть модель, N, k и историю по умолчанию">По умолчанию</button><button id="chBt" title="Бэктест этой монеты с этим каналом">Проверить в бэктесте</button></div></div>
+            <div class="mkp-f"><button class="mk-quiet" id="reset" title="Вернуть модель, N и k по умолчанию">По умолчанию</button><button id="chBt" title="Бэктест этой монеты с этим каналом">Проверить в бэктесте</button></div></div>
         </div>
         <div class="cpair" id="cpair" style="margin-top:12px">
           <!-- the first load (app/chart-ch.js): the candles' silhouette of the canvas board «Загрузка» -->
@@ -560,12 +560,12 @@
       <div id="bwhy"></div>
       <div class="btg" id="btg"></div>
       <!-- 2. which rules it trades by -->
-      <details class="dis bsec" id="bprof"><summary>Профиль <span class="mute" id="bprofSum"></span></summary><div class="dbody">
+      <details class="dis bsec" id="bprof"><summary>Профили <span class="mute" id="bprofSum"></span></summary><div class="dbody">
         <div class="bsech"><h3>Как выбирать профиль</h3>
           <div class="seg mini" id="bmode"><button class="tab" data-m="single">Выбираю сам</button><button class="tab" data-m="auto">Автоматически по рынку</button></div></div>
         <p class="hint" id="bhint"></p>
         <div id="blist"></div>
-        <div class="row" style="margin-top:8px;gap:8px"><button id="bnew">+ Новый профиль</button><button id="bimport" title="Добавить профиль, которым с вами поделились">Добавить по ссылке</button></div>
+        <div class="row bpr-f"><button id="bnew">+ Новый профиль</button><button id="bimport" title="Добавить профиль, которым с вами поделились">Добавить по ссылке</button></div>
       </div></details>
       <!-- 3. rarely needed -->
       <details class="dis bmore"><summary>Дополнительно <span class="mute">· где работает бот, граница боковика, сброс журнала</span></summary><div class="dbody">
@@ -793,7 +793,7 @@
           <li><b>Масштаб и время:</b> нажмите на график и крутите колёсико (или держите Ctrl), либо клавиши − и +; на тачпаде — движение двумя пальцами вверх-вниз. Время — перетаскивание, свайп тачпада вбок, Shift + колёсико или стрелки ← →; на телефоне — два пальца и свайп. Двойной клик, двойное касание или клавиша 0 — обычный вид. Кнопка «К последней свече» возвращает к текущему моменту.</li>
           <li><b>Свой уровень:</b> кнопка «Уровень» внизу карточки (или нажмите на график и клавишу L), затем нажмите на нужную цену; на телефоне — через поиск: «Провести свой уровень». Когда цена пересечёт уровень, придёт событие. Удалить — крестиком под графиком или правым кликом по линии.</li>
           <li><b>Второй таймфрейм:</b> на компьютере нажмите на график в карточке и клавишу T — появится та же монета на другом таймфрейме, ещё раз T — уберёт.</li>
-          <li><b>Настройки канала</b> (модель, N, k): на компьютере — кнопка над графиком, на телефоне — через поиск: «Настройки канала». Там же включаются цены канала на шкале и выключаются объём и RSI.</li>
+          <li><b>Настройки канала</b> (модель, N, k): на компьютере — кнопка над графиком, на телефоне — через поиск: «Настройки канала». Там же включаются цены канала на шкале, объём и RSI.</li>
           <li><b>Позиции ботов:</b> зелёная зона — от входа до тейка, красная — от входа до стопа.</li>
           <li><b>Во весь экран:</b> кнопка над графиком или клавиша F. Справа — «Разбор», «Стакан» и «Монеты». «Рынок» или Esc возвращает к карточке. На телефоне «Индикаторы», «Рисование», «Разбор» и «Монеты» — в панели внизу, назад — стрелка слева сверху.</li>
           <li><b>Наборы:</b> кнопка «Набор» во весь экран. Четыре готовых ставят свечу, рынок, индикаторы и вкладку справа; свой состав можно сохранить под своим названием.</li>

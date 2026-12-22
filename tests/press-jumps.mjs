@@ -28,6 +28,7 @@ const COUNT = arg('count') != null ? +arg('count') : null;
 const ONLY = arg('only') ? String(arg('only')).split(',').map(Number).filter(Number.isFinite) : null;
 const OUT = arg('out');
 const LIST = process.argv.includes('--list');
+const THEME = String(arg('theme', 'dark')), CPU = +(arg('cpu', '1')) || 1, ENGINE = String(arg('browser', 'chromium'));   // --theme=light --cpu=4 --browser=firefox (no phone widths there)
 
 let pw;
 try { pw = await import('playwright'); }
@@ -35,7 +36,6 @@ catch (e) {
   if (!process.env.PW_ROOT) { console.error('Playwright not found; set PW_ROOT to a folder with node_modules/playwright'); process.exit(2); }
   pw = createRequire(process.env.PW_ROOT + '/x.js')('playwright');
 }
-const { chromium } = pw;
 
 // ---------- static server for the repository root ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -451,12 +451,13 @@ function analyze(meta, base, samples) {
 // ---------- main ----------
 const { srv, url: baseUrl } = await serve(ROOT);
 const runStart = Date.now();
-const browser = await chromium.launch({ channel: 'msedge' });
+const browser = await (ENGINE === 'chromium' ? pw.chromium.launch({ channel: 'msedge' }) : pw[ENGINE].launch());
 let exitCode = 0, result = null;
 try {
   const sc = SCREENS[SECTION], w = WIDTHS[WIDTH];
   const wArg = { ...w, ...(sc.bot ? { bot: { profiles: PROFILES, alerts: null } } : {}) };
-  const { ctx, page, errors } = await open(browser, wArg, true, 'dark');
+  const { ctx, page, errors } = await open(browser, wArg, true, THEME);
+  if (CPU > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: CPU });
   await ctx.addInitScript(installPJ);
   page.on('popup', p => { page.__popup = p.url(); p.close().catch(() => {}); });
   await addDelay(page);

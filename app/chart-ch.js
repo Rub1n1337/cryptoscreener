@@ -25,7 +25,7 @@ export function start(api) {
   const ch = {
     shown:p => api.shown() && (main(p) || api.tf2()),
     book:p => main(p) && api.ob() && api.shown(),   // the order book's stream: only while «Стакан» is open
-    cap:p => Math.min(1000, main(p) ? S.candles + S.N + 5 : S.N + 400),
+    cap:p => main(p) ? 1000 : Math.min(1000, S.N + 400),   // the card's chart pages older ones in by itself when it is dragged to them (draw)
     par:(p, len) => ({N:effN(len, p.tf), k:S.k, method:S.method}),
     // the boards' (owner 16.12, «Да, по макету»): 44 candles, a phone 36 at every width; the rest of the history is a drag or the wheel away
     defSpan:p => main(p) ? api.plain() ? 36 : 44
@@ -47,16 +47,17 @@ export function start(api) {
     const clear = () => { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); p.geo = null; };
     if (main(p) && d.c.length < 20) { clear(); p.drawn = false; p.el.dataset.wait = 'Мало истории для графика'; return; }
     if (!main(p) && d.c.length < d.N + 10) { clear(); return; }
-    const r = K.viewRange(d.c.length, d.N - 1, p.view, p.defSpan(), main(p)), {levels, zones} = api.layers(d.t), phone = api.plain();
+    // the card's chart goes back past the channel's first candle too: a new coin has few candles after it, and there was nowhere to drag
+    const r = K.viewRange(d.c.length, first(p), p.view, p.defSpan(), main(p)), {levels, zones} = api.layers(d.t), phone = api.plain();
     // the boards: a column of prices behind a hairline, mono 10 px without «$», dates «9 ноя» at the very bottom; a phone has neither
-    // (its page — the price's tag over the plot, its half sheet — not even that). Volume and RSI stay (owner 15.12)
+    // (its page — the price's tag over the plot, its half sheet — not even that). Volume and RSI only when switched on: the breakdown says both in words, and it has to be seen at once (owner 23.12)
     const h = cv.clientHeight, low = Math.round(h * 0.1) + 16, rsi = Math.max(56, Math.round(h * 0.17));
     const walls = main(p) && api.ob() ? api.walls() : [];
     p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),
       priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
       board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price(), card:boardColors(), sig:main(p) && api.price() ? sigMark(p.d, api.sig()) : null},
       // «Объём», «RSI», «Цены канала на шкале» — switches in the chart's settings (#chPop; owner 22.12)
-      stack:[...(S.novol ? [] : [{h:low, kind:'vol', label:'Объём'}]), ...(S.norsi ? [] : [{h:rsi, kind:'rsi', label:'RSI 14'}])],
+      stack:[...(S.novol !== false ? [] : [{h:low, kind:'vol', label:'Объём'}]), ...(S.norsi !== false ? [] : [{h:rsi, kind:'rsi', label:'RSI 14'}])],
       tags:S.chp && (!phone || api.price()) ? chTags(d.B, d.c.length - 1) : [],
       over:(g, G) => { for (const w of walls) if (w.price >= G.mn && w.price <= G.mx) {
         g.save(); g.setLineDash([]); g.globalAlpha = 0.8; g.strokeStyle = w.side === 'ask' ? K.PC.up : K.PC.lo; g.lineWidth = 1.5;
@@ -64,8 +65,10 @@ export function start(api) {
       ...(main(p) ? {fitPrice:api.fit(d, r)} : {})});
     p.drawn = cv.clientWidth > 0;   // a phone loads the chart before its sheet opens: nothing was seen yet
     p.zs.sync();
+    if (main(p) && p.view && r.from < r.span * 0.25) p.loadOlder();
     if (!main(p)) stat2(p);
   }
+  const first = p => main(p) ? 0 : p.d.N - 1;
   // the second chart's line: where the price is in its channel, or why there is none
   function stat2(p) {
     const d = p.d; if (!d) return;
@@ -117,7 +120,7 @@ export function start(api) {
     cv.addEventListener('mouseleave', () => { p.hoverI = p.hoverY = null; p.dirty = true; });
     cv.addEventListener('contextmenu', e => { if (p.geo) api.drop(e, p.geo, cv); });
     p.zs = K.attachZoom(cv, {wheelGate:true, bare:true,
-      state:() => p.d && p.geo && {n:p.d.c.length, minFrom:p.d.N - 1, defSpan:p.defSpan(), flush:main(p), view:p.view, geo:p.geo},
+      state:() => p.d && p.geo && {n:p.d.c.length, minFrom:first(p), defSpan:p.defSpan(), flush:main(p), view:p.view, geo:p.geo},
       set:v => { p.view = v; p.dirty = true; }, pick:e => !!p.geo && api.pick(e, p.geo, cv),
       ...(isMain ? {key:api.key, expand:api.expand} : {})});
     return p;

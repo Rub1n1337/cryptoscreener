@@ -28,7 +28,9 @@ function pal() {
   for (const k of ['up','lo','mid','trade','price','acc','axis','label','grid','cross','rsi','mute','band','tip','volup','voldn','hi','lo2','base','vp','vwap','draw']) PC[k] = v('--c-' + k);
   PC.canvas = v('--canvas');
 }
-const fp = p => { if (p == null || !isFinite(p)) return '—'; const a = Math.abs(p); return '$' + (a >= 1000 ? p.toFixed(0) : a >= 100 ? p.toFixed(2) : a >= 1 ? p.toFixed(3) : p.toPrecision(4)); };
+const fpRaw = p => { if (p == null || !isFinite(p)) return '—'; const a = Math.abs(p); return '$' + (a >= 1000 ? p.toFixed(0) : a >= 100 ? p.toFixed(2) : a >= 1 ? p.toFixed(3) : p.toPrecision(4)); };
+const fp = p => fpRaw(p).replace(/^-?\$\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, '\u00a0'));   // «$64 358» everywhere but the charts' scales, which space theirs by the board (fpRaw)
+const TFL = {'5m':'5м', '15m':'15м', '1h':'1ч', '4h':'4ч', '1d':'1д', '1w':'1н'};   // a timeframe as the site writes it
 const usd = (x, sign = true) => x == null || !isFinite(x) ? '—' : (sign && x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&\u00a0');   // «$10 809.73»
 const rr = x => x == null || !isFinite(x) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2) + 'R';
 const cl = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
@@ -359,5 +361,5 @@ function tickLive() {
   });
 }
 
-export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
+export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
   money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};

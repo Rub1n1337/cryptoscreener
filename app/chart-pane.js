@@ -19,6 +19,7 @@ const TFMS = {'1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 1
 const TFL = {'1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ч', '4h': '4ч', '1d': '1д', '1w': '1н'};
 const RANGES = [[0, 'авто', 'авто'], [1, '1 день', '1д'], [3, '3 дня', '3д'], [7, '7 дней', '7д'], [30, '30 дней', '30д'], [90, '90 дней', '90д'], [180, '180 дней', '180д'], [365, '1 год', '1г']];
 const MAXBARS = 5000;               // candles loaded per chart at most (5 requests)
+const CARDOLD = 4000;               // the coin card's chart: its channel is counted again on every tick, on all of them
 const MAXOLD = 15000;               // with the older ones paged in by panning to the left (Pane.loadOlder)
 const WS = 'wss://stream.binance.com:9443/stream?streams=', WSF_PUB = 'wss://fstream.binance.com/public/stream?streams=', WSF_MKT = 'wss://fstream.binance.com/market/stream?streams=';
 // USDⓈ-M futures: the same endpoints under /fapi/v1 on fapi.binance.com (answers the browser directly)
@@ -344,15 +345,15 @@ class Pane {
     }
     if (!rows.length) throw new Error('нет свечей');
     const d = M.parse(rows); d.qv = rows.map(x => +x[7]); d.tbq = rows.map(x => +x[10]); d.nt = rows.map(x => +x[8]);   // quote volume, taker-buy quote volume, number of trades
-    this.d = d; this.kFin = false; this.oldEnd = false; this.oldWait = 0; calc(d, this); this.dirty = true; return true;
+    this.d = d; this.keep = 0; this.kFin = false; this.oldEnd = false; this.oldWait = 0; calc(d, this); this.dirty = true; return true;
   }
   // older candles when the view reaches the first one shown (panned or zoomed out to the left): a request of up to 1000 at a
   // time, MAXOLD in all. The view counts from the right edge (endOff), so the candles put in front move nothing on screen
   async loadOlder() {
-    const d = this.d; if (!d || this.oldBusy || this.oldEnd || Date.now() < this.oldWait || d.c.length >= MAXOLD) return;
+    const d = this.d, most = this.ch ? CARDOLD : MAXOLD; if (!d || this.oldBusy || this.oldEnd || Date.now() < this.oldWait || d.c.length >= most) return;
     this.oldBusy = true; const req = this.req;
     try {
-      const lim = Math.min(1000, MAXOLD - d.c.length);
+      const lim = Math.min(1000, most - d.c.length);
       const k = await rest(this, `/api/v3/klines?symbol=${this.sym}&interval=${this.tf}&limit=${lim}&endTime=${d.t[0] - 1}`);
       if (req !== this.req || d !== this.d) return;
       if (k.length < lim) this.oldEnd = true;   // the coin's first candle is here
@@ -361,7 +362,7 @@ class Pane {
       for (const [f, n] of Object.entries(at)) d[f].unshift(...k.map(x => +x[n]));
       if (d.oi) d.oi.unshift(...k.map(() => NaN));   // open interest has 500 points at most: none for these
       if (d.pre) d.pre = d.pre.from < d.t[0] ? {from:d.pre.from, rows:d.pre.rows.filter(x => x[0] < d.t[0])} : null;
-      this.hoverI = null; calc(d, this); this.dirty = true;
+      this.keep = d.c.length; this.hoverI = null; calc(d, this); this.dirty = true;
     } catch { this.oldWait = Date.now() + 10e3; }   // no answer: asked again when the view is at the edge 10 s later
     finally { this.oldBusy = false; }
   }
@@ -869,7 +870,7 @@ class Pane {
 // depends on where the candles start) and takes its channel from the scan's settings — model, N, k (ch.par)
 function calc(d, p) {
   if (p?.ch) {
-    const x = d.t.length - p.ch.cap(p);
+    const x = d.t.length - Math.max(p.ch.cap(p), p.keep || 0);   // keep: with the older ones paged in
     if (x > 0) { for (const f of ['t', 'o', 'h', 'l', 'c', 'v', 'qv', 'tbq', 'nt']) d[f].splice(0, x); if (p.hoverI != null) p.hoverI -= x; }
     const P = p.ch.par(p, d.c.length); d.N = P.N; d.B = M.bands(d.c, P.N, P.k, P.method); d.R = M.rsi(d.c); return;
   }

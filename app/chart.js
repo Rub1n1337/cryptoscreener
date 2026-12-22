@@ -1,7 +1,7 @@
 // The chart renderer and the zoom & pan (docs/PLAN-UNTANGLE-modules.md, wave 4). Used by the market chart, the second timeframe and
 // the trade card in the page, and by beta.js through window.__sr.kit. Only declarations: nothing runs at load, the storage is not read.
 // Colours come from PC (core.js: pal()).
-import {PC, fp, dt} from './core.js';
+import {PC, fpRaw as fp, dt} from './core.js';
 import {clamp} from '../supabase/functions/_shared/math.js';
 
 // ---------- chart renderer (market chart and trade card) ----------
@@ -28,13 +28,13 @@ function renderChart(cv, d, o = {}) {
   const eView = Math.max(f + 1, o.to ?? n - 1), s = Math.floor(f + 1e-6), e = Math.min(Math.ceil(eView - 1e-6), n - 1), s0 = Math.max(0, s - 1), e0 = Math.min(n - 1, e + 1);
   // the right gutter is as wide as the longest price tag, so tags are never cut and no space is wasted
   g.font = AF;
-  const tagW = Math.max(...[...(o.levels || []).filter(L => !L.noTag).map(L => `${L.tag || ''} ${ax(L.v)}`), ...(o.tags || []).map(T => T.text), ...(o.ulevels || []).map(v => BD ? ax(v) : `ур. ${fp(v)}`), ...(CD ? [] : [ax(B.up[e]), ax(B.lo[e])]), ax(c[n - 1]) + (o.priceSub ? ' · ' + o.priceSub : '')].map(x => g.measureText(x).width));
+  const tagW = Math.max(...[...(o.levels || []).filter(L => !L.noTag).map(L => `${L.tag || ''} ${ax(L.v)}`), ...(o.tags || []).map(T => (T.pin ? '↑ ' : '') + T.text), ...(o.ulevels || []).map(v => BD ? ax(v) : `ур. ${fp(v)}`), ...(CD ? [] : [ax(B.up[e]), ax(B.lo[e])]), ax(c[n - 1]) + (o.priceSub ? ' · ' + o.priceSub : '')].map(x => g.measureText(x).width));
   // o.rightCol: a column between the plot and the price tags (Beta: the order book at the price scale)
   // panes: price, volume, lower (RSI or o.sub); o.vol === false / o.lower === false give their height back to the price
   // v4 Г4, o.stack: [{h, kind:'vol' | 'rsi' | 'bars' | 'line', label, values, fmt}] — panes of a given height one under another, each
   // with a line on top, the time axis at the very bottom (ChartFull, ChartBook); o.vol / o.lower / o.sub are not read then
   const ST = o.stack, showV = !ST && o.vol !== false, showR = !ST && o.lower !== false;
-  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.padR ? BD.padR : BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? 52 : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, BD ? 180 : 130) + RC, axH = BD?.plain ? 6 : BD?.ax || 24;
+  const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.padR ? BD.padR : BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? Math.max(52, Math.ceil(tagW) + 18) : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, BD ? 180 : 130) + RC, axH = BD?.plain ? 6 : BD?.ax || 24;
   let pH = ST ? H - axH - ST.reduce((a, p) => a + p.h, 0) : Math.round(H * (showV && showR ? 0.7 : showV ? 0.84 : showR ? 0.76 : 1) - (showV || showR ? 0 : 24));
   // the lower pane (RSI, or the Beta's delta) keeps at least 56 px: on a phone, at 52 % of a 667 px screen, it was 24 px and
   // its 30 / 70 lines ran into the value. The price pane gives the difference
@@ -213,7 +213,7 @@ function renderChart(cv, d, o = {}) {
   if (!BD?.plain || BD.price) tags.push(pTag);
   if (BD && !BD.plain) { g.fillStyle = BD.line; g.fillRect(W - padR + RC, 0, 1, H - 24); g.fillRect(0, H - 24, W, 1); }
   g.font = AF; g.fillStyle = BD ? PC.label : PC.axis;
-  if (!BD?.plain) for (const v of gridV) if (!tags.some(tg => Math.abs(tg.ty - Y(v)) < 11)) g.fillText(axTxt(v), W - padR + RC + 8, Y(v));
+  if (!BD?.plain) for (const v of gridV) if (!tags.some(tg => Math.abs(tg.ty - Y(v)) < (BD ? 14 : 11))) g.fillText(axTxt(v), W - padR + RC + 8, Y(v));
   for (const tg of tags) {
     const w = g.measureText(tg.text).width + 8, tx = BD?.plain ? W - w - 8 : W - padR + RC + 4;
     // fill: a solid tag with the canvas's colour for text (v4: the price and the user's own levels, as on the ChartFull board)
@@ -383,7 +383,7 @@ function attachZoom(cv, api) {
   const wheelHint = () => {
     if (performance.now() - hintAt < 4000) return; hintAt = performance.now();
     const box = cv.parentElement; let h = box.querySelector('.whint');
-    if (!h) { h = document.createElement('div'); h.className = 'whint'; h.textContent = 'Чтобы менять масштаб колёсиком — нажмите на график или держите Ctrl'; box.append(h); }
+    if (!h) { h = document.createElement('div'); h.className = 'whint'; h.textContent = 'График тянется мышью в стороны. Масштаб — колёсико после нажатия или с Ctrl'; box.append(h); }
     h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 1800);
   };
   const range = st => viewRange(st.n, st.minFrom, st.view, st.defSpan, st.flush);

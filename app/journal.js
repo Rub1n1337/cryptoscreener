@@ -3,7 +3,7 @@
 // called by the page at the same place as before. The journals themselves (J, SJ, SB_MINE), closing by hand and the reset are with
 // the bot, app/bot.js; the page hands them over in start(): an import here would close a circle (bot.js imports this module).
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, SLOW_MS, SLOW_TXT, netErr, firstShow, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop} from './core.js';
+import {$, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop} from './core.js';
 import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {tradesPanel} from './trades.js';
@@ -297,7 +297,6 @@ matchMedia('(max-width:700px)').addEventListener('change', () => { if (closedP &
 const renderClosed = () => closedP?.render();
 
 // ---------- trade card (canvas TradeDetail) ----------
-const TF_RU = {'5m':'5м', '15m':'15м', '1h':'1ч', '4h':'4ч', '1d':'1д', '1w':'1н'};
 // «10 ноя, 14:00», a year only when it is not this one; prices without «$», thousands apart
 const dtW = t => { const d = new Date(t); return d.getDate() + ' ' + 'янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ')[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '') + ', ' + d.toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'}); };
 const px = v => fp(v).replace('$', '').replace(/^\d{4,}/, s => s.replace(/\B(?=(\d{3})+$)/g, '\u00a0'));
@@ -320,7 +319,7 @@ async function showTrade(raw, {isOpen, who, set: fallback}) {
   $('#modal').classList.remove('hidden'); winOpen($('#modal'), $('#modal .mbox'), closeModal, $('#modal .mhead'));   // the page stays still under it (html.win-open)
   // the coin's logo before the pair (canvas «Карточка сделки», wave 7); coin() gives the avatar, the pair stays the title's text
   $('#mtitle').innerHTML = coin(x.sym).replace(/<b>[^<]*<\/b>/, `<b>${pair(x.sym)} — ${isOpen ? 'открытая позиция' : 'сделка'}</b>`);
-  const tfR = TF_RU[tf] || tf, st0 = x.snap?.settings || fallback;
+  const tfR = TFL[tf] || tf, st0 = x.snap?.settings || fallback;
   $('#mmeta').innerHTML = `<span class="dchip ${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span><span>${who} · ${isOpen ? 'открыта ' + dtW(x.time) : dtW(x.time) + ' → ' + dtW(x.tclose)} · ${tfR}</span>`;
   $('#tcCap').textContent = x.snap?.study ? `${tfR} · канал для сравнения: ${METHOD_NAME[set.method]} ${set.N} / ${set.k}` : `${tfR} · канал на настройках, с которыми бот входил: ${METHOD_NAME[st0.method]} ${st0.N} / ${st0.k}`;
   $('#tcOutT').textContent = isOpen ? 'сейчас' : 'выход';
@@ -372,7 +371,7 @@ async function showTrade(raw, {isOpen, who, set: fallback}) {
       why += `<div class="tw-m">До середины канала на входе оставалось <b>${room.toFixed(2)}%</b> при стопе ${stopPct.toFixed(2)}%.`
         + (room < 0.8 * stopPct ? ' Почти весь ход к середине уже случился до входа — у такого отскока мало шансов. Сейчас бот такие сделки пропускает.' : '') + '</div>';
     }
-    why += `<div class="tw-n">Настройки на входе: ${METHOD_NAME[s.settings.method]} (${s.settings.N}, ${s.settings.k}), ${TF_RU[s.settings.tf] || s.settings.tf}, мин. сила ${s.settings.minScore}.</div></div></div>`;
+    why += `<div class="tw-n">Настройки на входе: ${METHOD_NAME[s.settings.method]} (${s.settings.N}, ${s.settings.k}), ${TFL[s.settings.tf] || s.settings.tf}, мин. сила ${s.settings.minScore}.</div></div></div>`;
   } else {
     why += `<div class="mute" style="font-size:12px">${x.note || ''}<br>Подробный снимок сигнала не сохранён: сделка открыта до обновления журнала.</div>`;
   }

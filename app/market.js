@@ -5,8 +5,8 @@
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
-  hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
-import {nextEvents, TFL} from './events.js';
+  TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
+import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
 import {priceAt, perFrame, barAt} from './chart.js';
 import {renderJournal, drawCardSoon} from './journal.js';
@@ -589,7 +589,7 @@ async function loadChart(sym) {
   if (fresh) { const c = $('#csig'); c.style.minHeight = other ? '' : c.offsetHeight + 'px'; cardTitle(want, 'загрузка…'); cardWait(want, other); }
   chx ? chx.load() : chStart?.();   // the chart says of its own candles what it waits for; its file didn't load: the minute's refresh and «Повторить» try again
   try {
-    const K = await klines(want, S.tf, Math.min(1000, S.candles + S.N + 5));
+    const K = await klines(want, S.tf, Math.min(1000, DEF.candles + S.N + 5));
     if (req !== chartReq) return; // a newer request superseded this one
     chartK = K; chartOf = chartId(); computeChart();
   } catch (e) {
@@ -931,12 +931,14 @@ function coinBt(sym, ch) {   // ch — with the card's channel too («Канал
 // ---------- the market's settings, filters and chart header (from UI wiring) ----------
 // the full screen reads and turns the channel's prices through the kit (beta.js)
 export const chPrices = v => { if (v !== undefined) { S.chp = v; save('sr_settings', S); syncInputs(); drawChart(); } return !!S.chp; };
+// the card's chart is lower without its panes, so the breakdown under it is seen at once (app.css --subs)
+const chartH = () => $('#cpanel').style.setProperty('--subs', String(+(S.novol === false) + +(S.norsi === false)));
 function syncInputs() {
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top;
   document.querySelectorAll('#chM [data-m]').forEach(b => { const on = b.dataset.m === S.method; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; b.title = METHOD_HINT[b.dataset.m]; });
-  $('#Nv').value = S.N; $('#kv').value = S.k; $('#cnv').value = S.candles;
+  $('#Nv').value = S.N; $('#kv').value = S.k;
   document.querySelectorAll('#tfseg .tab').forEach(b => { b.classList.toggle('on', b.dataset.tf === S.tf); b.setAttribute('aria-pressed', String(b.dataset.tf === S.tf)); });
-  $('#cChp').checked = !!S.chp; $('#cVol').checked = !S.novol; $('#cRsi').checked = !S.norsi;
+  chartH(); $('#cChp').checked = !!S.chp; $('#cVol').checked = S.novol === false; $('#cRsi').checked = S.norsi === false;
   cardSrc();
   $('#ttfL').textContent = TFL[S.tf] || S.tf; document.querySelectorAll('#ttfG [data-ttf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ttf === S.tf)));
 }
@@ -1371,7 +1373,6 @@ $('#mkQs').addEventListener('scroll', fadeQs, {passive:true}); addEventListener(
 fadeQs();
 typed('#Nv', 'N', 0, () => { loadChart(); rescanSoon(); });
 typed('#kv', 'k', 1, () => { computeChart(); rescanSoon(); });
-typed('#cnv', 'candles', 0, () => { save('sr_settings', S); loadChart(); });
 $('#method').onchange = e => { S.method = e.target.value; syncInputs(); computeChart(); rescanSoon(); };
 const pickM = b => { if (b.dataset.m === S.method) return; $('#method').value = b.dataset.m; $('#method').dispatchEvent(new Event('change')); };
 $('#chM').onclick = e => { const b = e.target.closest('[data-m]'); if (b) pickM(b); };
@@ -1384,7 +1385,7 @@ $('#top').onchange = e => { S.top = +e.target.value; rescanSoon(); };
 // what the chart shows besides the candles: the channel's prices on the scale (the full screen too), the volume and RSI panes (the full
 // screen has its own in «Индикаторы»). The switches keep no numbers of the scan, so nothing is counted again
 for (const [id, k, no] of [['#cChp', 'chp', false], ['#cVol', 'novol', true], ['#cRsi', 'norsi', true]])
-  $(id).onchange = e => { S[k] = e.target.checked !== no; save('sr_settings', S); drawChart(); };
+  $(id).onchange = e => { S[k] = e.target.checked !== no; save('sr_settings', S); chartH(); drawChart(); };
 $('#reset').onclick = () => { Object.assign(S, {method:DEF.method, N:DEF.N, k:DEF.k, candles:DEF.candles}); syncInputs(); loadChart(); rescanSoon(); };
 $('#csym').onkeydown = e => {
   if (e.key !== 'Enter') return;

@@ -5,7 +5,7 @@
 //   bls.gov/schedule/news_release/cpi.htm (read 01.12.2026).
 // Times in UTC: the Fed's statement at 14:00 New York on the meeting's second day, CPI at 08:30 New York (summer time
 // 14.03–07.11.2027: UTC−4, otherwise UTC−5). No new host: funding comes from fapi.binance.com, already in the CSP.
-import {plural} from './core.js';
+import {plural, TFL} from './core.js';
 import {TFMS} from '../supabase/functions/_shared/math.js';
 
 const FOMC = ['2026-12-09T19:00Z', '2027-01-27T19:00Z', '2027-03-17T18:00Z', '2027-04-28T18:00Z', '2027-06-09T18:00Z', '2027-07-28T18:00Z',
@@ -13,7 +13,6 @@ const FOMC = ['2026-12-09T19:00Z', '2027-01-27T19:00Z', '2027-03-17T18:00Z', '20
 const CPI = ['2026-12-10T13:30Z', '2027-01-13T13:30Z', '2027-02-11T13:30Z', '2027-03-10T13:30Z', '2027-04-13T12:30Z', '2027-05-12T12:30Z',
   '2027-06-10T12:30Z', '2027-07-14T12:30Z', '2027-08-11T12:30Z', '2027-09-14T12:30Z', '2027-10-14T12:30Z', '2027-11-10T13:30Z',
   '2027-12-10T13:30Z'].map(Date.parse);
-export const TFL = {'5m':'5м', '15m':'15м', '1h':'1ч', '4h':'4ч', '1d':'1д', '1w':'1н'};
 
 // the candle's close: Binance candles start at multiples of their length from 1970, weeks on Mondays (1970-01-05)
 function candleEnd(tf, now) {

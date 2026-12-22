@@ -3,7 +3,7 @@
 // tests/backtest-audit.js. What ran at load in the page is start(), called by the page at the same place as before.
 import * as M from '../supabase/functions/_shared/math.js';
 import * as HS from '../history.js';
-import {$, load, save, usd, rr, cl, dt, dur, base, toast, api, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
+import {$, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
 import {showTrade, equityChart, balH, eqRestore} from './journal.js';
 import {tradesPanel} from './trades.js';
 const { TFMS, clamp } = M;
@@ -254,7 +254,7 @@ function btEstimate() {
   const stored = !!histIdx?.s?.BTCUSDT?.[s.tf] && per.from - 450 * TFMS[s.tf] >= HS.monthStart(histIdx.from);
   const sec = Math.max(5, Math.round((stored ? coins * ((days / 30 + 1) * 0.03 + 0.03) : Math.ceil(bars / 1000) * coins * 0.09) / 5) * 5);
   btSay(''); $('#btEst').textContent = `Первый запуск загружает историю ~${sec < 60 ? sec + ' секунд' : Math.round(sec / 60) + ' мин'}, повторные — сразу.`
-    + (sec > 180 ? ` Это долго: быстрее будет ${s.tf === '15m' ? 'на 1h или ' : ''}с меньшим числом монет или коротким периодом.` : '')
+    + (sec > 180 ? ` Это долго: быстрее будет ${s.tf === '15m' ? 'на 1ч или ' : ''}с меньшим числом монет или коротким периодом.` : '')
     // the run stops past ~3M candles (runBacktest, by the real pool); the pool here is a guess, and a coin rarely spans the whole
     // period (0.89 of coins × bars on 60 days of 4h, less on a year), so only a clear excess is told, before the downloads start
     + (coins * bars * 0.6 > 3e6 ? ' Скорее всего, такой прогон не поместится в память вкладки: возьмите период короче, таймфрейм крупнее или меньше монет.' : '');
@@ -345,7 +345,7 @@ async function runBacktest() {
     const goneN = gone.filter(x => hist[x]?.length).length;
     st.textContent = `Готово: ${coinsLabel(btRes)}${goneN ? `, из них ${goneN} уже сняты с Binance` : ''}, ${per.custom ? per.label + ' (UTC)' : `${dt(btRes.from)} → ${dt(btRes.to + tfms)}`}, расчёт ${Math.round(performance.now() - t0)} мс.`
       + ` ${btIdea(s)}${s.longOnly ? ', только LONG' : ''} · ${s.strategy === 'fib' ? '' : `RR ${s.rr ? '1:' + s.rr : 'к центру'} · `}старт $${money(s.start)} · риск ${(s.risk * 100).toFixed(2).replace(/0$/, '')}%${s.fixedRisk ? ` от старта ($${money(s.start * s.risk)} со сделки)` : ' от баланса (сложный процент)'} · плечо до ${s.lev}× · `
-      + (btOwn(s) ? s.tf : `${METHOD_NAME[s.method]} (${s.N}, ${s.k}), ${s.tf}, сила ≥ ${s.minScore}${s.maxHL ? `, T½ ≤ ${s.maxHL}` : ''}${s.minWidth ? `, ширина ≥ ${s.minWidth}%` : ''}`) + `, ${s.timeStop ? 'тайм-стоп ' + s.timeStop : 'без тайм-стопа'}.`;
+      + (btOwn(s) ? TFL[s.tf] || s.tf : `${METHOD_NAME[s.method]} (${s.N}, ${s.k}), ${TFL[s.tf] || s.tf}, сила ≥ ${s.minScore}${s.maxHL ? `, T½ ≤ ${s.maxHL}` : ''}${s.minWidth ? `, ширина ≥ ${s.minWidth}%` : ''}`) + `, ${s.timeStop ? 'тайм-стоп ' + s.timeStop : 'без тайм-стопа'}.`;
     // what makes the result incomplete goes to «Можно ли верить» (btWarnShow), the status line keeps the run's summary
     btRes.warn = [
       ...(M.isStudy(s) ? [['info', 'Учебная стратегия: бот по ней не торгует. Она здесь, чтобы проверить популярную идею на истории.']] : []),
@@ -574,7 +574,7 @@ async function btCacheShow() {
   $('#btCacheN').textContent = mb ? ` · ${mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)} МБ` : '';
 }
 // the backtest has no 5m, 1d and 1w (btFill takes 15m): every way into the backtest names the timeframe it took, not the rules'
-const btTfNote = want => $('#btTf').value !== want ? ` Таймфрейм ${want} в бэктесте недоступен — взят ${$('#btTf').value}.` : '';
+const btTfNote = want => $('#btTf').value !== want ? ` Таймфрейм ${TFL[want] || want} в бэктесте недоступен — взят ${TFL[$('#btTf').value]}.` : '';
 // a profile (or the shared bot's rules) → the backtest form, then the backtest page: check it on history in one click
 function btFromProf(p) {   // fill the backtest form from a profile: rules and coins
   btFill(hooks.profSet(p));   // as the bot trades it: a profile without its own flat / impulse border uses the bot's (it was always 0.15 here)
@@ -610,7 +610,7 @@ $('#btSave').onclick = async () => {
   // the profile keeps how the market regime was tested — the flat / impulse border and BTC alone or BTC+ETH+SOL — and the bot
   // reads it the same way, on the profile's timeframe
   const name = await ask({title:'Сохранить как профиль бота', text:'Под этим названием профиль появится в «Мой бот» — там его можно выбрать для торговли.',
-    ok:'Сохранить', input:{value:`${M.STRATEGIES[s.strategy]} · ${s.tf}${s.rr ? ' · 1:' + s.rr : ''}`}});
+    ok:'Сохранить', input:{value:`${M.STRATEGIES[s.strategy]} · ${TFL[s.tf] || s.tf}${s.rr ? ' · 1:' + s.rr : ''}`}});
   if (!name?.trim()) return;
   const {method, N, k, tf, minScore, strategy, rr, risk, lev, minWidth, maxHL, longOnly, coinErMax, regimeOnly, timeStop, maxOpen, erMax} = s;
   hooks.addProfile({id:'p' + Date.now(), name:hooks.cleanName(name), coins:s.custom ? {mode:'list', list:s.custom} : {mode:'top', top:s.top},
@@ -654,7 +654,7 @@ $('#btVerdict').addEventListener('click', e => {
 $('#btMine').onclick = () => {
   const S = hooks.S();
   btFill(S); $('#btTop').value = '50'; btEstimate();
-  toast('Подставлены настройки «Рынка»', `${$('#btTf').value}, канал ${S.N}/${S.k}, топ-50 монет.${btTfNote(S.tf)} Нажмите «Запустить».`, 'ok');
+  toast('Подставлены настройки «Рынка»', `${TFL[$('#btTf').value]}, канал ${S.N}/${S.k}, топ-50 монет.${btTfNote(S.tf)} Нажмите «Запустить».`, 'ok');
 };
 // an empty backtest offers a start (canvas States): the shared bot's rules or the settings of «Рынок», checked at once on the period
 // in the form (60 days by default — under a minute)
@@ -666,7 +666,7 @@ $('#btEmpty').onclick = e => {
   if (b.dataset.qs === 'market') { btFill(S); $('#btTop').value = '50'; btEstimate(); }   // as «Подставить: настройки „Рынка“»
   else { const p = hooks.sharedProf(); want = p.set.tf; btFromProf(p); }
   runBacktest();
-  const note = btTfNote(want); if (note) toast(`Бэктест на ${$('#btTf').value}`, note.trim(), 'warn');
+  const note = btTfNote(want); if (note) toast(`Бэктест на ${TFL[$('#btTf').value]}`, note.trim(), 'warn');
 };
 $('#btShared').onclick = () => { if (!hooks.SJ()) { toast('Правила общего бота ещё загружаются', 'Попробуйте через пару секунд.', 'info'); return; } profToBacktest(hooks.sharedProf(), 'общий бот'); };
 // the profile «Мой бот» trades by: the same set as the empty page's quick start, filled in without a run

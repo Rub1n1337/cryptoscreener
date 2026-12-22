@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, firstShow, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, firstShow, TFL, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
@@ -91,7 +91,7 @@ const profById = id => BP.profiles.find(p => p.id === id) || BP.profiles[0];
 // The regime is read from BTC, ETH and SOL, or from BTC alone when the profile was backtested that way (regimeSrc, since 2.35)
 const profSet = p => ({...PROFILE_DEF, ...p.set, regimeSrc:p.set?.regimeSrc === 'btc' ? 'btc' : 'majors', erMax:p.set?.erMax ?? BP.erMax});
 const profSummary = p => { const s = profSet(p);
-  return `${TF_SHORT[s.tf] || s.tf} · ${METHOD_NAME[s.method]} ${s.N}/${s.k} · ${M.STRATEGIES[s.strategy]}${s.longOnly ? ', только LONG' : ''} · сила ≥ ${s.minScore} · RR ${s.rr ? '1:' + s.rr : 'к центру'} · риск ${(s.risk * 100).toFixed(1)}%${s.fixedRisk ? ' от старта' : ''} · плечо до ${s.lev}×`
+  return `${TFL[s.tf] || s.tf} · ${METHOD_NAME[s.method]} ${s.N}/${s.k} · ${M.STRATEGIES[s.strategy]}${s.longOnly ? ', только LONG' : ''} · сила ≥ ${s.minScore} · RR ${s.rr ? '1:' + s.rr : 'к центру'} · риск ${(s.risk * 100).toFixed(1)}%${s.fixedRisk ? ' от старта' : ''} · плечо до ${s.lev}×`
     + (s.minWidth ? ` · ширина ≥ ${s.minWidth}%` : '') + (s.maxHL ? ` · T½ ≤ ${s.maxHL}` : '') + (s.coinErMax ? ` · без трендовых монет` : '')
     + (s.regimeOnly === 'flat' ? ` · только когда ${s.regimeSrc === 'btc' ? 'BTC' : 'BTC, ETH, SOL'} во флэте` : s.regimeOnly === 'impulse' ? ' · только в импульсе' : '')
     + (s.regimeSrc === 'btc' && (s.strategy === 'switch' || s.regimeOnly === 'impulse') ? ' · режим рынка по BTC' : '')
@@ -430,6 +430,8 @@ let editId = null;
 // plain-language description of a profile, for people who don't read "лог-канал 210/3"
 const TF_PLAIN = {'5m':'5-минутные свечи', '15m':'15-минутные свечи', '1h':'часовые свечи', '4h':'4-часовые свечи', '1d':'дневные свечи'};
 const TF_BY = {'5m':'5-минутным свечам', '15m':'15-минутным свечам', '1h':'часовым свечам', '4h':'4-часовым свечам', '1d':'дневным свечам'};   // «решает по …»
+// a list of a few coins by name, a longer one by its number (the names are in the row's tooltip and in the form)
+const coinsTxt = p => { const L = p.coins.list; return L.length > 4 ? `${L.length} ${plural(L.length, ['монета', 'монеты', 'монет'])}` : 'монеты: ' + L.map(base).join(', '); };
 const profPlain = p => { const s = profSet(p);
   const idea = s.strategy === 'breakout' ? 'Идёт за сильным движением: входит, когда цена пробила границу канала'
     : s.strategy === 'switch' ? 'Сам меняет тактику: в боковике ловит отскоки, в росте — пробои'
@@ -438,7 +440,7 @@ const profPlain = p => { const s = profSet(p);
   const when = s.regimeOnly === 'flat' ? ' Торгует только в спокойном рынке.' : s.regimeOnly === 'impulse' ? ' Торгует только в сильном движении.' : '';
   const hold = s.timeStop ? '' : ' Держит сделку до тейка или стопа.';
   const tfp = TF_PLAIN[s.tf] || s.tf;
-  return `${idea}.${when}${hold} ${tfp[0].toUpperCase() + tfp.slice(1)}, ${p.coins.mode === 'list' ? 'монеты: ' + p.coins.list.map(base).join(', ') : 'топ-' + p.coins.top + ' монет'}, риск ${(s.risk * 100).toFixed(s.risk < 0.01 ? 1 : 0)}% ${s.fixedRisk ? 'от стартового баланса' : 'на сделку'}.`; };
+  return `${idea}.${when}${hold} ${tfp[0].toUpperCase() + tfp.slice(1)}, ${p.coins.mode === 'list' ? coinsTxt(p) : 'топ-' + p.coins.top + ' монет'}, риск ${(s.risk * 100).toFixed(s.risk < 0.01 ? 1 : 0)}% ${s.fixedRisk ? 'от стартового баланса' : 'на сделку'}.`; };
 const regPlain = r => r === 'flat' ? 'боковик' : r === 'up' ? 'импульс вверх' : r === 'down' ? 'импульс вниз' : '—';
 // why the bot isn't opening trades right now — in words, with the one action that changes it
 const allowsReg = (p, r) => { const x = profSet(p);
@@ -587,7 +589,6 @@ function alertsHint(v) {
   return `Сигнал придёт ${when}, ${coins}${v.sig.long ? ', только LONG' : ''}. Одна монета — одно сообщение: дальше оно обновляется.`;
 }
 const hourLabel = h => String(h).padStart(2, '0') + ':00';
-const TF_SHORT = {'5m':'5м', '15m':'15м', '1h':'1ч', '4h':'4ч', '1d':'1д', '1w':'1н'};
 // the "Рынок" page's current channel settings as Telegram would keep them
 const mktNow = () => { const S = hooks.S(); return {on:true, tf:S.tf, top:S.top, minScore:Math.max(40, S.minScore || 60), method:S.method, N:S.N, k:S.k}; };
 const tgLinked = () => !!(BP.where === 'server' && UB && SB_MINE?.tg);
@@ -633,8 +634,8 @@ function tgBody(v) {   // v null: Telegram is off — only the way to turn it on
       <div class="tgq${v.quiet.on ? '' : ' off'}">с ${hours('qfrom', v.quiet.from, 'С')} до ${hours('qto', v.quiet.to, 'До')}<span>· по времени этого устройства</span></div>
     </section><section class="drws">
       ${row('Отдельный фильтр «Рынка»', 'Свой канал и порог — не как у бота', tog('mkt', !!m?.on, 'Отдельный фильтр «Рынка»'))}
-      <div class="tgm${m?.on ? '' : ' off'}">${[['ТФ', TF_SHORT[shown.tf] || shown.tf], ['Монет', shown.top], ['Мин. сила', shown.minScore]].map(([l, x]) => `<div class="pff">${l}<div class="inp">${esc(x)}</div></div>`).join('')}</div>
-      ${differs ? `<button class="tgrep" data-tg="mkt" title="Взять то, что сейчас выбрано на странице «Рынок», вместе с каналом; дальше сайт эти настройки не меняет">Взять с «Рынка»: ${esc(TF_SHORT[now.tf] || now.tf)} · ${now.top} монет · сила от ${now.minScore}</button>` : ''}
+      <div class="tgm${m?.on ? '' : ' off'}">${[['ТФ', TFL[shown.tf] || shown.tf], ['Монет', shown.top], ['Мин. сила', shown.minScore]].map(([l, x]) => `<div class="pff">${l}<div class="inp">${esc(x)}</div></div>`).join('')}</div>
+      ${differs ? `<button class="tgrep" data-tg="mkt" title="Взять то, что сейчас выбрано на странице «Рынок», вместе с каналом; дальше сайт эти настройки не меняет">Взять с «Рынка»: ${esc(TFL[now.tf] || now.tf)} · ${now.top} монет · сила от ${now.minScore}</button>` : ''}
     </section>`;
 }
 // ---------- the drawers of «Мой бот» (the profile form, Telegram) ----------
@@ -728,9 +729,9 @@ function renderBotPanelNow() {
     const roles = auto ? `<div class="roles"><button class="chipb${BP.flat === p.id ? ' on' : ''}" data-role="flat" data-id="${p.id}">${BP.flat === p.id ? '✓ ' : ''}для боковика</button><button class="chipb${BP.impulse === p.id ? ' on' : ''}" data-role="impulse" data-id="${p.id}">${BP.impulse === p.id ? '✓ ' : ''}для импульса</button></div>` : '';
     return `<div class="prof${auto ? '' : ' pick'}${isAct ? ' on' : ''}" data-pick="${p.id}"${auto ? '' : ` role="radio" tabindex="0" aria-checked="${isAct}"`}>
       ${auto ? '' : '<span class="radio"></span>'}
-      <div style="min-width:0;flex:1"><b>${p.name}</b>${isAct ? ` <span class="tag sq">${on ? 'торгует сейчас' : 'выбран'}</span>` : ''}${presetTag(p)}
-        <div class="pplain">${profPlain(p)}</div><div class="ptech">${profSummary(p)}</div>${roles}</div>
-      <div class="pa"><button data-pb="${p.id}" title="Перенести настройки профиля в бэктест и проверить их на истории">В бэктест</button><button data-pe="${p.id}">Изменить</button><button data-ps="${p.id}" title="Скопировать ссылку на этот профиль, чтобы отправить другу">Поделиться</button><button data-pd="${p.id}"${BP.profiles.length < 2 ? ' disabled' : ''} aria-label="Удалить профиль ${p.name}">Удалить</button></div></div>`; }).join('');
+      <div class="bpr-t"><div class="bpr-n"><b>${p.name}</b>${isAct ? `<span class="bpr-on${on ? ' live' : ''}">${on ? 'торгует сейчас' : 'выбран'}</span>` : ''}${presetTag(p)}</div>
+        <div class="pplain" title="${profSummary(p)}">${profPlain(p)}</div>${roles}</div>
+      <div class="pa"><button data-pb="${p.id}" title="Перенести настройки профиля в бэктест и проверить их на истории">В бэктест</button><button data-pe="${p.id}">Изменить</button><button class="bpr-i" data-ps="${p.id}" title="Поделиться: скопировать ссылку на этот профиль" aria-label="Поделиться профилем ${p.name}"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg></button><button class="bpr-i" data-pd="${p.id}"${BP.profiles.length < 2 ? ' disabled title="Единственный профиль удалить нельзя"' : ' title="Удалить профиль"'} aria-label="Удалить профиль ${p.name}"><svg class="i" aria-hidden="true"><use href="#i-bin"/></svg></button></div></div>`; }).join('');
 }
 // a value the form has no option for (the backtest's «≥ 12%», a profile from a link) gets one of its own: the field came out
 // empty and «Сохранить» quietly put «любая» or 0 in its place (21.12)
@@ -1081,7 +1082,7 @@ $('#tgDlg').onchange = e => {
 function saveMkt() {
   const m = mktNow();
   if (!['5m', '15m', '1h', '4h', '1d'].includes(m.tf)) { renderTg(true); return toast('Недельный таймфрейм в Telegram не поддерживается', 'выберите на «Рынке» от 5м до 1д', 'warn'); }
-  return saveAlerts({mkt:m}, () => `Рынок: ${TF_SHORT[m.tf]} · топ-${m.top} · сила от ${m.minScore}. Страница «Рынок» дальше их не меняет.`);
+  return saveAlerts({mkt:m}, () => `Рынок: ${TFL[m.tf]} · топ-${m.top} · сила от ${m.minScore}. Страница «Рынок» дальше их не меняет.`);
 }
 $('#tgClose').onclick = tgClose; drwKeys($('#tgDlg'), tgClose);
 $('#btg').onclick = $('#tgBody').onclick = async e => {
@@ -1140,7 +1141,7 @@ $('#bhero').onclick = $('#bwhy').onclick = e => {
     const S = hooks.S(), ps = profSet(profById(x));
     Object.assign(S, {tf:ps.tf, method:ps.method, N:ps.N, k:ps.k}); save('sr_settings', S); syncInputs();
     go('market'); document.querySelector('#flseg [data-fl=sig]')?.click(); loadChart(); hooks.rescanNow();
-    toast(`Рынок показан как у профиля «${profById(x).name}»`, `${ps.tf}, ${METHOD_NAME[ps.method]} ${ps.N}/${ps.k}. Сигнал бот возьмёт при силе от ${ps.minScore}${ps.regimeOnly === 'flat' ? ' и только в боковике' : ps.regimeOnly === 'impulse' ? ' и только в импульсе' : ''}.`, 'info');
+    toast(`Рынок показан как у профиля «${profById(x).name}»`, `${TFL[ps.tf] || ps.tf}, ${METHOD_NAME[ps.method]} ${ps.N}/${ps.k}. Сигнал бот возьмёт при силе от ${ps.minScore}${ps.regimeOnly === 'flat' ? ' и только в боковике' : ps.regimeOnly === 'impulse' ? ' и только в импульсе' : ''}.`, 'info');
   }
   if (k === 'use') pickProfile(x);
   if (k === 'slot') { BP[x] = y; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot(); toast(`В ${x === 'flat' ? 'боковике' : 'импульсе'} бот берёт «${profById(y).name}»`, '', 'ok'); }

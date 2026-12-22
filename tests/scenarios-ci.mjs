@@ -187,25 +187,25 @@ scenario('tabs-favs-settings', async () => {
   await click(B, '[data-fav=ETHUSDT]');
   await until(A, () => document.querySelector('[data-fav=ETHUSDT]')?.getAttribute('aria-pressed') === 'true', null, 'tab A shows B\'s favourite');
   eq(sorted(await ls(A, 'sr_favs')), ['BTCUSDT', 'ETHUSDT'], 'sr_favs after a change in each tab');
-  // settings: the channel model in A, the candles on the chart in B
+  // settings: the channel model in A, its window N in B
   await A.evaluate(() => { const s = document.querySelector('#method'); s.value = 'robust'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   await until(B, () => document.querySelector('#method').value === 'robust', null, 'tab B shows A\'s channel model');
-  const cn = await B.evaluate(() => { const r = document.querySelector('#cnv'), v = String(Math.min(+r.max, +r.value + 20)); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); return +v; });
+  const cn = await B.evaluate(() => { const r = document.querySelector('#Nv'), v = String(Math.min(+r.max, +r.value + 20)); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); return +v; });
   await quiet(A);
   const s = await ls(A, 'sr_settings');
-  eq([s.method, s.candles], ['robust', cn], 'sr_settings after a change in each tab');
+  eq([s.method, s.N], ['robust', cn], 'sr_settings after a change in each tab');
   // the profile gets the same, not one tab's older copy (syncPush 1.5 s after the last save)
   for (let i = 0; i < 40 && JSON.stringify(sorted(srv.state[UID1].sr_favs?.value)) !== '["BTCUSDT","ETHUSDT"]'; i++) await A.waitForTimeout(150);
   eq(sorted(srv.state[UID1].sr_favs?.value), ['BTCUSDT', 'ETHUSDT'], 'sr_favs in the profile');
-  for (let i = 0; i < 40 && srv.state[UID1].sr_settings?.value?.candles !== cn; i++) await A.waitForTimeout(150);
-  eq([srv.state[UID1].sr_settings?.value?.method, srv.state[UID1].sr_settings?.value?.candles], ['robust', cn], 'sr_settings in the profile');
+  for (let i = 0; i < 40 && srv.state[UID1].sr_settings?.value?.N !== cn; i++) await A.waitForTimeout(150);
+  eq([srv.state[UID1].sr_settings?.value?.method, srv.state[UID1].sr_settings?.value?.N], ['robust', cn], 'sr_settings in the profile');
   // theme (this device's), then a reload keeps all of it
   await A.evaluate(() => document.querySelector('#prefTheme [data-th=light]').click());
   await until(A, () => localStorage.getItem('sr_theme') === 'light', null, 'theme saved');
   await A.reload(); await ready(A);
-  eq(await A.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#method').value, +document.querySelector('#cnv').value,
+  eq(await A.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#method').value, +document.querySelector('#Nv').value,
     document.querySelector('[data-fav=BTCUSDT]')?.getAttribute('aria-pressed'), document.querySelector('[data-fav=ETHUSDT]')?.getAttribute('aria-pressed')]),
-  ['light', 'robust', cn, 'true', 'true'], 'after a reload: theme, model, candles, favourites');
+  ['light', 'robust', cn, 'true', 'true'], 'after a reload: theme, model, N, favourites');
 });
 
 // LESSONS 3.5: «События под колокольчиком и отметки о прочтении пропадали при двух открытых вкладках; звук переключался только в одной»
@@ -416,7 +416,7 @@ scenario('card-chart-keys', async () => {
   await key('t'); ok(await has('#tf2box', 'hidden'), 'T again hides it');
   await key('l'); ok(await has('#cv', 'picking'), 'L — own level'); await A.keyboard.press('Escape'); ok(!await has('#cv', 'picking'), 'Esc leaves it');
   await click(A, '#cLv'); ok(await has('#cv', 'picking'), '«Уровень» under the card');
-  await A.mouse.click(...await A.evaluate(() => { const r = document.querySelector('#cv').getBoundingClientRect(); return [r.x + r.width / 3, r.y + 120]; }));
+  await A.mouse.click(...await A.evaluate(() => { const r = document.querySelector('#cv').getBoundingClientRect(); return [r.x + r.width / 3, r.y + 60]; }));
   await until(A, () => document.querySelectorAll('#ulv [data-ulv]').length === 1, null, 'the level is placed');
   await key('+'); ok(await view() !== 'null', '+ zooms'); await key('0'); eq(await view(), 'null', '0 — the usual view');
   for (let i = 0; i < 4; i++) await key('ArrowLeft');
@@ -470,12 +470,12 @@ scenario('chart-shows', async () => {
   const got = async (full = false) => { await A.waitForTimeout(400); return A.evaluate(async full => {
     const m = await import('/app/chart-pane.js'), p = full ? m.act() : window.__sr.chx.panes()[0], n = p.d.c.length - 1, B = p.d.B, T = window.__t[full ? 'bcv' : 'cv'].map(t => t.replace(/[\s↑↓]/g, ''));
     return [[B.up, B.mid, B.lo].map(x => T.includes(m.K.fp(x[n]).replace('$', ''))), T.some(t => t.startsWith('Объём')), T.some(t => t.startsWith('RSI14')), p.geo.pH]; }, full); };
-  await drew(); const a = await got(); eq(a.slice(0, 3), [[false, false, false], true, true], 'at first: no prices of the channel, the volume and RSI');
-  await click(A, '#cset'); eq(await A.evaluate(() => ['#cChp', '#cVol', '#cRsi'].map(s => document.querySelector(s).checked)), [false, true, true], 'the switches');
+  await drew(); const a = await got(); eq(a.slice(0, 3), [[false, false, false], false, false], 'at first: the candles alone');
+  await click(A, '#cset'); eq(await A.evaluate(() => ['#cChp', '#cVol', '#cRsi'].map(s => document.querySelector(s).checked)), [false, false, false], 'the switches');
   await click(A, '#cChp'); eq((await got())[0], [true, true, true], 'the three prices on the scale');
-  await click(A, '#cVol'); const b = await got(); eq(b.slice(1, 3), [false, true], 'no volume'); await click(A, '#cRsi'); const c = await got(); eq(c.slice(1, 3), [false, false], 'no RSI');
-  ok(b[3] > a[3] && c[3] > b[3], 'the price takes their room: ' + [a[3], b[3], c[3]]);
-  await A.reload(); await ready(A); await drew(); eq((await got()).slice(0, 3), [[true, true, true], false, false], 'kept over a reload');
+  await click(A, '#cVol'); const b = await got(); eq(b.slice(1, 3), [true, false], 'the volume'); await click(A, '#cRsi'); const c = await got(); eq(c.slice(1, 3), [true, true], 'and RSI');
+  ok(b[3] > a[3] * 0.85 && c[3] > a[3] * 0.8, 'the price keeps its room: ' + [a[3], b[3], c[3]]);
+  await A.reload(); await ready(A); await drew(); eq((await got()).slice(0, 3), [[true, true, true], true, true], 'kept over a reload');
   await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && window.__t.bcv.length > 5, null, 'the full screen'); await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(800);
   eq((await got(true)).slice(0, 3), [[true, true, true], true, true], 'the full screen: the prices, its own volume and RSI'); await click(A, '#bIndBtn'); eq(await A.evaluate(() => document.querySelector('#bChp').checked), true, 'its switch is the same');
   await click(A, '#bChp'); eq([(await got(true))[0], (await ls(A, 'sr_settings')).chp], [[false, false, false], false], 'off for both');
@@ -896,6 +896,26 @@ scenario('keyboard-stays', async () => {
   await B.keyboard.press('Escape'); await drawer(B, '#tcalSheet', false); await B.waitForTimeout(500); eq(await where(B, '.tcal-d'), true, 'the focus is back on the day and stays');
 });
 
+// the card's chart is dragged into the past: older candles come by themselves, a coin with few candles after its channel's window
+// moves too, and the volume and RSI panes stand only when switched on
+scenario('card-chart-past', async () => {
+  const ctx = await context(fakeServer(), {}), A = await tab(ctx);
+  const n = () => A.evaluate(() => { const p = window.__sr.chx?.panes()[0], t = p?.d?.t || []; return [t.length, Math.round(p?.view?.endOff || 0), t.every((x, i) => !i || x > t[i - 1])]; });
+  await until(A, () => window.__sr.chx?.panes()[0]?.geo, null, 'the chart'); eq((await n())[0], 1000, 'the first load');
+  eq(await A.evaluate(() => [document.querySelector('#cVol').checked, document.querySelector('#cRsi').checked, !!document.querySelector('#cnv')]), [false, false, false], 'no panes, no «История»');
+  const b = await A.evaluate(() => { document.querySelector('#cv').scrollIntoView({ block: 'center', behavior: 'instant' }); const r = document.querySelector('#cv').getBoundingClientRect(); return [r.left, r.top + 60, r.width]; });
+  for (let i = 0; i < 30; i++) { await A.mouse.move(b[0] + 10, b[1]); await A.mouse.down(); await A.mouse.move(b[0] + b[2] - 70, b[1], { steps: 2 }); await A.mouse.up(); }
+  await until(A, () => window.__sr.chx.panes()[0].d.c.length > 1000, null, 'older candles'); const [len, off, sorted] = await n();
+  ok(off > 700 && len >= 2000 && sorted, `far back, in order: ${[len, off, sorted]}`);
+  ok(await A.evaluate(() => { const t = document.querySelector('#cpair .ct-latest'); return t.getBoundingClientRect().width > 0; }), 'the way back is shown');
+  await click(A, '#cpair .ct-latest'); await A.waitForTimeout(200); eq((await n())[1], 0, 'at the last candle again');
+  const h = () => A.evaluate(() => document.querySelector('#cv').clientHeight), h0 = await h();
+  await A.evaluate(() => document.querySelector('#cVol').click()); ok(await h() > h0, 'the pane adds its own height'); eq((await ls(A, 'sr_settings')).novol, false, 'kept');
+  // a new coin: 230 candles with a window of 210
+  await A.evaluate(() => { const d = window.__sr.chx.panes()[0], cut = d.d.c.length - 230; for (const k of ['t', 'o', 'h', 'l', 'c', 'v', 'qv', 'tbq', 'nt']) d.d[k].splice(0, cut); d.keep = 0; d.oldEnd = true; window.__sr.chx.redraw(); });
+  await A.waitForTimeout(200); await A.mouse.move(b[0] + 10, b[1]); await A.mouse.down(); await A.mouse.move(b[0] + b[2] - 70, b[1], { steps: 3 }); await A.mouse.up(); ok((await n())[1] > 20, 'a new coin moves too');
+  await ctx.close();
+});
 // wave 13: what is pressed stays under the pointer, a section comes back where it was left, the market's small windows and the level
 // mode don't outlive the market (or the coin), and a question over an open one waits instead of taking its place
 scenario('stays-put', async () => {
@@ -1026,7 +1046,7 @@ scenario('backtest-check', async () => {
       time: r.to - d * .1, tclose: r.to - d * .1 + 288e5 + i, r: i ? 1 : -1, pnl: i ? 100 : -100 }));
     renderBacktest(); });
   eq(await A.evaluate(() => document.querySelectorAll('#btVerdict .btchk-s')[1].textContent), 'в подборе нет сделок', 'the fitting part without trades');
-  eq(await A.evaluate(() => { const c = [...document.querySelector('#btTrades tr.row').cells].map(x => x.textContent.trim()); return [/^\d\d\.\d\d \d\d:\d\d$/.test(c[0]), c[3], c[7]]; }), [true, '64 120', '8ч'], 'the date, the price and the duration of a row');
+  eq(await A.evaluate(() => { const c = [...document.querySelector('#btTrades tr.row').cells].map(x => x.textContent.trim()); return [/^\d\d\.\d\d \d\d:\d\d$/.test(c[0]), c[3].replace('\u00a0', ' '), c[7]]; }), [true, '64 120', '8ч'], 'the date, the price and the duration of a row');
   await click(A, '#btRes [data-v=win]'); await click(A, '#btView [data-v=coins]'); await click(A, '#btCoins tr.crow');
   eq([await txt('#btShown'), /^Все \d сдел\S+ (BTC|ETH) — без фильтра «Прибыльные», новые сверху$/.test(await txt('#btCoins .csub-cap'))], ['Показано 2 из 2 монетСбросить', true], 'the coins: what is shown, the opened coin');
   await click(A, '#btView [data-v=list]'); await click(A, '#btRes [data-v=loss]'); await A.fill('#btq', 'ETH');
@@ -1142,7 +1162,7 @@ scenario('backtest-from-profile', async () => {
   // the next profile: no foreign options; the timeframe the backtest doesn't have is said
   await back(); await click(A, '#blist [data-pb=p3]'); await there();
   eq([(await form())[0], await tops(), await A.evaluate(() => document.querySelectorAll('#backtest option[data-own]').length)], ['Топ-50', '20,50,100,200,custom', 1], 'the next profile: only its own border of the regime');
-  await until(A, () => /Таймфрейм 1d в бэктесте недоступен — взят 15m/.test(document.body.innerText), null, 'the timeframe is named');
+  await until(A, () => /Таймфрейм 1д в бэктесте недоступен — взят 15м/.test(document.body.innerText), null, 'the timeframe is named');
 });
 
 // a phone: the system's «Назад» with unsaved edits asks, and works again after «Отмена»
