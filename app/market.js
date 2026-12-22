@@ -562,7 +562,6 @@ function renderTableNow() {
 // ---------- market chart ----------
 // the redraws at most once per frame (perFrame, app/chart.js)
 const drawChartSoon = perFrame(() => drawChart());
-const computeChartSoon = perFrame(() => computeChart());
 let chartSym = load('sr_chart', 'BTCUSDT'), chart = null, chartK = null, chartReq = 0, lastPx = {};
 let cmode = load('sr_cmode', 'ch') === 'ob' ? 'ob' : 'ch';   // what is under the card's chart: «Разбор» (ch) or «Стакан» (ob, setCmode)
 let chartOf = '';   // whose candles chartK holds: coin and timeframe. While they are not the card's, its numbers are not drawn (computeChart, renderDetail)
@@ -913,11 +912,12 @@ function openCoin(sym) {
 }
 
 // a backtest of one coin on the card's timeframe: the card's «Бэктест», Ctrl+K «проверить … на истории»
-function coinBt(sym) {
+function coinBt(sym, ch) {   // ch — with the card's channel too («Канал» → «Проверить в бэктесте»)
   go('backtest');
   $('#btTop').value = 'custom'; $('#btCustom').value = base(sym);
   if ([...$('#btTf').options].some(o => o.value === S.tf)) $('#btTf').value = S.tf;
-  for (const s of ['#btTop', '#btCustom', '#btTf']) $(s).dispatchEvent(new Event('change', {bubbles:true}));
+  if (ch) { $('#btMethod').value = S.method; $('#btN').value = S.N; $('#btK').value = S.k; }
+  for (const s of ['#btTop', '#btCustom', '#btTf', ...(ch ? ['#btMethod', '#btN', '#btK'] : [])]) $(s).dispatchEvent(new Event('change', {bubbles:true}));
   $('#btCustom').scrollIntoView({block:'center'}); $('#btRun').focus({preventScroll:true});
 }
 
@@ -925,8 +925,9 @@ function coinBt(sym) {
 // the full screen reads and turns the channel's prices through the kit (beta.js)
 export const chPrices = v => { if (v !== undefined) { S.chp = v; save('sr_settings', S); syncInputs(); drawChart(); } return !!S.chp; };
 function syncInputs() {
-  $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top; $('#mhint').textContent = METHOD_HINT[S.method];
-  $('#N').value = $('#Nv').value = S.N; $('#k').value = $('#kv').value = S.k; $('#cn').value = $('#cnv').value = S.candles;
+  $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top;
+  document.querySelectorAll('#chM [data-m]').forEach(b => { const on = b.dataset.m === S.method; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; b.title = METHOD_HINT[b.dataset.m]; });
+  $('#Nv').value = S.N; $('#kv').value = S.k; $('#cnv').value = S.candles;
   document.querySelectorAll('#tfseg .tab').forEach(b => { b.classList.toggle('on', b.dataset.tf === S.tf); b.setAttribute('aria-pressed', String(b.dataset.tf === S.tf)); });
   $('#cChp').checked = !!S.chp; $('#cVol').checked = !S.novol; $('#cRsi').checked = !S.norsi;
   cardSrc();
@@ -936,7 +937,7 @@ let scanTimer;
 // the server bot's config has no market settings: Telegram's «Рынок» keeps its own, saved by its button (alerts.mkt)
 const rescanSoon = () => { save('sr_settings', S); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); };
 // the same three typed as numbers: taken when confirmed (Enter, leaving the field, its arrows), the nearest allowed value for
-// one out of range; an empty field returns to the current value. The slider's limits are the field's own
+// one out of range; an empty field returns to the current value
 const typed = (sel, key, dig, apply) => $(sel).onchange = e => {
   const f = e.target, v = parseFloat(f.value), old = S[key];
   if (isFinite(v)) S[key] = +Math.min(+f.max, Math.max(+f.min, v)).toFixed(dig);
@@ -1139,6 +1140,13 @@ function popShow(btn, pop, fill) {
     let v = $('#mkVeil'); if (!v) { v = document.createElement('div'); v.id = 'mkVeil'; v.className = 'mk-veil'; v.onclick = () => popClose(); document.body.append(v); }
     v.classList.remove('hidden');
     winOpen(pop, pop, () => popClose(), pop.querySelector('.mkp-h'));
+  } else if (pop.id === 'chPop') {
+    // «Канал» beside the card, so the chart is seen while its numbers change; no room there (a tablet's drawer) — under its button.
+    // In <body>: the card scrolls and would cut it off
+    popOpen.home = pop.parentElement; document.body.append(pop);
+    const b = btn.getBoundingClientRect(), c = $('#cpanel').getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, side = c.left - w - 12 >= 12;
+    pop.style.left = Math.round(side ? c.left - w - 12 : Math.max(12, b.right - w)) + 'px'; pop.style.top = Math.round(Math.max(12, Math.min(side ? b.top : b.bottom + 6, innerHeight - h - 12))) + 'px';
+    pop.querySelector('[aria-checked=true]')?.focus({preventScroll:true});
   } else {
     pop.style.setProperty('--room', Math.round(innerHeight - btn.getBoundingClientRect().bottom - 18) + 'px');   // to the window's bottom: 6 under the button, 12 at the edge
     // «Сила ▾» / «Сторона ▾»: the chips' row scrolls sideways (overflow), which cut the window off at the row's edge — it hangs from
@@ -1239,20 +1247,24 @@ fitCard = perFrame(() => {
   if (cfpin) {   // the card's row starts with a block that does not stick — the verdict 1100–1439 (the card beside it), the table's panel
     // from 1440: its place in the page is the card's unstuck place
     const row = matchMedia('(min-width:1440px)').matches ? $('#market .tpanel') : $('#market .mk-verd');
-    const cy = Math.max(0, Math.round(row.getBoundingClientRect().top + scrollY - stick));
+    let y = 0; for (let e = row; e; e = e.offsetParent) y += e.offsetTop;   // the layout's place: a rect read during the section's entrance (pagein) is off by its shift
+    const cy = Math.max(0, Math.round(y - stick));
     c.style.setProperty('--cy', cy + 'px'); c.style.height = ''; return;
   }
   const top = c.getBoundingClientRect().top;
   c.style.height = Math.round(Math.max(320, innerHeight - Math.max(top, stick))) + 'px';
 });
 if (!cfpin) addEventListener('scroll', fitCard, {passive:true});
-addEventListener('resize', fitCard); new ResizeObserver(fitCard).observe($('#market'));
+addEventListener('resize', fitCard);
+// everything that stands above the card's row: «Пока вас не было» closed moves the section without changing its size, and the actions hung in the air
+const fitRo = new ResizeObserver(fitCard); [$('#away'), $('#market'), ...$('#market').children].forEach(e => fitRo.observe(e));
 // timeframe segmented control drives the (hidden) #tf select
 document.querySelectorAll('#tfseg .tab').forEach(b => b.onclick = () => {
   $('#tf').value = b.dataset.tf; $('#tf').dispatchEvent(new Event('change'));
   document.querySelectorAll('#tfseg .tab').forEach(x => x.classList.toggle('on', x === b));
 });
-$('#cset').onclick = () => { const open = $('#sheet').classList.toggle('hidden') === false; $('#cset').classList.toggle('on', open); $('#cset').setAttribute('aria-expanded', String(open)); };
+$('#cset').onclick = () => popShow($('#cset'), $('#chPop'), syncInputs);
+addEventListener('hashchange', () => { if (popOpen?.pop === $('#chPop')) popClose(); });   // it stands in <body>: another section would keep it
 // quick filters; the rest behind «Фильтры» (v4: one button with a window, the old row of selects and «more columns» are gone —
 // the column tabs show the columns; sr_more is no longer read)
 document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { setFl(b.dataset.fl); filtersChanged(); });
@@ -1297,7 +1309,7 @@ $('#ttfG').onclick = e => { const b = e.target.closest('[data-ttf]'); if (!b) re
 $('#c1how').onclick = () => { popShow($('#c1how'), $('#howPop')); };
 $('#evNext').onclick = () => { popShow($('#evNext'), $('#evPop'), () => { $('#evPop').classList.add('open'); renderEvents(); }); };
 // the path as it was at the click: a chip redraws its window, and the clicked node is no longer inside it afterwards
-document.addEventListener('click', e => { if (popOpen && !e.composedPath().some(n => n.classList?.contains('mk-pw') || n.classList?.contains('mkp'))) popClose(); });
+document.addEventListener('click', e => { if (popOpen && !e.composedPath().some(n => n === popOpen.btn || n.classList?.contains('mk-pw') || n.classList?.contains('mkp'))) popClose(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && popOpen) { e.preventDefault(); popClose(null, true); } });
 renderEvents();
 setInterval(() => { if (marketInView()) renderEvents(); }, 1000);
@@ -1324,23 +1336,23 @@ $('#mkQs').addEventListener('scroll', fadeQs, {passive:true}); addEventListener(
   if (pane) { addEventListener('scroll', soon, {passive:true}); new ResizeObserver(soon).observe(pane);
     new MutationObserver(soon).observe(document.documentElement, {attributes:true, attributeFilter:['data-glass']}); } }
 fadeQs();
-$('#N').oninput = e => { S.N = +e.target.value; $('#Nv').value = S.N; computeChartSoon(); };
-$('#k').oninput = e => { S.k = +e.target.value; $('#kv').value = S.k; computeChartSoon(); };
-$('#cn').oninput = e => { S.candles = +e.target.value; $('#cnv').value = S.candles; drawChartSoon(); };
-$('#N').onchange = () => { loadChart(); rescanSoon(); };
-$('#k').onchange = rescanSoon;
-$('#cn').onchange = () => { save('sr_settings', S); loadChart(); };
-typed('#Nv', 'N', 0, () => { computeChartSoon(); $('#N').onchange(); });
-typed('#kv', 'k', 1, () => { computeChartSoon(); $('#k').onchange(); });
-typed('#cnv', 'candles', 0, () => $('#cn').onchange());
-$('#method').onchange = e => { S.method = e.target.value; $('#mhint').textContent = METHOD_HINT[S.method]; computeChart(); rescanSoon(); };
+typed('#Nv', 'N', 0, () => { loadChart(); rescanSoon(); });
+typed('#kv', 'k', 1, () => { computeChart(); rescanSoon(); });
+typed('#cnv', 'candles', 0, () => { save('sr_settings', S); loadChart(); });
+$('#method').onchange = e => { S.method = e.target.value; syncInputs(); computeChart(); rescanSoon(); };
+const pickM = b => { if (b.dataset.m === S.method) return; $('#method').value = b.dataset.m; $('#method').dispatchEvent(new Event('change')); };
+$('#chM').onclick = e => { const b = e.target.closest('[data-m]'); if (b) pickM(b); };
+$('#chM').onkeydown = e => {   // a radio group: the arrows choose
+  const d = {ArrowDown:1, ArrowRight:1, ArrowUp:-1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation();
+  const a = [...$('#chM').children], b = a[(a.findIndex(x => x.dataset.m === S.method) + d + a.length) % a.length]; b.focus(); pickM(b); };
+$('#chBt').onclick = () => popClose(() => coinBt(chartSym, true));
 $('#tf').onchange = e => { S.tf = e.target.value; syncInputs(); loadChart(); rescanSoon(); };
 $('#top').onchange = e => { S.top = +e.target.value; rescanSoon(); };
 // what the chart shows besides the candles: the channel's prices on the scale (the full screen too), the volume and RSI panes (the full
 // screen has its own in «Индикаторы»). The switches keep no numbers of the scan, so nothing is counted again
 for (const [id, k, no] of [['#cChp', 'chp', false], ['#cVol', 'novol', true], ['#cRsi', 'norsi', true]])
   $(id).onchange = e => { S[k] = e.target.checked !== no; save('sr_settings', S); drawChart(); };
-$('#reset').onclick = () => { Object.assign(S, {method:DEF.method, N:DEF.N, k:DEF.k, tf:DEF.tf, candles:DEF.candles}); syncInputs(); loadChart(); rescanSoon(); };
+$('#reset').onclick = () => { Object.assign(S, {method:DEF.method, N:DEF.N, k:DEF.k, candles:DEF.candles}); syncInputs(); loadChart(); rescanSoon(); };
 $('#csym').onkeydown = e => {
   if (e.key !== 'Enter') return;
   let v = coinQ(e.target.value); if (!v) return;
@@ -1404,8 +1416,7 @@ grab($('#cpanel'), $('#cpanel .chead'), () => $('#sheetBack').click(), () => doc
 // Esc closes the sheet or drawer (as its ✕ says) — after a window, a popup or the level mode have taken theirs
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || levelMode || !document.body.classList.contains('sheet') || document.documentElement.classList.contains('win-open')) return;
-  if (!$('#sheet').classList.contains('hidden')) { $('#cset').click(); $('#cset').focus(); }   // the chart's settings first
-  else $('#sheetBack').click();
+  $('#sheetBack').click();
 });
 // Back closes the sheet, or folds «Развернуть» (its own history entry; on a phone it took the sheet's) when it lands on the
 // market. A link to another page (#legal in the footer) also fires popstate: the workspace waits for the return to the market

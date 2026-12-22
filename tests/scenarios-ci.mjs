@@ -577,8 +577,8 @@ scenario('card-phone-full', async () => {
   await A.goBack(); await until(A, () => !document.body.classList.contains('sheet'), null, '«Назад» closes the card');
   // the search still reaches the channel's settings and a level, and the settings can be closed
   const cmd = async q => { await A.evaluate(() => document.querySelector('#cmdbtn').click()); await A.fill('#cmdq', q); await A.waitForTimeout(300); await A.keyboard.press('Enter'); await A.waitForTimeout(700); };
-  await cmd('настройки канала'); ok(await A.evaluate(() => !document.querySelector('#sheet').classList.contains('hidden') && !!document.querySelector('#cset').offsetWidth), 'the settings open with their button');
-  await A.tap('#cset'); ok(await A.evaluate(() => document.querySelector('#sheet').classList.contains('hidden') && !document.querySelector('#cset').offsetWidth), 'it closes them and goes');
+  await cmd('настройки канала'); ok(await A.evaluate(() => document.querySelector('#chPop').classList.contains('open')), 'the settings open as a sheet');
+  await A.goBack(); await until(A, () => !document.querySelector('#chPop').classList.contains('open') && document.body.classList.contains('sheet'), null, '«Назад» closes only the settings');
   await A.goBack(); await until(A, () => !document.body.classList.contains('sheet'), null, 'the list');
   await cmd('провести свой уровень'); ok(await A.evaluate(() => document.querySelector('#cv').classList.contains('picking') && document.body.classList.contains('sheet')), 'a level from the search');
   await A.tap('#cv', { position: { x: 100, y: 90 } }); await until(A, () => document.querySelectorAll('#ulv [data-ulv]').length === 1, null, 'the level is placed by a tap');
@@ -1344,6 +1344,30 @@ scenario('phone-chart', async () => {
   // on its side the arrow is in the bar; upright it is in the header
   await A.setViewportSize({ width: 844, height: 390 }); await until(A, () => !!document.querySelector('#bNav [data-nav=x]').offsetWidth, null, 'the arrow of the bar on its side'); await A.setViewportSize({ width: 390, height: 844 }); await quiet(A);
   await A.tap('#bCollapse'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'back to the coin');
+});
+
+// the card's actions stand at the window's bottom whatever changes above the card: «Пока вас не было» shown and closed, the verdict's height
+// (with the same height of the page), another section and back, the page and the card scrolled
+scenario('card-actions-place', async () => {
+  const A = await tab(await context(fakeServer(), {})); await A.setViewportSize({ width: 1703, height: 930 }); await quiet(A);
+  const at = async (f, what, arg) => { await A.evaluate(f, arg); await quiet(A); const gap = await A.evaluate(() => innerHeight - document.querySelector('#cpanel .cfoot').getBoundingClientRect().bottom); ok(Math.abs(gap) < 1, what + ': ' + gap); };
+  await at(() => {}, 'at first');
+  await at(() => { const a = document.querySelector('#away'); a.textContent = 'Пока вас не было'; a.classList.remove('hidden'); }, 'the line above'); await at(() => document.querySelector('#away').classList.add('hidden'), 'the line closed');
+  await at(() => { const v = document.querySelector('.mk-verd'); v.style.minHeight = v.offsetHeight + 53 + 'px'; }, 'a taller verdict');
+  await at(() => { document.querySelector('.tpanel').style.marginBottom = '53px'; document.querySelector('.mk-verd').style.minHeight = ''; }, 'a shorter one, the page as high');
+  await at(() => { location.hash = '#journal'; }, 'the journal').catch(() => {}); await at(() => { location.hash = '#market'; }, 'back');
+  for (const y of [100, 700, 0]) await at(y => scrollTo(0, y), 'the page at ' + y, y); await at(() => { document.querySelector('#cpanel').scrollTop = 200; }, 'the card scrolled');
+});
+// «Канал»: a model by click and by the arrows, a number out of range, «По умолчанию», «Проверить в бэктесте» with the same channel; Esc, a click beside, another section
+scenario('channel-window', async () => {
+  const A = await tab(await context(fakeServer(), {})), op = () => cls(A, '#chPop', 'open'), S = async () => { const s = await ls(A, 'sr_settings') || {}; return [s.method, s.N, s.k]; };
+  await click(A, '#cset'); eq(await op(), true, 'open'); eq(await A.evaluate(() => { const p = document.querySelector('#chPop').getBoundingClientRect(); return p.top >= 0 && p.bottom <= innerHeight && p.right <= document.querySelector('#cpanel').getBoundingClientRect().left; }), true, 'whole, beside the card');
+  await click(A, '#chM [data-m=robust]'); await quiet(A); eq((await S())[0], 'robust', 'a model'); await A.keyboard.press('ArrowDown'); await quiet(A); eq((await S())[0], 'ewma', 'the next one by the arrow');
+  await A.fill('#Nv', '999'); await A.keyboard.press('Enter'); await A.fill('#kv', '2.5'); await A.keyboard.press('Enter'); await quiet(A); eq(await S(), ['ewma', 300, 2.5], 'the nearest allowed number');
+  await click(A, '#chBt'); await quiet(A); eq([await op(), await A.evaluate(() => [document.querySelector('#btMethod').value, +document.querySelector('#btN').value, +document.querySelector('#btK').value])], [false, ['ewma', 300, 2.5]], 'the backtest with the same channel');
+  await A.evaluate(() => { location.hash = '#market'; }); await quiet(A); await click(A, '#cset'); await click(A, '#reset'); await quiet(A); eq(await S(), ['log', 210, 3], '«По умолчанию»');
+  await A.keyboard.press('Escape'); eq(await op(), false, 'Esc'); await click(A, '#cset'); await click(A, '#cset'); eq(await op(), false, 'its button'); await click(A, '#cset'); await A.mouse.click(700, 20); eq(await op(), false, 'a click beside');
+  await click(A, '#cset'); await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); eq(await op(), false, 'another section');
 });
 
 // ---------- run ----------

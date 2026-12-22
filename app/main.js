@@ -553,7 +553,7 @@ const CMD_SETTINGS = [
   {label:'Удалить моего бота с сервера', kw:['удалить', 'delete', 'сервер', 'данные'], run:() => UB ? openMore('#ubdel') : go('legal')},
   {label:'Новый профиль', kw:['новый', 'создать', 'new', 'профиль', 'profile'], run:async () => { if (!await openMine()) return; openForm(null); focusEl('#pfName'); }},
   {label:'Добавить профиль по ссылке', kw:['импорт', 'import', 'ссылк', 'добавить', 'поделить', 'share'], run:async () => { if (await openMine()) importByLink(); }},
-  {label:'Настройки канала: модель, N, k', kw:['объём', 'rsi', 'цены канала', 'шкала', 'модель', 'канал', 'боллинджер', 'bollinger', 'сигма', 'sigma', 'ширина'], run:() => { showCh(); if ($('#sheet').classList.contains('hidden')) $('#cset').click(); focusEl('#method'); }},
+  {label:'Настройки канала: модель, N, k', kw:['объём', 'rsi', 'цены канала', 'шкала', 'модель', 'канал', 'боллинджер', 'bollinger', 'сигма', 'sigma', 'ширина'], run:() => { showCh(); if (!$('#chPop').classList.contains('open')) $('#cset').click(); }},
   {label:'Бэктест за год', ico:'backtest', kw:['бэктест', 'backtest', 'история', 'год', '365'], run:() => { go('backtest'); $('#btDays').value = '365'; btEstimate(); focusEl('#btRun'); }},
   {label:'Уведомления браузера', ico:'bell', kw:['уведомлен', 'notification', 'колокол', 'push'], run:() => focusEl('#ntf')},
   {label:'Звук сигнала', ico:'vol', kw:['звук', 'sound', 'beep'], run:toggleSound},

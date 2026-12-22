@@ -55,7 +55,7 @@ export function start(api) {
     p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),
       priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
       board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price(), card:boardColors(), sig:main(p) && api.price() ? sigMark(p.d, api.sig()) : null},
-      // «Объём», «RSI», «Цены канала на шкале» — switches in the chart's settings (#sheet; owner 22.12)
+      // «Объём», «RSI», «Цены канала на шкале» — switches in the chart's settings (#chPop; owner 22.12)
       stack:[...(S.novol ? [] : [{h:low, kind:'vol', label:'Объём'}]), ...(S.norsi ? [] : [{h:rsi, kind:'rsi', label:'RSI 14'}])],
       tags:S.chp && (!phone || api.price()) ? chTags(d.B, d.c.length - 1) : [],
       over:(g, G) => { for (const w of walls) if (w.price >= G.mn && w.price <= G.mx) {

@@ -385,27 +385,26 @@
         <div class="csig" id="csig"><div class="csig-b wv" aria-hidden="true"></div></div>
         <div class="ctbar">
           <div class="seg mini" id="tfseg" role="group" aria-label="Таймфрейм графика"><button class="tab" data-tf="5m">5м</button><button class="tab" data-tf="15m">15м</button><button class="tab" data-tf="1h">1ч</button><button class="tab" data-tf="4h">4ч</button><button class="tab" data-tf="1d" title="Дневные свечи">1д</button><button class="tab" data-tf="1w" title="Недельные свечи">1н</button></div>
-          <button class="c-ico" id="cset" title="Настройки графика: канал, цены канала, объём, RSI" aria-label="Настройки графика" aria-expanded="false"><svg class="i"><use href="#i-tune"/></svg></button>
+          <button class="c-ico" id="cset" title="Настройки графика: канал, цены канала, объём, RSI" aria-label="Настройки графика" aria-haspopup="dialog" aria-expanded="false" aria-controls="chPop"><svg class="i"><use href="#i-tune"/></svg></button>
           <button class="c-ico" id="cExp" aria-label="График во весь экран" title="График во весь экран (F)"><svg class="i"><use href="#i-full"/></svg></button>
-        </div>
-        <div class="ctrl hidden" id="sheet">
-          <select id="tf" class="hidden"><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option><option>1w</option></select>
-          <label title="Как считается центр и ширина канала. Подробности — во вкладке «Инструкция»">Модель канала <select id="method">
-            <option value="log">Лог-канал (в ln цены)</option>
-            <option value="classic">Классика (SMA ± σ)</option>
-            <option value="robust">Робастная (медиана ± MAD)</option>
-            <option value="ewma">EWMA (экспон. σ)</option>
-          </select></label>
-          <label title="Длина окна: по скольким последним свечам считается канал">N <input type="range" id="N" min="20" max="300" step="1"><input type="number" id="Nv" inputmode="numeric" enterkeyhint="done" min="20" max="300" step="1" aria-label="N: длина окна, свечей"></label>
-          <label title="Ширина канала в σ. 2 — классические полосы Боллинджера, 3 — только редкие выходы">k <input type="range" id="k" min="1" max="5" step="0.1"><input type="number" id="kv" enterkeyhint="done" min="1" max="5" step="0.1" aria-label="k: ширина канала в σ"></label>
-          <label title="Сколько свечей истории загрузить. Сколько из них видно — меняется колёсиком, клавишами − + или двумя пальцами">История <input type="range" id="cn" min="100" max="800" step="10"><input type="number" id="cnv" inputmode="numeric" enterkeyhint="done" min="100" max="800" step="10" aria-label="История: сколько свечей загрузить"></label>
-          <button id="reset" title="Вернуть стандартные настройки">Сбросить</button>
-          <div class="ctrl-sw" role="group" aria-label="Что показать на графике">
-            <label title="Верхняя граница, середина и нижняя граница канала — ценниками на шкале, как текущая цена"><input type="checkbox" class="tog" id="cChp"> Цены канала на шкале</label>
-            <label title="Панель объёма под свечами"><input type="checkbox" class="tog" id="cVol" checked> Объём</label>
-            <label title="Панель RSI под свечами"><input type="checkbox" class="tog" id="cRsi" checked> RSI</label>
-          </div>
-          <div class="mute" style="font-size:12px;flex-basis:100%" id="mhint"></div>
+          <!-- «Канал» (canvas Popovers): one setting for the chart, the table and the signals; while open it stands in <body> (popShow) -->
+          <div class="mkp ch-pop" id="chPop" role="dialog" aria-label="Настройки канала"><div class="mkp-h"><b>Канал</b></div><div class="mkp-b">
+            <select id="tf" class="hidden"><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option><option>1w</option></select>
+            <select id="method" class="hidden"><option value="log"></option><option value="classic"></option><option value="robust"></option><option value="ewma"></option></select>
+            <div class="ch-l" id="chMT">Модель канала</div>
+            <div class="ch-m" id="chM" role="radiogroup" aria-labelledby="chMT">
+              <button role="radio" data-m="log">Лог-канал (в ln цены)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button><button role="radio" data-m="classic">Классика (SMA ± σ)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button>
+              <button role="radio" data-m="robust">Робастная (медиана ± MAD)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button><button role="radio" data-m="ewma">EWMA (экспон. σ)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button></div>
+            <div class="ch-n">
+              <label title="Длина окна: по скольким последним свечам считается канал">N — свечей, 20–300<input type="number" id="Nv" inputmode="numeric" enterkeyhint="done" min="20" max="300" step="1"></label>
+              <label title="Ширина канала в σ. 2 — классические полосы Боллинджера, 3 — только редкие выходы">k — ширина в σ, 1–5<input type="number" id="kv" inputmode="decimal" enterkeyhint="done" min="1" max="5" step="0.1"></label>
+              <label title="Сколько свечей истории загрузить. Сколько из них видно — меняется колёсиком, клавишами − + или двумя пальцами">История, 100–800<input type="number" id="cnv" inputmode="numeric" enterkeyhint="done" min="100" max="800" step="10"></label></div>
+            <div class="ch-sw" role="group" aria-label="Что показать на графике">
+              <label title="Верхняя граница, середина и нижняя граница канала — ценниками на шкале, как текущая цена">Цены канала на шкале<input type="checkbox" class="tog" id="cChp"></label>
+              <label title="Панель объёма под свечами">Объём<input type="checkbox" class="tog" id="cVol" checked></label>
+              <label title="Панель RSI под свечами">RSI<input type="checkbox" class="tog" id="cRsi" checked></label></div>
+            <p class="faint">Шире канал — реже сигналы и дальше от центра. Проверить, как настройка работала на истории, — в «Бэктесте».</p></div>
+            <div class="mkp-f"><button class="mk-quiet" id="reset" title="Вернуть модель, N, k и историю по умолчанию">По умолчанию</button><button id="chBt" title="Бэктест этой монеты с этим каналом">Проверить в бэктесте</button></div></div>
         </div>
         <div class="cpair" id="cpair" style="margin-top:12px">
           <!-- the first load (app/chart-ch.js): the candles' silhouette of the canvas board «Загрузка» -->
