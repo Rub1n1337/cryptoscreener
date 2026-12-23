@@ -467,10 +467,12 @@ const themeNow = () => document.documentElement.dataset.theme === 'light' ? 'lig
 function setTheme(t, e) {
   if (t === themeNow()) return;
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return applyTheme(t);
-  // the new theme grows as a circle from the button
-  document.documentElement.style.setProperty('--vt-x', e.clientX + 'px'); document.documentElement.style.setProperty('--vt-y', e.clientY + 'px');
-  const vt = document.startViewTransition(() => applyTheme(t));
-  vt.ready.catch(() => {}); vt.finished.catch(() => {});   // a quick second click skips the first circle: that's fine
+  // the new theme grows as a circle from the button. The circle is drawn from here, not by a CSS animation with the point in
+  // variables on <html>: every element inherits those, and setting them recounted the styles of the whole page once more
+  const vt = document.startViewTransition(() => applyTheme(t)), at = `at ${e.clientX}px ${e.clientY}px`;
+  vt.ready.then(() => { const cs = getComputedStyle(document.documentElement), ms = parseFloat(cs.getPropertyValue('--dur-3')) * (/[\d.]s\s*$/.test(cs.getPropertyValue('--dur-3')) ? 1000 : 1);
+    document.documentElement.animate({clipPath:[`circle(0 ${at})`, `circle(160vmax ${at})`]}, {duration:ms, easing:cs.getPropertyValue('--ease').trim(), pseudoElement:'::view-transition-new(root)'}); }).catch(() => {});
+  vt.finished.catch(() => {});   // a quick second click skips the first circle: that's fine
 }
 // ---------- the profile's view section: theme, navigation, glass; on this device, like the theme (not in SYNC: a phone may want less glass) ----------
 // glass has three steps since v4: 0 «Выкл», 2 «Мягко», 3 «Стекло» (the numbers of the five before it, so an older page reads them
@@ -700,9 +702,12 @@ const startPage = readHash();
 syncInputs(); renderGuard(); go(startPage, false); setHash(); loadChart(); coinLink(); scan(); fetchShared(); placeBack();
 if (sharedIn?.p) showImport(sharedIn.p); else if (sharedIn?.error) toast('Не получилось открыть профиль', sharedIn.error, 'warn');
 setInterval(scan, SCAN_MS);
-setInterval(() => { tickFoot(); tickLive(); }, 1000);
+let secAt = Date.now(), shAt = secAt;
+setInterval(() => { const n = Date.now(), slept = n - secAt > 90e3; secAt = n; if (slept) MK.wake(); tickFoot(); tickLive(); }, 1000);   // a hidden tab's timers come once a minute: a longer gap is sleep
+window.addEventListener('online', () => { MK.wake(); fetchShared(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { MK.wake(); if (Date.now() - shAt > 30e3) { shAt = Date.now(); fetchShared(); } } });
 setInterval(() => { if (!document.hidden) loadChart(); }, SCAN_MS); // keep the chart's last candle fresh
-setInterval(() => { if (!document.hidden) fetchShared(); }, 30000);
+setInterval(() => { if (!document.hidden) { shAt = Date.now(); fetchShared(); } }, 30000);
 setInterval(loadWalls, 5000);   // the coin card's walls: a fresh book every 30 s while the card is in view (loadWalls decides)
 }
 

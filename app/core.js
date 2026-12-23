@@ -138,12 +138,23 @@ const netErr = e => { const m = String(e?.message || ''), h = /HTTP (\d+)/.exec(
 // 04.12 every request of a scan waited its 10 s there first, and the market's first load took minutes (owner: «так выглядит, пока
 // не перезагрузишь»). An HTTP error (429, 451…) is an answer: the host stays first
 const hostDown = {};
+// «too many requests» (429) and a ban for going on after it (418) count this computer's address, the same for both hosts: asking on,
+// or asking the other host, only makes the ban longer. So for a while nothing is sent and every caller gets the same error at once:
+// to the end of the minute after a 429 (Binance counts by the minute), 2, 4, 8… 30 minutes after a 418
+const held = {till:0, bans:0, msg:''};
+function holdOn(status) {
+  if (held.till > Date.now()) return;   // the other requests of the same moment
+  held.msg = 'HTTP ' + status;
+  held.till = Date.now() + (status === 418 ? Math.min(30, 2 ** ++held.bans) * 6e4 : 62e3 - Date.now() % 6e4);
+}
 async function api(path) {
+  if (held.till > Date.now()) throw new Error(held.msg);
   let err;
   const order = [...BASES].sort((a, b) => +((hostDown[a] || 0) > Date.now()) - +((hostDown[b] || 0) > Date.now()));
   for (const b of order) {
     // a hung request must not hold the scan forever (it would never run again): 10 s, then the next host
-    try { const r = await fetch(b + path, {signal:AbortSignal.timeout(10000)}); if (r.ok) { delete hostDown[b]; return await r.json(); } err = new Error('HTTP ' + r.status); }
+    try { const r = await fetch(b + path, {signal:AbortSignal.timeout(10000)}); if (r.ok) { delete hostDown[b]; held.bans = 0; return await r.json(); }
+      err = new Error('HTTP ' + r.status); if (r.status === 429 || r.status === 418) { holdOn(r.status); break; } }
     catch (e) { err = e; hostDown[b] = Date.now() + 5 * 6e4; }
   }
   throw err;
@@ -152,7 +163,9 @@ async function api(path) {
 // script in <head>, while the site's files are still loading (index.html, window.__tk); too old or failed — asked here
 async function tickers() {
   const w = /** @type {any} */ (window), e = w.__tk; delete w.__tk;
-  return (e && Date.now() - e.t < 3e4 && await e.d) || api('/api/v3/ticker/24hr?type=MINI');
+  const d = e && Date.now() - e.t < 3e4 ? await e.d : null; if (d) return d;
+  if (e && Date.now() - e.t > 9000) hostDown[BASES[0]] ??= Date.now() + 5 * 6e4;   // it waited its 10 s there for nothing: the other host first
+  return api('/api/v3/ticker/24hr?type=MINI');
 }
 // ---------- candles between visits: IndexedDB «sigma-candles», {k: coin|timeframe, limit, at, K: JSON} ----------
 // A closed candle never changes, so a new visit asks only the ones since the last (before 23.12 every opening downloaded 450 candles
@@ -206,7 +219,16 @@ async function keepFlush() {
 // every minute only the last bar changes, so re-downloading 360 bars of ~150 coins (~10 MB a minute) was waste
 const KST = new Map(); let kstSwept = 0;
 // whole: how a whole history is asked (the scan's 10 at a time, slots below); the newest bars alone never wait for it
-async function klines(sym, tf, limit, whole = f => f()) {
+// flying: a request on its way serves everyone who asks for the same candles or fewer (at the start the card, the scan and the bot
+// each downloaded the history of BTC, ETH and SOL)
+const flying = new Map();
+async function klines(sym, tf, limit, whole) {
+  const key = sym + '|' + tf, f = flying.get(key);
+  if (f && f.limit >= limit) return (await f.p).slice(-limit);
+  const me = {limit, p:klinesAsk(sym, tf, limit, whole)}; flying.set(key, me);
+  try { return await me.p; } finally { if (flying.get(key) === me) flying.delete(key); }
+}
+async function klinesAsk(sym, tf, limit, whole = f => f()) {
   const key = sym + '|' + tf, tfms = TFMS[tf];
   if (Date.now() - kstSwept > 6e4) {   // coins nobody asked for in 10 min (left the list, another timeframe) are dropped
     kstSwept = Date.now();

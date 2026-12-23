@@ -84,6 +84,8 @@ function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
 // a phone's journal (JournalPhone): the words stand on the chart itself — the start over its line, the lowest balance under its point,
 // the balance now at the end, the months along the foot. Places in per cent of the plot: 128 of the block's 150 px
 const MON3 = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+// the page's width comes from an observer: asked in the middle of drawing, it made the browser lay out the half-drawn journal
+let docW = 0; new ResizeObserver(e => { docW = Math.round(e[0].contentRect.width); }).observe(document.documentElement);
 function eqWords(D, pts, t0, t1, X, Y, H) {
   const x = t => X(t) / 10, y = b => Y(b) / H * 128, last = pts[pts.length - 1], lo = pts.reduce((m, p) => p.b < m.b ? p : m), ys = y(D.start), yl = y(last.b), yn = y(lo.b);
   const at = (c, l, t, s) => `<span class="jq-w ${c}" style="left:${l.toFixed(1)}%;top:${t.toFixed(1)}px">${s}</span>`, d0 = new Date(t0), ticks = [];
@@ -91,9 +93,11 @@ function eqWords(D, pts, t0, t1, X, Y, H) {
   const step = Math.ceil(ticks.length / 4), first = ticks.length ? MON3[d0.getMonth()] : d0.getDate() + ' ' + MON3[d0.getMonth()], low = lo.b < D.start * .9995;
   // the words keep clear of the balance's line and of each other (the board: «старт» over its dashed line, «мин» under its point):
   // the board's place first, then the other side of the line, then further to the right. No room at all — «старт» in its first place, no «мин»
-  const PW = Math.max(200, document.documentElement.clientWidth - 32), cw = s => s.length * 6 + 2, used = [], Q = pts.map(p => [x(p.t) / 100 * PW, y(p.b)]);
-  const free = (l, t, w) => l >= 0 && l + w <= PW && t >= 0 && t <= 115 && !used.some(u => l < u[0] + u[2] + 4 && u[0] < l + w + 4 && t < u[1] + 12 && u[1] < t + 12) && !Q.some((q, i) => {
-    const p = Q[i - 1]; if (!p || q[0] < l - 2 || p[0] > l + w + 2) return false;
+  const PW = Math.max(200, (docW || document.documentElement.clientWidth) - 32), cw = s => s.length * 6 + 2, used = [], Q = pts.map(p => [x(p.t) / 100 * PW, y(p.b)]);
+  // the pieces of the line over [a, b] (Q goes from left to right): with a thousand trades each place tried went through them all
+  const near = (a, b) => { let i = 0, j = Q.length; while (i < j) { const m = (i + j) >> 1; Q[m][0] < a ? i = m + 1 : j = m; } const r = []; for (; i < Q.length && (!i || Q[i - 1][0] <= b); i++) r.push(i); return r; };
+  const free = (l, t, w) => l >= 0 && l + w <= PW && t >= 0 && t <= 115 && !used.some(u => l < u[0] + u[2] + 4 && u[0] < l + w + 4 && t < u[1] + 12 && u[1] < t + 12) && !near(l - 2, l + w + 2).some(i => {
+    const q = Q[i], p = Q[i - 1]; if (!p) return false;
     const h = X => q[0] === p[0] ? null : p[1] + (q[1] - p[1]) * (clamp(X, p[0], q[0]) - p[0]) / (q[0] - p[0]), a = h(l - 2) ?? p[1], b = h(l + w + 2) ?? q[1];
     return Math.max(a, b) > t + 1 && Math.min(a, b) < t + 12;
   });

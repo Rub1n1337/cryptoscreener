@@ -87,12 +87,14 @@ async function scan() {
     // besides the top: my bot's open positions and its profile's own coins (the «Бот» filter shows them even outside the top)
     const list = M.pickSymbols(tk, S.top, [...myOpen().map(p => p.sym), ...(P?.coins.mode === 'list' ? P.coins.list : [])], now);
     scanAsked = new Set(list);
-    const limit = barsFor(set), res = [], fresh = {}, failed = new Set(), ctx = JSON.stringify(set); let done = 0, fails = 0;
+    const limit = barsFor(set), res = [], fresh = {}, failed = new Set(), ctx = JSON.stringify(set); let done = 0, fails = 0, row = 0;
     const t24 = new Map(tk.map(t => [t.symbol, t]));   // «24ч» and «За 24ч» of the «Диапазон» and «Объём» tabs
     await pool(list, 24, async sym => {
-      try { const K = await klines(sym, tf, limit, wholeTurn); fresh[sym] = K; const r = M.analyze(sym, K, set);
+      // 24 failures in a row: Binance is gone, and each of the others would wait its 20 s for nothing (the scan took minutes)
+      if (row >= 24) { fails++; failed.add(sym); return; }
+      try { const K = await klines(sym, tf, limit, wholeTurn); row = 0; fresh[sym] = K; const r = M.analyze(sym, K, set);
         if (r) { const t = t24.get(sym); r.ch = t && +t.openPrice ? (t.lastPrice / t.openPrice - 1) * 100 : NaN; r.qv = t ? +t.quoteVolume : NaN; res.push(r); } }
-      catch { fails++; failed.add(sym); }
+      catch { fails++; row++; failed.add(sym); }
       if (++done % 10 === 0) { foot.textContent = `сканирую ${done}/${list.length}…`; firstLoad(`загружаю монеты: ${done} из ${list.length}…`); }
     });
     // not one coin's candles came: an error to show with «Повторить», not an empty market waiting forever (found 04.12)
@@ -143,6 +145,15 @@ async function scan() {
   }
   tickFoot();
   if (scanQueued) scan();
+}
+// the connection is back, the tab is looked at again or the computer woke up: a market older than a minute is asked now, not when the
+// minute's timer comes round. Right after waking the network is often not up yet: one more try in 10 s, then the timer as usual
+let wakeT = 0;
+function wake(again = true) {
+  if (scanning || Date.now() - lastScan < SCAN_MS + 5000) return;
+  clearTimeout(wakeT); wakeT = 0;
+  scan().then(() => { if (scanErr && again && !wakeT) wakeT = setTimeout(() => { wakeT = 0; wake(false); }, 10e3); });
+  if (!document.hidden) loadChart();
 }
 function tickFoot() {
   if (scanning) return;
@@ -1667,6 +1678,6 @@ export const setChartSym = s => { chartSym = s; };
 export function marketLeave() { popClose(); if (levelMode) setLevelMode(false); }
 export const loadBeta = async () => betaMod = await betaLoad();   // the lessons' «Проверьте сами»
 
-export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
+export {S, favs, barsFor, rows, cache, cacheTag, scan, wake, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
   betaWhere, betaSync, setCmode, showOb, setExp, expandOb, favTgl, renderCards, coinBt, labelOf, pxHtml};

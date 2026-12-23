@@ -1815,6 +1815,52 @@ scenario('computer-windows', async () => {
   await click(A, '#jcalW [data-calx]'); eq(await A.evaluate(() => [document.querySelectorAll('#jcalW .tday-r').length, document.activeElement.matches('.tcal-d')]), [0, true], 'the cross closes it, the keyboard stays on the day');
 });
 
+// ---------- Binance gone, slow or refusing; the computer asleep (24.12, app/core.js api / klines, app/market.js scan / wake) ----------
+// every request to Binance goes through mode(): null — the answer as usual, a number — that HTTP status, 'cut' — no connection
+async function badBinance(ctx) {
+  const net = { mode: null, asked: [] };
+  await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com)\//, (r, q) => {
+    const u = new URL(q.url()); net.asked.push({ host: u.hostname, path: u.pathname, sym: u.searchParams.get('symbol'), tf: u.searchParams.get('interval'), limit: +u.searchParams.get('limit') });
+    return net.mode === 'cut' ? r.abort() : net.mode ? json(r, { code: -1003, msg: 'Too many requests' }, net.mode) : r.fallback();
+  });
+  return net;
+}
+const later = (page, ms) => page.evaluate(ms => { const now = Date.now.bind(Date); Date.now = () => now() + ms; }, ms);   // the computer slept: the clock jumps
+const nRows = page => page.evaluate(() => document.querySelectorAll('#tb tr.row').length);
+scenario('binance-429', async () => {
+  const ctx = await context(fakeServer()), net = await badBinance(ctx), A = await tab(ctx), all = await nRows(A); await quiet(A);
+  for (const code of [429, 418]) {
+    net.mode = code; net.asked = []; await later(A, 11 * 6e4); await until(A, () => /Binance ответил ошибкой 4/.test(document.querySelector('#foot').textContent), null, code + ': the page says why');
+    ok(net.asked.length && net.asked.length <= 6, `${code}: ${net.asked.length} requests, not one for every coin`); eq(net.asked.filter(x => x.host === 'api.binance.com').length, 0, code + ': the other host is not asked');
+    eq(await nRows(A), all, code + ': the numbers stay'); net.asked = []; await click(A, '#refresh'); await A.waitForTimeout(1200); eq(net.asked.length, 0, code + ': nothing is sent while Binance asks to wait');
+    net.mode = null; await later(A, 3 * 6e4); await until(A, () => !/ошибк/.test(document.querySelector('#foot').textContent) && /обновлено/.test(document.querySelector('#foot').textContent), null, code + ': over');
+  }
+});
+scenario('binance-gone', async () => {
+  const ctx = await context(fakeServer()), net = await badBinance(ctx), A = await tab(ctx), all = await nRows(A); await quiet(A);
+  // the connection breaks after the list of pairs: the rest of the coins are not waited for one by one
+  await ctx.route(/\/api\/v3\/ticker\/24hr/, async r => { await r.fallback(); net.mode = 'cut'; });
+  net.asked = []; await later(A, 7e4); await A.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await until(A, () => /Binance не отдал свечи|нет связи/.test(document.querySelector('#foot').textContent), null, 'the scan ends');
+  const coins = new Set(net.asked.filter(x => x.path === '/api/v3/klines').map(x => x.sym)).size; ok(coins < 50 && (all < 60 || coins < all), `${coins} of ${all} coins asked`); eq(await nRows(A), all, 'the numbers stay');
+  // the connection is back: at once, not at the next minute
+  await ctx.unroute(/\/api\/v3\/ticker\/24hr/); net.mode = null; await A.evaluate(() => window.dispatchEvent(new Event('online')));
+  await until(A, () => /обновлено/.test(document.querySelector('#foot').textContent) && !/ошибка/.test(document.querySelector('#foot').textContent), null, 'back', 8000);
+});
+scenario('sleep-wake', async () => {
+  const ctx = await context(fakeServer()), net = await badBinance(ctx), A = await tab(ctx); await quiet(A);
+  net.mode = 'cut'; net.asked = []; await later(A, 3 * 36e5);   // awake, the network not up yet
+  await until(A, () => /ошибка/.test(document.querySelector('#foot').textContent), null, 'asked right after waking', 6000);
+  net.mode = null; await until(A, () => /обновлено/.test(document.querySelector('#foot').textContent), null, 'once more in 10 s', 16_000);
+  await A.waitForTimeout(2000);   // the bot's own list of pairs comes right after the scan
+  net.asked = []; await A.evaluate(() => { for (let i = 0; i < 5; i++) document.dispatchEvent(new Event('visibilitychange')); }); await A.waitForTimeout(800);
+  eq(net.asked.filter(x => /ticker\/24hr/.test(x.path)).length, 0, 'a fresh market is not asked again on every return to the tab');
+});
+scenario('candles-once', async () => {
+  const ctx = await context(fakeServer()), net = await badBinance(ctx), A = await tab(ctx); await quiet(A);
+  const n = {}; for (const x of net.asked) if (x.path === '/api/v3/klines' && x.limit >= 100 && x.limit < 1000) n[x.sym + x.tf] = (n[x.sym + x.tf] || 0) + 1;   // 1000: the card's own chart
+  eq(Object.entries(n).filter(([k, c]) => c > (k.startsWith('BTC') ? 2 : 1)), [], 'a coin\'s history is downloaded once at the start');   // BTC: the card's coin, it needs a longer one
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();

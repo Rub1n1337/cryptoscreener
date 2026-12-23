@@ -901,9 +901,10 @@ tr.row.newsig td{animation:rowflash 2.4s var(--ease)}
 h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
 .phead p,.mhead .mute,.toast .mute,.sub,.hint,.hempty,.er-note,.bh-why,li:not(.doc li){text-wrap:pretty}
 /* theme switch: the new theme spreads as a circle from the button (View Transitions; browsers without it just swap) */
-::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
-::view-transition-new(root){animation:themereveal var(--dur-3) var(--ease)}
-@keyframes themereveal{from{clip-path:circle(0 at var(--vt-x,100%) var(--vt-y,0))}to{clip-path:circle(160vmax at var(--vt-x,100%) var(--vt-y,0))}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}   /* the circle itself: setTheme in app/main.js */
+/* the market's rows out of sight are not laid out or painted: opening the section and each minute's scan cost a phone a third of a
+   second for ~150 rows. The size stands in for the row until it is seen: 40 inside + its padding and line = 63 on a phone; from 701 px the row's height is set */
+#tb tr.row{content-visibility:auto;contain-intrinsic-height:auto 40px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-new(root){animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 /* "what's new" tab: a dot until the latest version has been seen */
 #ver.fresh{color:var(--acc);font-weight:600}#ver.fresh::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-left:4px;vertical-align:2px}

@@ -131,7 +131,10 @@ let EARLY = null;
 async function syncEarly() {
   const got = await Promise.race([(async () => {
     if (AUTH.exp - Date.now() < 60e3 && await renewTokens() !== 'ok') return null;
-    const r = await fetch(SB_URL + 'user_state?select=key,version,updated_at,value', {headers:{apikey:SB_KEY, Authorization:'Bearer ' + AUTH.at}, signal:AbortSignal.timeout(2500)});
+    // asked by the early script in <head> while the site's files were loading (index.html, window.__us; the address and the key are
+    // the same there): everything waits for this answer, and from here the way to the server began only now
+    const w = /** @type {any} */ (window).__us, early = w?.at === AUTH.at ? await w.r : null;
+    const r = early || await fetch(SB_URL + 'user_state?select=key,version,updated_at,value', {headers:{apikey:SB_KEY, Authorization:'Bearer ' + AUTH.at}, signal:AbortSignal.timeout(2500)});
     return r.ok ? {rows:(await r.json()).filter(x => SYNC.has(x.key))} : null;
   })().catch(() => null), new Promise(r => setTimeout(r, 2000, null))]);
   SYNCV = load('sr_sync', null);
