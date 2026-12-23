@@ -522,7 +522,9 @@ scenario('full-buttons', async () => {
   await A.keyboard.type('eth'); await A.waitForTimeout(150); await A.keyboard.press('Enter'); await until(A, () => /ETH/.test(document.querySelector('#bCoinBtn').textContent), null, 'another coin');
   await click(A, '#bListTabs [data-bl=down]'); eq(await on('#bListTabs [data-bl]'), ['Падают'], 'one filter at a time');
   // the market and the candle
-  await click(A, '#bMkt [data-mkt=fut]'); await click(A, '#bTfs [data-tf="1h"]'); await quiet(A); eq([await conf(), await on('#bMkt .tab'), await on('#bTfs [data-tf]')], [['ETHUSDT', 'fut', '1h', 0], ['Фьючерсы'], ['1ч']], 'futures, 1 hour'); await click(A, '#bMkt [data-mkt=spot]');
+  await click(A, '#bTfs [data-tf="1h"]'); await quiet(A); eq([await conf(), await on('#bTfs [data-tf]')], [['ETHUSDT', 'spot', '1h', 0], ['1ч']], '1 hour');
+  // (read at once: the fake server has no futures candles, so the chart may go back to spot by itself)
+  eq(await q(() => { document.querySelector('#bMkt [data-mkt=fut]').click(); return [JSON.parse(localStorage.sr_bpanes)[0].mkt, document.querySelector('#bMkt .tab.on').textContent]; }), ['fut', 'Фьючерсы'], 'futures'); await click(A, '#bMkt [data-mkt=spot]'); await until(A, () => document.querySelector('#bMkt .tab.on').textContent === 'Спот' && !document.querySelector('#bCoinPx.wait'), null, 'back on spot');
   // «Период»: the last days, then a day of the past, then back to the latest candle
   const per = () => q(() => document.querySelector('#bRangeBtn').innerText.replace(/\s+/g, ' ').trim()); await A.waitForTimeout(500);
   eq(await per(), 'Период', 'nothing chosen'); await click(A, '#bRangeBtn'); await click(A, '#bPop [data-range="7"]'); await A.waitForTimeout(500); eq([await per(), (await conf())[3]], ['Период: 7 дней', 7], 'the last 7 days');

@@ -2938,7 +2938,9 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   #bWork .bseg{display:inline-flex;flex:none;margin:0;padding:3px;gap:2px;border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none}
   #bWork .bseg :is(.tab,#bTfBtn){flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;min-width:0;height:26px;min-height:0;padding:0 10px;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute);white-space:nowrap}
   #bWork .bseg :is(.tab,#bTfBtn):hover{color:var(--text)}#bWork .bseg :is(.tab.on,#bTfBtn.other,#bTfBtn[aria-expanded=true]){background:var(--s3);color:var(--text)}
-  #bWork .bseg #bTfBtn{padding:0 8px}#bWork .bseg #bTfBtn :is(.bf-i,.bf-t),#bWork .bseg #bTfBtn:not(.other) #bTfL{display:none}#bWork .bseg #bTfBtn .i{width:12px;height:12px;stroke-width:var(--lw-icon-s)}
+  #bWork .bseg #bTfBtn{width:56px;padding:0}   /* as wide with a word as without: the bar doesn't jump (owner 23.12). The set's button and the footer's line keep their places for the longest word too */
+  #bWork .bbar>#bSetBtn{justify-content:flex-start;min-width:176px}#bWork #bFoot{position:relative}#bWork #bFootLive{position:absolute;left:212px;max-width:calc(100% - 470px)}#bWork #bClock{margin-left:auto}
+  #bWork .bseg #bTfBtn :is(.bf-i,.bf-t),#bWork .bseg #bTfBtn:not(.other) #bTfL{display:none}#bWork .bseg #bTfBtn .i{width:12px;height:12px;stroke-width:var(--lw-icon-s)}
   #bWork .bbar>[aria-expanded=true]{background:var(--s2)}
   #bWork .bbar>button>.i{width:16px;height:16px}#bWork .bbar>button>.i:last-child:not(:first-child){width:11px;height:11px;stroke-width:var(--lw-icon-s)}
   /* too narrow for everything (1180, 1024): the buttons give way together, as on the board — no row of its own, no cut end */
@@ -3064,17 +3066,19 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 
 /* a tablet's header (owner 15.12, «лучшее из обоих»): the board keeps every button but squeezes them to 16 px and pushes «Выйти» off the
    window; here the buttons keep 36 px and the words «Свеча:», «Набор:», «Индикаторы» give way, then a long set's name */
-@media(min-width:701px){#bWork #bHeadR .pick-btn:not(#bLink,#bLookBtn){min-width:30px;flex-shrink:50}#bWork #bCoinPx span{flex-shrink:50}#bWork #bCoinPx b{white-space:nowrap}#bWork #bSetBtn{min-width:48px}#bWork #bSetL{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bWork #bSetBtn :is(.i,.bs-t,.bs-dot),#bWork #bHeadR #bLink{flex:none}}
-@media(min-width:701px) and (max-width:1279px){#bWork:not([data-lay="1"]) #bCoinPx span,#bWork #bHeadR #bLink .ib-t{display:none}}
-@media(min-width:701px) and (max-width:1279px){#bWork .bbar :is(.bf-t,.bs-t),#bWork #bCoinPx i{display:none}}
+@media(min-width:701px){#bWork #bHeadR .pick-btn:not(#bLink,#bLookBtn){min-width:30px;flex-shrink:50}#bWork #bCoinPx span{flex-shrink:50}#bWork #bCoinPx b{white-space:nowrap}#bWork #bSetL{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bWork #bSetBtn :is(.i,.bs-t,.bs-dot),#bWork #bHeadR #bLink{flex:none}}
+@media(min-width:701px) and (max-width:1339px){#bWork:not([data-lay="1"]) #bCoinPx span,#bWork #bHeadR #bLink .ib-t{display:none}}
+@media(min-width:701px) and (max-width:1279px){#bWork .bbar :is(.bf-t,.bs-t),#bWork #bCoinPx i{display:none}#bWork .bbar>#bSetBtn{min-width:126px}}
+@media(min-width:701px) and (max-width:1099px){#bWork #bLookBtn .ib-t{display:none}#bWork .bseg :is(.tab,#bTfBtn){padding:0 7px}}
 @media(min-width:701px) and (max-width:1179px){
   #bWork #bIndBtn .ib-t,#bWork .bbar :is(.bf-t,.bs-t){display:none}
   #bWork #bHeadR .pick-btn:not(#bLink){flex:none}#bWork .bbar>:is(.pick-btn,.ind-btn,#bCollapse,#bCoinBtn){padding:0 8px}
 }
 
-@media(min-width:701px) and (max-width:879px){#bWork #bLookBtn .ib-t{display:none}#bWork .bseg :is(.tab,#bTfBtn){padding:0 7px}#bWork #bSetL{display:none}}
+@media(min-width:701px) and (max-width:879px){#bWork .bseg .tab{padding:0 6px}#bWork #bSetL{display:none}#bWork .bbar>#bSetBtn{min-width:48px}#bWork .bseg #bTfBtn{width:44px;padding:0}}
 @media(min-width:701px) and (max-width:1439px){#bWork #bCoinPx.long i{display:none}#bWork #bCoinPx.long span{white-space:nowrap}}
-@media(min-width:701px) and (max-width:767px){#bWork #bCoinPx span{display:none}#bWork .bbar>#bCollapse{font-size:0;gap:0}#bWork .bbar .bsep{margin:0}}
+@media(min-width:701px) and (max-width:819px){#bWork .bbar .bsep{margin:0}}
+@media(min-width:701px) and (max-width:767px){#bWork #bCoinPx span{display:none}#bWork .bbar>#bCollapse{font-size:0;gap:0}}
 @media(min-width:701px) and (max-width:1100px){#bWork:not([data-side=on]) .bmain .bbody{margin-right:0}}
 
 /* ---- «Стекло» (data-glass 3) by its boards MarketGlass, MarketLightGlass, MarketPhoneGlass (tokens --gl-page… at the top) ----

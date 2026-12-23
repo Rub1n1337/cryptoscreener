@@ -107,7 +107,7 @@ function syncRange() {
     const n = p.d.t.length, v = K.viewRange(n, p.d.N - 1, p.view, p.defSpan()), at = i => p.d.t[clamp(Math.round(i), 0, n - 1)], end = n - 1 - v.endOff;
     if (at(end - v.span) > p.day + 864e5 || at(end) < p.day) p.day = null;
   }
-  const r = RANGES.find(r => r[0] === p.range), t = p.day ? dayT(p.day) : wide() ? r[1] : r[2], el = $('#bRangeL');
+  const r = RANGES.find(r => r[0] === p.range), D = p.day && new Date(p.day), t = D ? D.getFullYear() === new Date().getFullYear() ? dayT(p.day) : D.toLocaleDateString('ru', {day:'2-digit', month:'2-digit', year:'2-digit'}) : wide() ? r[1] : r[2], el = $('#bRangeL');
   if (el.textContent !== t) el.textContent = t; $('#bRangeBtn').classList.toggle('auto', !p.day && !p.range);
 }
 function syncBar() {
