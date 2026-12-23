@@ -1561,7 +1561,7 @@ function whyHtml() {
   else if (sig) h += '<div class="bw-wn">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</div>';
   else h += `<div class="bw-lv">${cell('Нижняя', r.lo, 'pos')}${cell('Центр', r.mid)}${cell('Верхняя', r.up, 'neg')}</div>`;
   const li = [...document.querySelectorAll('#detail ul.why>li')];
-  h += li.length ? `<ul class="bw-ul">${li.map(x => { const ok = x.classList.contains('ok'); return `<li class="${ok ? 'ok' : 'no'}"><i>${ok ? '✓' : '✕'}</i>${x.innerHTML.replace(/<svg[^]*?<\/svg>/, '')}</li>`; }).join('')}</ul>`
+  h += li.length ? `<ul class="bw-ul">${li.map(x => { const ok = x.classList.contains('ok'), wait = x.classList.contains('wait'); return `<li class="${ok ? 'ok' : wait ? 'wait' : 'no'}"><i>${ok ? '✓' : wait ? '<svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>' : '✕'}</i>${x.innerHTML.replace(/<svg[^]*?<\/svg>/, '')}</li>`; }).join('')}</ul>`
     : `<div class="bw-v">${$('#detail .verdict')?.innerHTML || ''}</div>`;
   h += '<div class="bw-hr"></div><div class="bw-wh"><span>Стены рядом</span><button data-bsw title="Весь стакан — во вкладке «Стакан»">Стакан</button></div>';
   if (!cw || cw.sym !== chartSym || cw.err) h += `<div class="bw-wn">${cw?.err && cw.sym === chartSym ? 'Стакан Binance не загрузился, повтор через 30 с.' : 'Стакан загружается…'}</div>`;
