@@ -412,7 +412,8 @@ function rangePop() {
 // sliders with the value on the right; changes apply at once
 const ctl = p => p.opts
   ? `<div class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}</span><div class="cf-s" role="group" aria-label="${p.name}">${p.opts.map(([v, l, t]) => `<button data-k="${p.k}" data-val="${v}" class="${C(p.k) === v ? 'on' : ''}" aria-pressed="${C(p.k) === v}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('')}</div></div>`
-  : `<label class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}<b data-v="${p.k}">${p.u(C(p.k))}</b></span><input type="range" data-k="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${C(p.k)}" style="--k:${cfgK(p)}" aria-valuetext="${p.u(C(p.k))}"><span class="cf-e"><i>${p.u(p.min)}</i><i>${p.u(p.max)}</i></span></label>`;
+  : `<label class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}${cfgV(p)}</span><input type="range" data-k="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${C(p.k)}" style="--k:${cfgK(p)}" aria-valuetext="${p.u(C(p.k))}"><span class="cf-e">${[p.min, p.max].map(v => `<i${/\d/.test(p.u(v)) ? '' : ' class="w"'}>${p.u(v)}</i>`).join('')}</span></label>`;
+const cfgV = p => { const v = p.u(C(p.k)); return `<b data-v="${p.k}"${/\d/.test(v) ? '' : ' class="w"'}>${v}</b>`; };   // «авто — по масштабу» is words, not a number: no mono
 const cfgK = p => ((C(p.k) - p.min) / (p.max - p.min)).toFixed(3);
 // v4 (IndicatorSettings, IndicatorAll): the window of one indicator — its name in short words, the eye, the numbers, «По умолчанию» and
 // «Убрать с графика». An indicator without settings has the same window: the eye and the removal
@@ -501,7 +502,7 @@ function wirePop() {
   pop.addEventListener('input', e => {
     const k = e.target.dataset?.k; if (!k) return;
     cfg[k] = +e.target.value; const q = ALLP.find(x => x.k === k);
-    pop.querySelectorAll(`[data-v="${k}"]`).forEach(b => b.textContent = q.u(cfg[k])); e.target.style.setProperty('--k', cfgK(q)); e.target.setAttribute('aria-valuetext', q.u(cfg[k])); applyCfg();
+    pop.querySelectorAll(`[data-v="${k}"]`).forEach(b => { b.textContent = q.u(cfg[k]); b.classList.toggle('w', !/\d/.test(b.textContent)); }); e.target.style.setProperty('--k', cfgK(q)); e.target.setAttribute('aria-valuetext', q.u(cfg[k])); applyCfg();
   });
   pop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'bNoteT' && !e.shiftKey) { e.preventDefault(); saveNote(); } if (e.key === 'Enter' && e.target.id === 'bGoDate') { e.preventDefault(); goDate(); }
     if (e.key === 'Enter' && e.target.id === 'bSetN') { e.preventDefault(); pop.querySelector('[data-setname]').click(); } });
@@ -611,7 +612,7 @@ function renderList() {
   const ch = r => { if (isFinite(r.ch)) return r.ch / 100; const k = K.cache[r.sym]; if (!k) return 0; const b = Math.min(bars(k), k.length - 1); return b > 0 ? +k[k.length - 1][4] / +k[k.length - 1 - b][4] - 1 : 0; };
   const item = r => { const c = ch(r), k = K.cache[r.sym];
     return `<button class="bli${r.sym === cur ? ' on' : ''}" data-sym="${r.sym}"><span class="bn"><b>${K.base(r.sym)}</b><span>${r.rev ? (r.side === 'low' ? '▲ сигнал LONG' : '▼ сигнал SHORT') : isFinite(r.z) ? `${r.z > 0 ? '+' : r.z < 0 ? '−' : ''}${Math.abs(r.z).toFixed(1)}σ от центра` : ''}${layout > 1 && shown.has(r.sym) ? ` · график ${shown.get(r.sym)}` : ''}</span></span>${spark(k?.slice(-bars(k) - 1).map(x => +x[4]))}
-      <span class="bp">${K.fp(r.price)}<span class="${c > 0 ? 'pos' : c < 0 ? 'neg' : ''}">${c > 0 ? '+' : c < 0 ? '−' : ''}${Math.abs(c * 100).toFixed(2)}%</span></span></button>`; };
+      <span class="bl-p">${K.fp(r.price)}<span class="${c > 0 ? 'pos' : c < 0 ? 'neg' : ''}">${c > 0 ? '+' : c < 0 ? '−' : ''}${Math.abs(c * 100).toFixed(2)}%</span></span></button>`; };
   if (listMode === 'lead') {
     const s = [...rows].map(r => [r, ch(r)]).sort((a, b) => b[1] - a[1]);
     const up = s.filter(x => x[1] > 0).slice(0, 8).map(x => x[0]), dn = s.filter(x => x[1] < 0).reverse().slice(0, 8).map(x => x[0]);

@@ -769,7 +769,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 @media(pointer:coarse) and (max-height:500px){#bLay [data-lay="4"]{display:none}}   /* a phone on its side: still two charts at most (SMALL in beta.js) */
 .bpop{position:absolute;z-index:30;background:var(--s1);border:1px solid var(--line2);border-radius:var(--r-l);box-shadow:var(--shadow);padding:14px;width:min(340px,calc(100vw - 32px));animation:popin var(--dur-2) var(--ease)}
 .bpop h4{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}.bpop h4 button{width:30px;height:30px;padding:0}
-.bpop .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.bpop .pgrid button{height:36px;padding:0;font-weight:600}.bpop .pgrid button.on{background:var(--blue-fill);border-color:var(--blue-fill);color:#fff}
+.bpop .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.bpop .pgrid button{height:36px;padding:0;font-weight:600}.bpop .pgrid button.on{background:color-mix(in srgb,var(--acc) 11%,transparent);border-color:color-mix(in srgb,var(--acc) 50%,transparent);color:var(--text)}
 .bpop .phint{font-size:12px;color:var(--faint);margin:10px 0 0;line-height:1.4}
 .bpop textarea{width:100%;min-height:64px;resize:vertical;font:inherit;font-size:14px}
 .bpop .pcols{display:flex;gap:8px;margin:10px 0}.bpop .pcols button{width:28px;height:28px;padding:0;border-radius:999px;border:2px solid transparent}.bpop .pcols button.on{border-color:var(--text)}
@@ -783,7 +783,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .bli{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;gap:8px;align-items:center;width:100%;height:auto;padding:8px 10px;border:0;border-radius:var(--r);background:transparent;text-align:left;justify-content:stretch;font-weight:500}
 .bli:hover{background:var(--s2);border:0}.bli.on{background:var(--s3)}
 .bli .bn b{display:block;font-size:14px}.bli .bn span{font-size:12px;color:var(--faint)}.bli svg{width:64px;height:26px}
-.bli .bp{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}.bli .bp span{display:block;font-size:12px}
+.bli .bl-p{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}.bli .bl-p span{display:block;font-size:12px}
 /* «Индикаторы» (v4, board Indicators; a phone's own rules are under max-width 700): the sets, the quick chips, the catalogue in three columns,
    «Выбрано» at the right; a tablet — the whole screen, at 768 «Выбрано» under the list */
 .ind-n{display:inline-grid;place-items:center}
@@ -830,7 +830,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 #bWork .bpop.cfg{box-sizing:border-box;width:min(380px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:16px 18px 14px;border-radius:14px;overflow-y:auto;line-height:normal}
 #bWork .bpop .cfg-h{display:flex;align-items:center;gap:10px;margin:0;padding-bottom:4px;font-weight:400}.cfg-h>.i{flex:none;width:20px;height:20px;color:var(--acc)}.cfg-h>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cfg-h b{font-size:var(--fs-15);font-weight:500}.cfg-h span span{font-size:var(--fs-12);line-height:1.4;color:var(--faint)}
 #bWork .bpop .cfg-h button{flex:none;display:grid;place-items:center;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;color:var(--mute)}.cfg-h button .i{width:16px;height:16px}@media(min-width:701px){#bWork .bpop .cfg-h [data-close]{display:grid}}.bpop.cfg:focus{outline:0}
-.bpop .cf{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.cf-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--fs-13);line-height:1.35;color:var(--mute)}.cf-h b{font:500 13px var(--mono);color:var(--text);white-space:nowrap}
+.bpop .cf{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.cf-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--fs-13);line-height:1.35;color:var(--mute)}.cf-h b{font:500 13px var(--mono);color:var(--text);white-space:nowrap}.cf-h b.w,.cf-e i.w{font-family:var(--sans)}
 .cf-e{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--faint)}.cf-e i{font-style:normal}
 .cf input[type=range]{appearance:none;width:100%;height:16px;margin:-6px 0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}
 .cf input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(var(--acc),var(--acc)) 0/calc(8px + (100% - 16px)*var(--k)) 100% no-repeat,var(--s1)}
@@ -3804,7 +3804,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   /* the panel as a sheet */
   #bWork .bside{display:none}#bWork .bside.open{position:fixed;left:0;right:0;bottom:0;z-index:60;box-sizing:border-box;display:flex;flex-direction:column;width:auto;height:calc(100dvh - 76px - env(safe-area-inset-top));margin:0;padding:0 16px env(safe-area-inset-bottom);gap:12px;border:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--s2);box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden;line-height:normal;animation:sheetup var(--dur-2) var(--ease)}
   :root[data-theme=light] #bWork .bside.open{background:#FFFFFF}
-  #bWork .bside .bs-top{flex-wrap:wrap;touch-action:none}#bWork .bside .bs-top .grab{margin-bottom:0}#bWork .bside[data-tab=book] .bs-top{padding:0 16px 10px}#bWork .bside .bstabs{flex:1;background:var(--s1)}#bWork .bside .bstabs .tab{flex:1;height:38px;font-size:var(--fs-13)}#bWork .bside .bs-live{display:none!important}
+  #bWork .bside .bs-top{flex-wrap:wrap;touch-action:none}#bWork .bside .bs-top .grab{margin-bottom:0}#bWork .bside[data-tab=book] .bs-top{padding:0}#bWork .bside .bstabs{flex:1;background:var(--s1)}#bWork .bside .bstabs .tab{flex:1;height:38px;font-size:var(--fs-13)}#bWork .bside .bs-live{display:none!important}
   #bWork .bside[data-tab=why] .bsw{flex:1;min-height:0;overflow:auto;padding-bottom:20px}#bWork .bside .blist{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;padding-bottom:20px}#bWork .bkeys{display:none}
   #bWork .bside #bListTabs{background:var(--s1);padding:3px}#bWork .bside #bListTabs .tab{height:36px}#bWork .bside .bls input{height:44px}
   /* «Индикаторы» */

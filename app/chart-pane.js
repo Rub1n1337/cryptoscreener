@@ -81,7 +81,7 @@ const C = k => cfg[k] ?? ALLP.find(p => p.k === k).def;
 // ---------- formatting ----------
 const fmtUsd = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return s + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a)); };
 const fmtQty = v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(2) : v.toPrecision(2);   // coin amounts
-const niceNum = v => v >= 1 ? +v.toFixed(2) + '' : v.toPrecision(2);
+const niceNum = v => v >= 1 ? (+v.toFixed(2) + '').replace(/^\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, '\u00a0')) : v.toPrecision(2);   // «50 000», spaced as fp does
 const durTxt = ms => { const m = Math.round(ms / 6e4); return m < 60 ? m + ' мин' : m < 1440 ? (m / 60).toFixed(m < 600 ? 1 : 0) + ' ч' : (m / 1440).toFixed(1) + ' д'; };
 // price buckets of a "nice" size ≈ share of the price, fixed per coin so heatmap columns line up over time
 const {niceStep} = M;
