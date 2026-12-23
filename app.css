@@ -152,26 +152,22 @@
  --gl-win-in:rgba(24,25,30,.96);--gl-blur-pane:32px;--gl-sat-pane:170%;--gl-blur-pane-ph:16px;--gl-sat-pane-ph:160%;
   --gl-chip:rgba(255,255,255,.07);--gl-chip-on:rgba(255,255,255,.16)}
 /* «Стекло» off the market (docs/PLAN-GLASS-ALL.md): --gl-pane-t, a long pane — the sheen at its top only, then an even fill (--gl-pane-tf),
-   which the parts that stick inside it repeat; --gl-pane-sh-s, the lift of a small pane; --s1o…: the theme's solid greys for what floats */
+   which the parts that stick inside it repeat; no drop shadow: with it «Журнал» scrolled three times slower in Firefox; --s1o…: the theme's solid greys for what floats */
 :root[data-glass="3"]{--s1o:var(--s1);--s2o:var(--s2);--s3o:var(--s3);--lineo:var(--line);--line2o:var(--line2);
-  --gl-pane-tf:linear-gradient(rgba(255,255,255,.015),rgba(255,255,255,.015)),linear-gradient(rgba(12,13,16,.40),rgba(12,13,16,.40));
-  --gl-pane-t:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 120px) padding-box,linear-gradient(rgba(12,13,16,.6),rgba(12,13,16,.40) 200px) padding-box,
-    linear-gradient(170deg,rgba(255,255,255,.44),rgba(255,255,255,.12) 200px,rgba(255,255,255,.08)) border-box;
+  --gl-pane-tf:linear-gradient(rgba(21,22,25,.409),rgba(21,22,25,.409));
+  --gl-pane-t:linear-gradient(rgba(255,255,255,.1),transparent) 0 0/100% 160px no-repeat padding-box,rgba(21,22,25,.409);--gl-pane-te:rgba(255,255,255,.14);
   /* the fill is denser under the edge: the edge's gradient lies below it and lit the pane's top, small text there fell to 3.5 : 1
      --gl-pane-s: --gl-pane for a small block, the edge quieter: on a small one the gold of the corner filled half of it */
-  --gl-pane-s:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 60%) padding-box,linear-gradient(rgba(12,13,16,.6),rgba(12,13,16,.40) 70%) padding-box,
+  --gl-pane-s:linear-gradient(rgba(46,47,49,.636),rgba(21,22,25,.536) 26%,rgba(12,13,16,.40) 70%) padding-box,
     linear-gradient(150deg,rgba(255,255,255,.42),rgba(255,255,255,.12) 24%,rgba(255,255,255,.07) 60%,rgba(242,179,61,.18)) border-box;
-  --gl-pane-ps:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) min(30%,120px)) padding-box,linear-gradient(rgba(12,13,16,.68),rgba(12,13,16,.5) min(70%,220px)) padding-box,
-    linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 30%,rgba(255,255,255,.03)) border-box;   /* the phone's pane, the same way */
-  --gl-pane-sh-s:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.2),0 16px 32px -20px rgba(0,0,0,.6)}
+  --gl-pane-ps:linear-gradient(rgba(36,37,39,.702),rgba(12,13,16,.6) min(30%,120px),rgba(12,13,16,.5) min(70%,220px)) padding-box,
+    linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 30%,rgba(255,255,255,.03)) border-box;   /* the phone's pane, the same way */}
 :root[data-theme=light][data-glass="3"]{
   --gl-pane-tf:linear-gradient(rgba(255,255,255,.56),rgba(255,255,255,.56));
-  --gl-pane-t:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.56) 120px) padding-box,
-    linear-gradient(170deg,rgba(255,255,255,1),rgba(255,255,255,.6) 200px,rgba(10,11,13,.08)) border-box;
+  --gl-pane-t:linear-gradient(rgba(255,255,255,.41),transparent) 0 0/100% 120px no-repeat padding-box,rgba(255,255,255,.56);--gl-pane-te:rgba(255,255,255,.9);
   --gl-pane-s:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42)) padding-box,
     linear-gradient(150deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06) 62%,rgba(185,128,10,.14)) border-box;
-  --gl-pane-ps:var(--gl-pane-ph);
-  --gl-pane-sh-s:inset 0 1px 0 #fff,0 16px 32px -20px rgba(10,11,13,.22)}
+  --gl-pane-ps:var(--gl-pane-ph)}
 :root[data-theme=light][data-glass="3"]{
   --gl-page:radial-gradient(900px 620px at 26% 6%,rgba(242,179,61,.36),transparent 64%),radial-gradient(900px 700px at 86% 78%,rgba(92,140,255,.28),transparent 64%),
     radial-gradient(640px 460px at 50% 104%,rgba(45,190,170,.18),transparent 68%);
@@ -3216,21 +3212,21 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 :root[data-glass="3"] body:not(#_#_) :is(#srv .dbody,.ltip){background:var(--gl-win);box-shadow:var(--gl-rim),0 24px 60px -16px var(--shd);backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));-webkit-backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win))}
 /* panes */
 :root[data-glass="3"] body:not(#_#_) :is(.htop .bhero,#jcards .jq,#btChart .jq,#jopen,#jdesc>:is(.bh-why,.sprof),#bwhy>.bh-why,.pimp,#jmine :is(.btg,details.dis),#btTrust:not(.ok),#btSk .btv,.btmore2 :is(.statrow,.panel),.lgo,.lcard,.lrow,.gate,.banner.away){
-  border:1px solid transparent;border-radius:14px;background:var(--gl-pane-s);box-shadow:var(--gl-pane-sh-s)}
+  border:1px solid transparent;border-radius:14px;background:var(--gl-pane-s);box-shadow:none}
 :root[data-glass="3"] body:not(#_#_) #jopen #bwhy>.bh-why{border:0;border-radius:0;background:none;box-shadow:none}
 /* a pane with a meaning keeps its colour over the glass */
-:root[data-glass="3"] body:not(#_#_) :is(.hne,.pimp){border:1px solid transparent;border-radius:14px;background:linear-gradient(var(--warn-bg),var(--warn-bg)) padding-box,var(--gl-pane-s);box-shadow:var(--gl-pane-sh-s)}
-:root[data-glass="3"] body:not(#_#_) #btTrust.ok{border:1px solid transparent;border-radius:14px;background:linear-gradient(var(--lo-tint),var(--lo-tint)) padding-box,var(--gl-pane-s);box-shadow:var(--gl-pane-sh-s)}
+:root[data-glass="3"] body:not(#_#_) :is(.hne,.pimp){border:1px solid transparent;border-radius:14px;background:linear-gradient(var(--warn-bg),var(--warn-bg)) padding-box,var(--gl-pane-s);box-shadow:none}
+:root[data-glass="3"] body:not(#_#_) #btTrust.ok{border:1px solid transparent;border-radius:14px;background:linear-gradient(var(--lo-tint),var(--lo-tint)) padding-box,var(--gl-pane-s);box-shadow:none}
 @media(hover:hover){:root[data-glass="3"] body:not(#_#_) :is(.lgo,.lcard,.lrow):hover{background:linear-gradient(var(--hov),var(--hov)) padding-box,var(--gl-pane-s)}}
 :root[data-glass="3"] body:not(#_#_) .btmore2 th,:root[data-glass="3"] body:not(#_#_) .bthold th{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 /* a page of text: the pane goes round it, the text keeps its place */
 :root[data-glass="3"] body:not(#_#_) :is(.dpg,#changes,.lsub:not(:has(.llist)),.lart){position:relative;isolation:isolate}
-:root[data-glass="3"] body:not(#_#_) :is(.dpg,#changes,.lsub:not(:has(.llist)),.lart)::before{content:"";position:absolute;z-index:-1;inset:-24px -28px;border:1px solid transparent;border-radius:14px;background:var(--gl-pane-t);box-shadow:var(--gl-pane-sh-s);pointer-events:none}
+:root[data-glass="3"] body:not(#_#_) :is(.dpg,#changes,.lsub:not(:has(.llist)),.lart)::before{content:"";position:absolute;z-index:-1;inset:-24px -28px;border:1px solid var(--gl-pane-te);border-radius:14px;background:var(--gl-pane-t);box-shadow:none;pointer-events:none}
 :root[data-glass="3"] body:not(#_#_) #changes::before{inset:-14px -28px -24px}:root[data-glass="3"] body:not(#_#_) #learn .lart::before{inset:24px auto 24px 36px;width:736px;max-width:calc(100% - 48px)}
 :root[data-glass="3"] body:not(#_#_) :is(.step,.dask,.lkey){background:var(--s2)}
 @media(min-width:701px){
-  :root[data-glass="3"] body:not(#_#_) #jcards .statrow{padding:14px 18px;border:1px solid transparent;border-radius:14px;background:var(--gl-pane-s);box-shadow:var(--gl-pane-sh-s)}
-  :root[data-glass="3"] body:not(#_#_) :is(#jclosedP,#btTradesP,#btBars:not(:empty),.btform){border:1px solid transparent;border-radius:14px;background:var(--gl-pane-t);box-shadow:var(--gl-pane-sh-s)}
+  :root[data-glass="3"] body:not(#_#_) #jcards .statrow{padding:14px 18px;border:1px solid transparent;border-radius:14px;background:var(--gl-pane-s);box-shadow:none}
+  :root[data-glass="3"] body:not(#_#_) :is(#jclosedP,#btTradesP,#btBars:not(:empty),.btform){border:1px solid var(--gl-pane-te);border-radius:14px;background:var(--gl-pane-t);box-shadow:none}
   :root[data-glass="3"] body:not(#_#_) #jclosedP{padding:4px 17px 12px}:root[data-glass="3"] body:not(#_#_) #btTradesP{padding:16px 17px 12px}:root[data-glass="3"] body:not(#_#_) #btTradesP #btView{top:16px;right:17px}
   :root[data-glass="3"] body:not(#_#_) #btBars:not(:empty){padding:2px 17px 14px}:root[data-glass="3"] body:not(#_#_) .btform{margin:0 -12px 0 0;padding:16px 15px 14px}:root[data-glass="3"] body:not(#_#_) .btpre{gap:6px}
   :root[data-glass="3"] body:not(#_#_) .bt-r{box-shadow:none}:root[data-glass="3"] body:not(#_#_) #btTail{border-top-color:transparent}
