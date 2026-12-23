@@ -1152,8 +1152,10 @@ $('#bhero').onclick = $('#bwhy').onclick = e => {
 };
 document.querySelectorAll('#bwhere .tab').forEach(b => b.onclick = () => setWhere(b.dataset.w));
 // my bot: profiles panel
-document.querySelectorAll('#bmode .tab').forEach(b => b.onclick = () => { BP.mode = b.dataset.m; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot(); });
-$('#bER').onchange = e => { BP.erMax = +e.target.value; saveBP(); renderBotPanel(); syncServerBot(); runBot(); };
+// what stands above the switch can get higher or lower with it: the page follows, the pressed button stays under the pointer
+const keepAt = (el, fn) => { const y = el.getBoundingClientRect().top; fn(); const d = el.getBoundingClientRect().top - y; if (d) scrollBy({top:d, behavior:'instant'}); };
+document.querySelectorAll('#bmode .tab').forEach(b => b.onclick = () => keepAt(b, () => { BP.mode = b.dataset.m; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot(); }));
+$('#bER').onchange = e => keepAt(e.target, () => { BP.erMax = +e.target.value; saveBP(); renderBotPanel(); syncServerBot(); runBot(); });
 // only the user's own toggles are remembered, not the initial open/close done by renderBotPanel
 $('#bprof').addEventListener('toggle', () => { if (bprofInit && Date.now() - bprofInit > 300) save('sr_bprof', $('#bprof').open); });
 // «Дополнительно» in «Мой бот» stays open or closed as the user left it (the backtest form's: app/backtest.js)

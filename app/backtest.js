@@ -214,14 +214,15 @@ function btModeShow() {
   $('#btLimT').textContent = `Плечо до ${v('#btLev')}× · ${sl} ${plural(sl, ['позиция', 'позиции', 'позиций'])} · ${ts ? `тайм-стоп ${ts}` : 'без тайм-стопа'}`;
   btFit();
 }
-// «Топ-50 · честно», «60 дней · 4ч»: two selects in one field (.btduo, from 701 px), each as wide as the value it shows; a long
+// «Топ-50 · честно», «60 дней · 4ч»: two selects in one field (.btduo, from 701 px), each as wide as its longest value, so that the second doesn't move with the first (a custom one and «честно», the last in its field, — as themselves); a long
 // option shows its first words there («честно — на каждый момент»)
 let fitCtx = null;
 function btFit() {
   fitCtx ||= document.createElement('canvas').getContext('2d');
   for (const id of ['#btTop', '#btPit', '#btDays', '#btTf']) {
     const e = $(id), s = getComputedStyle(e); fitCtx.font = `${s.fontWeight} 14px ${s.fontFamily}`;
-    e.style.setProperty('--w', Math.ceil(fitCtx.measureText((e.selectedOptions[0]?.textContent || '').split(' — ')[0]).width) + 1 + 'px');
+    const wide = o => fitCtx.measureText((o?.textContent || '').split(' — ')[0]).width, all = [...e.options].filter(o => o.value !== 'custom');
+    e.style.setProperty('--w', Math.ceil(e.value === 'custom' || id === '#btPit' ? wide(e.selectedOptions[0]) : Math.max(...all.map(wide))) + 1 + 'px');
   }
 }
 // the line over the result: what to expect, how the run goes, what went wrong. The summary of a finished run goes to the notes

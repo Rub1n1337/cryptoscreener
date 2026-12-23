@@ -150,6 +150,27 @@ jobs:
           engine: chromium
       - name: Motion (tests/motion.js at 320 / 1280, CPU 1× and 4×)
         run: node tests/smoke-ci.mjs --motion http://localhost:8000/index.html
+  # the controls while used (tests/states.mjs, Firefox): every field and button focused — the ring round the whole field, not cut
+  # and not doubled; every option and switch tried — what stands beside it stays in its place
+  states:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - args: --w=1440 --only=market,nav,filters,channel,cmdk,events,radar,profile,auth,help,learn,gloss
+          - args: --w=1440 --only=journal,mine,bform,telegram,backtest
+          - args: --w=1440 --only=full,ind
+          - args: --w=1024 --only=market,full,ind,backtest
+          - args: --w=390
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/playwright
+        with:
+          engine: firefox
+      - name: Fields, lists and switches while used
+        run: node tests/states.mjs --browser=firefox ${{ matrix.args }}
   # screenshots of «Рынок» (table, a pressed row, the coin card), «Журнал», «Бэктест», «Учёба» at 320 / 390 / 1440 in both
   # themes against tests/visual/chromium-*.png; on a difference the artifact «visual-diff» has before / after / diff of each
   # screen. With update_baselines the new baselines go up as the artifact «baselines-chromium», and the job «baselines» below

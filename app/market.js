@@ -990,7 +990,7 @@ function barStuck() {
 let listNew = false;   // the list changed under an open sheet: closing it steps back in the history, and the browser puts the old scroll back
 function listTop() {
   const over = barStuck(); listNew ||= !!popOpen;
-  if (isPhone() && over > 0) scrollBy({top:-over, behavior:'instant'});
+  if (isPhone() && over >= 1) scrollBy({top:-Math.floor(over), behavior:'instant'});   // whole pixels, never past its place: the bar stays stuck and doesn't move by a part of one
 }
 // fewer rows make the page shorter: scrolled down, it jumped to its new end and took the pressed chip or the open «Фильтры» from under
 // the pointer (up to 225 px, tests/press-jumps.mjs). The list keeps reaching the window's bottom until the person scrolls up
@@ -1231,7 +1231,8 @@ function qSync() {
     $(id).textContent = n || ''; if (rows.length) bump($(id), n, scanCtx); }   // a count that changed glows once (core.js bump)
   document.querySelectorAll('#mkQs [data-q]').forEach(b => { const q = b.dataset.q; b.setAttribute('aria-pressed', String(q === '' ? !fl && !fz : q === 'lo' ? fz === 'lo' : fl === q)); });
   document.querySelectorAll('#mkQs [data-qp]').forEach(b => { const s = $(b.dataset.qp), on = s.selectedIndex > 0;
-    b.classList.toggle('on', on); b.querySelector('.mk-ql').textContent = on ? s.options[s.selectedIndex].textContent : QN[b.dataset.qp][0]; });
+    b.classList.toggle('on', on); b.querySelector('.mk-ql').textContent = !on ? QN[b.dataset.qp][0] : b.dataset.qp === '#fmin' ? '≥ ' + s.value : s.value === 'low' ? 'LONG' : 'SHORT';   // short words: the chips beside don't move
+    b.setAttribute('aria-label', on ? `${QN[b.dataset.qp][1]}: ${s.options[s.selectedIndex].textContent}` : QN[b.dataset.qp][1]); });
 }
 function fillQ(s) {
   $('#qPopT').textContent = QN[s][1];

@@ -192,11 +192,12 @@ function coinMk(st) {
 function coinPx() {
   const p = act(), d = p?.d, cb = $('#bCoinBtn .bc-c');
   if (p && cb.dataset.sym !== p.sym) { cb.dataset.sym = p.sym; cb.innerHTML = K.coin(p.sym).replace(/<b>[^<]*<\/b>/, `<b>${K.pair(p.sym)}</b>`); }
-  if (!d) { $('#bCoinPx').innerHTML = ''; return; }
+  // another market or set is loading: the price keeps its place (faded; another coin's — unseen), or the whole bar would jump to the left and back
+  const px = $('#bCoinPx'); px.classList.toggle('wait', !d); px.classList.toggle('was', !d && px.dataset.sym !== p?.sym); if (!d) return; px.dataset.sym = p.sym;
   // futures aren't in the scan: their change is counted from the chart's own candles, when these go a day back
   const r = K.rows.find(x => x.sym === p.sym), n = d.c.length, k = p.mkt === 'fut' ? K.barAt(d.t, d.t[n - 1] + TFMS[p.tf] - 864e5) : -1;
   const ch = p.mkt === 'spot' ? (r && isFinite(r.ch) ? r.ch : null) : k > 0 ? (d.c[n - 1] / d.o[k] - 1) * 100 : null;
-  const h = `<b>${K.fp(d.c[d.c.length - 1]).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2')}</b>${ch != null ? `<span>${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%<i> · 24ч</i></span>` : ''}`;
+  const h = `<b>${K.fp(d.c[d.c.length - 1]).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2')}</b>${ch != null ? `<span>${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%<i> · 24ч</i></span>` : `<span title="Изменение за сутки не посчитать: на графике меньше суток">\u00a0\u00a0\u00a0\u00a0—<i> · 24ч</i></span>`}`;
   if ($('#bCoinPx').innerHTML !== h) $('#bCoinPx').innerHTML = h;
   $('#bCoinPx').classList.toggle('long', h.indexOf('</b>') > 11);   // 0.000003810: no room for «· 24ч» below 1440
 }
