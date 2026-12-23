@@ -931,14 +931,12 @@ function coinBt(sym, ch) {   // ch — with the card's channel too («Канал
 // ---------- the market's settings, filters and chart header (from UI wiring) ----------
 // the full screen reads and turns the channel's prices through the kit (beta.js)
 export const chPrices = v => { if (v !== undefined) { S.chp = v; save('sr_settings', S); syncInputs(); drawChart(); } return !!S.chp; };
-// the card's chart is lower without its panes, so the breakdown under it is seen at once (app.css --subs)
-const chartH = () => $('#cpanel').style.setProperty('--subs', String(+(S.novol === false) + +(S.norsi === false)));
 function syncInputs() {
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top;
   document.querySelectorAll('#chM [data-m]').forEach(b => { const on = b.dataset.m === S.method; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; b.title = METHOD_HINT[b.dataset.m]; });
   $('#Nv').value = S.N; $('#kv').value = S.k;
   document.querySelectorAll('#tfseg .tab').forEach(b => { b.classList.toggle('on', b.dataset.tf === S.tf); b.setAttribute('aria-pressed', String(b.dataset.tf === S.tf)); });
-  chartH(); $('#cChp').checked = !!S.chp; $('#cVol').checked = S.novol === false; $('#cRsi').checked = S.norsi === false;
+  $('#cChp').checked = !!S.chp; $('#cVol').checked = S.novol === false; $('#cRsi').checked = S.norsi === false;
   cardSrc();
   $('#ttfL').textContent = TFL[S.tf] || S.tf; document.querySelectorAll('#ttfG [data-ttf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ttf === S.tf)));
 }
@@ -1385,7 +1383,7 @@ $('#top').onchange = e => { S.top = +e.target.value; rescanSoon(); };
 // what the chart shows besides the candles: the channel's prices on the scale (the full screen too), the volume and RSI panes (the full
 // screen has its own in «Индикаторы»). The switches keep no numbers of the scan, so nothing is counted again
 for (const [id, k, no] of [['#cChp', 'chp', false], ['#cVol', 'novol', true], ['#cRsi', 'norsi', true]])
-  $(id).onchange = e => { S[k] = e.target.checked !== no; save('sr_settings', S); chartH(); drawChart(); };
+  $(id).onchange = e => { S[k] = e.target.checked !== no; save('sr_settings', S); drawChart(); };
 $('#reset').onclick = () => { Object.assign(S, {method:DEF.method, N:DEF.N, k:DEF.k, candles:DEF.candles}); syncInputs(); loadChart(); rescanSoon(); };
 $('#csym').onkeydown = e => {
   if (e.key !== 'Enter') return;

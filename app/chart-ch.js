@@ -50,7 +50,7 @@ export function start(api) {
     // the card's chart goes back past the channel's first candle too: a new coin has few candles after it, and there was nowhere to drag
     const r = K.viewRange(d.c.length, first(p), p.view, p.defSpan(), main(p)), {levels, zones} = api.layers(d.t), phone = api.plain();
     // the boards: a column of prices behind a hairline, mono 10 px without «$», dates «9 ноя» at the very bottom; a phone has neither
-    // (its page — the price's tag over the plot, its half sheet — not even that). Volume and RSI only when switched on: the breakdown says both in words, and it has to be seen at once (owner 23.12)
+    // (its page — the price's tag over the plot, its half sheet — not even that). Volume and RSI only when switched on: the breakdown says both in words, the candles get the room
     const h = cv.clientHeight, low = Math.round(h * 0.1) + 16, rsi = Math.max(56, Math.round(h * 0.17));
     const walls = main(p) && api.ob() ? api.walls() : [];
     p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),

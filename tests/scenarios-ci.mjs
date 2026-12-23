@@ -474,7 +474,7 @@ scenario('chart-shows', async () => {
   await click(A, '#cset'); eq(await A.evaluate(() => ['#cChp', '#cVol', '#cRsi'].map(s => document.querySelector(s).checked)), [false, false, false], 'the switches');
   await click(A, '#cChp'); eq((await got())[0], [true, true, true], 'the three prices on the scale');
   await click(A, '#cVol'); const b = await got(); eq(b.slice(1, 3), [true, false], 'the volume'); await click(A, '#cRsi'); const c = await got(); eq(c.slice(1, 3), [true, true], 'and RSI');
-  ok(b[3] > a[3] * 0.85 && c[3] > a[3] * 0.8, 'the price keeps its room: ' + [a[3], b[3], c[3]]);
+  ok(b[3] < a[3] && c[3] < b[3] && c[3] > a[3] * 0.55, 'the panes take their room from the price: ' + [a[3], b[3], c[3]]);
   await A.reload(); await ready(A); await drew(); eq((await got()).slice(0, 3), [[true, true, true], true, true], 'kept over a reload');
   await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && window.__t.bcv.length > 5, null, 'the full screen'); await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(800);
   eq((await got(true)).slice(0, 3), [[true, true, true], true, true], 'the full screen: the prices, its own volume and RSI'); await click(A, '#bIndBtn'); eq(await A.evaluate(() => document.querySelector('#bChp').checked), true, 'its switch is the same');
@@ -910,7 +910,7 @@ scenario('card-chart-past', async () => {
   ok(await A.evaluate(() => { const t = document.querySelector('#cpair .ct-latest'); return t.getBoundingClientRect().width > 0; }), 'the way back is shown');
   await click(A, '#cpair .ct-latest'); await A.waitForTimeout(200); eq((await n())[1], 0, 'at the last candle again');
   const h = () => A.evaluate(() => document.querySelector('#cv').clientHeight), h0 = await h();
-  await A.evaluate(() => document.querySelector('#cVol').click()); ok(await h() > h0, 'the pane adds its own height'); eq((await ls(A, 'sr_settings')).novol, false, 'kept');
+  await A.evaluate(() => document.querySelector('#cVol').click()); eq(await h(), h0, 'the chart keeps its height with a pane'); eq((await ls(A, 'sr_settings')).novol, false, 'kept');
   // a new coin: 230 candles with a window of 210
   await A.evaluate(() => { const d = window.__sr.chx.panes()[0], cut = d.d.c.length - 230; for (const k of ['t', 'o', 'h', 'l', 'c', 'v', 'qv', 'tbq', 'nt']) d.d[k].splice(0, cut); d.keep = 0; d.oldEnd = true; window.__sr.chx.redraw(); });
   await A.waitForTimeout(200); await A.mouse.move(b[0] + 10, b[1]); await A.mouse.down(); await A.mouse.move(b[0] + b[2] - 70, b[1], { steps: 3 }); await A.mouse.up(); ok((await n())[1] > 20, 'a new coin moves too');

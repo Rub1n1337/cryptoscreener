@@ -2702,10 +2702,9 @@ body.sheet #cpanel{overscroll-behavior:none}
 @media(min-width:701px) and (max-width:1439px){#cpanel .csig-g.l9 b{font-size:var(--fs-13)}}
 /* the chart in the card: lower than in 3.x so the card's answer fits the first screen (the canvas draws 150–300 px; the real chart
    keeps room for its tools); the line of mouse hints only in the chart's wide mode */
-@media(min-width:701px){body:not(.wide) #cpanel #cv{height:calc(clamp(200px,28vh,300px) + var(--subs,0) * 40px)}}
-/* beside the list the card starts under the market's summary: the breakdown shows without a scroll (canvas: 144; owner 23.12) */
-@media(min-width:1100px){body:not(.wide) #cpanel #cv{height:calc(clamp(144px,17vh,300px) + var(--subs,0) * 40px)}}
-@media(max-width:700px){body.sheet #cpanel #cv{height:calc(clamp(190px,30vh,280px) + var(--subs,0) * 36px)}}
+/* the board's 144 was tried and taken back (owner 23.12: «вернуть обратно размер») */
+@media(min-width:701px){body:not(.wide) #cpanel #cv{height:clamp(260px,36vh,420px)}}
+@media(max-width:700px){body.sheet #cpanel #cv{height:clamp(240px,38vh,340px)}}
 body:not(.wide) #cpanel #cv{background:var(--s1);border:0}   /* canvas: the chart on the block's surface, no outline */
 #cpanel>.legend{gap:4px 12px;font-size:var(--fs-11);color:var(--faint);margin-top:-4px!important}
 body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.legend{display:none}}
