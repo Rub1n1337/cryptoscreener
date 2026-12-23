@@ -214,16 +214,12 @@ function btModeShow() {
   $('#btLimT').textContent = `Плечо до ${v('#btLev')}× · ${sl} ${plural(sl, ['позиция', 'позиции', 'позиций'])} · ${ts ? `тайм-стоп ${ts}` : 'без тайм-стопа'}`;
   btFit();
 }
-// «Топ-50 · честно», «60 дней · 4ч»: two selects in one field (.btduo, from 701 px), each as wide as its longest value, so that the second doesn't move with the first (a custom one and «честно», the last in its field, — as themselves); a long
-// option shows its first words there («честно — на каждый момент»)
+// «Топ считать» from 701 px: the closed field shows the option's first word («честно — на каждый момент»), the list — all of it
 let fitCtx = null;
 function btFit() {
   fitCtx ||= document.createElement('canvas').getContext('2d');
-  for (const id of ['#btTop', '#btPit', '#btDays', '#btTf']) {
-    const e = $(id), s = getComputedStyle(e); fitCtx.font = `${s.fontWeight} 14px ${s.fontFamily}`;
-    const wide = o => fitCtx.measureText((o?.textContent || '').split(' — ')[0]).width, all = [...e.options].filter(o => o.value !== 'custom');
-    e.style.setProperty('--w', Math.ceil(e.value === 'custom' || id === '#btPit' ? wide(e.selectedOptions[0]) : Math.max(...all.map(wide))) + 1 + 'px');
-  }
+  const e = $('#btPit'), s = getComputedStyle(e); fitCtx.font = `${s.fontWeight} 14px ${s.fontFamily}`;
+  e.style.setProperty('--w', Math.ceil(fitCtx.measureText((e.selectedOptions[0]?.textContent || '').split(' — ')[0]).width) + 1 + 'px');
 }
 // the line over the result: what to expect, how the run goes, what went wrong. The summary of a finished run goes to the notes
 // at the page's foot (#btNote): the canvas has the answer first
@@ -630,12 +626,6 @@ $('#btSave').onclick = async () => {
       ...(s.fixedRisk ? {fixedRisk:true} : {}), ...(usesReg ? {erMax, ...(s.regimeSrc === 'btc' ? {regimeSrc:'btc'} : {})} : {})}});
   toast(`Профиль «${hooks.cleanName(name)}» добавлен`, 'Журнал → Мой бот: нажмите на него, чтобы бот торговал по этим правилам', 'ok', () => hooks.goMine());
 };
-// two selects in one field, each as wide as its value: a click on the field's free part opens the last one shown
-document.querySelectorAll('#backtest .btduo').forEach(d => d.addEventListener('click', e => {
-  if (e.target !== d) return;
-  const s = [...d.querySelectorAll('select')].filter(x => x.getClientRects().length).pop();
-  s.focus(); try { s.showPicker(); } catch { /* no showPicker (Safari): the focus only */ }
-}));
 $('#btRun').onclick = runBacktest;
 // the folded form's line: «Запустить снова» is the form's «Запустить» (a second click during a run stops it, as there)
 // #btRun is disabled while the calculation runs (it can't be stopped) and while stopping: then this one does nothing either

@@ -2495,14 +2495,12 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
   .btform .fields:has(#btStrat):has(>:is(.btfib,.btob,.btfvg):not(.hidden)){grid-template-columns:repeat(6,minmax(0,1fr))}
   .btform .fields>:is(.btfib,.btob,.btfvg){grid-column:span 3}.btform .fields>.btob:has(#btObEntry){grid-column:span 4}.btform .fields>.btob:has(#btObSwing){grid-column:span 2}.btform .fields:has(>:is(.btfib,.btob,.btfvg):not(.hidden))>.btch{grid-column:span 2}
   .btform .btrrfib{grid-column:1/-1;max-width:none}
-  /* two selects in one field: «Топ-50 · честно» */
-  .btduo{position:relative;display:flex;min-width:0}.btduo::before{content:"";position:absolute;left:0;right:0;bottom:0;height:36px;box-sizing:border-box;border:1px solid var(--line2);border-radius:6px;background:var(--s1)}
-  .btduo label{position:relative}.btduo label+label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .btform .fields .btduo label select{width:var(--w,60px)!important;box-sizing:content-box;padding:0;border:0;border-radius:4px;background:none;text-overflow:clip}
+  .btduo{display:contents}   /* the owner 23.12: «Топ-50», «честно», «60 дней», «4ч» are four fields, each with its name and arrow (the board has two in one frame) */
+  .btduo>label{position:relative;min-width:0}.btform .btduo select{padding-right:32px;text-overflow:ellipsis}.btduo:has(>#btPitL.hidden)>label:first-child{grid-column:1/-1}
+  .btduo>label::after{content:"";position:absolute;right:12px;bottom:12px;color:var(--faint);pointer-events:none;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
+  .btform .fields #btPit{padding-right:calc(100% - 14px - var(--w,60px));text-overflow:clip}   /* the closed field shows the option's first word, the list — all of it */
   @media(hover:hover){.btform .fields :is(select,input:not([type=checkbox])):hover:not(:disabled){border-color:var(--faint)}}.btform .fields :is(select,input:not([type=checkbox])):active:not(:disabled){border-color:var(--mute)}   /* board Interact: a field's frame a step lighter under the pointer, one more when pressed */
   @supports(-moz-appearance:none){.btform input[type=number]:not(:hover,:focus){-moz-appearance:textfield}}   /* Firefox: the arrows on hover, as in Chrome */
-  .btduo{cursor:pointer}.btform .fields .btduo select:focus{outline:none}.btduo:has(select:focus)::before{outline:2px solid var(--focus);outline-offset:2px}.btform .fields .btduo select:focus-visible{text-decoration:underline;text-underline-offset:5px}
-  .btform .btduo label:first-child select{margin-left:12px}.btform .btduo label+label{flex-direction:row;align-items:flex-end;gap:0}.btduo label+label::before{content:"·";align-self:flex-end;width:16px;font-size:14px;line-height:36px;text-align:center;color:var(--text)}.btduo:has(#btPit) label+label::before{content:"";width:5px}
   .btform .btfold{padding:12px 0;border-bottom:1px solid var(--line)}.btform #btAdv{border-top:1px solid var(--line)}.btform .btfold>summary{min-height:0;line-height:normal}
   .btform .btfold .fields{padding:6px 0 4px}
   .btform .btacts{padding-top:20px;border-top:0}#btSave{background:none;border-color:transparent;box-shadow:none;color:var(--mute);font-weight:400}@media(hover:hover){#btSave:hover:not(:disabled){background:var(--hov);border-color:transparent;color:var(--text)}}
