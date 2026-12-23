@@ -876,9 +876,9 @@ function renderGuard() {
   const open = el.classList.contains('open') ? ' open' : '';
   // with all well only a dot is shown, so the words go to the tooltip and to screen readers
   // `sub`: the second line, shown only in the rail with names (1440+), as on the canvas
-  const pill = (state, txt, sub = '', alert = '') => { const b = $('#guardPill'), t = (sub ? `${txt}. ${sub.replace(/\.$/, '')}` : txt) + ' — подробности';
+  const pill = (state, txt, sub = '', alert = '') => { const b = $('#guardPill'), t = (sub ? `${txt}. ${sub}` : txt) + ' — подробности';
     b.className = 'pill ' + state; $('#guardTxt').textContent = txt; $('#guardSub').textContent = sub; b.title = t;
-    const n = /Открытых позиций нет/.test(sub) ? 0 : /Открыто позиций: (\d+)/.exec(sub)?.[1]; b.dataset.n = n == null ? '' : `· ${n} ${plural(+n, ['позиция', 'позиции', 'позиций'])}`;   // the tabs on top say it in one line (canvas MarketTop) b.setAttribute('aria-label', t);
+    const n = /Открытых позиций нет/.test(sub) ? 0 : /Открыто позиций: (\d+)/.exec(sub)?.[1]; b.dataset.n = n == null ? '' : `· ${n} ${plural(+n, ['позиция', 'позиции', 'позиций'])}`; b.setAttribute('aria-label', t);   // the tabs on top say it in one line (canvas MarketTop)
     // a phone's «Рынок»: trouble is a line in words under the header (canvas MarketAlertPhone); with the bot silent its card is gone, as on the board
     const bad = state === 'bad', say = bad || state === 'idle'; $('#botAlert').classList.toggle('hidden', !say); $('#botAlert').classList.toggle('bad', bad);
     $('#botAlertT').textContent = say ? alert || txt : ''; document.body.classList.toggle('bot-bad', bad); };
@@ -900,9 +900,9 @@ function renderGuard() {
   el.innerHTML = `${head(state === 'ok' ? 'Боты работают' : 'Нужно внимание')}<p class="guard-message">${msg}</p>
     <div class="guard-bot"><b class="gt">Общий бот</b>${kv('Проверка рынка', SJ.checked ? ago(age) + ' назад' : '—', stale && !netErr)}${kv('Открыто позиций', `<i>${SJ.open.length}</i>`)}${kv('Итог за 24 ч', `<i>${usd(s.pnl24)}</i>`)}</div><div class="guard-bot">${mineTxt}</div>`;
   const n = SJ.open.length;
-  if (state === 'ok') pill(state, n ? 'Общий бот в сделке' : 'Общий бот ждёт', n ? `Открыто позиций: ${n}.` : 'Открытых позиций нет.');
-  else if (state === 'bad') pill(state, ok ? 'Бот не отвечает' : 'Нет тейка или стопа', ok ? `Нет ответа ${dur(age)}.` : 'Проверьте защиту сделки.', ok ? `Общий бот не отвечает уже ${ago(age)}` : 'У позиции нет тейка или стопа');
-  else pill(state, netErr ? 'Нет связи с сервером' : 'Ошибка бота', netErr ? `Показано состояние ${ago(age)} назад.` : 'Подробности — по нажатию.');
+  if (state === 'ok') pill(state, n ? 'Общий бот в сделке' : 'Общий бот ждёт', n ? `Открыто позиций: ${n}` : 'Открытых позиций нет');
+  else if (state === 'bad') pill(state, ok ? 'Бот не отвечает' : 'Нет тейка или стопа', ok ? `Нет ответа ${dur(age)}` : 'Проверьте защиту сделки', ok ? `Общий бот не отвечает уже ${ago(age)}` : 'У позиции нет тейка или стопа');
+  else pill(state, netErr ? 'Нет связи с сервером' : 'Ошибка бота', netErr ? `Показано состояние ${ago(age)} назад` : 'Подробности — по нажатию');
 }
 
 // server health of the shared bot: one cell per minute for the last 2 hours

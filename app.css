@@ -538,6 +538,7 @@ i.wv{display:block;height:10px}
 .lart{position:relative;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:22px;padding:var(--sp6) 0 var(--sp10);line-height:1.7;color:var(--mute);font-size:var(--fs-15)}
 #learn .lart>*{margin-block:0;max-width:680px;width:100%;box-sizing:border-box}
 #learn .lart :is(p,li){text-wrap:pretty}#learn .lart li{margin:var(--sp1) 0}#learn .lart>:is(ul,ol){padding-left:var(--sp5)}
+#lTitle:focus-visible{outline:none}   /* focused by the page itself so that Tab goes on from here; not a control */
 #learn .lart>h2{font-size:34px;line-height:normal;color:var(--text)}#learn .lart>h3{margin-top:var(--sp1);font-size:var(--fs-18);line-height:var(--lh-18);font-weight:500}
 #learn .lart>.lmeta{line-height:normal}
 #learn .lart b{font-weight:500;color:var(--text)}
@@ -2418,7 +2419,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 @media(max-width:1023.98px){#backtest.bt-fold .btsum{display:flex}#backtest.bt-fold .bt-l{display:none}}
 @media(max-width:479.98px){.btsum{flex-wrap:wrap}.btsum-t{flex-basis:100%}.btsum-t :is(b,span){white-space:normal}.btsum button{flex:1 1 0;min-width:0;padding-inline:8px}}
 @media(max-width:700px){
-  .btduo{display:contents}.btpre .faint{flex:1 1 100%}.btpre button{flex:1 1 auto}.btfold>summary{min-height:32px}
+  .btduo{display:contents}#backtest .fields>:is(:has(#btMethod),:has(#btStart)),#backtest .btduo>:is(:has(#btTop),:has(#btPit)){grid-column:1/-1}.btpre .faint{flex:1 1 100%}.btpre button{flex:1 1 auto}.btfold>summary{min-height:32px}
   #btOut{display:grid;gap:16px}#btOut.hidden{display:none}#btTail{margin-top:16px}.btlimits{margin-top:12px}
   .btv{padding:14px;border-radius:var(--r-l)}.btv-t{font-size:var(--fs-16);line-height:1.35}.btchecks{grid-template-columns:minmax(0,1fr)}.btsk-q{height:120px}
   #btCards .htop{margin-bottom:12px}#btCards .t{font-size:12px;font-weight:400;text-transform:none;letter-spacing:normal;color:var(--faint)}#btCards .hv{font-weight:400}#btCards .hside{flex-wrap:wrap}
@@ -2605,6 +2606,8 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
 .cpx-v .cur{margin:0;opacity:1;font-weight:400;color:var(--faint)}.cpx-v small{font-size:var(--fs-22);color:var(--mute)}
 .cpx-ch{font-size:var(--fs-13);color:var(--mute)}.cpx-b{font-size:var(--fs-12);color:var(--faint);margin-left:calc(-1 * var(--sp1))}
 .csig-b{padding:14px var(--sp4);border-radius:var(--r);background:var(--s1);display:flex;flex-direction:column;gap:var(--sp3);line-height:normal}
+/* the clock in a label: the candle isn't closed yet; in the label's own colour */
+.tag .tag-w{flex:none;width:13px;height:13px;stroke-width:2}
 .csig-h{display:flex;align-items:center;gap:10px;min-width:0}.csig-h .tag{flex:none;font-weight:500}
 .csig-h .tag.upc:not(.weak){background:var(--up-tint);color:var(--up-t)}.csig-h .tag.loc:not(.weak){background:var(--lo-tint);color:var(--lo-t)}   /* canvas: the label on its tint, not solid */.tag.none{background:var(--s2);color:var(--mute)}
 .csig-s{font-size:var(--fs-13);color:var(--mute);min-width:0}
@@ -2633,7 +2636,7 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
 .dwait{pointer-events:none}.dwait>*{visibility:hidden}.dwait :is(li,.verdict,.chl){visibility:visible;color:transparent!important;border-radius:var(--r-s);background:var(--wave) 0 0/200% 100%;animation:sk 1.4s infinite linear}.dwait :is(li,.verdict,.chl) *{visibility:hidden}
 .dsk{display:grid;gap:14px;padding:var(--sp1) 0}.dsk>div{display:flex;justify-content:space-between}.dsk i+i{width:64px}
 #cpanel .why{margin:0;gap:7px;font-size:var(--fs-13);line-height:normal}#cpanel .why li{align-items:center;gap:10px;color:var(--text)}
-#cpanel .why li .i{flex:none;width:14px;height:14px;stroke-width:2}#cpanel .why li.no,#cpanel .why li.no .i{color:var(--faint)}
+#cpanel .why li .i{flex:none;width:14px;height:14px;stroke-width:2}#cpanel .why li.no,#cpanel .why li.no .i{color:var(--faint)}#cpanel .why li.wait .i{color:var(--acc)}
 #cpanel .verdict{font-size:var(--fs-13);color:var(--mute);margin:0 0 var(--sp2)}#cpanel .verdict b{color:var(--text);font-weight:500}
 #cpanel .chl{font-size:var(--fs-12)}#cpanel .scales{margin:var(--sp2) 0 var(--sp1)}
 .cpos{margin-top:var(--sp2);font-size:var(--fs-13);color:var(--c-trade,var(--acc))}
@@ -2693,7 +2696,7 @@ body.sheet #cpanel{overscroll-behavior:none}
   #cpanel :is(#tfseg,#cmode){font-size:var(--fs-13);gap:0}#cpanel :is(#tfseg,#cmode) .tab{position:relative;font-size:var(--fs-13);padding:0 10px;min-height:35px}#cpanel #tfseg .tab.on{padding:0 var(--sp3)}#cpanel #cmode .tab{padding:0 16px}
   #cpanel :is(#tfseg,#cmode) .tab::after{content:"";position:absolute;inset:-5px 0}   /* 35 px as on the canvas, 45 for the finger */
   #cpanel .ctbar .c-ico{width:44px;height:44px}#cpanel .ctbar #cExp{margin-left:auto}#cpanel #cset{display:none}   /* canvas: «во весь экран» over the chart, no settings; opened from the search («Настройки канала»), their button shows to close them */
-  #cpanel .why{gap:9px;font-size:var(--fs-14)}#cpanel .why li:not(.no) .i{color:var(--lo)}
+  #cpanel .why{gap:9px;font-size:var(--fs-14)}#cpanel .why li:not(.no,.wait) .i{color:var(--lo)}
   .cwalls{padding:10px var(--sp3)}
   /* the actions: no hairline (the fade above, every width); a whole-pixel height */
   .cfoot{margin:0 calc(-1 * var(--sp4))!important;margin-top:auto!important;padding:var(--sp3) var(--sp4) calc(20px + env(safe-area-inset-bottom))}

@@ -368,7 +368,8 @@ function gauge(pB) {
 // compact labels for the table; the long wording stays in the breakdown and the glossary
 // a reversal seen on the forming candle: the bots decide when that candle closes (M.tradeRow), so the table says it is still pending
 const pending = r => r.rev && M.tradeRow(r)?.rev !== true;
-const labelOf = r => r.kind === 'sig' ? (r.side === 'low' ? '▲ LONG' : '▼ SHORT') + (pending(r) ? ' ⏳' : '')
+const WAIT = '<svg class="i tag-w" role="img" aria-label="свеча ещё не закрылась"><use href="#i-clock"/></svg>';
+const labelOf = r => r.kind === 'sig' ? (r.side === 'low' ? '▲ LONG' : '▼ SHORT') + (pending(r) ? WAIT : '')
   : r.kind === 'touch' && r.wasRev ? (r.side === 'low' ? '▲ LONG · ослаб' : '▼ SHORT · ослаб')
   : r.kind === 'out' ? (r.pB > 1 ? 'за границей ↑' : 'за границей ↓')
   : r.kind === 'touch' ? `касание ${r.side === 'low' ? '↓' : '↑'} ${hm(r.touchTime)}` : r.label;
@@ -379,7 +380,7 @@ const sigEnd = r => r.touchTime + M.TOUCH_BARS * TFMS[S.tf];
 const sigLife = r => { const ms = sigEnd(r) - Date.now(); return ms > 6e4 ? `виден ещё ${dur(ms)}, до ${hmDay(sigEnd(r))}` : 'срок входа истекает'; };
 const sigTip = r => r.wasRev && !r.rev
   ? `Разворот был подтверждён, но последняя свеча закрылась против него. Следующая свеча в сторону сделки вернёт сигнал. Касание ${hmDay(r.touchTime)}, сигнал ${sigLife(r)}.`
-  : (pending(r) ? `⏳ Разворот виден на свече, которая ещё не закрылась: боты решат по её закрытию и войдут, если цена удержится в канале. ` : '')
+  : (pending(r) ? `Разворот виден на свече, которая ещё не закрылась: боты решат по её закрытию и войдут, если цена удержится в канале. ` : '')
     + `Касание границы ${hmDay(r.touchTime)}. Сигнал ${sigLife(r)} — это срок для входа; позицию держат до тейка или стопа.`;
 // T½ in candles of the current timeframe: ≤ 20 — the coin springs back (the T½ filter passes), > 40 or none — it trends
 // colour only for «springs back» (≤ 20); a trend is grey, not red — red means SHORT / a loss
@@ -491,7 +492,7 @@ function cell(c, r) {
     return `<td class="mc-sig${r.label ? '' : ' nil'}" data-l="">${r.label ? `<span class="tag ${r.wasRev && !r.rev && r.kind === 'touch' ? (r.side === 'low' ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}"${r.touchTime && (r.rev || r.wasRev) ? ` title="${tip}${sigTip(r)}"` : weak ? ` title="${tip}"` : ''}>${labelOf(r)}</span>` : ''}</td>`;
   }
   if (c === 'score') return r.score == null ? '<td class="num nil" data-l="сила"></td>'   // no signal — no strength: an empty cell, not a row of «—» (PLAN-V4-ALIVE п. 5)
-    : `<td class="num" data-l="сила"><b style="color:${r.rev ? (r.score >= S.minScore ? 'var(--acc)' : 'var(--text)') : 'var(--faint)'}" title="${r.rev ? 'разворот подтверждён' : r.wasRev ? 'подтверждение ослабло: последняя свеча против разворота, сила без него. Бот по ослабшему сигналу не войдёт' : 'разворот не подтверждён — бот не войдёт'}">${r.score}</b></td>`;
+    : `<td class="num" data-l="сила"><b style="color:${r.rev ? (r.score >= S.minScore ? 'var(--acc)' : 'var(--text)') : 'var(--faint)'}" title="${r.rev ? (pending(r) ? 'разворот виден, но свеча ещё не закрылась' : 'разворот подтверждён') : r.wasRev ? 'подтверждение ослабло: последняя свеча против разворота, сила без него. Бот по ослабшему сигналу не войдёт' : 'разворот не подтверждён — бот не войдёт'}">${r.score}</b></td>`;
   if (c === 'hl') {
     // T½ longer than a month (or none at all) means the coin is trending, not coming back: say so instead of "∞" or "460 д"
     const hlMs = r.hl * TFMS[S.tf], hl = isFinite(hlMs) && hlMs < 30 * 864e5 ? dur(hlMs) : 'тренд';
@@ -704,7 +705,7 @@ function compsHtml(x, side, noChecks = false) {
     ['Выход за границу', x.comps.D, 25, `насколько далеко цена вышла за границу: ${(+x.exc).toFixed(2)}σ`],
     ['Объём торгов', x.comps.V, 25, `×${x.volX?.toFixed(2)} к обычному`],
     [low ? 'Перепроданность' : 'Перекупленность', x.comps.R, 15, `RSI ${(+x.rsi).toFixed(0)} (${low ? 'чем ниже 35, тем лучше' : 'чем выше 65, тем лучше'})`],
-    ['Разворот', x.comps.C, 20, x.comps.C ? 'разворот подтверждён' : 'разворота пока нет'],
+    ['Разворот', x.comps.C, 20, x.comps.C ? (pending(x) ? 'разворот виден, но свеча ещё не закрылась' : 'разворот подтверждён') : 'разворота пока нет'],
     ['Скорость возврата', x.comps.M, 15, hl != null ? `монета обычно возвращается наполовину за ${hl.toFixed(0)} свечей` : 'монета в тренде'],
   ];
   const ck = (ok, txt) => `<span class="${ok ? 'pos' : 'faint'}">${ok ? '✓' : '✗'} ${txt}</span>`;
@@ -725,7 +726,7 @@ function csigBlock(r) {
   const sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low', edge = low ? 'нижней' : 'верхней', pct = (r.pB * 100).toFixed(0) + '%';
   const weak = r.rev && r.score < S.minScore;
   const pill = r.label ? `<span class="tag ${faded(r) ? (low ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}">${labelOf(r)}</span>` : '<span class="tag none">нет сигнала</span>';
-  const say = r.rev ? `сила ${r.score} · разворот<span class="cs-d"> ${low ? 'вверх' : 'вниз'}</span> подтверждён${weak ? `, ниже порога бота (${S.minScore})` : ''}`
+  const say = r.rev ? `сила ${r.score} · разворот<span class="cs-d"> ${low ? 'вверх' : 'вниз'}</span>${pending(r) ? ', ждём закрытия свечи' : ' подтверждён'}${weak ? `, ниже порога бота (${S.minScore})` : ''}`
     : faded(r) ? `сила ${r.score} · разворот ослаб`
     : r.kind === 'out' ? `цена за ${edge} границей · разворота пока нет`
     : sig ? 'разворота пока нет — ждём закрытия свечи'
@@ -772,7 +773,7 @@ function renderDetail() {
   if (r.rev) {
     // the bots trade by their own settings: promise an entry only when the chart shows exactly what the shared bot sees
     const bs = SJ?.settings, same = bs && bs.tf === S.tf && bs.method === S.method && bs.N === S.N && bs.k === S.k;
-    verdict = `<b>${r.side === 'low' ? '▲ Разворот вверх' : '▼ Разворот вниз'} подтверждён.</b> Сила ${r.score} из 100 — `
+    verdict = `<b>${r.side === 'low' ? '▲ Разворот вверх' : '▼ Разворот вниз'} ${pending(r) ? 'виден, но свеча ещё не закрылась' : 'подтверждён'}.</b> Сила ${r.score} из 100 — `
       + (same ? (r.score < bs.minScore ? `ниже порога общего бота (${bs.minScore}), он не войдёт.`
           : SJ.open.some(p => p.sym === chartSym) ? 'общий бот уже в сделке по этой монете.'
           : SJ.open.length >= M.slotsOf(bs) ? `сигнал проходит, но у общего бота заняты все места (${M.slotsOf(bs)}) — войдёт, когда одно освободится.`
@@ -811,7 +812,8 @@ function renderDetail() {
       + ok(r.exc >= 0.05, r.exc >= 0.05 ? `${two('Цена вышла', 'Вышла')} за ${low ? 'нижнюю' : 'верхнюю'} границу на ${(+r.exc).toFixed(r.exc < 1 ? 2 : 1)}σ` : two(`Цена коснулась ${edge} границы, но почти не вышла за неё`, `Только коснулась ${edge} границы`))
       + ok(r.checks?.volume, `Объём ×${(+r.volX || 0).toFixed(1)} к обычному${r.checks?.volume ? '' : ' — нужен повышенный'}`)
       + ok(low ? rsi < 35 : rsi > 65, `RSI ${rsi} — ${low ? (rsi < 35 ? 'монету перепродали' : 'перепроданности нет') : (rsi > 65 ? 'монету перекупили' : 'перекупленности нет')}`)
-      + ok(r.rev, r.rev ? `Разворот подтверждён${two(' закрытием свечи', '')}` : 'Разворота пока нет')
+      + (pending(r) ? `<li class="wait"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>${two('Разворот виден, свеча ещё не закрылась', 'Разворот виден, ждём закрытия свечи')}</span></li>`
+        : ok(r.rev, r.rev ? `Разворот подтверждён${two(' закрытием свечи', '')}` : 'Разворота пока нет'))
       + ok(hlOk && r.hl <= 20, hlOk ? two(`К центру возвращается ${r.hl <= 20 ? '' : 'медленно: '}наполовину за ${dur(r.hl * TFMS[S.tf])}`, `К центру ${r.hl <= 20 ? 'быстро' : 'медленно'}: T½ ${dur(r.hl * TFMS[S.tf])}`) : two('Монета в тренде и к центру не тянется', 'В тренде, к центру не тянется'), hlOk ? `${r.hl.toFixed(0)} свечей; быстрым считается возврат до 20 свечей` : '')
       + `</ul>`;
     el.innerHTML = html; html = `<div class="verdict">${verdict}</div>${lvNote}`;
