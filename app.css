@@ -155,11 +155,14 @@
    which the parts that stick inside it repeat; --gl-pane-sh-s, the lift of a small pane; --s1o…: the theme's solid greys for what floats */
 :root[data-glass="3"]{--s1o:var(--s1);--s2o:var(--s2);--s3o:var(--s3);--lineo:var(--line);--line2o:var(--line2);
   --gl-pane-tf:linear-gradient(rgba(255,255,255,.015),rgba(255,255,255,.015)),linear-gradient(rgba(12,13,16,.40),rgba(12,13,16,.40));
-  --gl-pane-t:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 120px) padding-box,linear-gradient(rgba(12,13,16,.40),rgba(12,13,16,.40)) padding-box,
+  --gl-pane-t:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 120px) padding-box,linear-gradient(rgba(12,13,16,.6),rgba(12,13,16,.40) 200px) padding-box,
     linear-gradient(170deg,rgba(255,255,255,.44),rgba(255,255,255,.12) 200px,rgba(255,255,255,.08)) border-box;
-  /* --gl-pane-s: --gl-pane for a small block, the edge quieter: on a small one the gold of the corner filled half of it */
-  --gl-pane-s:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 60%) padding-box,linear-gradient(rgba(12,13,16,.40),rgba(12,13,16,.40)) padding-box,
+  /* the fill is denser under the edge: the edge's gradient lies below it and lit the pane's top, small text there fell to 3.5 : 1
+     --gl-pane-s: --gl-pane for a small block, the edge quieter: on a small one the gold of the corner filled half of it */
+  --gl-pane-s:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 60%) padding-box,linear-gradient(rgba(12,13,16,.6),rgba(12,13,16,.40) 70%) padding-box,
     linear-gradient(150deg,rgba(255,255,255,.42),rgba(255,255,255,.12) 24%,rgba(255,255,255,.07) 60%,rgba(242,179,61,.18)) border-box;
+  --gl-pane-ps:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) min(30%,120px)) padding-box,linear-gradient(rgba(12,13,16,.68),rgba(12,13,16,.5) min(70%,220px)) padding-box,
+    linear-gradient(160deg,rgba(255,255,255,.42),rgba(255,255,255,.08) 30%,rgba(255,255,255,.03)) border-box;   /* the phone's pane, the same way */
   --gl-pane-sh-s:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.2),0 16px 32px -20px rgba(0,0,0,.6)}
 :root[data-theme=light][data-glass="3"]{
   --gl-pane-tf:linear-gradient(rgba(255,255,255,.56),rgba(255,255,255,.56));
@@ -167,6 +170,7 @@
     linear-gradient(170deg,rgba(255,255,255,1),rgba(255,255,255,.6) 200px,rgba(10,11,13,.08)) border-box;
   --gl-pane-s:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42)) padding-box,
     linear-gradient(150deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06) 62%,rgba(185,128,10,.14)) border-box;
+  --gl-pane-ps:var(--gl-pane-ph);
   --gl-pane-sh-s:inset 0 1px 0 #fff,0 16px 32px -20px rgba(10,11,13,.22)}
 :root[data-theme=light][data-glass="3"]{
   --gl-page:radial-gradient(900px 620px at 26% 6%,rgba(242,179,61,.36),transparent 64%),radial-gradient(900px 700px at 86% 78%,rgba(92,140,255,.28),transparent 64%),
@@ -3200,6 +3204,10 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
    A block of its own is a pane, a table or a page of text a long pane, what lies inside them their glass (--gl-in-*). No blur: under
    them is the page's smooth light, a blur of it isn't seen and costs the scroll; it stays on what floats over content */
 :root[data-glass="3"] body:not(#_#_) .wrap>section:not(#market){--s1:var(--gl-in-s1);--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line:var(--gl-in-ln);--line2:var(--gl-in-ln2)}
+/* small text keeps 4.5 : 1 over the brightest of the page's light too: a step stronger than on the market, where the board sets it */
+:root:not([data-theme=light])[data-glass="3"] body:not(#_#_) .wrap>section:not(#market){--faint:#CCD0D5;--ft:#CCD0D5;--lo:#4EDD98;--lo-t:#4EDD98}
+:root[data-theme=light][data-glass="3"] body:not(#_#_) .wrap>section:not(#market){--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236}:root[data-theme=light][data-glass="3"] body:not(#_#_) :is(.dask,.hs) a{color:var(--acc-t)}
+:root:not([data-theme=light])[data-glass="3"] body:not(#_#_) .dpg .step{--acc:#F7BE52}
 :root[data-glass="3"] body:not(#_#_) :is(select option,.jq .htip){background:var(--s1o)}
 :root[data-glass="3"] body:not(#_#_) :is(.jhd .seg,#mkFind){--s1:var(--gl-in-s1);--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line2:var(--gl-in-ln2)}
 /* a ring drawn in the block's own colour needs the solid one */
@@ -3238,23 +3246,25 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 @media(min-width:701px) and (max-width:1439.98px){:root[data-glass="3"] body:not(#_#_) .lsub:not(:has(.llist))::before{inset:-16px -18px}}
 @media(max-width:700px){
   :root[data-glass="3"] body:not(#_#_) :is(.htop .bhero,#jcards .jq,#btChart .jq,#jdesc>:is(.bh-why,.sprof),#bwhy>.bh-why,#jmine :is(.btg,details.dis),#srv>details.dis,#btTrust:not(.ok),#btSk .btv,.btmore2 :is(.statrow,.panel),.lgo,.lcard,.lrow,.gate,.lfig,.lq,.lkey){
-    border:1px solid transparent;border-radius:14px;background:var(--gl-pane-ph);box-shadow:none}
-  :root[data-glass="3"] body:not(#_#_) :is(.hne,.pimp){background:linear-gradient(var(--warn-bg),var(--warn-bg)) padding-box,var(--gl-pane-ph);box-shadow:none}
-  :root[data-glass="3"] body:not(#_#_) #btTrust.ok{background:linear-gradient(var(--lo-tint),var(--lo-tint)) padding-box,var(--gl-pane-ph);box-shadow:none}
+    border:1px solid transparent;border-radius:14px;background:var(--gl-pane-ps);box-shadow:none}
+  :root[data-glass="3"] body:not(#_#_) :is(.hne,.pimp){background:linear-gradient(var(--warn-bg),var(--warn-bg)) padding-box,var(--gl-pane-ps);box-shadow:none}
+  :root[data-glass="3"] body:not(#_#_) #btTrust.ok{background:linear-gradient(var(--lo-tint),var(--lo-tint)) padding-box,var(--gl-pane-ps);box-shadow:none}
   /* the lists as the market's: 8 px from the screen's edges, the words where they were */
-  :root[data-glass="3"] body:not(#_#_) :is(#jopen,#jlistW,#jcoinsW){margin-inline:-8px;padding-inline:7px;border:1px solid transparent;border-radius:16px;background:var(--gl-pane-ph);box-shadow:none}
+  :root[data-glass="3"] body:not(#_#_) :is(#jopen,#jlistW,#jcoinsW){margin-inline:-8px;padding-inline:7px;border:1px solid transparent;border-radius:16px;background:var(--gl-pane-ps);box-shadow:none}
   :root[data-glass="3"] body:not(#_#_) :is(#jlistW,#jcoinsW){padding-top:8px}:root[data-glass="3"] body:not(#_#_) #jopen tr:not(.row) td{background:none}:root[data-glass="3"] body:not(#_#_) #jopen tr.row:first-child{border-top-color:transparent}
   :root[data-glass="3"] body:not(#_#_) #jopen{width:calc(100% + 16px);max-width:none}
-  :root[data-glass="3"] body:not(#_#_) :is(.dpg,#changes,.lsub:not(:has(.llist)),.lart)::before{inset:-8px;border-radius:16px;background:var(--gl-pane-ph);box-shadow:none}
+  :root[data-glass="3"] body:not(#_#_) :is(.dpg,#changes,.lsub:not(:has(.llist)),.lart)::before{inset:-8px;border-radius:16px;background:var(--gl-pane-ps);box-shadow:none}
   :root[data-glass="3"] body:not(#_#_) #learn .lart::before{inset:-4px 8px -12px;width:auto;max-width:none}
+  /* here «Работа сервера» is a pane that opens in place, not a window over the page */
+  :root[data-glass="3"] body:not(#_#_) #srv .dbody{border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
   /* a lesson's own bar: the text runs under it */
   :root[data-glass="3"] body:not(#_#_) .lph{background:var(--gl-bar-ph);backdrop-filter:blur(var(--gl-blur-phone)) saturate(var(--gl-sat-phone));-webkit-backdrop-filter:blur(var(--gl-blur-phone)) saturate(var(--gl-sat-phone))}
   /* the page «Ещё»: the same light, its groups are panes */
-  :root[data-glass="3"] body:not(#_#_) #navSheet{background:var(--gl-page-ph),var(--bg)}:root[data-glass="3"] body:not(#_#_) #navSheet .navbox{background:none;--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line:var(--gl-in-ln)}
-  :root[data-glass="3"] body:not(#_#_) #navSheet :is(.nv-me,.nv-g){border:1px solid transparent;border-radius:14px;background:var(--gl-pane-ph)}
+  :root[data-glass="3"] body:not(#_#_) #navSheet{background:var(--gl-page-ph),var(--bg)}:root:not([data-theme=light])[data-glass="3"] body:not(#_#_) #navSheet{--mute:var(--gl-mute);--faint:#CCD0D5}:root[data-theme=light][data-glass="3"] body:not(#_#_) #navSheet{--mute:#3A3F46;--faint:#4C5158}:root[data-glass="3"] body:not(#_#_) #navSheet .navbox{background:none;--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line:var(--gl-in-ln)}
+  :root[data-glass="3"] body:not(#_#_) #navSheet :is(.nv-me,.nv-g){border:1px solid transparent;border-radius:14px;background:var(--gl-pane-ps)}
   /* the backtest's trades are a page of their own over the site: the same light behind it */
   :root[data-glass="3"] body:not(#_#_) #btTradesP.pg{background:var(--gl-page-ph),var(--bg)}
-  :root[data-glass="3"] body:not(#_#_) #btTradesP.pg :is(#btListW,#btCoinsW){margin-inline:8px;border:1px solid transparent;border-bottom:0;border-radius:16px 16px 0 0;background:var(--gl-pane-ph)}
+  :root[data-glass="3"] body:not(#_#_) #btTradesP.pg :is(#btListW,#btCoinsW){margin-inline:8px;border:1px solid transparent;border-bottom:0;border-radius:16px 16px 0 0;background:var(--gl-pane-ps)}
   :root[data-glass="3"] body:not(#_#_) #btTradesP.pg :is(#btListW,#btCoinsW)>table{width:calc(100% + 18px);max-width:none;margin-inline:-9px}
 }
 @property --cf-up{syntax:"<length>";inherits:true;initial-value:0px}
