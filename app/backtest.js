@@ -280,7 +280,7 @@ async function runBacktest() {
   const kb = $('#backtest').contains(document.activeElement), kbE = $('#btEmpty').contains(document.activeElement);
   btBusy = true; btButton(true); btSay('Беру список пар…'); $('#btStatus').classList.add('busy'); btShow();
   if (kbE) $('#btStop').focus({preventScroll:true});
-  const bar = x => { $('#btBar').style.width = Math.round(x * 100) + '%'; }; bar(0);
+  const bar = x => { $('#btBar').style.transform = `scaleX(${Math.round(x * 100) / 100})`; }; bar(0);
   const s = btSettings(), per = btPeriod(), days = per.days, tfms = TFMS[s.tf];
   const st = $('#btStatus'); let ok = false;
   try {

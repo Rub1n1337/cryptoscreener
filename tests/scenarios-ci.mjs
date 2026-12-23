@@ -747,6 +747,12 @@ scenario('market-table', async () => {
     return { coin: n('#tb .mc-coin'), head: n('#mhead th[data-s=sym]'), price: n('#tb .mc-px') };
   });
   eq(cls, { coin: false, head: false, price: true }, 'a name that starts with a digit stays text, the price a number');
+  // the row the arrows are on has a mark that shows: it stood on the first cell, the star's, which is hidden here (23.12)
+  await click(A, '#mtabs [data-mt=vol]'); await quiet(A);
+  const bar = () => A.evaluate(() => { const r = document.activeElement, b = getComputedStyle(r, '::before'); return [r.matches('#tb tr.row'), b.display !== 'none' && b.position === 'absolute' ? b.width : 'none']; });
+  await A.evaluate(() => document.querySelector('#tb tr.row[tabindex="0"]').focus()); await A.keyboard.press('ArrowDown');
+  for (const width of [1440, 1024, 390]) { await A.setViewportSize({ width, height: 1000 }); eq(await bar(), [true, '3px'], `the arrow keys' row is marked at ${width}`); }
+  await A.setViewportSize({ width: 1440, height: 1000 }); await A.evaluate(() => document.activeElement.blur()); await click(A, '#mtabs [data-mt=sig]'); await quiet(A);
   const arrows = () => A.evaluate(() => ({ head: { asc: '↑', desc: '↓' }[document.querySelector('#mhead th.sorted')?.dataset.dir], chip: /[↑↓]/.exec(document.querySelector('#fchips:not(.hidden) [data-unset=sort]')?.textContent || '')?.[0] }));
   await click(A, '#mtabs [data-mt=vol]'); await quiet(A); eq(await arrows(), { head: '↓' }, '«Объём»: its usual order, no chip');
   await click(A, '#mhead th[data-s=vol]'); await quiet(A); eq(await arrows(), { head: '↑', chip: '↑' }, 'the other direction');

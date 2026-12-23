@@ -193,7 +193,7 @@ function tradesPanel(cfg) {
       aria-label="${ok ? MON[i % 12] + (Math.floor(i / 12) !== Y ? ' ' + Math.floor(i / 12) : '') : d < 0 ? 'Раньше сделок нет' : 'Дальше сделок нет'}"><svg class="i"><use href="#i-chev"/></svg></button>`; };
     const sel = st.day && byDay.get(st.day);
     return `<div class="tcal-head">${nav(-1, st.month - 1)}<div class="tcal-m">${MON[Mo]} ${Y}</div>${nav(1, st.month + 1)}
-        <div class="tcal-sum"><span class="num ${cl(mP)}">${mt.length ? usd(mP) : '$0.00'}</span><span>${sdel(mt.length)}</span>${mt.length ? `<span>${Math.round(mW / mt.length * 100)}% прибыльных</span>` : ''}</div></div>
+        <div class="tcal-sum${usd(mP).length + String(mt.length).length > 12 ? ' lg' : ''}"><span class="num ${cl(mP)}">${mt.length ? usd(mP) : '$0.00'}</span><span>${sdel(mt.length)}</span>${mt.length ? `<span title="Доля прибыльных сделок">${Math.round(mW / mt.length * 100)}%<i> прибыльных</i></span>` : ''}</div></div>
       <div class="tcal-body"><div class="tcal-gw"><div class="tcal-grid">${wd}${cells.join('')}</div>${empty}</div>
         <div class="tcal-dayp">${sel ? `<div class="tcal-dh"><div><b>${dayTitle(st.day)}</b><span>${daySum(sel)}</span></div>
             <button type="button" class="icon" data-calx aria-label="Закрыть день"><svg class="i"><use href="#i-x"/></svg></button></div><div class="tday-h" aria-hidden="true"><span>Монета</span><span>Сторона</span><span>Выход</span><span class="td-h">Длит.</span><span>PnL</span><span>R</span></div>${dayList(sel)}<div class="tcal-f">Клик по сделке — карточка с графиком</div>`

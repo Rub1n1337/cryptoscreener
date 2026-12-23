@@ -169,7 +169,15 @@
 :root[data-glass="0"]{--logo-sheen:transparent;--logo-rim:transparent;--logo-glow:none}
 /* text in windows (dark): --faint one step lighter, the windows sit on --s3-like fills; the same on a selected or hovered table
    row (gold --sel / --s2 under #7D828A is 4.0–4.2 : 1) */
-:root:not([data-theme=light]) :is(.dlgbox,.mbox,.cmdbox,.evp,.toast,tr.sel,tr.row:hover,.tab.on){--faint:#8B9098}
+:root:not([data-theme=light]) :is(.dlgbox,.mbox,.cmdbox,.evp,.toast,tr.sel,tr.row:hover,.tab.on){--faint:var(--ft,#8B9098)}
+/* dark «Стекло»: the page's light behind the text took the greys and the red down to 1.7–3 : 1 (the owner, 23.12: lighter text, the
+   glass itself as on the board). Only what lies on the glass: the windows, the full chart and a phone's coin sheet are not on it.
+   The marks (the radar's dots, the range's scale) keep the red of the theme */
+:root:not([data-theme=light])[data-glass="3"]{--gl-mute:#D3D6DB;--gl-faint:#C4C8CE;--gl-red:#FFA2AD;--red0:var(--up);--redt0:var(--up-t)}
+:root:not([data-theme=light])[data-glass="3"] :is(.top,.wrap>section:not(#market),#market:not(.bx) :is(.mk-head,#cards,#mkStrip,.tpanel)){
+  --mute:var(--gl-mute);--faint:var(--gl-faint);--ft:var(--gl-faint);--up:var(--gl-red);--up-t:var(--gl-red);--cur-op:.8}
+@media(min-width:1100px){:root:not([data-theme=light])[data-glass="3"] #market:not(.bx) #cpanel{--mute:var(--gl-mute);--faint:var(--gl-faint);--ft:var(--gl-faint);--up:var(--gl-red);--up-t:var(--gl-red);--cur-op:.8}}
+:root:not([data-theme=light])[data-glass="3"] .wrap :is(.radar,.gauge,.mk-qdot,.dot,.mkp,.bpop,.rad-tip){--up:var(--red0);--up-t:var(--redt0)}
 /* text on glass (any step but «Выкл»): a step stronger so it keeps 4.5:1 over what shows through */
 :root:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#B4B8BE;--faint:#A3A7AE}
 :root[data-theme=light]:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
@@ -383,6 +391,12 @@ tr.row{cursor:pointer;transition:background var(--dur-1) var(--ease)}@media(hove
    delay keeps a flick of the list from flashing the rows it passes (core.js's touchstart listener turns :active on in iOS Safari) */
 @media(hover:none){tr.row{-webkit-tap-highlight-color:transparent}tr.row:active{background:var(--s2);transition-delay:60ms}:root[data-theme=light] tr.row:active{background:var(--s3)}}   /* light: --s2 is almost the page */
 tr.row:focus{outline:none}tr.row:focus-visible{background:var(--s2)}tr.row:focus-visible>td:first-child{box-shadow:inset 3px 0 0 var(--focus)}   /* the row the arrows are on: an outline on a tr is cut or missing */
+#tb tr.row:focus-visible{position:relative}#tb tr.row:focus-visible::before{content:"";position:absolute;z-index:2;left:0;top:0;bottom:0;width:3px;background:var(--focus)}#tb tr.row:focus-visible>td:first-child{box-shadow:none}   /* the market's first cell (the star) is hidden: the mark is the row's own */
+/* the journal's and the backtest's lists: from 701 the bar beside the row alone (the cell's own cut the date), on a phone the row's edge */
+:is(#jclosed,#btTrades) tr.row.row:focus-visible>td:first-child{box-shadow:none}
+@media(max-width:700px){:is(#jopen,#jclosed,#jcoins) tr.row.row:focus-visible{box-shadow:-3px 0 0 var(--focus)}:is(#btTrades,#btCoins) tr.row.row:focus-visible{box-shadow:inset 3px 0 0 var(--focus)}
+  :is(#jopen,#jcoins,#btCoins) tr.row.row:focus-visible>td:first-child{box-shadow:none}}
+th:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--r-sm)}   /* a sortable heading: inside, the table's edge cuts an outer ring */
 tr.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
 .coin{display:inline-flex;align-items:center;gap:8px}td .coin b{font-weight:500}   /* a row's ticker: the price and signal carry the weight */
 .coin i{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-style:normal;font-size:11px;font-weight:600;color:#fff;background:hsl(var(--h) 55% 38%);background:oklch(.5 .09 var(--h))}   /* oklch: every hue equally bright (in hsl yellow glared, blue sank) */
@@ -1449,7 +1463,7 @@ html.win-open{overflow:hidden}
   :root[data-nav=rail]:not(.locked) .top #acct{width:var(--hc-touch);height:var(--hc-touch);min-width:var(--hc-touch);min-height:var(--hc-touch);margin:-8px;border:0;border-radius:var(--r)}
   :root[data-nav=rail]:not(.locked) .top #acct:is(:focus-visible,[aria-expanded=true],:active){background:var(--s2)}
   :root[data-nav=rail]:not(.locked) .top #acct:is(:focus-visible,[aria-expanded=true]):not(:active){box-shadow:none}
-  @media(hover:hover){:root[data-nav=rail]:not(.locked) .top #acct:hover{background:var(--s2)}
+  @media(hover:hover){:root[data-nav=rail]:not(.locked) .top #guardPill:hover:not(:active){box-shadow:inset 0 0 0 100px var(--hov)}:root[data-nav=rail]:not(.locked) .top #acct:hover{background:var(--s2)}
     :root[data-nav=rail]:not(.locked) .top #acct:hover:not(:active){box-shadow:none}}
   /* a press deepens the button's own fill, it doesn't swap it for the header group's (--s3 with an edge) */
   :root[data-nav=rail]:not(.locked) .top #ntf:active{background:var(--control-shine),var(--ui-selected)}
@@ -2087,7 +2101,7 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
 .tcal-head{display:flex;align-items:center;gap:var(--sp1);flex-wrap:wrap}
 .tcal-head .tcal-nav{border-radius:999px}.tcal-nav[data-cal="-1"] svg.i{transform:rotate(90deg)}.tcal-nav[data-cal="1"] svg.i{transform:rotate(-90deg)}
 .tcal-m{min-width:150px;text-align:center;font-size:var(--fs-18);line-height:23px;font-weight:500}
-.tcal-sum{margin-left:auto;display:flex;align-items:baseline;gap:var(--sp4);font-size:var(--fs-13);color:var(--mute)}.tcal-sum .num{font-size:var(--fs-18)}
+.tcal-sum{margin-left:auto;display:flex;align-items:baseline;gap:var(--sp4);font-size:var(--fs-13);color:var(--mute)}.tcal-sum .num{font-size:var(--fs-18)}.tcal-sum i{font-style:normal}
 .tcal-body{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp6)}
 @media(min-width:1440px){.tcal-body{grid-template-columns:minmax(0,1fr) 420px}}
 .tcal-gw{position:relative;min-width:0}
@@ -2246,6 +2260,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   .htop .bh-a{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
   .htop .bh-a button{height:32px;padding:0 12px;border:0;font-size:var(--fs-13);font-weight:400}.htop .bh-a button:not(.primary){background:var(--s3);box-shadow:none}
   .htop .bh-a button.bh-q{background:transparent;color:var(--mute)}
+  @media(hover:hover){.htop .bh-a button:not(.primary):hover:not(:active){box-shadow:inset 0 0 0 100px var(--hov);color:var(--text)}}
   /* the two lists: no panel around them, the words on the page */
   :is(#jopenP,#jclosedP){position:relative;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
   :is(#jopenP,#jclosedP) .ptitle{margin:0 0 10px;font-size:var(--fs-13);line-height:normal;font-weight:500}
@@ -2373,7 +2388,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 .btst-h{display:flex;align-items:center;gap:12px}#btStatus{flex:1;min-width:0;font-size:var(--fs-13);line-height:1.5;color:var(--mute)}
 .btst:not(.run) :is(#btStop,p,.btbar),.btst:not(.run)>:is(p,.btbar){display:none}.btst.run #btStatus{font-size:var(--fs-14);line-height:1.45;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
 #btStop{height:36px;padding:0 var(--sp4);border:0;background:var(--s2);box-shadow:none;font-size:var(--fs-13);font-weight:500}
-.btbar{height:4px;border-radius:var(--r-pill);background:var(--s2);overflow:hidden}.btbar i{display:block;width:0;height:100%;background:var(--acc);transition:width var(--dur-2) linear}
+.btbar{height:4px;border-radius:var(--r-pill);background:var(--s2);overflow:hidden}.btbar i{display:block;height:100%;background:var(--acc);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--dur-2) linear}
 .btst p{margin:0;font-size:12px;line-height:1.45;color:var(--faint)}
 /* «Можно ли верить» */
 .btv{position:relative;display:flex;flex-direction:column;gap:12px;padding:18px 20px;border-radius:var(--r);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2)}
@@ -2460,7 +2475,7 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
   .btform .btduo label:first-child select{margin-left:12px}.btform .btduo label+label{flex-direction:row;align-items:flex-end;gap:0}.btduo label+label::before{content:"·";align-self:flex-end;width:16px;font-size:14px;line-height:36px;text-align:center;color:var(--text)}.btduo:has(#btPit) label+label::before{content:"";width:5px}
   .btform .btfold{padding:12px 0;border-bottom:1px solid var(--line)}.btform #btAdv{border-top:1px solid var(--line)}.btform .btfold>summary{min-height:0;line-height:normal}
   .btform .btfold .fields{padding:6px 0 4px}
-  .btform .btacts{padding-top:20px;border-top:0}#btSave{background:none;border-color:transparent;box-shadow:none;color:var(--mute);font-weight:400}
+  .btform .btacts{padding-top:20px;border-top:0}#btSave{background:none;border-color:transparent;box-shadow:none;color:var(--mute);font-weight:400}@media(hover:hover){#btSave:hover:not(:disabled){background:var(--hov);border-color:transparent;color:var(--text)}}
   .bt-r{padding:22px var(--bx) 24px;min-width:0}
   .btst{margin-bottom:20px}
   #btOut{display:flex;flex-direction:column;gap:20px}#btOut.hidden{display:none}
@@ -3052,6 +3067,8 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   }
   @supports not (container-type:scroll-state){
     :root[data-glass="3"] body #market:not(.bx) :is(.tpanel>.mk-bar,#mtable thead)::before{background:var(--gl-band),var(--gl-page),var(--bg);background-repeat:no-repeat;background-attachment:var(--gl-ba);background-size:var(--gl-bs);background-position:var(--gl-bp);filter:saturate(var(--gl-sat-pane))}
+    /* at rest the band has the pane's own round corners (they stuck out square in Firefox, the owner 23.12); square again once it is stuck lower */
+    :root[data-glass="3"] body #market:not(.bx) .tpanel>.mk-bar::before{--rt:clamp(0px,13px - var(--py,0px),13px);border-radius:var(--rt) var(--rt) 0 0}
   }
 }
 @media(min-width:768px){
@@ -3249,7 +3266,7 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
 .pr-b{display:flex;flex-wrap:wrap;gap:8px}#profDlg :is(.pr-b button,#authDel){height:var(--hc);padding:0 16px;background:var(--s2);font-weight:500}
 #profDlg #authOutAll{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
 .pr-del{margin-top:auto;background:var(--del-bg)}.pr-del h4{color:var(--up)}#profDlg #authDel{align-self:flex-start;background:var(--up-tint);color:var(--up)}
-@media(hover:hover){#profDlg .pr-b button:hover{background:var(--s3)}#profDlg #authOutAll:hover{background:var(--hov)}#profDlg #authDel:hover{background:color-mix(in srgb,var(--up) 20%,transparent)}}
+@media(hover:hover){#profDlg :is(.pr-b button,#authDel):hover{background:var(--s3)}#profDlg #authOutAll:hover{background:var(--hov)}#profDlg #authDel:hover{background:color-mix(in srgb,var(--up) 20%,transparent)}}
 #profDlg .pr-s button:active:not(:disabled,.on){box-shadow:inset 0 0 0 100px var(--prs)}#profDlg #authOutAll:active:not(:disabled){box-shadow:inset 0 0 0 1px var(--line2),inset 0 0 0 100px var(--prs)}
 @media(pointer:coarse){#profDlg .pr-seg button{height:38px}#profDlg :is(.pr-b button,#authDel){height:var(--hc-touch)}.pdl .drwtg{min-height:44px}}
 @media(max-width:700px){.pdl .drwh .grab{margin-bottom:0}}
@@ -3601,6 +3618,8 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
    so the browser's arrow with its own padding gives way to a narrow one */
 @media(max-width:359.98px){#btStratL{position:relative}#btStratL #btStrat{-webkit-appearance:none;appearance:none;background-image:none;padding:0 18px 0 8px}
   #btStratL::after{content:"";position:absolute;right:9px;bottom:calc(var(--h)/2 - 1px);width:6px;height:6px;box-sizing:border-box;border:solid var(--text);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}}
+/* 320: the month's line stays one: it runs into the arrows' empty sides (above), and with thousands of dollars the last word goes */
+@media(max-width:359.98px){.tcal-sum.lg i{display:none}:is(#jcalW,#btCalW) .tcal-head{margin:0 -10px 5px}}
 @media(max-width:359.98px){#jcalW,#btCalW{margin:0 -4px}#journal #jopen td.jm2{white-space:normal}}
 /* «По монетам» at 320: the search beside two pills has room for the word alone */
 @media(max-width:359.98px){[data-v=coins] :is(#jfilters,#btFilters) .search input{padding:0 4px 0 14px}[data-v=coins] :is(#jfilters,#btFilters) :is(.tp-res,.tp-cs){padding:0 10px}[data-v=coins] :is(#jfilters,#btFilters) .search svg.i{display:none}}
@@ -3613,7 +3632,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   :is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(5){display:block;grid-area:date;justify-self:start;margin-left:12ch;text-align:left;white-space:pre}:is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(5)::before{content:"· "}
   :is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(7){grid-area:r}:is(#jcoins,#btCoins) .csub-r.csub-r>span:nth-child(6) b{font-weight:400}
   :is(#jcoins,#btCoins) .csub-f{display:flex;justify-content:space-between;gap:16px;padding-top:8px;border-top:1px solid var(--line);font-size:var(--fs-12);line-height:normal;font-weight:400;color:var(--faint)}.tp-cs{padding:0 12px}
-  .tcal{gap:10px;padding:0}.tcal .tcal-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}.tcal-head .tcal-nav{grid-row:1/3}.tcal-head .tcal-nav:first-child{grid-column:1}.tcal-head .tcal-nav:not(:first-child){grid-column:3}.tcal-head :is(.tcal-m,.tcal-sum){grid-column:2}.tcal-head .tcal-sum{width:auto;margin:-3px 0 0;flex-wrap:wrap}.tcal-head{margin:3px -10px 2px;gap:0 0;position:relative}.tcal-m{line-height:20px}.tcal-sum{gap:0 4px;line-height:15px;color:var(--mute)}.tcal-sum .num{font-family:var(--mono)}.tcal-sum>span+span::before{content:"· "}
+  .tcal{gap:10px;padding:0}.tcal .tcal-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}.tcal-head .tcal-nav{grid-row:1/3}.tcal-head .tcal-nav:first-child{grid-column:1}.tcal-head .tcal-nav:not(:first-child){grid-column:3}.tcal-head :is(.tcal-m,.tcal-sum){grid-column:2}.tcal-head .tcal-sum{width:auto;margin:-3px -14px 0;flex-wrap:nowrap;white-space:nowrap;pointer-events:none}.tcal-head{margin:3px -10px 2px;gap:0 0;position:relative}.tcal-m{line-height:20px}.tcal-sum{gap:0 4px;line-height:15px;color:var(--mute)}.tcal-sum .num{font-family:var(--mono)}.tcal-sum>span+span::before{content:"· "}
   .tcal-h{padding:0;line-height:15px}.tcal-d{padding:5px 4px 5px 5px}.tcal-c{top:5px;right:4px;padding:0 3px}.tcal-dn{line-height:14px}.tcal-pk{letter-spacing:-.02em;font-family:var(--mono);line-height:16px}
   .tcal-d.none{background:var(--s1)}.tcal-d.none.out{background:transparent;box-shadow:none}.tcal-d.out.today{box-shadow:inset 0 0 0 1.5px var(--acc)}.tcal-f{padding:0;line-height:1.45}
   .tcal-empty{left:8px;right:8px;top:45%;width:auto;max-width:none;transform:translateY(-50%);padding:16px;border-radius:var(--r-l);background:var(--s3)}.tcal-empty{line-height:1.45}.tcal-empty b{line-height:19px}.tcal-wl{line-height:16px}.tcal-empty button{height:44px;padding:0 18px;border:0;background:var(--s2);font-size:var(--fs-14);font-weight:400}
@@ -3651,6 +3670,8 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   .bw{display:none}.bp{display:inline}
   body[data-pg=backtest] .topin .tools{display:none}.topin>.bhd>div{display:flex;flex:1;align-items:center;justify-content:space-between;gap:10px;min-width:0}.bhd-p{display:block;font-size:var(--fs-12);color:var(--faint);white-space:nowrap}
   body[data-pg=backtest] .wrap{padding-top:4px}#backtest:not(.hidden){margin:0 6px}
+  :is(#learn:not([data-v=lesson]),#help,#changes,#legal):not(.hidden){margin-inline:6px}   /* 16 from the screen's edge, as «Рынок» and «Журнал»; a lesson has its board's 20 */
+  #btForm .btsec:not(.btfold){padding:20px 0}   /* a group's name belongs to the fields under it: 20 over it, 12 under */
   #btForm .btform{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}#backtest .btcache{margin-top:20px}#btEmpty{margin-top:24px}#btForm .btsec{scroll-margin-top:var(--top-h)}
   #btOut{gap:14px}.btv{gap:8px;padding:16px 14px 14px;border-radius:var(--r-l)}#btVerdict{gap:8px}
   .btv-h{gap:5px;line-height:15px;font-weight:400;color:var(--mute)}.btv.ok .btv-h{color:var(--lo)}.btv-h i{width:7px;height:7px}.btwhy>summary{top:8px;right:8px}
@@ -3802,6 +3823,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   :root:not([data-nav=rail]):not(.locked) .top #ver{font-size:0;padding:0;min-width:0;background:none}:root:not([data-nav=rail]):not(.locked) .top #ver:not(.fresh){display:none}:root:not([data-nav=rail]):not(.locked) .top #ver.fresh::after{margin:0;vertical-align:middle}
   :root:not([data-nav=rail]):not(.locked) .top #guardPill{order:2;width:auto;min-width:0;height:36px;margin:0 12px 0 auto;padding:0;gap:8px;border:0;background:none;box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute);white-space:nowrap}
   :root:not([data-nav=rail]):not(.locked) .top #guardPill #guardTxt{position:static;width:auto;height:auto;margin:0;clip-path:none;display:inline;font-size:var(--fs-12);white-space:nowrap}:root:not([data-nav=rail]):not(.locked) .top #guardPill::after{content:attr(data-n);margin-left:-4px}:root:not([data-nav=rail]):not(.locked) .top #guardPill .dot{width:6px;height:6px}
+  @media(hover:hover){:root:not([data-nav=rail]):not(.locked) .top #guardPill:hover{color:var(--text)}}
   :root:not([data-nav=rail]):not(.locked) .top .tgroup>*{order:4}:root:not([data-nav=rail]):not(.locked) .top #acct{margin-left:3px}
   /* the pages keep the rail's margins: 28 px, dividers from edge to edge */
   :root:not([data-nav=rail]):not(.locked) .wrap:has(>:is(#market,#journal,#backtest):not(.hidden)){max-width:none;overflow-x:clip}:root:not([data-nav=rail]):not(.locked) .wrap:has(>#market:not(.hidden)){padding-top:0}
