@@ -7,7 +7,7 @@ import {CHANGELOG} from './changes.js';
 // shared helpers and the account (wave 1 of docs/PLAN-UNTANGLE-modules.md): account.js awaits the profile at its top level, so
 // everything below, which reads the settings, starts after the profile's newer values are in storage
 import * as CORE from './core.js';
-import {$, SCAN_MS, load, save, PC, pal, fpRaw, coin, usd, cl, hm, dt, dur, base, pair, plainHtml, toast, api,
+import {$, SCAN_MS, load, save, PC, pal, fpRaw, coin, usd, cl, hm, dt, dur, base, pair, plainHtml, moneyHtml, toast, api,
   beep, money, plural, isPhone, isSheet, placeWas, layoutFix, coinQ, normQ, ago, liveTag, tickLive} from './core.js';
 import * as ACC from './account.js';
 import {LOCKED, KEYS, openAuth} from './account.js';
@@ -48,7 +48,7 @@ MK.start({page:() => page, sound:() => sound, go:(...a) => go(...a), setHash:(..
 ACC.start({evClose:() => evClose(), closeGuard:() => closeGuard(), syncProfileNtf:() => syncProfileNtf(), botGone:() => botGone()})
   .then(() => profileBot());
 // ---------- my bot, the shared bot, Telegram: app/bot.js (wave 6); their listeners start here ----------
-BOT.start({S:() => S, cache:() => cache, cacheTag:() => cacheTag, chart:() => chart, barsFor:(...a) => barsFor(...a), go:(...a) => go(...a), openJournal:m => openJournal(m),
+BOT.start({S:() => S, cache:() => cache, cacheTag:() => cacheTag, chart:() => chart, barsFor:(...a) => barsFor(...a), go:(...a) => go(...a),
   notifyUser:(...a) => notifyUser(...a), renderAway:() => renderAway(), drawChart:() => drawChart(), renderDetail:() => renderDetail(), ago:ms => ago(ms),
   liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(), syncInputs:() => syncInputs(), loadChart:() => loadChart(), renderCards:() => MK.renderCards(),
   rescanNow() { clearTimeout(scanTimer); scan(); }});
@@ -214,7 +214,6 @@ document.addEventListener('keydown', e => {
 const toggleSound = () => {
   sound = !sound; save('sr_sound', sound); syncSound();
   if (sound) beep();
-  toast(sound ? 'Звук включён' : 'Звук выключен', sound ? 'Короткий сигнал при новом подтверждённом сигнале.' : '', 'info');
 };
 $('#snd').onchange = toggleSound;
 const syncSound = () => { $('#snd').checked = sound; };
@@ -233,9 +232,9 @@ $('#profileNtf').onchange = async e => { const b = e.currentTarget; b.disabled =
   await toggleNtf(); syncProfileNtf(); b.focus(); };   // a double click would ask and toast twice
 async function toggleNtf() {
   if (!('Notification' in window)) { toast('Браузер не поддерживает уведомления', '', 'warn'); return; }
-  if (ntfOn()) { save('sr_ntf', false); syncNtf(); toast('Уведомления выключены', '', 'info'); return; }
+  if (ntfOn()) { save('sr_ntf', false); syncNtf(); return; }
   const p = await Notification.requestPermission();
-  if (p === 'granted') { save('sr_ntf', true); toast('Уведомления включены', 'Пришлём сигналы и сделки, пока сайт открыт, в том числе в свёрнутой вкладке.', 'ok'); }
+  if (p === 'granted') save('sr_ntf', true);
   else toast('Уведомления запрещены', 'Разрешите их в настройках сайта в браузере.', 'warn');
   syncNtf();
 }
@@ -249,16 +248,11 @@ let EV = load('sr_events', []), evRead = new Set(load('sr_evread', []));
 // the other's events and marks (found 30.11 by the wave 8 audit)
 const evLoad = () => { EV = load('sr_events', []); evRead = new Set(load('sr_evread', [])); };
 const EV_SAME_MS = 5 * 60e3;   // the same event from another tab (both scan, both poll the shared bot) is kept once
-const evLink = title => {
-  if (/^Мой бот/.test(title)) return 'j:mine';
-  if (/^Общий бот/.test(title)) return 'j:shared';
-  const m = title.match(/([A-Z0-9]+)\/USDT/); return m ? 'c:' + m[1] + 'USDT' : '';
-};
 const evUnread = () => EV.filter(e => !evRead.has(e.id)).length;
-function addEvent(title, body, kind) {
+function addEvent({title, body, kind, link}) {
   evLoad();
   if (EV.some(e => e.title === title && e.body === body && Date.now() - e.t < EV_SAME_MS)) return renderBell();
-  EV = [{id:Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t:Date.now(), title, body, kind, link:evLink(title)}, ...EV].slice(0, 50);
+  EV = [{id:Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t:Date.now(), title, body, kind, link}, ...EV].slice(0, 50);
   save('sr_events', EV); renderBell();
 }
 function renderBell() {
@@ -279,10 +273,12 @@ const evShown = () => evF === 'all' ? EV : EV.filter(e => evCat(e) === evF);
 // a phone (canvas EventsPhone): a page of its own over the screen — back, the chips, the list by days, the switches at the bottom
 const evSide = e => /LONG/.test(e.title) ? 'up' : /SHORT/.test(e.title) ? 'dn' : '';
 const evMark = e => evCat(e) === 'sig' ? [evSide(e) === 'dn' ? '▼' : '▲', evSide(e) || 'up'] : evCat(e) === 'lvl' ? ['—', 'gold'] : ['Σ', /^Общий/.test(e.title) ? 'gold' : ''];
+const evTitle = e => plainHtml(e.title.replace(/^[▲▼]\s*/, '')), evBody = e => (e.body || '').replace(/ · клик — открыть график$/, '');
+const evWhen = (e, end = '') => { const t = Date.now() - e.t; return t < 864e5 ? ago(t) + end : new Date(e.t).toLocaleDateString('ru', {day:'numeric', month:'short'}).replace('.', ''); };
 function eventsPhone(list, unread, on, can) {
   const day0 = new Date().setHours(0, 0, 0, 0), top = $('#evp .evpl')?.scrollTop || 0;
-  const row = e => { const [g, c] = evMark(e), t = Date.now() - e.t;
-    return `<button class="evpi${evRead.has(e.id) ? '' : ' new'}" data-ev="${e.id}"><i class="${c}" aria-hidden="true">${g}</i><span><b>${plainHtml(e.title.replace(/^[▲▼]\s*/, ''))}</b><span>${e.body ? plainHtml(e.body.replace(/ · клик — открыть график$/, '')) + ' · ' : ''}${t < 864e5 ? ago(t) + ' назад' : new Date(e.t).toLocaleDateString('ru', {day:'numeric', month:'short'}).replace('.', '')}</span></span></button>`; };
+  const row = e => { const [g, c] = evMark(e);
+    return `<button class="evpi${evRead.has(e.id) ? '' : ' new'}" data-ev="${e.id}"><i class="${c}" aria-hidden="true">${g}</i><span><b>${evTitle(e)}</b><span>${e.body ? moneyHtml(evBody(e)) + ' · ' : ''}${evWhen(e, ' назад')}</span></span></button>`; };
   const grp = (h, l) => l.length ? `<h4>${h}</h4>${l.map(row).join('')}` : '';
   const sw = (t, k, b, p) => `<div class="evpf"><span>${t}</span><button data-ev="${k}"${p == null ? '' : ` aria-pressed="${p}"`}>${b}</button></div>`;
   $('#evpIn').innerHTML = `<div class="evph"><button data-ev="close" aria-label="Назад"><svg class="i"><use href="#i-back"/></svg></button><b>События</b><button data-ev="all"${unread ? '' : ' disabled'}>${EV_READ[evF]}</button></div>
@@ -295,16 +291,17 @@ function eventsPhone(list, unread, on, can) {
 function renderEvents() {
   const on = ntfOn(), can = 'Notification' in window, list = evShown(), unread = list.filter(e => !evRead.has(e.id)).length;
   if (isPhone()) return eventsPhone(list, unread, on, can);
-  const n = f => { const k = (f === 'all' ? EV : EV.filter(e => evCat(e) === f)).filter(e => !evRead.has(e.id)).length; return k ? ` <span class="cnt">${k}</span>` : ''; };
-  $('#evpIn').innerHTML = `<div class="evh"><b>События</b><button data-ev="all"${unread ? '' : ' disabled'}>${EV_READ[evF]}</button></div>
-    <div class="seg mini evtabs" role="group" aria-label="Какие события показать">${Object.entries(EV_CAT).map(([f, l]) =>
-      `<button class="tab${f === evF ? ' on' : ''}" data-evf="${f}" aria-pressed="${f === evF}">${l}${n(f)}</button>`).join('')}</div>
-    <div class="evl">${list.length ? list.map(e => `<button class="evi${evRead.has(e.id) ? '' : ' new'}" data-ev="${e.id}"><i class="${e.kind}"></i>
-      <span class="evt"><b>${plainHtml(e.title)}</b>${e.body ? `<span>${plainHtml(e.body)}</span>` : ''}<span class="faint">${ago(Date.now() - e.t)} назад</span></span></button>`).join('')
+  // a computer and a tablet: the board Market with the bell open
+  const top = $('#evp .evl')?.scrollTop || 0, sw = (t, k, b, p) => `<div class="evf"><span>${t}</span><button data-ev="${k}"${p == null ? '' : ` aria-pressed="${p}"`}>${b}</button></div>`;
+  $('#evpIn').innerHTML = `<div class="evh"><b>События</b>${unread ? `<span>${unread} ${plural(unread, ['новое', 'новых', 'новых'])}</span>` : ''}<button data-ev="all"${unread ? '' : ' disabled'}>${EV_READ[evF]}</button></div>
+    <div class="evtabs" role="group" aria-label="Какие события показать">${Object.entries(EV_CAT).map(([f, l]) =>
+      `<button data-evf="${f}" aria-pressed="${f === evF}">${l}</button>`).join('')}</div>
+    <div class="evl">${list.length ? list.map(e => { const [g, c] = evMark(e); return `<button class="evi${evRead.has(e.id) ? '' : ' new'}" data-ev="${e.id}"><i class="${c}" aria-hidden="true">${g}</i>
+      <span class="evt"><b>${evTitle(e)}</b>${e.body ? `<span>${moneyHtml(evBody(e))}</span>` : ''}</span><span class="evw">${evWhen(e)}</span></button>`; }).join('')
       : `<div class="evempty">${EV.length ? EV_EMPTY[evF] : 'Пока тихо. Новые сигналы и сделки ботов появятся здесь.'}</div>`}</div>
-    <div class="evf"><span>${on ? 'Уведомления браузера включены — приходят, пока сайт открыт' : 'Получать уведомления, пока сайт открыт (и в свёрнутой вкладке)'}</span>${can ? `<button data-ev="ntf">${on ? 'Выключить' : 'Включить'}</button>` : ''}</div>
-    <div class="evf"><span>Звук при новом сигнале</span><button data-ev="snd" aria-pressed="${sound}">${sound ? 'Выключить' : 'Включить'}</button></div>
-    ${tgBot ? '<div class="evf"><span>Сделки общего бота в Telegram — и когда сайт закрыт</span><button data-ev="tg" title="Тот же бот, что «Получать в Telegram» в журнале общего бота">Открыть</button></div>' : ''}`;
+    <div class="evn">Последние 50 на этом устройстве, пока сайт был открыт</div>
+    ${can ? sw('Уведомления, пока сайт открыт', 'ntf', on ? 'Выключить' : 'Включить', on) : ''}${sw('Звук при новом сигнале', 'snd', sound ? 'Выключить' : 'Включить', sound)}${sw('Сигналы бота в Telegram', 'tgset', 'Настроить')}`;
+  $('#evp .evl').scrollTop = top;
 }
 const openLink = l => {
   if (!l) return;
@@ -321,11 +318,16 @@ const evClose = then => {
 $('#ntf').onclick = e => {
   e.stopPropagation(); closeGuard();   // one header popover at a time
   if ($('#evp').classList.contains('open')) return evClose();
+  evOpen();
+};
+function evOpen() {
+  if ($('#evp').classList.contains('open')) return;
   evF = 'all';
   $('#evp').classList.add('open'); $('#ntf').setAttribute('aria-expanded', 'true');
+  document.querySelectorAll('#toasts .toast.warn').forEach(t => /** @type {any} */ (t).kill?.());   // the messages about events: they are in the list now
   renderEvents();
   if (isPhone()) CORE.winOpen($('#evp'), $('#evp'), () => evClose(), null);
-};
+}
 $('#evp').onclick = async e => {
   e.stopPropagation();
   const f = e.target.closest('[data-evf]')?.dataset.evf;
@@ -333,7 +335,6 @@ $('#evp').onclick = async e => {
   const id = e.target.closest('[data-ev]')?.dataset.ev; if (!id) return;
   if (id === 'close') return evClose();
   if (id === 'tgset') return evClose(tgSettings);
-  if (id === 'tg') { window.open(`https://t.me/${encodeURIComponent(tgBot)}?start=go`, '_blank', 'noopener'); return; }
   if (id !== 'ntf' && id !== 'snd') evLoad();
   if (id === 'all') evShown().forEach(x => evRead.add(x.id));   // the shown ones: under «Боты» it reads the bots' events
   else if (id === 'ntf') await toggleNtf();
@@ -352,10 +353,15 @@ window.addEventListener('storage', e => {
   if (e.key === null || e.key === 'sr_events' || e.key === 'sr_evread' || e.key === 'sr_sound') { if (e.key !== 'sr_sound') evLoad(); renderBell(); }
 });
 renderBell();
-function notifyUser(title, body, kind = 'info', onClick) {
-  addEvent(title, body, kind);
-  toast(title, body, kind, onClick);
-  if (ntfOn() && document.hidden) try { const n = new Notification(title, {body, tag:title}); n.onclick = () => { window.focus(); onClick?.(); n.close(); }; } catch {}
+// evs: [{title, body, kind, link}] of one moment, each a line under the bell; the message on the screen and the browser's are one:
+// the event itself, or for several the sum {title, body}, which opens the list. With the list open nothing covers it
+function notifyUser(evs, sum) {
+  if (!evs.length) return;
+  [...evs].reverse().forEach(addEvent);
+  const one = evs.length === 1, {title, body} = one ? evs[0] : sum;
+  const act = one ? () => openLink(evs[0].link) : () => setTimeout(evOpen);   // after this press has closed what it closes
+  if (!$('#evp').classList.contains('open')) toast(title, body, 'warn', act, 5000, one ? 'Открыть' : 'Показать');
+  if (ntfOn() && document.hidden) try { const n = new Notification(title, {body, tag:title}); n.onclick = () => { window.focus(); act(); n.close(); }; } catch {}
 }
 $('#guardPill').onclick = e => { e.stopPropagation(); evClose(); const open = $('#guard').classList.toggle('open'); $('#guardPill').setAttribute('aria-expanded', String(open)); };
 const closeGuard = () => { $('#guard').classList.remove('open'); $('#guardPill').setAttribute('aria-expanded', 'false'); };
@@ -763,13 +769,13 @@ async function checkUpdate() {
   const dirty = formDirty();
   if (btBusy || dirty || !$('#dlg').classList.contains('hidden') || !$('#modal').classList.contains('hidden') || betaWhere()) {
     if (!updWarned) toast('Вышла новая версия сайта', dirty ? 'Сохраните профиль и обновите страницу — до этого всё работает по-старому.'
-      : 'Обновите страницу, когда закончите — до этого всё работает по-старому.', 'warn', () => location.reload(), 15000);
+      : 'Обновите страницу, когда закончите — до этого всё работает по-старому.', 'warn', () => location.reload(), 15000, 'Обновить');
     updWarned = !document.hidden; return;   // a notice shown in a background tab is gone unread in 15 s: it comes again on the return
   }
   reloading = true;
   const el = $('#guard'); el.className = 'guard idle';
   let n = 5;
-  toast('Вышла новая версия сайта', 'Перезагружаю через 5 секунд — журнал и настройки сохранятся.', 'warn', () => location.reload(), 6000);
+  toast('Вышла новая версия сайта', 'Перезагружаю через 5 секунд — журнал и настройки сохранятся.', 'warn', () => location.reload(), 6000, 'Обновить');
   const tick = () => { if (n-- <= 0) location.reload(); else setTimeout(tick, 1000); };
   tick();
 }
@@ -777,5 +783,5 @@ setInterval(checkUpdate, 3 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 window.__sr = {get rows() { return rows; }, get J() { return J; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
 // the toolkit the Beta module (beta.js) builds on — the same chart, zoom, data and helpers as the rest of the site
-window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp:fpRaw, usd, money, dt, hm, base, pair, toast, load, save, isPhone, plural:CORE.plural, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), setLevels:(sym, L) => MK.setLv(L, sym),
+window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp:fpRaw, usd, money, dt, hm, base, pair, toast, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), setLevels:(sym, L) => MK.setLv(L, sym),
   PC, winOpen:CORE.winOpen, grab:CORE.grab, favTgl:sym => MK.favTgl(sym), winClosed:CORE.winClosed, get rows() { return rows; }, get favs() { return favs; }, get cache() { return cache; }};

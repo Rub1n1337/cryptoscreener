@@ -4,7 +4,7 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, toast, api, klines, pool, esc, beep, METHOD_NAME,
+import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, klines, pool, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
@@ -108,10 +108,10 @@ async function scan() {
       flashSyms = new Set(newSig.map(r => r.sym)); setTimeout(() => { flashSyms = new Set(); }, 3000);   // new signals glow once in the table
       if (newSig.length) {
         if (hooks.sound()) beep();
-        const r0 = newSig[0];
-        notifyUser(`${r0.side === 'low' ? '▲ LONG' : '▼ SHORT'} ${pair(r0.sym)} — новый сигнал`, `сила ${conf(r0).score}${newSig.length > 1 ? ` · ещё ${newSig.length - 1}` : ''} · клик — открыть график`, 'warn', () => { openCoin(r0.sym); });
+        notifyUser(newSig.map(r => ({title:`${r.side === 'low' ? 'LONG' : 'SHORT'} ${base(r.sym)} — новый сигнал`, body:`Сила ${conf(r).score} · ${TFL[S.tf]}`, kind:'warn', link:'c:' + r.sym})),
+          {title:`${numWord(newSig.length)} ${plural(newSig.length, ['новый сигнал', 'новых сигнала', 'новых сигналов'])}`, body:`${coinList(newSig.map(r => r.sym))} · ${TFL[S.tf]}`});
       }
-      for (const r of rows) if (ULV[r.sym]) checkLevels(r.sym, prevPx.get(r.sym), r.price);
+      tellLevels(rows.filter(r => ULV[r.sym]).flatMap(r => checkLevels(r.sym, prevPx.get(r.sym), r.price)));
       prevScanDone = true; scanErr = null;
       runBot();
       // a coin that didn't load this minute stays in the list with its previous numbers, dimmed (tr.stale), for up to
@@ -676,7 +676,7 @@ function computeChart() {
   chart = Object.assign(d, {sym:chartSym, N, B:bands(d.c, N, S.k, S.method), R:rsi(d.c)});
   const i = d.c.length - 1;
   // levels on a coin the scanner doesn't cover are checked here, on each chart refresh
-  if (lastPx.sym === chartSym && !rows.some(r => r.sym === chartSym)) checkLevels(chartSym, lastPx.p, d.c[i]);
+  if (lastPx.sym === chartSym && !rows.some(r => r.sym === chartSym)) tellLevels(checkLevels(chartSym, lastPx.p, d.c[i]));
   lastPx = {sym:chartSym, p:d.c[i]};
   // the table's own number (Binance's 24 hours); a coin outside the scan — from its candles, when one is no longer than a day
   const r24 = ch24(), ch = isFinite(r24) ? r24 : TFMS[S.tf] > 864e5 ? NaN : (d.c[i] / d.c[Math.max(0, i - Math.round(864e5 / TFMS[S.tf]))] - 1) * 100;
@@ -1075,13 +1075,16 @@ function dropLevelAt(e, geo, canvas) {
   const L = [...lvOf(chartSym)], i = L.findIndex(v => Math.abs(v - p) / (geo.mx - geo.mn) * geo.ph < 6);
   if (i >= 0) { e.preventDefault(); L.splice(i, 1); setLv(L); }
 }
-// crossing check: called with the previous and the new price of a coin
+// crossing check: called with the previous and the new price of a coin; what was crossed goes to tellLevels
 function checkLevels(sym, prev, now) {
-  if (!(prev > 0) || !(now > 0) || prev === now) return;
-  for (const v of lvOf(sym)) if ((prev - v) * (now - v) < 0) {
-    if (hooks.sound()) beep();
-    notifyUser(`${pair(sym)} пересекла ваш уровень ${fp(v)}`, `цена ${fp(prev)} → ${fp(now)} · ${now > v ? 'снизу вверх' : 'сверху вниз'}`, 'warn', () => openCoin(sym));
-  }
+  if (!(prev > 0) || !(now > 0) || prev === now) return [];
+  return lvOf(sym).filter(v => (prev - v) * (now - v) < 0)
+    .map(v => ({title:`${base(sym)} пересёк ваш уровень ${fp(v)}`, body:`${now > v ? 'Снизу вверх' : 'Сверху вниз'}, сейчас ${fp(now)}`, kind:'warn', link:'c:' + sym}));
+}
+function tellLevels(evs) {
+  if (!evs.length) return;
+  if (hooks.sound()) beep();
+  notifyUser(evs, {title:`Цена пересекла ${numWord(evs.length).toLowerCase()} ${plural(evs.length, ['ваш уровень', 'ваших уровня', 'ваших уровней'])}`, body:coinList(evs.map(e => e.link.slice(2)))});
 }
 
 // ---------- second timeframe next to the main chart ----------
@@ -1180,7 +1183,7 @@ async function betaOpen() {
     if (!betaWhere() || betaBgPaused) return;   // left while beta.js was loading: start no streams out of sight
     const f = fullCh; fullCh = null;   // once: later calls must not undo a coin or timeframe picked there
     betaMod.open(window.__sr.kit, f?.sym, f?.tf);
-  } catch (e) { toast('Графики не загрузились', String(e.message || e), 'bad'); setExp(false); }
+  } catch (e) { console.warn(e); toast('Графики не загрузились', 'Проверьте интернет и попробуйте ещё раз', 'bad'); setExp(false); }
 }
 // a forgotten background tab must not keep the live streams (10 book updates a second per chart) busy:
 // after a minute out of sight they close, and come back — with a fresh book — when the tab is looked at again.

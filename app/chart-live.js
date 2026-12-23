@@ -145,7 +145,7 @@ class Live {
       seen.set(kk, now);
       const pct = (price / m - 1) * 100;
       K.toast(`${K.base(this.sym)}: новая стена ${side === 'ask' ? 'на продажу' : 'на покупку'} $${fmtUsd(grew)}`,
-        `у ${K.fp(price)} (${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% от цены)${v > grew * 1.2 ? `, на уровне теперь $${fmtUsd(v)}` : ''}. Нажмите — график.`, 'info', () => { setActive(panes.indexOf(this)); this.el.scrollIntoView({behavior:'smooth', block:'center'}); });
+        `у ${K.fp(price)} (${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% от цены)${v > grew * 1.2 ? `, на уровне теперь $${fmtUsd(v)}` : ''}`, 'warn', () => { setActive(panes.indexOf(this)); this.el.scrollIntoView({behavior:'smooth', block:'center'}); }, 5000, 'Показать');
     }
     for (const [kk, t] of seen) if (now - t > 10 * 6e4) seen.delete(kk);   // one notice per place in 10 minutes, even if the wall flickers
   }

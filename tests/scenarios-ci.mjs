@@ -585,7 +585,7 @@ scenario('full-sets', async () => {
   await A.evaluate(() => { const L = JSON.parse(localStorage.sr_bsets); L.push({ id: 'uB', n: 'Чужой', tf: '1h', mkt: 'spot', ind: ['vol'], tab: 'why' }); localStorage.sr_bsets = JSON.stringify(L); });
   await click(A, '#bSetBtn'); await click(A, '#bPop [data-setmenu]'); await click(A, '#bPop [data-setdel]'); await A.waitForTimeout(200);
   eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Чужой'], 'свой'], 'deleted, the other one stays');
-  await A.evaluate(() => document.querySelector('#toasts .toast').click()); await A.waitForTimeout(200); eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Утро', 'Чужой'], 'Утро'], 'brought back from the toast');
+  await A.evaluate(() => document.querySelector('#toasts .toast .t-act').click()); await A.waitForTimeout(200); eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Утро', 'Чужой'], 'Утро'], 'brought back from the toast');
   // three lower panes: the newest two stay
   await pick(A, 'ch'); await A.evaluate(async () => { const m = await import('/beta.js'); await m.setInd(['delta']); await m.setInd(['cvd']); });
   eq((await ls(A, 'sr_binds'))[0].ind.filter(x => ['delta', 'cvd', 'rsi'].includes(x)), ['delta', 'cvd'], 'two lower panes');
@@ -1490,6 +1490,58 @@ scenario('market-handy', async () => {
   await P.evaluate(() => scrollTo({ top: 1400, behavior: 'instant' })); await quiet(P); await P.tap('#more'); await quiet(P); await P.locator('#fPop [data-sort=sym]').tap(); await quiet(P); await P.locator('#fPop #fShow').tap(); await A.waitForTimeout(600);
   b = await bar(); ok(b[0] === 8 && b[1] >= -2 && b[1] < 70, 'a new order from its start: ' + b);
   await P.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await quiet(P); eq(await cls(P, '.mk-bar', 'stk'), false, 'no ground of its own at the top');
+});
+// the owner, 23.12: messages and the bell. Several events of one moment — a line each, one message; only the word on the right acts;
+// a failure stays; with the list open nothing covers it
+scenario('notify', async () => {
+  const srv = fakeServer(), px = PRICE('BTCUSDT'); serverBot(srv); let hot = false;
+  const ctx = await context(srv, { ...botSeed('server'), sr_settings: { method: 'log', N: 210, k: 3, tf: '4h', candles: 540, top: 150, minScore: 10, v: 4 }, sr_lv: { BTCUSDT: [px * 1.05] } });
+  // a new signal on two coins (a candle below the channel, the next closed back inside: confirmed once its volume is high) and BTC over the own level
+  await ctx.route(/\/api\/v3\/klines/, r => {
+    const q = new URL(r.request().url()).searchParams, sym = q.get('symbol'), K = klines(q), n = K.length, set = (i, o, h, l, c, v) => { K[i] = [K[i][0], o, h, l, c, v, K[i][6], c * v, 100, v / 2, c * v / 2, 0].map((x, j) => [0, 6, 8].includes(j) ? x : String(x)); };
+    if (['ETHUSDT', 'SOLUSDT'].includes(sym) && n > 2) { const c = PRICE(sym); if (n > 3) set(n - 4, c, c, c * .84, c * .85, 1500);
+      set(n - 3, c * .85, c * .98, c * .845, c * .97, hot ? 30000 : 500); set(n - 2, c * .97, c * .98, c * .965, c * .975, 1000); set(n - 1, c * .975, c * .98, c * .97, c * .975, 500); }
+    if (hot && sym === 'BTCUSDT') set(n - 1, px, px * 1.07, px, px * 1.06, 500);
+    return json(r, K);
+  });
+  const A = await tab(ctx), T = () => A.evaluate(() => [...document.querySelectorAll('#toasts .toast:not(.out)')].map(t => [t.querySelector('b').textContent, t.querySelector('.mute')?.textContent.replace(/\u00a0/g, ' ') || '', t.querySelector('.t-act')?.textContent || '', t.classList[1]]));
+  const poll = () => A.evaluate(async () => { await (await import('/app/bot.js')).fetchServerBot(); }), lines = () => A.evaluate(() => [...document.querySelectorAll('#evp [data-ev] b')].map(b => b.textContent.replace(/\u00a0/g, ' ')));
+  const shut = async () => { await A.evaluate(() => document.querySelectorAll('#toasts .toast').forEach(t => t.click())); await until(A, () => !document.querySelector('#toasts .toast'), null, 'the messages closed'); };
+  const close = (id, sym, pnl, reason) => ({ ...pos(id, sym), exit: 1, tclose: Date.now(), reason, pnl, r: pnl / 50, fee: 0 });
+  await poll(); await shut();
+  // one trade: said as a sentence, the sum in its colour, gold even for a loss
+  srv.bots[UID1].closed.unshift(close('c1', 'ETHUSDT', -20.5, 'стоп')); await poll();
+  eq(await T(), [['Мой бот закрыл ETH по стопу', 'Итог −$20.50 · −0.41R', 'Открыть', 'warn']], 'one closed trade');
+  eq(await A.evaluate(() => document.querySelector('#toasts .num').className), 'num neg', 'the loss is red');
+  // a press beside the word only closes; the word leads
+  await A.evaluate(() => document.querySelector('#toasts .toast b').click()); await A.waitForTimeout(400); eq([await T(), await A.evaluate(() => document.body.dataset.pg)], [[], 'market'], 'closed, still on the market');
+  // two at once: one message, two lines; «Показать» opens the list, the message is gone
+  srv.bots[UID1].closed.unshift(close('c2', 'SOLUSDT', 40, 'тейк'), close('c3', 'BTCUSDT', 10, 'тайм-стоп')); await poll();
+  eq(await T(), [['Мой бот закрыл две сделки', 'Итог +$50.00 · SOL и BTC', 'Показать', 'warn']], 'two closed trades');
+  await click(A, '#toasts .t-act'); await until(A, () => document.querySelector('#evp').classList.contains('open'), null, 'the list'); eq(await lines(), ['Мой бот закрыл SOL по тейку', 'Мой бот закрыл BTC по времени', 'Мой бот закрыл ETH по стопу'], 'a line each');
+  // with the list open an event goes into it, nothing pops up
+  srv.bots[UID1].open.unshift(pos('o1', 'XRPUSDT')); await poll(); await quiet(A);
+  eq([(await lines())[0], await T()], ['Мой бот открыл LONG XRP', []], 'the new line, no message over it');
+  await click(A, '#evp [data-ev]:not([data-ev=all])'); await until(A, () => document.body.dataset.pg === 'journal', null, 'the line leads to the journal');
+  // two signals and a crossed level of one scan
+  await A.evaluate(() => { location.hash = '#market'; }); await quiet(A); await shut(); hot = true; await click(A, '#refresh');
+  await until(A, () => document.querySelectorAll('#toasts .toast').length >= 2, null, 'the scan told about them');
+  const said = await T(), sig = said.find(t => /сигнал/.test(t[0])), lvl = said.find(t => /уровень/.test(t[0]));
+  eq([sig?.[0], /ETH и SOL · 4ч|SOL и ETH · 4ч/.test(sig?.[1]), sig?.[2]], ['Два новых сигнала', true, 'Показать'], 'the signals: ' + JSON.stringify(said));
+  ok(/^BTC пересёк ваш уровень \$/.test(lvl?.[0]) && /^Снизу вверх, сейчас/.test(lvl[1]) && lvl[2] === 'Открыть', 'the level: ' + JSON.stringify(said));
+  eq((await ls(A, 'sr_events')).filter(e => /новый сигнал/.test(e.title)).map(e => e.link).sort(), ['c:ETHUSDT', 'c:SOLUSDT'], 'both coins under the bell');
+  // a failure: plain words, stays past its time, «Повторить» is the word; a success after it takes it away
+  await shut(); await A.evaluate(async () => { const { toast, errText } = await import('/app/core.js'); toast('Не удалось сохранить', errText(new Error('PGRST301 JWT')), 'bad', () => { window.__again = true; }, 100, 'Повторить'); toast('Скопировано?', '', 'info', null, 100); });
+  await A.waitForTimeout(700); eq(await T(), [['Не удалось сохранить', 'Сервер ответил ошибкой. Попробуйте ещё раз.', 'Повторить', 'bad']], 'the failure stays, the other one is gone');
+  await A.evaluate(async () => { (await import('/app/core.js')).toast('Сохранено', '', 'ok'); }); await A.waitForTimeout(400); eq((await T()).map(t => t[0]), ['Сохранено'], 'over after a success'); ok(!await A.evaluate(() => window.__again), 'not repeated by itself');
+  // the bell's switches say it themselves
+  await shut(); await click(A, '#ntf'); await click(A, '#evp [data-ev=snd]'); await quiet(A); eq([await A.evaluate(() => document.querySelector('#evp [data-ev=snd]').textContent), await T()], ['Выключить', []], 'the sound: the button, no message');
+  // the full chart: «Вернуть» brings back what was removed, whatever was drawn since
+  await A.evaluate(() => { document.body.click(); document.querySelector('#cExp').click(); }); await until(A, async () => !!(await import('/app/chart-pane.js')).panes[0]?.d, null, 'the full chart');
+  const drawn = () => A.evaluate(async () => { const C = await import('/app/chart-pane.js'); return C.drw(C.panes[0].sym).length; });
+  await A.evaluate(async () => { const C = await import('/app/chart-pane.js'), p = C.panes[0]; C.mutate(p.sym, a => a.push({ type: 'note', t: p.d.t.at(-9), p: 1, text: 'а', col: 0 }, { type: 'avwap', t: p.d.t.at(-20) })); });
+  await click(A, '#bWork [data-act=clear]'); await quiet(A); eq([await drawn(), (await T())[0]], [0, ['Построения убраны', '', 'Вернуть', 'info']], 'removed');
+  await A.evaluate(async () => { const C = await import('/app/chart-pane.js'), p = C.panes[0]; C.mutate(p.sym, a => a.push({ type: 'avwap', t: p.d.t.at(-5) })); }); await click(A, '#toasts .t-act'); await quiet(A); eq(await drawn(), 3, 'both back beside the new one');
 });
 scenario('phone-sheets', async () => {
   const A = await tab(await context(fakeServer(), { sr_ev: [{ id: 'e1', t: Date.now() - 6e5, kind: 'sig', title: '▲ LONG ETH/USDT — новый сигнал', body: 'сила 68', link: 'c:ETHUSDT' }] }, UID1, true));

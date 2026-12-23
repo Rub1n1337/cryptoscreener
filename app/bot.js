@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, firstShow, TFL, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, firstShow, TFL, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
@@ -13,7 +13,7 @@ const { TFMS, clamp } = M;
 // the page's own functions and values this code needs: given by start() as wrappers, since some are declared further down the page
 // and cache, chart are assigned anew there. The functions are called by their own names through these
 const hooks = {};
-const barsFor = (...a) => hooks.barsFor(...a), go = (...a) => hooks.go(...a), openJournal = m => hooks.openJournal(m), notifyUser = (...a) => hooks.notifyUser(...a),
+const barsFor = (...a) => hooks.barsFor(...a), go = (...a) => hooks.go(...a), notifyUser = (...a) => hooks.notifyUser(...a),
   renderAway = () => hooks.renderAway(), drawChart = () => hooks.drawChart(), renderDetail = () => hooks.renderDetail(), ago = ms => hooks.ago(ms),
   liveTag = (...a) => hooks.liveTag(...a), tickLive = () => hooks.tickLive(), syncInputs = () => hooks.syncInputs(), loadChart = () => hooks.loadChart();
 
@@ -136,7 +136,7 @@ async function oldBotAsk() {
   const b = r.bot, n = r.closed?.length || 0, pos = r.open?.length || 0, pnl = b.balance - b.start_balance;
   const del = await ask({title:'Удалить прежний серверный бот?', ok:'Удалить', no:'Оставить', danger:true,
     text:`На этом устройстве был свой бот на сервере, теперь здесь бот профиля. Итог прежнего: баланс $${money(b.balance)} (${usd(pnl)}), сделок ${n}, открытых позиций ${pos}. Оставленный, он продолжит торговать без Telegram; удалённый — вместе со сделками и позициями. Отменить удаление нельзя.`});
-  if (del) { try { await rpc('ub_delete', {p_id:old.id, p_secret:old.secret || null}); toast('Прежний бот удалён', '', 'ok'); } catch (e) { if (!rpcIs(e, /forbidden/)) return toast('Не удалось удалить прежний бот', String(e.message || e), 'bad'); } }
+  if (del) { try { await rpc('ub_delete', {p_id:old.id, p_secret:old.secret || null}); toast('Прежний бот удалён', '', 'info'); } catch (e) { if (!rpcIs(e, /forbidden/)) return toast('Не удалось удалить прежний бот', errText(e), 'bad'); } }
   save('sr_ubot_old', null);
 }
 
@@ -201,7 +201,7 @@ function pushServerBot() {
   const args = ubArgs({p_config:serverConfig(), p_enabled:en});
   // keepalive: the request outlives a page closed right after the press (a body over 64 KB can't have it)
   rpc('ub_set', args, {keepalive:JSON.stringify(args).length < 2e4}).then(() => { if (ubOn == null) { ubStale(); fetchServerBot(); } }).catch(e => {
-    toast('Не удалось сохранить на сервере', String(e.message || e), 'bad');
+    toast('Не удалось сохранить на сервере', errText(e), 'bad', () => en != null ? setOn(en) : syncServerBot(), 0, 'Повторить');
     // refused: the browser bot's flag goes back too (until 3.2 it stayed as pressed), unless the person has pressed again
     if (en != null && was != null) { if (ubOn == null) { J.on = was; save('sr_jon', was); } else ubWas = was; }
     fetchServerBot();   // the panel shows what the server has
@@ -218,6 +218,14 @@ let ubKey = '', shKey = '';
 // «Закрыть», «Пауза» and «Продолжить» make the answers already on their way old: one sent before the press and come after it put the
 // button back as it was, until the next poll
 const ubStale = () => { ubSeen = ++ubReq; };
+// new trades of a bot since the last look: each its own line under the bell, one message for several (main.js notifyUser)
+const WHY = {'тейк':'по тейку', 'стоп':'по стопу', 'тайм-стоп':'по времени', 'вручную':'вручную'}, trades = n => `${n === 2 ? 'две' : numWord(n).toLowerCase()} ${plural(n, ['сделку', 'сделки', 'сделок'])}`;
+function tellTrades(who, opened, closed, link) {
+  if (opened.length) notifyUser(opened.map(p => ({title:`${who} открыл ${p.side} ${base(p.sym)}`, body:`Вход ${fp(p.entry)} · тейк ${fp(p.tp)} · стоп ${fp(p.sl)}${p.snap?.profile ? ` · «${p.snap.profile}»` : ''}`, kind:'warn', link})),
+    {title:`${who} открыл ${trades(opened.length)}`, body:coinList(opened.map(p => p.sym))});
+  if (closed.length) notifyUser(closed.map(t => ({title:`${who} закрыл ${base(t.sym)} ${WHY[t.reason] || `(${t.reason})`}`, body:`Итог ${usd(t.pnl)} · ${rr(t.r)}`, kind:'warn', link})),
+    {title:`${who} закрыл ${trades(closed.length)}`, body:`Итог ${usd(closed.reduce((a, t) => a + t.pnl, 0))} · ${coinList(closed.map(t => t.sym))}`});
+}
 async function fetchServerBot() {
   if (BP.where !== 'server' || !UB) return;
   const id = UB.id, sent = Date.now(), req = ++ubReq;
@@ -228,9 +236,8 @@ async function fetchServerBot() {
 
     // the server trades on its own: compare with the previous poll to tell the owner about new trades
     if (prev) {
-      const seenO = new Set(prev.open.map(p => p.id)), seenC = new Set(prev.closed.map(t => t.id)), toJ = () => openJournal('mine');
-      for (const p of (r.open || []).filter(p => !seenO.has(p.id))) notifyUser(`Мой бот: ${p.side} ${pair(p.sym)}`, `${p.snap?.profile ? `«${p.snap.profile}» · ` : ''}вход ${fp(p.entry)} · тейк ${fp(p.tp)} · стоп ${fp(p.sl)}`, 'info', toJ);
-      for (const t of (r.closed || []).filter(t => !seenC.has(t.id))) notifyUser(`Мой бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', toJ);
+      const seenO = new Set(prev.open.map(p => p.id)), seenC = new Set(prev.closed.map(t => t.id));
+      tellTrades('Мой бот', (r.open || []).filter(p => !seenO.has(p.id)), (r.closed || []).filter(t => !seenC.has(t.id)), 'j:mine');
     }
     SB_MINE = {balance:b.balance, start:b.start_balance, open:r.open || [], closed:r.closed || [], on:b.enabled, cut:cutOf(b.balance, b.start_balance, r.closed || []),
       checked:b.checked_at ? Date.parse(b.checked_at) : 0, profile:b.active_profile, regime:b.regime, error:b.last_error, tg:prev && sent < tgAt ? prev.tg : !!b.tg_chat,
@@ -271,7 +278,7 @@ async function switchWhere(w) {
   if (w === 'server' && !UB) {
     let r;
     try { r = await rpc('ub_create', {p_config:serverConfig()}); }
-    catch (e) { toast('Не удалось создать серверного бота', String(e.message || e), 'bad'); return; }
+    catch (e) { toast('Не удалось создать серверного бота', errText(e), 'bad'); return; }
     UB = r.secret ? {id:r.id, secret:r.secret} : {id:r.id}; save('sr_ubot', UB);
     if (r.existing) toast('У профиля уже есть бот на сервере', 'здесь теперь его журнал', 'ok');   // another device created it a moment ago
     else {
@@ -292,7 +299,7 @@ async function switchWhere(w) {
     paused = SB_MINE ? SB_MINE.on !== false : await rpc('ub_get', ubArgs()).then(r => r.bot?.enabled !== false, () => true);
     dropPush();
     try { await rpc('ub_set', ubArgs({p_config:serverConfig(), p_enabled:false})); }
-    catch (e) { toast('Не удалось поставить серверного бота на паузу', String(e.message || e), 'bad'); renderBotPanel(); return; }   // the switch stays where it was
+    catch (e) { toast('Не удалось поставить серверного бота на паузу', errText(e), 'bad'); renderBotPanel(); return; }   // the switch stays where it was
   }
   const resume = w === 'server' && !fresh && BP.srvPaused === true;
   BP.where = w;
@@ -320,7 +327,7 @@ async function botStep() {
     // said only when the market itself changed: a role, the border or the mode changed by hand also brings another profile. The
     // regime unknown (BTC, ETH or SOL did not load) is not a change either
     const reg = M.regimeOf(botRegime, {erMax:BP.erMax, regimeSrc:'majors'}), mkt = reg && {flat:reg === 'flat', er:BP.erMax};
-    if (mkt && botMkt && mkt.er === botMkt.er && mkt.flat !== botMkt.flat && botProfile && botProfile !== P.id && BP.mode === 'auto') notifyUser(`Мой бот: профиль «${P.name}»`, `рынок сменился — ${mkt.flat ? 'боковик' : 'импульс'}`, 'warn');
+    if (mkt && botMkt && mkt.er === botMkt.er && mkt.flat !== botMkt.flat && botProfile && botProfile !== P.id && BP.mode === 'auto') notifyUser([{title:`Мой бот перешёл на профиль «${P.name}»`, body:`Рынок сменился: теперь ${mkt.flat ? 'боковик' : 'импульс'}`, kind:'warn', link:'j:mine'}]);
     if (mkt) { botMkt = mkt; botProfile = P.id; }
     let list;
     if (P.coins.mode === 'list') list = [...P.coins.list];
@@ -357,8 +364,7 @@ async function botStep() {
       return r;
     });
     if (!res) return;
-    for (const p of res.opened) notifyUser(`Мой бот: ${p.side} ${pair(p.sym)}`, `«${P.name}» · вход ${fp(p.entry)} · тейк ${fp(p.tp)} · стоп ${fp(p.sl)}`, 'info', () => openJournal('mine'));
-    for (const t of res.closed) notifyUser(`Мой бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', () => openJournal('mine'));
+    tellTrades('Мой бот', res.opened, res.closed, 'j:mine');
     renderGuard(); renderBotPanel();
     // only «Мой бот»: this step changes nothing in the shared journal, and the scan has just drawn it
     if (jMode === 'mine' && !$('#journal').classList.contains('hidden')) renderJournal();
@@ -564,7 +570,7 @@ const tgName = async () => tgBot !== undefined ? tgBot : (tgBot = await rpc('tg_
 // msg(view of what is now saved) → the toast's text.
 // Saves go one after another: two at once could answer out of order, and the older answer would redraw the field back.
 // alertsAt (next to SB_MINE) — when the last answer came: a ub_get poll sent before it has an older value (fetchServerBot keeps this one)
-let alertsBad = {}, alertsBadAt = 0;   // the parts not saved while their message is on screen: «Повторить» sends them all, less what was saved since
+let alertsBad = {};   // the parts not saved while their message is on screen: «Повторить» sends them all, less what was saved since
 const saveAlerts = (part, msg) => alertsQ = alertsQ.then(async () => {
   const sent = part;
   // the zone's name follows summer time; the offset alone (tz) stays an hour off after the clocks change. tz is kept as a fallback
@@ -577,10 +583,9 @@ const saveAlerts = (part, msg) => alertsQ = alertsQ.then(async () => {
     keepFocus(() => renderTg(true)); toast('Сохранено', msg(alertsView(SB_MINE?.alerts)), 'ok');
   // the switch goes back to what the server keeps, and the message offers to send the same again (canvas «Состояния элементов»)
   } catch (e) {
-    if (Date.now() - alertsBadAt > 8000) alertsBad = {};
-    alertsBadAt = Date.now();
+    if (!document.querySelector('#toasts .toast.bad:not(.out) .t-act')) alertsBad = {};   // the message was closed: what it offered is given up
     for (const k in sent) alertsBad[k] = {...alertsBad[k], ...sent[k]};
-    toast('Не удалось сохранить', String(e.message || e), 'bad', () => { const p = alertsBad; alertsBad = {}; if (Object.keys(p).length) saveAlerts(p, msg); }, 8000, 'Повторить');
+    toast('Не удалось сохранить', errText(e), 'bad', () => { const p = alertsBad; alertsBad = {}; if (Object.keys(p).length) saveAlerts(p, msg); }, 8000, 'Повторить');
     keepFocus(() => renderTg(true));
   }
 }).catch(() => {});   // a throw outside the try must not leave the queue rejected: every later save would be skipped silently
@@ -842,8 +847,7 @@ async function fetchShared() {
           cut:all ? null : cutOf(s.balance, s.start_balance, page)};
     if (prev) { // tell the user about the shared bot's new trades since the last poll
       const seenO = new Set(prev.open.map(p => p.id)), seenC = new Set(prev.closed.map(t => t.id));
-      for (const p of open.filter(p => !seenO.has(p.id))) notifyUser(`Общий бот: ${p.side} ${pair(p.sym)}`, `вход ${fp(p.entry)} · тейк ${fp(p.tp)} · стоп ${fp(p.sl)}`, 'info', () => openJournal('shared'));
-      for (const t of page.filter(t => !seenC.has(t.id))) notifyUser(`Общий бот: ${pair(t.sym)} закрыта — ${t.reason}`, `${usd(t.pnl)} (${rr(t.r)})`, t.pnl > 0 ? 'ok' : 'bad', () => openJournal('shared'));
+      tellTrades('Общий бот', open.filter(p => !seenO.has(p.id)), page.filter(t => !seenC.has(t.id)), 'j:shared');
     }
     sharedErr = '';
     // what the journal draws: not the time of the last check (a clock, moved in place below) nor the run log (the bell's panel) —
@@ -954,7 +958,7 @@ async function closeMine(id) {
   if (!(await ask({title:`Закрыть ${what}?`, text, ok:many ? 'Закрыть все' : 'Закрыть', danger:true, rows:id == null ? open.map(p => ({sym:p.sym, side:p.side, v:openPnl(p).u})) : null}))) return;
   if (BP.where === 'server' && UB) {
     try { await rpc('ub_close', ubArgs({p_pos:id})); }
-    catch (e) { const m = String(e.message || e); toast('Не удалось закрыть', rpcIs(e, /ub_close|PGRST202|Could not find/) ? 'Закрытие позиций на сервере ещё не включено — скоро заработает. В браузерном режиме уже работает.' : m, 'bad'); return; }
+    catch (e) { const m = errText(e); toast('Не удалось закрыть', rpcIs(e, /ub_close|PGRST202|Could not find/) ? 'Закрытие позиций на сервере ещё не включено — скоро заработает. В браузерном режиме уже работает.' : m, 'bad'); return; }
     ubStale(); for (const s of myOpen()) if (open.some(p => p.id === s.id)) s.closeReq = true;   // a poll may have brought new objects while it was sent
     fetchServerBot(); renderJournal(); toast(id == null ? 'Позиции закрываются' : 'Позиция закрывается', 'Бот на сервере закроет по рынку в течение минуты.', 'info');
     setTimeout(fetchServerBot, 65e3); return;
@@ -962,7 +966,7 @@ async function closeMine(id) {
   const now = Date.now(); let net = 0, done = 0, noPrice = 0;
   for (const p0 of open) {
     let px; try { px = +(await api(`/api/v3/ticker/price?symbol=${p0.sym}`)).price; } catch {}
-    if (!(px > 0)) { noPrice++; if (id != null) toast(`Нет цены ${pair(p0.sym)}`, 'Позиция осталась открытой — попробуйте ещё раз.', 'bad'); continue; }
+    if (!(px > 0)) { noPrice++; if (id != null) toast(`Нет цены ${base(p0.sym)}`, 'Позиция осталась открытой — попробуйте ещё раз.', 'bad'); continue; }
     // the bot may have run while the confirmation was open or the price was loading: it may have closed this position by its
     // stop or take already. Closing the old copy again recorded a second trade and counted its P&L twice.
     // Read from storage: the bot may have stepped in another tab (see runBot). Saved one by one: until 15.12 «Закрыть все» saved
@@ -979,7 +983,7 @@ async function closeMine(id) {
   // said as it went: «закрыты» only when all were, otherwise how many and why the rest stayed open (no price from Binance)
   if (!done) { if (id == null) toast('Позиции не закрыты', 'Binance не отдал цену — проверьте связь и попробуйте ещё раз.', 'bad'); return; }
   if (noPrice) toast(`Закрыто ${done} из ${open.length}`, `итог ${usd(net)} · по ${noPrice} ${plural(noPrice, ['монете', 'монетам', 'монетам'])} нет цены — они остались открытыми, попробуйте ещё раз`, 'warn');
-  else toast(done > 1 ? 'Позиции закрыты' : 'Позиция закрыта', `итог ${usd(net)}`, net > 0 ? 'ok' : net < 0 ? 'bad' : 'info');
+  else toast(done > 1 ? 'Позиции закрыты' : 'Позиция закрыта', `Итог ${usd(net)}`, 'ok');
 }
 
 // ---------- profile form: unsaved changes ----------
@@ -1112,8 +1116,8 @@ $('#btg').onclick = $('#tgBody').onclick = async e => {
     try {
       await rpc('ub_tg', {p_on:on}); tgAt = Date.now(); if (SB_MINE) SB_MINE.tg = on; renderTg();
       if (!$('#tgDlg').classList.contains('hidden')) $('#tgBody [data-tg]')?.focus({preventScroll:true});   // the pressed button became the other one
-      toast(on ? 'Telegram включён' : 'Telegram выключен', on ? `Сделки и сигналы бота придут в Telegram${ME?.tg_username ? ' @' + ME.tg_username : ''}` : 'Бот продолжает торговать, сообщения не приходят', 'ok');
-    } catch (err) { toast(on ? 'Не удалось включить Telegram' : 'Не удалось выключить Telegram', String(err.message || err), 'bad',
+      document.querySelectorAll('#toasts .toast.bad').forEach(t => /** @type {any} */ (t).kill?.());   // the button itself says it is on or off; a failure before it is over
+    } catch (err) { toast(on ? 'Не удалось включить Telegram' : 'Не удалось выключить Telegram', errText(err), 'bad',
       () => { const again = /** @type {HTMLElement | null} */ (document.querySelector(`:is(#tgDlg:not(.hidden) #tgBody, #btg) [data-tg=${on ? 'on' : 'off'}]`)); again?.click(); }, 8000, 'Повторить'); }
     finally { b.disabled = false; }
     fetchServerBot();
@@ -1210,7 +1214,7 @@ $('#jreset').onclick = async () => {
   if (!(start >= 100 && start <= 1e7)) { toast('Сумма — от $100 до $10 000 000', `введено: «${String(v).slice(0, 20)}»`, 'warn'); return; }
   if (srv) {
     try { await rpc('ub_reset', ubArgs({p_start:start})); toast(`Журнал начат заново с $${start.toLocaleString('ru')}`, '', 'ok'); }
-    catch (e) { toast('Не удалось сбросить', String(e.message || e), 'bad'); }
+    catch (e) { toast('Не удалось сбросить', errText(e), 'bad'); }
     fetchServerBot(); return;
   }
   await editJ(() => { J = {balance:start, start, open:[], closed:[], on:J.on}; }); renderJournal(); renderGuard(); drawChart();
@@ -1226,10 +1230,10 @@ $('#ubdel').onclick = async () => {
     text:`Серверный бот профиля удалится на всех ваших устройствах: ${what} и Telegram. Отменить это нельзя. Профили останутся, бот продолжит работать в этой вкладке.`}))) return;
   dropPush();
   try { await rpc('ub_delete', ubArgs()); }
-  catch (e) { if (!rpcIs(e, /forbidden/)) { toast('Не удалось удалить', String(e.message || e), 'bad'); return; } }   // forbidden: it is gone already
+  catch (e) { if (!rpcIs(e, /forbidden/)) { toast('Не удалось удалить', errText(e), 'bad'); return; } }   // forbidden: it is gone already
   botGone();
   renderBotPanel(); renderJournal(); renderGuard();
-  toast('Бот удалён с сервера', 'Профили остались, бот работает в этой вкладке', 'ok');
+  toast('Бот удалён с сервера', 'Профили остались, бот работает в этой вкладке', 'info');
 };
 }
 

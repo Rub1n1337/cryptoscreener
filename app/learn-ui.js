@@ -248,7 +248,7 @@ function learnTry(t, x) {
   $('#btStart').value = String(b.start || 10000); $('#btHold').value = String(b.hold || 0.3);
   btFill(s);   // the rules, then btEstimate: the fields that depend on the selects show or hide
   hooks.go('backtest'); runBacktest();
-  toast(`Урок «${x.l.title}»: запускаю бэктест`, `${t.label}. «Назад» в браузере вернёт к уроку.`, 'info', () => { location.hash = '#learn/' + x.key; });
+  toast(`Урок «${x.l.title}»: запускаю бэктест`, `${t.label}. «Назад» в браузере вернёт к уроку.`, 'info', () => { location.hash = '#learn/' + x.key; }, 5000, 'К уроку');
 }
 
 // «Проверьте сами» → a coin on the market: go:{sym ('BTCUSDT'), mode ('ob' — its live chart in the full screen, the default | 'ch' — its card), ind:[beta.js
@@ -268,8 +268,8 @@ async function learnGo(g, x) {
   const mk = was ? (g.mkt === 'fut' ? 'фьючерсы' : 'спот') : '';
   if (!added.length && !was) { toast(ind.length > 1 ? `Индикаторы ${nm(ind)} уже включены` : `Индикатор ${nm(ind)} уже включён`, '«Назад» вернёт к карточке монеты, ещё раз — к уроку.', 'info'); return; }
   const head = ids.length ? (ids.length > 1 ? `Включены индикаторы ${nm(ids)}` : `Включён индикатор ${nm(ids)}`) : '';
-  toast(head ? head + (mk ? ` · ${mk}` : '') : `Открыты ${mk}`, `Урок «${x.l.title}». Нажмите здесь, чтобы убрать${was ? ` и вернуть ${was === 'fut' ? 'фьючерсы' : 'спот'}` : ''}; «Назад» — к карточке монеты, ещё раз — к уроку.`, 'info',
-    () => { betaMod.undoInd(added); if (was) betaMod.setMkt(was); }, 10000);
+  toast(head ? head + (mk ? ` · ${mk}` : '') : `Открыты ${mk}`, `Урок «${x.l.title}». «Назад» — к карточке монеты, ещё раз — к уроку.`, 'info',
+    () => { betaMod.undoInd(added); if (was) betaMod.setMkt(was); }, 10000, was ? `Вернуть ${was === 'fut' ? 'фьючерсы' : 'спот'}` : 'Убрать');
 }
 
 // ---------- changelog ----------

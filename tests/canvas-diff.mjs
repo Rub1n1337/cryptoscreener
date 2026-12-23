@@ -252,6 +252,7 @@ async function boardPage(v, size) {
   await until(page, () => document.querySelector('#dc-root')?.children.length > 0, 30_000);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1500);
+  if (v.boardDo) await steps(page, v.boardDo);   // a state the board shows after a press (the bell's list on «Market»)
   return { ctx, page };
 }
 async function sitePage(map, v, size) {

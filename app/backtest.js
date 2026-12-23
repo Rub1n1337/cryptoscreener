@@ -667,7 +667,7 @@ $('#btSave').onclick = async () => {
   hooks.addProfile({id:'p' + Date.now(), name:hooks.cleanName(name), coins:s.custom ? {mode:'list', list:s.custom} : {mode:'top', top:s.top},
     set:{method, N, k, tf, minScore, strategy, rr, risk, lev, minWidth, maxHL, longOnly, coinErMax, regimeOnly, timeStop, maxOpen,
       ...(s.shortOnly ? {shortOnly:true} : {}), ...(s.fixedRisk ? {fixedRisk:true} : {}), ...(usesReg ? {erMax, ...(s.regimeSrc === 'btc' ? {regimeSrc:'btc'} : {})} : {})}});
-  toast(`Профиль «${hooks.cleanName(name)}» добавлен`, 'Журнал → Мой бот: нажмите на него, чтобы бот торговал по этим правилам', 'ok', () => hooks.goMine());
+  toast(`Профиль «${hooks.cleanName(name)}» добавлен`, 'Он в «Мой бот». Нажмите на него в списке, чтобы бот торговал по этим правилам.', 'ok', () => hooks.goMine());
 };
 $('#btRun').onclick = runBacktest;
 // the folded form's line: «Запустить снова» is the form's «Запустить» (a second click during a run stops it, as there)
@@ -689,7 +689,7 @@ $('#btVerdict').addEventListener('click', e => {
   // «Прервать» takes the place of «Сравнить»: the second click of a double click within half a second is not a stop (as #btRun)
   if (e.target.closest('[data-rstop]')) { if (btRnd && performance.now() - btRnd.t > 500) btRnd.stop = true; return; }
   // a result kept over a reload has no candles: the comparison comes with a new run
-  if (e.target.closest('[data-rgo]')) { if (btRes?.H) btRandom(btRes); else if (btRes && !btBusy) { if (btStale()) toast('Настройки изменены', 'Нажмите «Запустить» — сравнение посчитается вместе с новым результатом.', 'info'); else runBacktest(); } return; }
+  if (e.target.closest('[data-rgo]')) { if (btRes?.H) btRandom(btRes); else if (btRes && !btBusy) { if (btStale()) toast('Настройки изменены', 'Нажмите «Запустить»: сравнение посчитается вместе с новым результатом.', 'info'); else runBacktest(); } return; }
   const b = e.target.closest('[data-honest]');
   if (!b || btBusy) return;
   // from a hand-made list: the honest top of about its size (the list stays in its field, to go back to)

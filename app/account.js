@@ -2,7 +2,7 @@
 // (syncEarly, awaited at the top level — every module that reads its settings at load imports this one, so the read waits for
 // it), sign-in through the Telegram bot and the profile sync. What ran at load in the page is start(), called by the page at
 // the same place as before.
-import {$, load, save, toast, ask, esc, sleep, setOnSaved, winOpen, winClosed, winTop} from './core.js';
+import {$, load, save, toast, errText, ask, esc, sleep, setOnSaved, winOpen, winClosed, winTop} from './core.js';
 
 // ---------- the session and the first look at the profile (accounts; docs/PLAN-UNTANGLE-accounts.md, fixes 3 and 4) ----------
 // Both run before anything below reads its settings: a signed-in page puts the profile's newer values into storage first.
@@ -278,10 +278,10 @@ async function deleteProfile() {
   try {
     if (AUTH.exp - Date.now() < 60e3) await refreshSession();
     await authFn({op:'delete'}, AUTH?.at);
-  } catch (e) { return toast('Не удалось удалить профиль', e.message || String(e), 'bad'); }
+  } catch (e) { return toast('Не удалось удалить профиль', errText(e), 'bad'); }
   SYNCV = null; save('sr_sync', null); signedOut();
   hooks.botGone();   // the profile's bot went with it
-  toast('Профиль удалён', 'Настройки остались только в этом браузере', 'ok');
+  toast('Профиль удалён', 'Настройки остались только в этом браузере', 'info');
 }
 // «Выйти на всех устройствах» asks first, and says what is true: this device is out at once; the others are told by the
 // server (it ends every session) and drop out at their next token renewal — unless that request didn't get through
@@ -373,7 +373,7 @@ async function syncStartNow(atStart) {
     if (send.length) { send.forEach(k => syncDirty.add(k)); clearTimeout(syncTimer2); await syncPush(); }
     if (take.length) {
       if (atStart) syncApply(take);   // reloads
-      else toast('Настройки изменены на другом устройстве', 'Нажмите, чтобы применить их здесь', 'info', () => syncApply(take, true), 15000);
+      else toast('Настройки изменены на другом устройстве', '', 'info', () => syncApply(take, true), 15000, 'Применить здесь');
     }
     return;
   }
@@ -411,9 +411,9 @@ async function syncCheck() {   // back to the tab or to the network: another dev
   if (!syncMeta()) return;   // versions as this device's tabs keep them: another tab's own push is not «another device»
   rows = rows.filter(r => SYNC.has(r.key) && r.version > (SYNCV.v[r.key] || 0));
   if (!rows.length) return;
-  toast('Настройки изменены на другом устройстве', 'Нажмите, чтобы применить их здесь', 'info', async () => {
+  toast('Настройки изменены на другом устройстве', '', 'info', async () => {
     try { syncApply(await stateRows(true, rows.map(r => r.key)), true); } catch { toast('Не удалось загрузить настройки', 'Проверьте интернет', 'bad'); }
-  }, 15000);
+  }, 15000, 'Применить здесь');
 }
 
 // ---------- what ran at load (the page calls start() where these sections used to be) ----------

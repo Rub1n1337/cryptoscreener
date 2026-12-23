@@ -518,8 +518,8 @@ class Pane {
       // If spot fails too (a mistyped #charts/SYM), the previous coin comes back on futures (prevSym + prevMkt)
       const toSpot = this.toSpot; this.toSpot = false;
       if (toSpot && missing && this.mkt === 'fut') { K.toast(`${K.base(bad)} нет на фьючерсах Binance`, 'Открыл спот.', 'info'); this.prevSym = back; this.prevMkt = 'fut'; this.mkt = 'spot'; this.autoSpot = true; savePanes(); syncBar(); this.label(); this.restart(); return; }
-      if (!back && this.prevMkt) { const m0 = this.prevMkt; this.prevMkt = null; K.toast(`${K.base(bad)} нет на ${this.mkt === 'fut' ? 'фьючерсах' : 'споте'} Binance`, 'Вернул прежний рынок.', 'bad'); this.mkt = m0; savePanes(); syncBar(); this.label(); this.restart(); return; }
-      K.toast(back && missing ? `Монеты ${K.base(bad)} нет на ${this.mkt === 'fut' ? 'фьючерсах' : 'споте'} Binance` : 'Не удалось загрузить свечи', back ? `Вернул ${K.base(back)}.${missing ? ' Пишите тикер, например SOL или PEPE.' : ''}` : `${bad}: ${e.message || e}`, 'bad');
+      if (!back && this.prevMkt) { const m0 = this.prevMkt; this.prevMkt = null; K.toast(`${K.base(bad)} нет на ${this.mkt === 'fut' ? 'фьючерсах' : 'споте'} Binance`, 'Вернул прежний рынок', 'warn'); this.mkt = m0; savePanes(); syncBar(); this.label(); this.restart(); return; }
+      K.toast(back && missing ? `Монеты ${K.base(bad)} нет на ${this.mkt === 'fut' ? 'фьючерсах' : 'споте'} Binance` : 'Не удалось загрузить свечи', back ? `Вернул ${K.base(back)}.${missing ? ' Пишите тикер, например SOL или PEPE.' : ''}` : `${K.base(bad)}: ${K.netErr(e)}`, back && missing ? 'warn' : 'bad');
       if (back) {
         this.sym = back;
         if (this.prevMkt) { this.mkt = this.prevMkt; this.prevMkt = null; syncBar(); this.label(); }   // back to the market it was on too

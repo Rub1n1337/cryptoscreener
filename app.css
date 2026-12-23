@@ -503,9 +503,11 @@ i.wv{display:block;height:10px}
 .thtip{position:fixed;z-index:95;box-sizing:border-box;width:320px;max-width:calc(100vw - 32px);padding:12px 14px;border-radius:var(--r);background:var(--s3);color:var(--mute);box-shadow:0 0 0 1px var(--line2),var(--shadow);font-size:var(--fs-13);line-height:1.5;text-wrap:pretty}
 :root[data-theme=light] .thtip{background:var(--sheet)}.thtip[hidden]{display:none}.thtip b{font-weight:500;color:var(--text)}.thtip a{display:block;width:max-content;margin-top:8px;color:var(--acc-t);font-size:var(--fs-12);text-decoration:none}.thtip a:hover{text-decoration:underline}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:70;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 32px))}
-.toast{display:flex;gap:10px;align-items:flex-start;background:var(--s2);border:1px solid var(--line2);border-left:3px solid var(--blue);border-radius:var(--r);padding:11px 14px;box-shadow:var(--shadow);font-size:13px;animation:tin var(--dur-2) var(--ease);cursor:pointer}
-.toast.ok{border-left-color:var(--lo)}.toast.bad{border-left-color:var(--up)}.toast.warn{border-left-color:var(--acc)}
-.toast b{display:block;margin-bottom:2px}.toast .mute{font-size:12px}
+.toast{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;font-size:var(--fs-13);line-height:18px;animation:tin var(--dur-2) var(--ease);cursor:pointer}
+.t-d{flex:none;width:8px;height:8px;margin-top:5px;border-radius:50%;background:var(--faint)}.toast.ok .t-d{background:var(--lo)}.toast.bad .t-d{background:var(--up)}.toast.warn .t-d{background:var(--acc)}
+.t-b{flex:1;min-width:0;overflow-wrap:anywhere}.toast b{display:block;font-weight:400;color:var(--text)}.toast .mute{margin-top:2px;font-size:var(--fs-12);line-height:16px;color:var(--faint)}
+/* a failure stays until closed: a press anywhere does it, the keyboard and a screen reader have a button */
+.toast .t-x:not(:focus-visible){position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .toast{transition:transform var(--dur-1) var(--ease),opacity var(--dur-1) var(--ease)}.toast.out{transform:translateX(20px);opacity:0;pointer-events:none}   /* leaves quicker than it came */
 @keyframes tin{from{transform:translateY(10px);opacity:0}}
 
@@ -1034,20 +1036,28 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 /* profile form: sticky "unsaved changes" bar */
 /* events popover under the bell */
 #ntf{position:relative}
-.nbadge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--sig-up);color:#fff;font-size:11px;font-weight:600;line-height:16px;box-shadow:0 0 0 2px var(--bg)}
+.nbadge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-size:10px;font-weight:600;line-height:16px;box-shadow:0 0 0 2px var(--bg)}
 .evp{position:fixed;top:64px;right:16px;z-index:45;width:min(380px,calc(100vw - 32px));background:var(--s2);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .evp:not(.open){display:none}
-.evh{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
-.evh button{height:32px;font-size:12px;background:transparent;border-color:transparent;color:var(--blue)}
-.evl{max-height:min(420px,60vh);overflow:auto;padding:6px}
-.evi{display:flex;gap:10px;align-items:flex-start;width:100%;height:auto;min-height:44px;padding:9px 10px;border:0;background:transparent;text-align:left;justify-content:flex-start;border-radius:var(--r);font-weight:400}
-.evi:hover{background:var(--s3);border:0}
-.evi>i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:0 0 auto;background:var(--blue)}.evi>i.ok{background:var(--lo)}.evi>i.bad{background:var(--up)}.evi>i.warn{background:var(--acc)}
-.evt{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12px;color:var(--mute)}.evt b{font-size:13px;font-weight:600;color:var(--text)}
-.evi:not(.new) .evt b{font-weight:500;color:var(--mute)}
-.evi.new .evt b::after{content:"новое";margin-left:8px;font-size:11px;font-weight:600;color:var(--blue);text-transform:uppercase;letter-spacing:.04em}
-.evempty{padding:22px 12px;text-align:center;color:var(--mute);font-size:13px}
-.evf{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}.evf button{height:32px;font-size:12px;flex:0 0 auto}
+/* the list under the bell on a computer and a tablet (canvas Market with the bell open): the mark's colour says the side, a gold dot what is new */
+@media(min-width:701px){#evpIn{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}body:has(#market.bx) .evp{z-index:59}}   /* over the full chart: opened from a message */
+.evh{flex:none;display:flex;align-items:center;gap:8px;padding:14px 16px 10px;font-size:var(--fs-12);line-height:18px;color:var(--faint)}.evh b{font-size:var(--fs-14);font-weight:500;color:var(--text)}
+.evp :is(.evh,.evtabs) button{position:relative;height:auto;min-height:0;border:0;background:none;box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute)}.evp :is(.evh,.evtabs) button::after{content:"";position:absolute;inset:-8px -3px}
+.evp .evh button{margin-left:auto;padding:0}.evp .evh button:disabled{opacity:1;color:var(--faint)}
+.evtabs{flex:none;display:flex;gap:6px;padding:0 16px 10px}.evp .evtabs button{padding:4px 10px;line-height:15px;border-radius:var(--r-pill)}.evp .evtabs button[aria-pressed=true]{background:var(--s2);color:var(--text)}
+@media(hover:hover){.evp .evh button:not(:disabled):hover,.evp .evtabs button:hover{color:var(--text)}.evp .evi:hover{background:var(--hov)}}
+.evl{flex:0 1 auto;min-height:120px;max-height:420px;overflow:auto;overscroll-behavior:contain}
+.evp .evi{display:flex;gap:12px;align-items:flex-start;justify-content:flex-start;width:100%;height:auto;padding:12px 16px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;text-align:left;white-space:normal;font-weight:400;color:var(--text)}
+.evp .evi.new{background:color-mix(in srgb,var(--acc) 4%,transparent)}.evp .evi:focus-visible{outline-offset:-2px}
+.evi>i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--s2);color:var(--mute);font-style:normal;font-size:var(--fs-12)}
+.evi>i.up{background:var(--lo-tint);color:var(--lo)}.evi>i.dn{background:var(--up-tint);color:var(--up)}.evi>i.gold{color:var(--acc)}
+.evt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:var(--fs-12);line-height:16px;color:var(--faint)}.evt b{font-size:var(--fs-13);line-height:1.4;font-weight:400;color:var(--text);overflow-wrap:anywhere}.evi:not(.new) .evt b{color:var(--mute)}
+.evw{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:var(--fs-12);line-height:16px;color:var(--faint)}.evi.new .evw::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.evempty{padding:22px 16px;border-top:1px solid var(--line);text-align:center;color:var(--mute);font-size:var(--fs-13)}
+.evn{flex:none;padding:10px 16px;border-top:1px solid var(--line);font-size:var(--fs-12);line-height:15px;color:var(--faint)}
+.evf{flex:none;display:flex;gap:12px;align-items:center;justify-content:space-between;height:44px;padding:0 16px;border-top:1px solid var(--line);font-size:var(--fs-12);color:var(--mute)}
+.evp .evf button{position:relative;flex:none;width:88px;height:28px;min-height:0;padding:0;border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none;color:var(--text);font-size:var(--fs-12);font-weight:400}.evp .evf button::after{content:"";position:absolute;inset:-8px 0}
+@media(hover:hover){.evp .evf button:hover{box-shadow:inset 0 0 0 1px var(--line2)}}
 /* journal: change chips and the one-line takeaway */
 .dchip{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
 .dchip.pos{background:var(--lo-tint)}.dchip.neg{background:var(--up-tint)}
@@ -1281,7 +1291,7 @@ th{border-bottom-color:var(--glass-top)}
 /* menus, dialogs, toasts: frosted where the browser can blur, solid otherwise. Toasts keep their coloured left edge */
 .cmdbox,.dlgbox,.mbox,.evp,.guard,.toast{background:var(--control-shine),var(--s1);box-shadow:var(--glass-inset),var(--glass-shadow)}
 .cmdbox,.dlgbox,.mbox,.evp,.guard,.toast{background-image:var(--control-shine),linear-gradient(115deg,var(--glass-warm),transparent 32%,transparent 78%,var(--glass-cool))}
-.cmdbox,.dlgbox,.mbox,.evp,.guard{border-color:var(--glass-line2)}.toast{border-top-color:var(--glass-line2);border-right-color:var(--glass-line2);border-bottom-color:var(--glass-line2)}
+.cmdbox,.dlgbox,.mbox,.evp,.guard{border-color:var(--glass-line2)}
 .cmdbox:focus-within,.dlgbox:focus-within{border-color:var(--light-edge)}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .cmdbox,.dlgbox,.mbox,.evp,.guard,.toast{background-color:var(--glass-fill);backdrop-filter:blur(var(--glass-blur)) saturate(115%);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(115%)}
@@ -1370,8 +1380,6 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 @media (hover:hover){.dlga button:not(.primary,.danger):hover{background:var(--hov);color:var(--text)}}
 button.danger,button.danger:hover{background:var(--up);border-color:var(--up);color:var(--on-up);filter:none}
 @media (hover:hover){button.danger:where(:not(:disabled)):hover{background:color-mix(in srgb,var(--up) 88%,var(--text));border-color:transparent}}
-/* toasts: a coloured mark says what kind; no coloured edge, the same frame as a window */
-.toast{border-left:0;padding:var(--sp3) var(--sp4)}
 /* the backdrop: the canvas's veil, no blur of the page (the window itself is the glass) */
 .modal,.cmdk:not(.drw){background:var(--backdrop)}
 .modal{backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -1572,10 +1580,6 @@ html.win-open{overflow:hidden}
 /* the events: a popover under (or beside) the bell; a phone — a page of its own («events on a phone» below) */
 @media (prefers-reduced-motion:reduce){.evp.open{animation:none!important;transition:none!important}}
 
-/* the bell's filters: Все / Сигналы / Боты / Уровни, with the number of unread in each */
-.evp .seg.evtabs{display:flex;width:auto;margin:var(--sp2) var(--sp2) 0}
-.evp .seg.evtabs .tab{flex:1 1 0;min-width:0;justify-content:center;gap:4px;padding:0 4px}
-.evf button{min-width:96px}
 
 /* ---------- v4 wave 4: «Рынок» (docs/PLAN-V4.md, wave 4; DESIGN-RULES §17). The page's header line, the verdict (radar,
    «Настроение рынка» with the regime, four counts), the bot's line with the events, the table's column tabs and the small
@@ -3220,7 +3224,8 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
 .tgq{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:var(--fs-13);line-height:normal;color:var(--mute)}.tgq span{color:var(--faint)}.tgq select{width:64px!important;padding:0 10px!important}
 .tgm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tgm .inp{display:flex;align-items:center;padding:0 10px}:is(.tgq,.tgm).off{opacity:.6}.tgq.off select{opacity:1}
 .tgrep{align-self:flex-start;height:auto;min-height:32px;padding:6px 14px;border:0;background:var(--s2);box-shadow:none;font-size:var(--fs-13);font-weight:400;text-align:left}
-.toast .t-act{flex:none;margin-left:auto;align-self:center;height:28px;padding:0 4px;border:0;background:none;box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute)}
+.toast :is(.t-act,.t-x:focus-visible){position:relative;flex:none;margin-left:auto;align-self:center;height:28px;min-height:0;padding:0 4px;border:0;background:none;box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute);white-space:nowrap}.toast.warn .t-act{color:var(--acc)}.toast .t-act::after{content:"";position:absolute;inset:-10px -10px}
+@media(hover:hover){.toast .t-act:hover{color:var(--text)}}
 @media(pointer:coarse){.drwbox{--fh:44px!important}.tgq select{width:76px!important}.drwbox .dseg button{height:38px}.drwf button{height:44px}}
 @media(max-width:700px){
   .cmdk.drw{align-items:flex-end}.drw .drwbox{--dx:16px!important;width:100%!important;height:auto;max-height:calc(100dvh - 24px);border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd)}

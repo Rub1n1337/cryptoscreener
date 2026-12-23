@@ -81,8 +81,24 @@ const coin = sym => { const b = base(sym), l = b.toLowerCase(); let h = 0; for (
 // title and body are plain text (the same go to the browser's Notification): escaped here, so a server's error message can't
 // put markup on the page. A function declaration, not esc: toast may run before esc is defined further down
 function plainHtml(s) { return String(s).replace(/[<>&"]/g, c => ({"<":"&lt;", ">":"&gt;", "&":"&amp;", '"':"&quot;"}[c])); }
-// in-app toasts: kind = ok | bad | warn | info; click runs onClick
-function toast(title, body = '', kind = 'info', onClick, ms = 5000, act = '') {   // 5 s: the canvas board «Окна и сообщения»; act: the word for what a press does («Повторить»)
+// a sum with a sign in a plain text: green or red (the text is escaped here)
+const moneyHtml = s => plainHtml(s).replace(/([+−])\$\d[\d\u00a0]*(\.\d+)?/g, (x, g) => `<span class="num ${g === '+' ? 'pos' : 'neg'}">${x}</span>`);
+// one style for every message (owner 23.12): a capital first, a full stop only where there is more than one sentence
+const oneStyle = s => { const t = String(s).trim(), u = t.slice(0, 1).toUpperCase() + t.slice(1);
+  return /[.!?…]\s+[«A-ZА-ЯЁ]/.test(u) ? /[.!?…]$/.test(u) ? u : u + '.' : u.replace(/([^.])\.$/, '$1'); };
+// why a request to our server failed, in plain words; the technical text goes to the console only
+function errText(e) {
+  const m = String(e?.message || e || '');
+  if (/[а-яё]/i.test(m)) return m;
+  console.warn(e);
+  return /timed? ?out|abort/i.test(m + (e?.name || '')) ? 'Сервер не ответил вовремя. Попробуйте ещё раз.' : /fetch|network|load failed/i.test(m) ? 'Нет связи с сервером' : 'Сервер ответил ошибкой. Попробуйте ещё раз.';
+}
+const NUM_W = ['', '', 'Два', 'Три', 'Четыре', 'Пять', 'Шесть', 'Семь', 'Восемь', 'Девять'], numWord = n => NUM_W[n] || String(n);
+const coinList = syms => { const L = [...new Set(syms)].map(base); return L.length < 2 ? L.join('') : L.length > 4 ? `${L.slice(0, 3).join(', ')} и ещё ${L.length - 3}` : `${L.slice(0, -1).join(', ')} и ${L.at(-1)}`; };
+// in-app toasts (canvas «Окна и сообщения»): kind = ok | bad | warn (gold: a signal, a trade, a warning) | info. onClick runs by the word
+// on the right only (act), a press elsewhere closes the message. It stays while the pointer is on the stack; a failure stays
+// until it is closed or something succeeds after it
+function toast(title, body = '', kind = 'info', onClick, ms = 5000, act = onClick ? 'Открыть' : '') {
   // the same message twice at once is noise: keep the one already on screen
   const key = title + '\n' + body;
   const dup = [...$('#toasts').children].find(t => t.dataset.key === key && !t.classList.contains('out'));
@@ -91,12 +107,18 @@ function toast(title, body = '', kind = 'info', onClick, ms = 5000, act = '') { 
   const el = document.createElement('div');
   el.dataset.key = key;
   el.className = 'toast ' + kind;
-  el.innerHTML = `<svg class="i" style="color:var(--${kind === 'ok' ? 'lo' : kind === 'bad' ? 'up' : kind === 'warn' ? 'acc' : 'blue'})"><use href="#i-${kind}"/></svg><div><b>${plainHtml(title)}</b>${body ? `<div class="mute">${plainHtml(body)}</div>` : ''}</div>${act ? `<button class="t-act">${esc(act)}</button>` : ''}`;
-  const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 200); };
-  el.onclick = () => { onClick?.(); kill(); };
-  $('#toasts').prepend(el);
-  while ($('#toasts').children.length > 4) $('#toasts').lastChild.remove();
-  setTimeout(kill, ms);
+  el.innerHTML = `<i class="t-d"></i><div class="t-b"><b>${plainHtml(title)}</b>${body ? `<div class="mute">${moneyHtml(oneStyle(body))}</div>` : ''}</div>${act ? `<button class="t-act">${plainHtml(act)}</button>` : ''}${kind === 'bad' ? '<button class="t-x" aria-label="Закрыть сообщение">Закрыть</button>' : ''}`;
+  const box = $('#toasts'), kill = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 200); };
+  /** @type {any} */ (el).kill = kill;
+  el.onclick = e => { const go = /** @type {Element} */ (e.target).closest('.t-act') && !el.classList.contains('out'); kill(); if (go) onClick?.(); };
+  // something worked: the failures before it are over
+  if (kind === 'ok') box.querySelectorAll('.toast.bad').forEach(t => /** @type {any} */ (t).kill?.());
+  box.prepend(el);
+  // the oldest goes first, a failure last
+  while (box.children.length > 4) ([...box.children].reverse().find(t => !t.classList.contains('bad') && t !== el) || box.lastChild).remove();
+  const held = () => matchMedia('(hover:hover)').matches && box.matches(':hover') || el.contains(document.activeElement);
+  const due = () => held() ? setTimeout(due, 1200) : kill();
+  if (kind !== 'bad') setTimeout(due, ms);
 }
 
 const BASES = ['https://data-api.binance.vision', 'https://api.binance.com'];
@@ -363,5 +385,5 @@ function tickLive() {
   });
 }
 
-export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
+export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
   money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};

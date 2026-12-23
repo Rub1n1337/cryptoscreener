@@ -121,9 +121,9 @@ jobs:
       matrix:
         include:
           - part: screens
-            maps: --skip=chart-full,chart-book,chart-grid,chart-ind,chart-cfg,trade,market-pop,radar,bot-ask,bot-form,bot-guard,bot-guard-bad,bot-telegram,signin,gate,intro,profile,cmdk,cmdk-soft,changes,help,legal,states,away,calendar,calendar-bt,journal-coins,shell-top
+            maps: --skip=chart-full,chart-book,chart-grid,chart-ind,chart-cfg,trade,market-pop,radar,bot-ask,bot-form,bot-guard,bot-guard-bad,bot-telegram,signin,gate,intro,profile,cmdk,cmdk-soft,changes,help,legal,states,away,calendar,calendar-bt,journal-coins,shell-top,events-desk
           - part: windows
-            maps: --only=trade,market-pop,radar,bot-ask,bot-form,bot-guard,bot-guard-bad,bot-telegram,signin,gate,intro,profile,cmdk,cmdk-soft,changes,help,legal,states,away,calendar,calendar-bt,journal-coins,shell-top
+            maps: --only=trade,market-pop,radar,bot-ask,bot-form,bot-guard,bot-guard-bad,bot-telegram,signin,gate,intro,profile,cmdk,cmdk-soft,changes,help,legal,states,away,calendar,calendar-bt,journal-coins,shell-top,events-desk
           - part: charts
             maps: --only=chart-full,chart-book,chart-grid,chart-ind,chart-cfg
     steps:

@@ -183,7 +183,7 @@ function setTool(t) {
 function toolAct(z, btn) {
   const p = act();
   if (z === 'undo') undo(); if (z === 'redo') redo();
-  if (z === 'clear') { if (!drw(p.sym).length) { K.toast('Построений нет', `На ${K.base(p.sym)} нечего убирать.`, 'info'); return; } mutate(p.sym, a => a.length = 0); K.toast('Построения убраны', 'Вернуть — ↶ или Ctrl+Z.', 'ok'); }
+  if (z === 'clear') { if (!drw(p.sym).length) { K.toast('Построений нет', `На ${K.base(p.sym)} нечего убирать.`, 'info'); return; } const was = drw(p.sym).slice(); mutate(p.sym, a => a.length = 0); K.toast('Построения убраны', '', 'info', () => putBack(p.sym, was), 5000, 'Вернуть'); }
   if (z === 'mag') setPref('mag', !prefs.mag);
   if (z === 'hide') setPref('hide', !prefs.hide);
   if (z === 'snap') snapshot();
@@ -365,13 +365,13 @@ function saveSet(id) {
     if (old) Object.assign(old, s); else L.push(s);
     p.set = s.id;
   }
-  K.save('sr_bsets', L); saveBinds(); syncSet(); closePop(); K.toast(id ? 'Набор переименован' : 'Набор сохранён', `«${n}» — в окошке «Наборы», раздел «Свои».`, 'ok');
+  K.save('sr_bsets', L); saveBinds(); syncSet(); closePop(); if (!id) K.toast('Набор сохранён', `«${n}» — в окошке «Наборы», раздел «Свои»`, 'ok');
 }
 function delSet(id) {
   const L = ownSets(), i = L.findIndex(x => x.id === id); closePop(); if (i < 0) return;
   const [s] = L.splice(i, 1); K.save('sr_bsets', L); syncSet();
   // the charts keep the set's id: without the set it reads as none, and «вернуть» brings both back
-  K.toast('Набор удалён', `«${s.n}». Нажмите, чтобы вернуть.`, 'ok', () => { const a = ownSets(); if (!a.some(x => x.id === s.id)) { a.splice(Math.min(i, a.length), 0, s); K.save('sr_bsets', a); } syncSet(); });
+  K.toast(`Набор «${s.n}» удалён`, '', 'info', () => { const a = ownSets(); if (!a.some(x => x.id === s.id)) { a.splice(Math.min(i, a.length), 0, s); K.save('sr_bsets', a); } syncSet(); }, 5000, 'Вернуть');
 }
 // the coin card has no room for nine drawing buttons: «Рисование» lists them with names and keys
 // v4 Г4: in the order of ChartFull's tool rail (ChartPhone's sheet «Рисование»); the new ones have no key
@@ -497,11 +497,14 @@ function saveNote() {
   else mutate(p.sym, a => a.push({type:'note', t:pt.t, p:pt.p, text, col}));
   closePop(); noteDraft = null;
 }
+// «Вернуть» in a message: what was removed comes back beside whatever was drawn since (undo would take the latest step instead)
+const putBack = (sym, list) => mutate(sym, a => { for (const o of list) if (!a.some(x => JSON.stringify(x) === JSON.stringify(o))) a.push(o); });
 function delObj() {
   const {p, edit} = noteDraft || {}; if (!edit) return;
-  if (edit.type === 'level') { setLevels(p.sym, lvOf(p.sym).filter(v => v !== edit.p)); closePop(); noteDraft = null; K.toast('Уровень удалён', 'Вернуть — ↶ или Ctrl+Z.', 'ok'); return; }
+  const sym = p.sym;
+  if (edit.type === 'level') { setLevels(p.sym, lvOf(p.sym).filter(v => v !== edit.p)); closePop(); noteDraft = null; K.toast(`Уровень ${K.fp(edit.p)} удалён`, '', 'info', () => { const L = lvOf(sym); if (!L.includes(edit.p)) setLevels(sym, [...L, edit.p]); }, 5000, 'Вернуть'); return; }
   mutate(p.sym, a => { const i = a.indexOf(edit); if (i >= 0) a.splice(i, 1); }); closePop(); noteDraft = null;
-  K.toast({note:'Заметка удалена', frvp:'Профиль участка удалён', fib:'Уровни Фибоначчи удалены', raff:'Канал Раффа удалён', trend:'Трендовая линия удалена', ray:'Луч удалён', rect:'Прямоугольник удалён'}[edit.type] || 'VWAP удалён', 'Вернуть — ↶ или Ctrl+Z.', 'ok');
+  K.toast({note:'Заметка удалена', frvp:'Профиль участка удалён', fib:'Уровни Фибоначчи удалены', raff:'Канал Раффа удалён', trend:'Трендовая линия удалена', ray:'Луч удалён', rect:'Прямоугольник удалён'}[edit.type] || 'VWAP удалён', '', 'info', () => putBack(sym, [edit]), 5000, 'Вернуть');
 }
 function wirePop() {
   const pop = $('#bPop');
