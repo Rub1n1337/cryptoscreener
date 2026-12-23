@@ -78,7 +78,9 @@
     {"id":"try","what":"«Проверить: …»","in":["LearnPhone","LearnPhoneLight","Learn320","Learn360","Learn430"],"board":"article > a","site":"#learn .ltry button >> nth=0","props":{"Learn320":["x","w","radius","bg","color","fs","fw"],"default":["x","w","h","radius","bg","color","fs","fw"]}},
     {"id":"q","what":"вопрос","in":["LearnPhone","LearnPhoneLight","Learn320","Learn360","Learn430"],"board":"fieldset","site":"#learn .lq >> nth=0","props":["x","w","radius","bg","pad","border"]},
     {"id":"q-t","what":"текст вопроса","in":["LearnPhone","LearnPhoneLight","Learn320","Learn360","Learn430"],"board":"fieldset legend","site":"#learn .lq legend >> nth=0","rel":"q","props":["x","y","fs","fw","color"]},
-    {"id":"op","what":"ответ","in":["LearnPhone","LearnPhoneLight","Learn320","Learn360","Learn430"],"board":"fieldset button >> nth=0","site":"#learn .lqa button >> nth=0","rel":"q","props":["x","w","h","radius","bg","border","bw","color","fs","fw"]},
+    {"id":"op","what":"ответ","in":["LearnPhone","LearnPhoneLight","Learn320","Learn360","Learn430"],"board":"fieldset button >> nth=0","site":"#learn .lqa button >> nth=0","rel":"q","props":["x","w","h","radius","bg","border","bw","color","fs","fw"]}
+  ],
+  "known": [
     {"row":"next","prop":"text","owner":"2026-12-23","why":"стрелка — иконка, а не символ шрифта («Да, все семь»)"}
   ]
 }
