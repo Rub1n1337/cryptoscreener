@@ -3931,4 +3931,5 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 @media(max-width:360px){#cpanel .chead :is(.ct-q,.ct-tf){display:none}.dseg[data-for=pfSide] button{font-size:var(--fs-12);padding-inline:2px}}
 .tp-dl{display:inline-grid;place-items:center;vertical-align:middle;width:28px;height:28px;min-width:0;min-height:0;margin:-4px 0 -4px 6px;padding:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;color:var(--mute)}
 .tp-dl.hidden{display:none}.tp-dl .i{width:14px;height:14px}@media(hover:hover){.tp-dl:hover{background:var(--hov);color:var(--text)}}
-@media(pointer:coarse){.tp-dl{width:40px;height:40px;margin-block:-10px}}
+@media(pointer:coarse){.tp-dl{position:relative}.tp-dl::after{content:"";position:absolute;inset:-6px}}   /* 40 for a finger, the title's line as it was */
+@media(max-width:700px){#jclosedP .tp-dl{display:none}}   /* there the button is under the list (.tp-dlp) */

@@ -1634,6 +1634,8 @@ scenario('trade-neighbours', async () => {
   // a reload keeps the place and the rows shown; a press on the open section's tab still goes to the top
   await A.evaluate(() => document.querySelector('#jclosedP [data-tmore]').click()); await quiet(A); await A.evaluate(() => scrollTo({ top: 1800, behavior: 'instant' })); await quiet(A); const y = await A.evaluate(() => scrollY); ok(y > 1500, 'deep in the list: ' + y);
   await A.reload(); await ready(A); await until(A, y => Math.abs(scrollY - y) < 3, y, 'the place is back'); eq(await A.evaluate(() => document.querySelectorAll('#jclosed tr.row').length), 70, 'so are the rows');
+  // one button for the file at any width and in any view
+  for (const w of [1440, 1024, 390]) { await A.setViewportSize({ width: w, height: 844 }); for (const v of ['list', 'cal', 'coins']) { await A.evaluate(v => document.querySelector(`#jview [data-v=${v}]`).click(), v); await quiet(A); eq(await A.evaluate(() => [...document.querySelectorAll('#jclosedP :is(.tp-dl,.tp-dlp)')].filter(b => b.getClientRects().length).length), 1, `the file's button: ${w}, ${v}`); } }
 });
 scenario('market-place', async () => {
   const srv = fakeServer(), A = await tab(await context(srv, {})); await A.setViewportSize({ width: 1440, height: 900 }); await quiet(A);
