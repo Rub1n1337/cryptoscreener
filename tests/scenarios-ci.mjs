@@ -512,7 +512,12 @@ scenario('full-draw', async () => {
 // the full chart's own buttons (owner 23.12): the coin's name opens the list with the cursor in its search, the market and the candle in one
 // press, «Вид» and «Период», the book's parts in its settings, «Отменить» / «Повторить» out while there is nothing to undo
 scenario('full-buttons', async () => {
-  const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx), q = f => A.evaluate(f), on = s => A.evaluate(s => [...document.querySelectorAll(s)].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent.trim()), s);
+  const srv = fakeServer(), ctx = await context(srv, {});
+  // futures: candles made here (Binance refuses GitHub's machines), nothing else
+  await ctx.route(/^https:\/\/fapi\.binance\.com\//, r => { const u = new URL(r.request().url()); if (!/klines$/.test(u.pathname)) return /premiumIndex/.test(u.pathname) ? r.fallback() : json(r, []);
+    const H = 36e5, end = Math.floor(Math.min(+u.searchParams.get('endTime') || Date.now(), Date.now()) / H) * H, n = Math.min(500, +u.searchParams.get('limit') || 500);
+    return json(r, Array.from({ length: n }, (_, i) => { const t = end - (n - 1 - i) * H, c = 1800 + Math.sin(t / H / 9) * 40; return [t, c - 3, c + 8, c - 8, c, 100, t + H - 1, 180000, 50, 50, 90000, 0].map((v, j) => [0, 6, 8].includes(j) ? v : String(v)); })); });
+  const A = await tab(ctx), q = f => A.evaluate(f), on = s => A.evaluate(s => [...document.querySelectorAll(s)].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent.trim()), s);
   const full = async () => { if (!await cls(A, '#market', 'bx')) await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#bPanes .bcv') && !!document.querySelector('#bCoinPx b'), null, 'the full screen'); await A.waitForTimeout(400); };
   await full();
   const conf = async () => { const p = (await ls(A, 'sr_bpanes'))[0]; return [p.sym, p.mkt, p.tf, p.range]; };
@@ -523,7 +528,6 @@ scenario('full-buttons', async () => {
   await click(A, '#bListTabs [data-bl=down]'); eq(await on('#bListTabs [data-bl]'), ['Падают'], 'one filter at a time');
   // the market and the candle
   await click(A, '#bTfs [data-tf="1h"]'); await quiet(A); eq([await conf(), await on('#bTfs [data-tf]')], [['ETHUSDT', 'spot', '1h', 0], ['1ч']], '1 hour');
-  // (read at once: the fake server has no futures candles, so the chart may go back to spot by itself)
   eq(await q(() => { document.querySelector('#bMkt [data-mkt=fut]').click(); return [JSON.parse(localStorage.sr_bpanes)[0].mkt, document.querySelector('#bMkt .tab.on').textContent]; }), ['fut', 'Фьючерсы'], 'futures'); await click(A, '#bMkt [data-mkt=spot]'); await until(A, () => document.querySelector('#bMkt .tab.on').textContent === 'Спот' && !document.querySelector('#bCoinPx.wait'), null, 'back on spot');
   // «Период»: the last days, then a day of the past, then back to the latest candle
   const per = () => q(() => document.querySelector('#bRangeBtn').innerText.replace(/\s+/g, ' ').trim()); await A.waitForTimeout(500);
