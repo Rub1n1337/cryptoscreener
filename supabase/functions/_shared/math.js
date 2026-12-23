@@ -311,7 +311,9 @@ export const closedCloses = (K, tf, now) => K.filter(k => +k[0] + TFMS[tf] <= no
 
 // ---------- strategies ----------
 // S.strategy: 'revert' (bounce off a band back to the centre, default), 'revert_trend' (bounce only in the direction
-// of the channel's trend), 'breakout' (trade in the direction of a fresh close beyond a band). S.longOnly skips shorts.
+// of the channel's trend), 'breakout' (trade in the direction of a fresh close beyond a band). S.longOnly skips shorts,
+// S.shortOnly — longs (the backtest's «только SHORT»; the bots' profiles do not have it). 'switch' under shortOnly trades the flat
+// market's bounces off the upper band only: its breakouts are LONG by the strategy itself.
 export const STRATEGIES = { revert: 'Отскок от полосы', revert_trend: 'Отскок по тренду', breakout: 'Пробой полосы', switch: 'Переключатель по режиму рынка' };
 // 'switch': BTC flat → bounce off a band; BTC trending up → breakout, LONG only; BTC trending down → stay out.
 // An unknown regime (BTC's candles did not load) stays out too: no data is not a flat market. Before 2.37 it traded bounces then.
@@ -341,7 +343,7 @@ export function wants(r, S) {
     side = r.side === 'low' ? 'LONG' : 'SHORT';
     if (st === 'revert_trend' && !(side === 'LONG' ? r.slope > 0 : r.slope < 0)) side = null;
   }
-  if (side === 'SHORT' && longOnly) return null;
+  if (side === 'SHORT' && longOnly || side === 'LONG' && S.shortOnly) return null;
   // optional channel-width filter: a wider channel leaves more room for the move back to the centre
   if (side && S.minWidth && !((r.up - r.lo) / r.mid * 100 >= S.minWidth)) return null;
   // optional trend filter for bounces: only coins that revert to the centre fast enough (T½ ≤ maxHL bars)
@@ -354,7 +356,7 @@ export function snapshot(r, S) {
   return { score: r.score, comps: r.comps, checks: r.checks, z: r.z, pB: r.pB, rsi: r.rsi, hl: isFinite(r.hl) ? r.hl : null,
            exc: r.exc, volX: r.volX, volZ: r.volZ, mid: r.mid, up: r.up, lo: r.lo, atr: r.atr,
            slope: r.slope, brk: r.brk, er: r.er, mkt: r.mkt ?? null, regime: regimeOf(r.mkt, S),
-           settings: { method: S.method, N: S.N, k: S.k, tf: S.tf, minScore: S.minScore, strategy: S.strategy || 'revert', longOnly: !!S.longOnly, maxHL: S.maxHL || 0,
+           settings: { method: S.method, N: S.N, k: S.k, tf: S.tf, minScore: S.minScore, strategy: S.strategy || 'revert', longOnly: !!S.longOnly, ...(S.shortOnly ? { shortOnly: true } : {}), maxHL: S.maxHL || 0,
                        rr: S.rr || 0, risk: S.risk ?? RISK, lev: S.lev ?? 1, minWidth: S.minWidth || 0, erMax: S.erMax ?? 0.15,
                        regimeOnly: S.regimeOnly || (S.flatOnly ? 'flat' : 'any'), regimeSrc: S.regimeSrc || 'btc', coinErMax: S.coinErMax || 0, timeStop: S.timeStop ?? TIME_STOP, maxOpen: slotsOf(S),
                        ...(S.fixedRisk ? { fixedRisk: true } : {}) } };
@@ -679,9 +681,9 @@ function studyEntry(ev, Q, sym, balance, S, now, start, mkt) {
   return { id: now + sym, sym, side: ev.side, entry: e, last: e, tp, sl, qty, time: now, tfms: TFMS[S.tf], ts: S.timeStop ?? TIME_STOP,
            risk: Math.abs(e - sl) * qty, snap: { ...snap, lev: e * qty / balance, riskPct: Math.abs(e - sl) * qty / balance * 100 }, note: ev.note };
 }
-// the filters that apply to a study entry: only LONG and the market regime (as wants)
+// the filters that apply to a study entry: the side and the market regime (as wants)
 function studyWants(side, S, mkt) {
-  if (side === 'SHORT' && S.longOnly) return false;
+  if (side === 'SHORT' && S.longOnly || side === 'LONG' && S.shortOnly) return false;
   const reg = regimeOf(mkt, S), only = S.regimeOnly || 'any';
   if (only === 'flat' && reg !== 'flat') return false;
   if (only === 'impulse' && (reg == null || reg === 'flat')) return false;

@@ -1550,6 +1550,51 @@ scenario('channel-window', async () => {
 
 // 23.12: the hint of a table heading (canvas Popovers): shown under a mouse, stays under it, Esc and a sort close it, its link leads to
 // the dictionary also when the heading holds the focus after a sort
+// owner 23.12: the channel's numbers have sliders again — the chart follows the hand, the settings are kept when it is let go
+scenario('channel-sliders', async () => {
+  const A = await tab(await context(fakeServer(), {})), S = async () => { const s = await ls(A, 'sr_settings') || {}; return [s.N, s.k]; }, now = () => A.evaluate(() => ['#N', '#Nv', '#k', '#kv'].map(s => +document.querySelector(s).value));
+  await A.setViewportSize({ width: 1440, height: 900 }); await click(A, '#cset'); await until(A, () => !document.querySelector('#chPop').getAnimations().length, null, 'the window has opened'); await quiet(A);
+  const kept = await S(), b = await A.locator('#N').boundingBox(), y = b.y + b.height / 2, box = () => A.evaluate(() => { const r = document.querySelector('#chPop').getBoundingClientRect(); return [r.top, r.height]; }), b0 = await box();
+  await A.mouse.move(b.x + b.width * .67, y); await A.mouse.down(); await A.mouse.move(b.x + b.width * .5, y, { steps: 8 }); await quiet(A);
+  const [n, nv] = await now(); ok(n === nv && n > 130 && n < 190, 'the number follows the slider: ' + [n, nv]); eq([await S(), await box()], [kept, b0], 'nothing is saved yet, the window stays put');
+  await A.mouse.up(); await quiet(A); eq((await S())[0], n, 'saved when let go');
+  await A.focus('#k'); await A.keyboard.press('ArrowRight'); await quiet(A); eq([(await S())[1], (await now())[3]], [3.1, 3.1], 'a step of the keys');
+  await A.fill('#Nv', '80'); await A.keyboard.press('Enter'); await quiet(A); eq((await now())[0], 80, 'the slider follows the typed number');
+  await A.reload(); await ready(A); eq(await now(), [80, 80, 3.1, 3.1], 'kept over a reload'); await click(A, '#cset'); await click(A, '#reset'); await quiet(A); eq(await now(), [210, 210, 3, 3], '«По умолчанию»');
+});
+// owner 23.12: the page's own scrollbar on the long lists — caught, dragged, pressed beside, over no width; not on a phone, not for the keyboard
+scenario('page-scrollbar', async () => {
+  const srv = fakeServer(), A = await tab(await context(srv, {})); await A.setViewportSize({ width: 1440, height: 900 }); await quiet(A);
+  const at = () => A.evaluate(() => { const b = document.querySelector('#sbar'), t = b.firstElementChild.getBoundingClientRect(); return { on: getComputedStyle(b).display === 'block' && getComputedStyle(b).visibility === 'visible', t: t.top, h: t.height, y: scrollY, max: document.documentElement.scrollHeight - innerHeight }; });
+  const a = await at(); ok(a.on && a.max > 1000 && a.t < 1 && a.h >= 48, 'shown, at the top: ' + JSON.stringify(a));
+  eq(await A.evaluate(() => { const b = document.querySelector('#sbar'); return [document.documentElement.clientWidth, document.documentElement.scrollWidth, b.getAttribute('aria-hidden'), b.querySelectorAll('[tabindex],button,a').length]; }), [1440, 1440, 'true', 0], 'no width, nothing for the keyboard or a screen reader');
+  await A.focus('#mkFind, #cmdbtn').catch(() => {}); const f0 = await A.evaluate(() => document.activeElement.id);
+  await A.mouse.move(1434, a.t + 20); await A.mouse.down(); await A.mouse.move(1300, a.t + 220, { steps: 6 }); await quiet(A); const b = await at();
+  ok(Math.abs(b.t - 200) < 2 && Math.abs(b.y - 200 / (900 - b.h) * b.max) < 3, 'the thumb stays under the pointer, the page follows: ' + JSON.stringify(b));
+  await A.mouse.up(); await A.mouse.move(1300, 700); await quiet(A); eq([(await at()).y, await A.evaluate(() => [document.activeElement.id, String(getSelection())])], [b.y, [f0, '']], 'let go: no more; the focus and the text as they were');
+  await A.mouse.move(1434, 890); await A.mouse.down(); await A.mouse.up(); await quiet(A); const c = await at(); ok(c.y >= c.max - 1, 'a press at the very bottom: the end of the list'); await A.mouse.wheel(0, -500); await quiet(A); ok((await at()).y < c.y, 'the wheel over it scrolls the page');
+  // a filter shortens the list: the bar follows; «Учёба» has none; under a window it is not caught
+  await A.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await click(A, '#mkQs [data-q=sig]'); await quiet(A); const d = await at(); ok(d.max < a.max && (d.max <= 1 ? !d.on : d.h > a.h), 'a shorter list: ' + JSON.stringify(d)); await click(A, '#mkQs [data-q=""]');
+  await A.evaluate(() => { location.hash = '#learn'; }); await quiet(A); eq((await at()).on, false, 'not in «Учёба»'); await A.evaluate(() => { location.hash = '#market'; }); await quiet(A);
+  await A.setViewportSize({ width: 1024, height: 768 }); await quiet(A); eq((await at()).on, false, 'the list scrolls in its own box at 1024');
+  const P = await tab(await context(srv, {}, UID1, true)); eq(await P.evaluate(() => getComputedStyle(document.querySelector('#sbar')).display), 'none', 'a phone');
+});
+// owner 23.12: «Сторона» of the backtest — both, only LONG, only SHORT: one choice, kept over a reload, told in the result; a SHORT-only run is not
+// saved as a profile (the bot has no such rule and would trade both sides)
+scenario('backtest-side', async () => {
+  const A = await btTab(await context(fakeServer())), side = () => A.evaluate(() => document.querySelector('#btSide').value), txt = s => A.evaluate(s => { const e = document.querySelector(s); return e.getClientRects().length || s === '#btStatus' ? e.textContent.trim() : ''; }, s);
+  const set = async (id, v) => { await A.evaluate(([id, v]) => { const e = document.querySelector(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, v]); await quiet(A); };
+  await A.evaluate(() => { document.querySelector('#btAdv').open = true; }); eq([await side(), await A.evaluate(() => [...document.querySelector('#btSide').options].map(o => o.textContent))], ['', ['LONG и SHORT', 'только LONG', 'только SHORT']], 'both at first');
+  await set('#btStrat', 'switch'); await set('#btSide', 'short'); ok(/только LONG.*лишь в боковике/.test(await txt('#btSideHint')) && /^Только SHORT/.test(await txt('#btStratHint')), 'what the switch does with SHORT only');
+  await set('#btReg', 'impulse'); ok(/^Сделок не будет/.test(await txt('#btSideHint')), 'an empty combination is said before the run'); await click(A, '#btRun'); await btDone(A);
+  ok(/^Сделок не будет/.test(await txt('#btChart')), 'and after it'); await set('#btReg', 'any'); await set('#btStrat', 'revert'); eq(await txt('#btSideHint'), '', 'no note for another idea');
+  await set('#btStrat', 'smc_fvg'); await set('#btFvgMin', '0'); await click(A, '#btRun'); await btDone(A);   // the fake candles have an even volume: only an idea without a volume check trades on them
+  eq(await A.evaluate(async () => { const { btRes: r } = await import('/app/backtest.js'); return [r.trades.length > 0, r.trades.every(t => t.side === 'SHORT'), r.settings.shortOnly, r.settings.longOnly]; }), [true, true, true, false], 'only SHORT trades'); ok(/только SHORT/.test(await txt('#btStatus')), 'the result says so'); await set('#btStrat', 'revert');
+  const n = (await ls(A, 'sr_bot'))?.profiles?.length; await click(A, '#btSave'); await until(A, () => /Бот пока не умеет «только SHORT»/.test(document.body.innerText), null, 'not saved, with the reason');
+  eq([await A.evaluate(() => document.querySelector('#dlg').classList.contains('hidden')), (await ls(A, 'sr_bot'))?.profiles?.length], [true, n], 'no question, no profile');
+  await A.reload(); await ready(A); eq(await side(), 'short', 'kept over a reload'); await A.evaluate(() => { location.hash = '#backtest'; }); await quiet(A);
+  await set('#btSide', 'long'); await A.reload(); await ready(A); eq(await side(), 'long', 'the other one too'); await click(A, '#btMine'); await quiet(A); eq(await side(), '', 'other rules put in bring their own side');
+});
 scenario('heading-hint', async () => {
   const A = await tab(await context(fakeServer(), {})), th = k => `#mhead th[data-s="${k}"]`, on = () => A.evaluate(() => { const t = document.querySelector('.thtip'); return !!t && !t.hidden; });
   await A.hover(th('score')); await A.waitForTimeout(600); eq(await on(), true, 'shown'); await A.hover('.thtip'); await A.waitForTimeout(400); eq(await on(), true, 'stays under the mouse');

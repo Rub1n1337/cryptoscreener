@@ -1729,13 +1729,14 @@ html.win-open{overflow:hidden}
 .ch-m button{height:36px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:var(--r-s);background:transparent;box-shadow:none;color:var(--mute);font-size:var(--fs-13);font-weight:400;text-align:left}
 .ch-m button[aria-checked=true]{background:var(--s2);color:var(--text)}.ch-m button .i{width:16px;height:16px;color:var(--acc)}.ch-m button:not([aria-checked=true]) .i{display:none}
 @media(hover:hover){.ch-m button:hover{background:var(--hov);color:var(--text)}}
-.ch-n{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ch-n label{display:flex;flex-direction:column;gap:6px;white-space:nowrap}
-.ch-pop .ch-n input{width:100%;min-width:0;height:34px;min-height:0;box-sizing:border-box;padding:0 10px;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text);font:400 var(--fs-14)/normal var(--mono);-moz-appearance:textfield;appearance:textfield}
+/* a number and its slider under it over the whole width (owner 23.12; the board has the two fields side by side), the indicators' slider (.cf) */
+.ch-n{display:grid;gap:6px}.ch-n .cf{display:flex;flex-direction:column;gap:8px}.ch-n label{display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap}
+.ch-pop .ch-n input[type=number]{width:84px;text-align:right;min-width:0;height:34px;min-height:0;box-sizing:border-box;padding:0 10px;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text);font:400 var(--fs-14)/normal var(--mono);-moz-appearance:textfield;appearance:textfield}
 .ch-n input::-webkit-inner-spin-button{display:none}
 .ch-sw{display:flex;flex-wrap:wrap;gap:10px 20px;padding-top:12px;border-top:1px solid var(--line)}.ch-sw label{display:inline-flex;align-items:center;gap:8px;color:var(--mute);cursor:pointer}
 .ch-pop .mkp-f{display:flex;justify-content:space-between;margin-top:12px}.ch-pop .mkp-f button{width:auto;height:34px;min-height:0;padding:0 14px;border:0;font-size:var(--fs-13);font-weight:500}.ch-pop .mkp-f button:not(.mk-quiet){background:var(--s2)}
 @media(min-width:701px){body>.ch-pop{position:fixed;z-index:61;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:thin}}
-@media(max-width:700px){.ch-pop{width:auto}.ch-m button[aria-checked=true]{background:var(--s1)}.ch-pop :is(.ch-m button,.ch-n input,.mkp-f button){height:44px}.ch-pop .ch-n input{font-size:16px}.ch-sw{flex-direction:column;gap:0}.ch-sw label{justify-content:space-between;min-height:44px;font-size:var(--fs-14)}}
+@media(max-width:700px){.ch-pop{width:auto}.ch-m button[aria-checked=true]{background:var(--s1)}.ch-pop :is(.ch-m button,.ch-n input[type=number],.mkp-f button){height:44px}.ch-pop .ch-n input[type=number]{font-size:16px}.ch-sw{flex-direction:column;gap:0}.ch-sw label{justify-content:space-between;min-height:44px;font-size:var(--fs-14)}}
 /* widths: the radar 92 / 132 / 160; the last trade and all the events from 1440 */
 @media(min-width:701px){.mk-verd{grid-template-columns:auto minmax(0,1fr)}}
 @media(min-width:1100px){.mk-verd{--rad:132px}}
@@ -2395,7 +2396,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 .btform{margin-bottom:12px}.btsec{padding:12px 0;border-top:1px solid var(--line)}.btsec .fields{align-items:flex-end}
 .btform h4{margin:0 0 12px;font-size:var(--fs-13);line-height:normal;font-weight:500;letter-spacing:normal;text-transform:none;color:var(--text)}
 .btrrfib{align-self:center;font-size:12px;max-width:40ch;text-wrap:pretty}
-.bthint{margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--faint)}.bthint:empty{display:none}
+.bthint{margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--faint)}.bthint:empty{display:none}#btSideHint{flex-basis:100%;grid-column:1/-1;margin:0}
 .btpre{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:var(--sp3)}.btpre .faint{font-size:12px}
 .btpre button{height:var(--h);font-size:13px;white-space:nowrap}
 .btfold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px;font-size:var(--fs-13);color:var(--mute)}
@@ -3889,3 +3890,19 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 #cpair .ctools.away .ct-latest{height:24px;min-height:0;padding:0 10px;border:0;border-radius:var(--r-pill);background:var(--s3);color:var(--text);font-size:var(--fs-12);font-weight:400;box-shadow:none}
 @media(pointer:coarse){#cpair .ctools.away .ct-latest{height:36px;min-width:40px}}
 .cvwrap:has(.ctools.away) .clg{visibility:hidden}
+/* ---------- the page's scrollbar (app/scroll.js; owner 23.12) ----------
+   Where the browser's own is hidden and the lists are long: over the right edge, no width of the layout, under every window (≤ 30). For a
+   mouse and a computer's width only. The thumb is caught over the whole 14 px; it is drawn thin and gets wider under the pointer */
+#sbar{display:none}
+@media(min-width:701px) and (hover:hover) and (pointer:fine){
+  html:has(:is(#market,#journal,#backtest):not(.hidden)) #sbar{display:block;position:fixed;z-index:29;top:0;right:0;bottom:0;width:14px;touch-action:none;user-select:none}
+  #sbar:not(.on){visibility:hidden}
+  /* the market's list scrolls inside its own box there, with the browser's bar at the same edge */
+  @media(max-width:1099px){html:has(#market:not(.hidden)) #sbar{display:none}}
+  :is(html.win-open,body.sheet) #sbar{pointer-events:none}   /* a window holds the page still */
+  #sbar i{position:absolute;top:0;left:0;right:0}
+  #sbar i::before{content:"";position:absolute;inset:3px 3px 3px auto;width:6px;border-radius:var(--r-pill);background:var(--faint);opacity:.55;transition:width var(--dur-1) var(--ease),opacity var(--dur-1) var(--ease)}
+  #sbar:is(:hover,.drag) i::before{width:8px;opacity:1}
+}
+@media(forced-colors:active){#sbar i::before{background:CanvasText}}
+@media print{#sbar{display:none!important}}

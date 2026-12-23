@@ -15,6 +15,7 @@ import * as BT from './backtest.js';   // wave 2
 import {btBusy, btRes, btHist, btEstimate, renderBacktest, btCacheShow, profToBacktest, btTradesClose} from './backtest.js';
 import * as LEARN_UI from './learn-ui.js';   // wave 3
 import {LEARN, GLOSS, loadLearn, learnPath, setLearnPath, learnLesson, renderLearn, renderChangelog, loadOldChangelog} from './learn-ui.js';
+import * as SCROLL from './scroll.js';
 import {renderChart, hoverIndex, priceAt, viewRange, wheelPx, wheelZoom, attachZoom, barAt} from './chart.js';   // wave 4 (for beta.js's kit)
 import * as BOT from './bot.js';   // wave 6
 import {tgLinked, J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
@@ -37,6 +38,7 @@ let awaySince = 0, awayFresh = true;   // fresh: the page was just opened (not a
 let sound = false;
 
 // ---------- the market: app/market.js (wave 7); what it ran at load starts here and further down, at the same places ----------
+SCROLL.start();   // the page's scrollbar on the long lists
 MK.start({page:() => page, sound:() => sound, go:(...a) => go(...a), setHash:(...a) => setHash(...a), notifyUser:(...a) => notifyUser(...a)});
 
 // ---------- account: sign-in and the profile sync are app/account.js; what they ran at load starts here ----------

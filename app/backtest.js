@@ -95,7 +95,7 @@ function btSettings() {
   return {method:$('#btMethod').value, N:clamp(+$('#btN').value || 210, 20, 300), k:clamp(+$('#btK').value || 3, 1, 5), tf:$('#btTf').value,
           minScore:clamp(+$('#btMin').value || 0, 0, 100), maxHL:+$('#btHL').value || 0, minWidth:+$('#btW').value || 0,
           top:custom ? custom.length : +$('#btTop').value, custom, pit:!custom && $('#btPit').value === 'pit',
-          strategy:$('#btStrat').value, longOnly:$('#btLong').checked,
+          strategy:$('#btStrat').value, longOnly:$('#btSide').value === 'long', ...($('#btSide').value === 'short' ? {shortOnly:true} : {}),   // shortOnly only when chosen: the settings of older runs stay the same (btTry)
           rr:+$('#btRR').value || 0, risk:(+$('#btRisk').value || 2) / 100, lev:+$('#btLev').value || 1,
           erMax:+$('#btER').value || 0.15, regimeOnly:$('#btReg').value, regimeSrc:$('#btSrc').value, coinErMax:+$('#btCoinER').value || 0, timeStop:+$('#btTS').value, maxOpen:+$('#btSlots').value || 3,
           // a study idea's own settings (M.studyOf: only those of the chosen idea, so the others don't mark a result stale)
@@ -117,7 +117,7 @@ function btSet(id, val) {
 }
 function btFill(s) {
   $('#btMethod').value = s.method; $('#btN').value = s.N; $('#btK').value = s.k; $('#btTf').value = TFMS[s.tf] && !['5m', '1d', '1w'].includes(s.tf) ? s.tf : '15m'; $('#btMin').value = s.minScore; btSet('btHL', s.maxHL || 0); hlOpts('#btHL', $('#btTf').value);
-  $('#btStrat').value = s.strategy || 'revert'; $('#btLong').checked = !!s.longOnly; btSet('btW', s.minWidth || 0);
+  $('#btStrat').value = s.strategy || 'revert'; $('#btSide').value = s.longOnly ? 'long' : s.shortOnly ? 'short' : ''; btSet('btW', s.minWidth || 0);
   // the take comes from the rules: a mark «2 was put in automatically» left by a study idea would turn it back to «к центру»
   btSet('btRR', s.rr || 0); delete $('#btRR').dataset.auto; btSet('btRisk', Math.round((s.risk ?? M.RISK) * 1e4) / 100); btSet('btLev', s.lev ?? 1);
   btSet('btER', s.erMax ?? 0.15); $('#btReg').value = s.regimeOnly || (s.flatOnly ? 'flat' : 'any');
@@ -160,7 +160,7 @@ function btFold(on) {
   const opt = (id, v) => [...$(id).options].find(o => o.value === v)?.textContent.split(' — ')[0] ?? v;
   $('#btSumS').textContent = $('#btSumS').title = [s.custom ? `${s.custom.length} ${plural(s.custom.length, ['монета', 'монеты', 'монет'])} · свой список` : `Топ-${s.top} ${opt('#btPit', s.pit ? 'pit' : 'now')}`,
     r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, opt('#btTf', s.tf), `риск ${+(s.risk * 100).toFixed(2)}%`,
-    ...(s.strategy === 'fib' ? [] : [s.rr ? `тейк 1 : ${s.rr}` : 'тейк к центру'])].join(' · ');
+    ...(s.strategy === 'fib' ? [] : [s.rr ? `тейк 1 : ${s.rr}` : 'тейк к центру']), ...(sideOf(s) ? [sideOf(s)] : [])].join(' · ');
   // a phone (BacktestPhone): the same three groups of the form, each opens it at its own field
   $('#btSet').innerHTML = `<span>Что проверяли</span>` + [['btStrat', 'Идея входа', $('#btSumT').textContent],
     ['btTop', 'Монеты и период', [s.custom ? 'свой список' : `Топ-${s.top}`, r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, opt('#btTf', s.tf)].join(' · ')],
@@ -173,10 +173,13 @@ const BT_HINT = {revert:'Цена коснулась границы канала
   revert_trend:'Тот же отскок от границы, но только по направлению наклона канала.',
   breakout:'Свеча закрылась за границей канала на повышенном объёме — входим в ту же сторону.',
   switch:'В боковике — отскок от границы, в росте — пробой, только LONG; в падении — без сделок.',
+  switchShort:'Только SHORT: в боковике — отскок от верхней границы; в росте и падении — без сделок.',
   // study ideas (M.STUDY): the research checked the defaults only (docs/RESEARCH-2026-10.md, docs/RESEARCH-SMC.md); FVG — never
   fib:'Учебная стратегия. После импульса цена откатывается назад на долю его длины; вход в зоне отката, стоп — на более глубоком уровне, цель — вершина. С настройками по умолчанию на нескольких годах нашей истории она убыточна и не лучше отката к случайному уровню — запустите, чтобы увидеть, как выглядит идея без преимущества. Бот по учебным стратегиям не торгует.',
   smc_ob:'Учебная стратегия. Ордер-блок — последняя свеча перед сломом структуры; он существует только с момента слома. «Отскок у границы канала» с настройками по умолчанию на нескольких годах нашей истории хуже обычного отскока; «возврат цены в блок» не исследовался. Бот по учебным стратегиям не торгует.',
   smc_fvg:'Учебная стратегия. Разрыв (FVG) — цены, через которые рынок проскочил: между максимумом свечи и минимумом свечи через одну. Вход при возврате цены в разрыв, стоп за его дальним краем. Эту идею мы не исследовали — смотрите на сравнение со случайным входом. Бот по учебным стратегиям не торгует.'};
+const NO_FLIP = 'Сделок не будет: в импульсе «Переключатель» входит только в LONG, а выбрано «только SHORT».';
+const sideOf = s => s.longOnly ? 'только LONG' : s.shortOnly ? 'только SHORT' : '';
 // the idea of a run's settings in words, with a study idea's own settings
 const btOwn = s => s.strategy === 'fib' || s.strategy === 'smc_fvg' || (s.strategy === 'smc_ob' && s.obEntry === 'zone');
 const btIdea = s => s.strategy === 'fib' ? `${M.STUDY.fib} (импульс ${s.fibK} × ATR, зона ${s.fibZone}–${M.FIB_ZONES[s.fibZone][1]}, стоп ${s.fibStop}, цель — ${s.fibTarget ? 'расширение ' + s.fibTarget : 'вершина'})`
@@ -199,9 +202,14 @@ function btModeShow() {
   else if (!own && rr.dataset.auto) { if (rr.value === '2') rr.value = '0'; delete rr.dataset.auto; }
   else if (own && rr.value !== '2') delete rr.dataset.auto;
   $('#btSave').disabled = study; $('#btSave').title = study ? 'Учебные стратегии бот не торгует — их нельзя сохранить как профиль' : 'Сохранить текущие настройки бэктеста как профиль «Моего бота»';
-  $('#btStratHint').textContent = BT_HINT[st] || '';
+  // «Переключатель» under «только SHORT»: its breakouts are LONG only, so just the flat market is left (wants in math.js) — said under
+  // the choice; with «только импульс» not even that
+  const flip = st === 'switch' && $('#btSide').value === 'short';
+  $('#btStratHint').textContent = flip ? BT_HINT.switchShort : BT_HINT[st] || '';
+  hide('#btSideHint', !flip);
+  $('#btSideHint').textContent = !flip ? '' : $('#btReg').value === 'impulse' ? NO_FLIP : 'Пробои «Переключателя» — только LONG, поэтому сделки SHORT будут лишь в боковике.';
   // the two folded groups say what is set in them (canvas: «Фильтры входа · 2 включено»)
-  const v = q => +$(q).value || 0, n = (own ? 0 : [v('#btMin'), v('#btHL'), v('#btW'), v('#btCoinER')].filter(x => x > 0).length) + ($('#btReg').value !== 'any') + $('#btLong').checked, sl = v('#btSlots'), ts = v('#btTS');
+  const v = q => +$(q).value || 0, n = (own ? 0 : [v('#btMin'), v('#btHL'), v('#btW'), v('#btCoinER')].filter(x => x > 0).length) + ($('#btReg').value !== 'any') + ($('#btSide').value !== ''), sl = v('#btSlots'), ts = v('#btTS');
   $('#btAdvT').textContent = 'Фильтры входа · ' + (n ? n + ' включено' : 'выключены');
   $('#btLimT').textContent = `Плечо до ${v('#btLev')}× · ${sl} ${plural(sl, ['позиция', 'позиции', 'позиций'])} · ${ts ? `тайм-стоп ${ts}` : 'без тайм-стопа'}`;
   btFit();
@@ -229,7 +237,7 @@ function btShow() {
   for (const id of ['#btOut', '#btTail']) $(id).classList.toggle('hidden', !btRes);
 }
 function btEstimate() {
-  btModeShow();
+  btModeShow(); save('sr_btside', $('#btSide').value);
   // the fields that depend on a select and the fading follow the form during a run too: «Свои даты…» picked while the history
   // loaded used to leave the dates hidden, and a result that came for the settings before the change looked fresh
   $('#btCustomL').classList.toggle('hidden', $('#btTop').value !== 'custom'); $('#btPitL').classList.toggle('hidden', $('#btTop').value === 'custom');
@@ -344,7 +352,7 @@ async function runBacktest() {
     const miss = s.pit ? [] : traded.filter(x => !hist[x]?.length && !failed.includes(x));   // a coin of the wider pool without history simply never makes the top
     const goneN = gone.filter(x => hist[x]?.length).length;
     st.textContent = `Готово: ${coinsLabel(btRes)}${goneN ? `, из них ${goneN} уже сняты с Binance` : ''}, ${per.custom ? per.label + ' (UTC)' : `${dt(btRes.from)} → ${dt(btRes.to + tfms)}`}, расчёт ${Math.round(performance.now() - t0)} мс.`
-      + ` ${btIdea(s)}${s.longOnly ? ', только LONG' : ''} · ${s.strategy === 'fib' ? '' : `RR ${s.rr ? '1:' + s.rr : 'к центру'} · `}старт $${money(s.start)} · риск ${(s.risk * 100).toFixed(2).replace(/0$/, '')}%${s.fixedRisk ? ` от старта ($${money(s.start * s.risk)} со сделки)` : ' от баланса (сложный процент)'} · плечо до ${s.lev}× · `
+      + ` ${btIdea(s)}${sideOf(s) && ', ' + sideOf(s)} · ${s.strategy === 'fib' ? '' : `RR ${s.rr ? '1:' + s.rr : 'к центру'} · `}старт $${money(s.start)} · риск ${(s.risk * 100).toFixed(2).replace(/0$/, '')}%${s.fixedRisk ? ` от старта ($${money(s.start * s.risk)} со сделки)` : ' от баланса (сложный процент)'} · плечо до ${s.lev}× · `
       + (btOwn(s) ? TFL[s.tf] || s.tf : `${METHOD_NAME[s.method]} (${s.N}, ${s.k}), ${TFL[s.tf] || s.tf}, сила ≥ ${s.minScore}${s.maxHL ? `, T½ ≤ ${s.maxHL}` : ''}${s.minWidth ? `, ширина ≥ ${s.minWidth}%` : ''}`) + `, ${s.timeStop ? 'тайм-стоп ' + s.timeStop : 'без тайм-стопа'}.`;
     // what makes the result incomplete goes to «Можно ли верить» (btWarnShow), the status line keeps the run's summary
     btRes.warn = [
@@ -509,9 +517,10 @@ function btRandom(r = btRes) {
 }
 // the balance chart with the band of random entries (it comes with the comparison) and the start of the held-out part
 const NO_TRADES = 'Сделок нет — сигналов с такой силой за период не было';
+const noTrades = () => { const s = btRes?.settings || {}; return !s.shortOnly ? NO_TRADES : s.strategy === 'switch' ? s.regimeOnly === 'impulse' ? NO_FLIP : 'Сделок нет — «Переключатель» входит в SHORT только в боковике, и сигналов там не было' : 'Сделок нет — сигналов SHORT с такой силой за период не было'; };
 function btChartShow() {
   const r = btRes, hold = +$('#btHold').value || 0.3, end = r.to + TFMS[r.settings.tf];
-  if (!r.trades.length) { $('#btChart').innerHTML = `<div class="hempty">${NO_TRADES}</div>`; return; }
+  if (!r.trades.length) { $('#btChart').innerHTML = `<div class="hempty">${noTrades()}</div>`; return; }
   const kb = $('#btChart').contains(document.activeElement);
   $('#btChart').innerHTML = equityChart({start:r.start, balance:r.balance, closed:r.trades}, end, 'bt', {band:r.rand?.band, cut:end - hold * (end - r.from)})
     + `<div class="btleg"><span><i class="l1"></i>баланс стратегии</span>${r.rand === null ? '' : `<span title="В этих границах держались 90% случайных прогонов: те же монеты, число сделок и выходы, но моменты и стороны входа случайные${r.rand?.stopped ? '. Сравнение прервано' : ''}"><i class="l2"></i>разброс ${RAND_RUNS} случайных входов</span>`}<span><i class="l3"></i>отложенный период (${btParts(r).name[1]})</span></div>`;
@@ -605,6 +614,8 @@ $('#btSave').onclick = async () => {
   const s = btSettings(), usesReg = s.regimeOnly !== 'any' || s.strategy === 'switch';
   // a study idea is not in M.STRATEGIES: a profile would fall back to the default strategy (cleanProfile, the bot's oneOf)
   if (M.isStudy(s)) return toast('Учебные стратегии бот не торгует', 'Сохранить можно настройки рабочей стратегии.', 'info');
+  // a profile knows only longOnly: without shortOnly it would trade both sides, not what was tested
+  if (s.shortOnly) return toast('Бот пока не умеет «только SHORT»', 'Такой профиль открывал бы сделки в обе стороны, поэтому он не сохранён. Выберите «LONG и SHORT» или «только LONG».', 'warn');
   // an empty «Свой список» would become a profile without coins (its link — a top-150 one, cleanProfile)
   if (s.custom && !s.custom.length) return toast('Список монет пуст', 'Впишите монеты через запятую, например: BTC, ETH, SOL.', 'info');
   // the profile keeps how the market regime was tested — the flat / impulse border and BTC alone or BTC+ETH+SOL — and the bot
@@ -674,7 +685,7 @@ $('#btProf').onclick = () => {
   const p = hooks.activeProfile(); btFromProf(p);
   toast(`Подставлен профиль «${p.name}»`, `Нажмите «Запустить».${btTfNote(p.set.tf)}`, 'ok');
 };
-['#btMethod', '#btN', '#btK', '#btTf', '#btMin', '#btDays', '#btTop', '#btStrat', '#btLong', '#btHL', '#btW', '#btRR', '#btRisk', '#btLev', '#btER', '#btReg', '#btSrc', '#btCoinER', '#btTS', '#btSlots', '#btPit', '#btStart', '#btComp', '#btFrom', '#btTo',
+['#btMethod', '#btN', '#btK', '#btTf', '#btMin', '#btDays', '#btTop', '#btStrat', '#btSide', '#btHL', '#btW', '#btRR', '#btRisk', '#btLev', '#btER', '#btReg', '#btSrc', '#btCoinER', '#btTS', '#btSlots', '#btPit', '#btStart', '#btComp', '#btFrom', '#btTo',
   '#btFibK', '#btFibZone', '#btFibStop', '#btFibTarget', '#btObEntry', '#btObSwing', '#btFvgMin', '#btFvgLife'].forEach(s => $(s).onchange = btEstimate);
 // «Свои даты…» start on the previous calendar year (UTC); the dates can't run past today
 $('#btDays').addEventListener('change', () => {
@@ -698,9 +709,12 @@ btTradesP = tradesPanel({
   viewKey:'bt', period:() => btRes ? [btRes.from, btRes.to] : null,   // days outside the run are drawn without a fill
   trades:() => btRes && btRes.trades.map(x => ({...M.normTrade(x), score:x.snap?.score ?? null})), score:true,
   open:id => { const x = btRes?.trades.find(t => String(t.id) === String(id)); if (x) showTrade(x, {isOpen:false, who:'бэктест', set:btRes.settings}); },
-  noneText:NO_TRADES});
+  noneText:noTrades});
 // the backtest opens on the rules that held up over a year (the shared bot trades by the same), not on a setup that loses
+// the side of the trades is as it was left on this device (owner 23.12); rules put in with «Подставить» set it anew
+const side0 = load('sr_btside', '');
 $('#btDays').value = '60'; btFromProf(hooks.firstPreset()); btShow();
+if (['long', 'short'].includes(side0)) { $('#btSide').value = side0; btEstimate(); }
 document.fonts?.ready.then(btFit);   // measured in the site's font
 }
 

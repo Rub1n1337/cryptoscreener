@@ -107,6 +107,15 @@ for (const [name, S] of Object.entries(VARIANTS)) {
   }
 }
 
+// ---------- 2a. one side only: longOnly / shortOnly (the backtest's «Сторона») ----------
+for (const strategy of ['revert', 'breakout', 'switch', 'fib', 'smc_ob', 'smc_fvg']) {
+  const S = {...BASE, strategy, erMax:0.6}, all = bt(M, S, 10000).trades, sh = bt(M, {...S, shortOnly:true}, 10000).trades, lo = bt(M, {...S, longOnly:true}, 10000).trades;
+  check(`${strategy}: только SHORT — одни SHORT, только LONG — одни LONG`, sh.length > 0 === all.some(x => x.side === 'SHORT') && sh.every(x => x.side === 'SHORT') && lo.every(x => x.side === 'LONG'), `${all.length} / ${sh.length} / ${lo.length}`);
+  check(`${strategy}: снимок помнит сторону, без неё не меняется`, sh.every(x => x.snap.settings.shortOnly === true) && all.every(x => !('shortOnly' in x.snap.settings)));
+  if (strategy === 'switch') check('переключатель, только SHORT: сделки лишь во флэте, в импульсе — ни одной',
+    sh.every(x => x.snap.regime === 'flat') && !bt(M, {...S, shortOnly:true, regimeOnly:'impulse'}, 10000).trades.length);
+}
+
 // ---------- 2b. walls in the book (wallsOf): the coin card, «Графики» and the bot read one rule ----------
 {
   const bids = [], asks = [];

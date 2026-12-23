@@ -584,6 +584,7 @@ function renderTableNow() {
 // ---------- market chart ----------
 // the redraws at most once per frame (perFrame, app/chart.js)
 const drawChartSoon = perFrame(() => drawChart());
+const computeChartSoon = perFrame(() => computeChart());
 let chartSym = load('sr_chart', 'BTCUSDT'), chart = null, chartK = null, chartReq = 0, lastPx = {};
 let cmode = load('sr_cmode', 'ch') === 'ob' ? 'ob' : 'ch';   // what is under the card's chart: «Разбор» (ch) or «Стакан» (ob, setCmode)
 let chartOf = '';   // whose candles chartK holds: coin and timeframe. While they are not the card's, its numbers are not drawn (computeChart, renderDetail)
@@ -955,10 +956,11 @@ function coinBt(sym, ch) {   // ch — with the card's channel too («Канал
 // ---------- the market's settings, filters and chart header (from UI wiring) ----------
 // the full screen reads and turns the channel's prices through the kit (beta.js)
 export const chPrices = v => { if (v !== undefined) { S.chp = v; save('sr_settings', S); syncInputs(); drawChart(); } return !!S.chp; };
+const slideFill = e => e.style.setProperty('--k', ((e.value - e.min) / (e.max - e.min)).toFixed(3));   // the gold part of a slider (app.css .cf)
 function syncInputs() {
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top;
   document.querySelectorAll('#chM [data-m]').forEach(b => { const on = b.dataset.m === S.method; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; b.title = METHOD_HINT[b.dataset.m]; });
-  $('#Nv').value = S.N; $('#kv').value = S.k;
+  for (const [r, f, key] of [['#N', '#Nv', 'N'], ['#k', '#kv', 'k']]) { const e = $(r); e.value = $(f).value = S[key]; slideFill(e); }
   document.querySelectorAll('#tfseg .tab').forEach(b => { b.classList.toggle('on', b.dataset.tf === S.tf); b.setAttribute('aria-pressed', String(b.dataset.tf === S.tf)); });
   $('#cChp').checked = !!S.chp; $('#cVol').checked = S.novol === false; $('#cRsi').checked = S.norsi === false;
   cardSrc();
@@ -1411,6 +1413,9 @@ $('#mkQs').addEventListener('scroll', fadeQs, {passive:true}); addEventListener(
   if (pane) { addEventListener('scroll', soon, {passive:true}); new ResizeObserver(soon).observe(pane);
     new MutationObserver(soon).observe(document.documentElement, {attributes:true, attributeFilter:['data-glass']}); } }
 fadeQs();
+// the sliders: the channel on the chart follows the hand, at most one redraw a frame; the candles and the table — when it is let go
+$('#N').oninput = $('#k').oninput = e => { const f = e.target; S[f.id] = +f.value; $('#' + f.id + 'v').value = f.value; slideFill(f); computeChartSoon(); };
+$('#N').onchange = () => { loadChart(); rescanSoon(); }; $('#k').onchange = rescanSoon;
 typed('#Nv', 'N', 0, () => { loadChart(); rescanSoon(); });
 typed('#kv', 'k', 1, () => { computeChart(); rescanSoon(); });
 $('#method').onchange = e => { S.method = e.target.value; syncInputs(); computeChart(); rescanSoon(); };

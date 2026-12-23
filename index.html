@@ -44,6 +44,7 @@
 <link rel="modulepreload" href="app/backtest.js">
 <link rel="modulepreload" href="app/learn-ui.js">
 <link rel="modulepreload" href="app/chart.js">
+<link rel="modulepreload" href="app/scroll.js">
 <link rel="modulepreload" href="app/trades.js">
 <link rel="modulepreload" href="app/journal.js">
 <link rel="modulepreload" href="app/bot.js">
@@ -397,8 +398,8 @@
               <button role="radio" data-m="log">Лог-канал (в ln цены)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button><button role="radio" data-m="classic">Классика (SMA ± σ)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button>
               <button role="radio" data-m="robust">Робастная (медиана ± MAD)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button><button role="radio" data-m="ewma">EWMA (экспон. σ)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button></div>
             <div class="ch-n">
-              <label title="Длина окна: по скольким последним свечам считается канал">N — свечей, 20–300<input type="number" id="Nv" inputmode="numeric" enterkeyhint="done" min="20" max="300" step="1"></label>
-              <label title="Ширина канала в σ. 2 — классические полосы Боллинджера, 3 — только редкие выходы">k — ширина в σ, 1–5<input type="number" id="kv" inputmode="decimal" enterkeyhint="done" min="1" max="5" step="0.1"></label>
+              <div class="cf" title="Длина окна: по скольким последним свечам считается канал"><label for="Nv">N — свечей, 20–300<input type="number" id="Nv" inputmode="numeric" enterkeyhint="done" min="20" max="300" step="1"></label><input type="range" id="N" min="20" max="300" step="1" aria-label="N: длина окна, свечей"></div>
+              <div class="cf" title="Ширина канала в σ. 2 — классические полосы Боллинджера, 3 — только редкие выходы"><label for="kv">k — ширина в σ, 1–5<input type="number" id="kv" inputmode="decimal" enterkeyhint="done" min="1" max="5" step="0.1"></label><input type="range" id="k" min="1" max="5" step="0.1" aria-label="k: ширина канала в σ"></div>
             </div>
             <div class="ch-sw" role="group" aria-label="Что показать на графике">
               <label title="Верхняя граница, середина и нижняя граница канала — ценниками на шкале, как текущая цена">Цены канала на шкале<input type="checkbox" class="tog" id="cChp"></label>
@@ -649,7 +650,7 @@
         <label id="btRRL" title="Где тейк (RR, тейк : стоп). «К центру» — к центру канала, как у ботов сейчас. 1 : 2 — тейк в 2 раза дальше стопа">Тейк <select id="btRR"><option value="0">к центру</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option></select></label>
         <span class="btrrfib mute">Стоп и цель задаёт сама идея: уровни Фибоначчи выше.</span>
       </div></div>
-      <details class="btsec btfold" id="btAdv"><summary title="Сила сигнала, T½, ширина канала, тренд монеты, режим рынка"><span id="btAdvT">Фильтры входа</span></summary><div class="fields">
+      <details class="btsec btfold" id="btAdv"><summary title="Сила сигнала, T½, ширина канала, тренд монеты, режим рынка, сторона сделок"><span id="btAdvT">Фильтры входа</span></summary><div class="fields">
         <label class="btsig" title="Минимальная сила сигнала для входа">Мин. сила <input type="number" id="btMin" inputmode="numeric" enterkeyhint="done" min="0" max="100" style="width:80px"></label>
         <label class="btsig" title="Входить, только если T½ монеты (за сколько свечей она обычно проходит половину пути обратно к центру) не больше заданного. Отсекает монеты в тренде">Фильтр T½ <select id="btHL"><option value="0">выкл</option><option value="40">T½ ≤ 40 свечей</option><option value="20">T½ ≤ 20 свечей</option></select></label>
         <label class="btsig" title="Входить, только если ширина канала (от нижней до верхней границы) не меньше заданного процента от цены. Чем шире канал, тем больше ход к центру">Мин. ширина канала <select id="btW"><option value="0">любая</option><option value="3">≥ 3%</option><option value="5">≥ 5%</option><option value="8">≥ 8%</option><option value="12">≥ 12%</option></select></label>
@@ -657,7 +658,8 @@
         <label title="Когда разрешено входить: в любом рынке, только в боковике (флэт) или только в импульсе (сильное движение)">Режим рынка <select id="btReg"><option value="any">любой</option><option value="flat">только флэт</option><option value="impulse">только импульс</option></select></label>
         <label title="По каким монетам определять режим. «BTC+ETH+SOL» — флэт, только когда все три стоят в боковике">Режим по <select id="btSrc"><option value="btc">BTC</option><option value="majors">BTC+ETH+SOL</option></select></label>
         <label title="ER = чистое движение за ~7 дней / весь пройденный путь. Ниже порога — флэт (боковик), выше — импульс">Флэт, если ER <select id="btER"><option value="0.1">&lt; 0.10</option><option value="0.15">&lt; 0.15</option><option value="0.25">&lt; 0.25</option></select></label>
-        <label class="inline" title="Пропускать сделки SHORT"><input type="checkbox" id="btLong"> только LONG</label>
+        <label title="В какую сторону открывать сделки. Сигналы другой стороны пропускаются">Сторона <select id="btSide"><option value="">LONG и SHORT</option><option value="long">только LONG</option><option value="short">только SHORT</option></select></label>
+        <p class="bthint hidden" id="btSideHint" role="status"></p>
       </div></details>
       <details class="btsec btfold" id="btLim"><summary title="Плечо, сколько позиций сразу, тайм-стоп, сложный процент"><span id="btLimT">Плечо, позиции, тайм-стоп</span></summary><div class="fields">
         <label title="Максимальное плечо: сколько балансов можно держать в позициях одновременно (на все позиции). Чем выше плечо — тем больше позиция и комиссия">Плечо до <select id="btLev"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></label>
@@ -953,6 +955,7 @@
   </div>
 </div>
 
+<div id="sbar" aria-hidden="true"><i></i></div>
 <script type="module" src="app/main.js"></script>
 </body>
 </html>
