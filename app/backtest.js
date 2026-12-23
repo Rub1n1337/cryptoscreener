@@ -3,7 +3,7 @@
 // tests/backtest-audit.js. What ran at load in the page is start(), called by the page at the same place as before.
 import * as M from '../supabase/functions/_shared/math.js';
 import * as HS from '../history.js';
-import {$, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, tickers, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
+import {$, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, heldFor, tickers, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
 import {showTrade, equityChart, balH, eqRestore} from './journal.js';
 import {tradesPanel} from './trades.js';
 const { TFMS, clamp } = M;
@@ -380,7 +380,8 @@ async function runBacktest() {
     // change the result; it gets two more tries, and whatever still fails is named next to the result
     let failed = syms.filter(x => !hist[x]);
     for (let round = 1; round <= 2 && failed.length; round++) {
-      st.textContent = `Догружаю ${failed.length} ${plural(failed.length, ['пару', 'пары', 'пар'])} (попытка ${round + 1})…`; await sleep(1500 * round);
+      st.textContent = `Догружаю ${failed.length} ${plural(failed.length, ['пару', 'пары', 'пар'])} (попытка ${round + 1})…`;
+      for (const till = Date.now() + Math.max(1500 * round, Math.min(65e3, heldFor() + 500)); Date.now() < till; await sleep(300)) stop();   // Binance asked to wait: until it may be asked again
       for (const sym of failed) { stop(); try { hist[sym] = (await fetchHistory(sym, s.tf, startOf(sym), endT, stop)).filter(k => k[6] < now); } catch {} }
       stop();
       failed = failed.filter(x => !hist[x]);

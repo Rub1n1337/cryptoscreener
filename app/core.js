@@ -147,6 +147,7 @@ function holdOn(status) {
   held.msg = 'HTTP ' + status;
   held.till = Date.now() + (status === 418 ? Math.min(30, 2 ** ++held.bans) * 6e4 : 62e3 - Date.now() % 6e4);
 }
+const heldFor = () => Math.max(0, held.till - Date.now());   // ms until Binance may be asked again
 async function api(path) {
   if (held.till > Date.now()) throw new Error(held.msg);
   let err;
@@ -485,4 +486,4 @@ function tickLive() {
 }
 
 export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, tickers, KST, klines, pool, slots, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, KST, klines, pool, slots, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};

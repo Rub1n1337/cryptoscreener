@@ -1836,6 +1836,14 @@ scenario('binance-429', async () => {
     net.mode = null; await later(A, 3 * 6e4); await until(A, () => !/ошибк/.test(document.querySelector('#foot').textContent) && /обновлено/.test(document.querySelector('#foot').textContent), null, code + ': over');
   }
 });
+// refused in the middle of a backtest's download: it waits as long as asked and loads the rest, no coin is left out
+scenario('backtest-429', async () => {
+  const ctx = await context(fakeServer()), net = await badBinance(ctx), A = await tab(ctx, '#backtest'), st = () => A.evaluate(() => document.querySelector('#btStatus').textContent); await quiet(A);
+  net.asked = []; await click(A, '#btRun'); for (let i = 0; net.asked.filter(x => x.limit === 1000).length < 6 && i < 100; i++) await A.waitForTimeout(50); net.mode = 429;
+  await until(A, () => /Догружаю/.test(document.querySelector('#btStatus').textContent), null, 'the rest is asked again'); net.asked = []; await A.waitForTimeout(1500); eq(net.asked.length, 0, 'not while Binance asks to wait');
+  net.mode = null; await later(A, 63e3); await until(A, () => /Готово/.test(document.querySelector('#btStatus').textContent), null, 'the run ends: ' + await st(), 40_000);
+  eq(/Не загрузилась/.test(await A.evaluate(() => document.querySelector('#backtest').textContent)), false, 'every coin is loaded');
+});
 scenario('binance-gone', async () => {
   const ctx = await context(fakeServer()), net = await badBinance(ctx), A = await tab(ctx), all = await nRows(A); await quiet(A);
   // the connection breaks after the list of pairs: the rest of the coins are not waited for one by one
