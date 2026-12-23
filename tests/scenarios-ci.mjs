@@ -1250,7 +1250,7 @@ scenario('bot-drawers', async () => {
 // the first visit: the window beside the table's first row; it steps aside in another section; one Esc closes one thing; ended once, in every tab
 scenario('first-visit', async () => {
   const ctx = await context(fakeServer(), { sr_intro: false }), A = await tab(ctx), B = await tab(ctx);
-  const st = p => p.evaluate(() => { const i = document.querySelector('#intro'), v = i.checkVisibility({ visibilityProperty: true }), a = document.querySelector('#introRing').getBoundingClientRect(), r = document.querySelector('#tb tr.row').getBoundingClientRect(); return [v, v && Math.abs(a.top - r.top) < 2 && Math.abs(a.width - r.width) < 2]; });
+  const st = p => p.evaluate(() => { const i = document.querySelector('#intro'), v = i.checkVisibility({ visibilityProperty: true }), a = document.querySelector('#introRing').getBoundingClientRect(), r = document.querySelector('#tb tr').getBoundingClientRect(); return [v, v && Math.abs(a.top - r.top) < 2 && Math.abs(a.width - r.width) < 2]; });
   const shows = (p, want, what) => until(p, w => { const i = document.querySelector('#intro'); return i.checkVisibility({ visibilityProperty: true }) === w; }, want, what);
   await shows(A, true, 'the window'); await quiet(A); eq(await st(A), [true, true], 'the frame is on the first row');
   await A.evaluate(() => { location.hash = '#journal'; }); await shows(A, false, 'aside in the journal'); await A.evaluate(() => { location.hash = '#market'; }); await shows(A, true, 'back in the market');
@@ -1423,6 +1423,35 @@ scenario('pressed-buttons', async () => {
 // v4 wave 12, a phone: what lies over the page takes every tap (M1: a tap beside the events pressed the coin under it), «Назад» closes one thing
 const cls = (p, s, c) => p.evaluate(([s, c]) => document.querySelector(s).classList.contains(c), [s, c]);
 const tapAt = async (p, x, y) => { await p.touchscreen.tap(x, y); await quiet(p); };
+// owner 23.12: the second timeframe's switch, «Подробнее» under the walls, a shorter «Фильтры», the phone's chips stay over the list
+scenario('market-handy', async () => {
+  const srv = fakeServer(), A = await tab(await context(srv, {})), at = s => A.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().top), s);
+  await A.setViewportSize({ width: 1440, height: 900 }); await quiet(A);
+  await click(A, '#cset'); await until(A, () => !document.querySelector('#chPop').getAnimations().length, null, 'the window has opened'); await quiet(A); const y0 = await at('#cTf2'); eq(await A.evaluate(() => document.querySelector('#cTf2').checked), false, 'off at first');
+  await click(A, '#cTf2'); await quiet(A);
+  eq([await cls(A, '#tf2box', 'hidden'), await cls(A, '#chPop', 'open'), await at('#cTf2')], [false, true, y0], 'the switch shows the second chart and stays under the pointer');
+  ok(await A.evaluate(() => { const b = document.querySelector('#tf2box').getBoundingClientRect(), f = document.querySelector('#cpanel .cfoot').getBoundingClientRect(); return b.top >= 0 && b.bottom <= f.top + 1; }), 'the second chart is in view, above the buttons');
+  await A.reload(); await ready(A); eq([await cls(A, '#tf2box', 'hidden'), await A.evaluate(() => document.querySelector('#cTf2').checked)], [false, true], 'kept over a reload');
+  await click(A, '#cset'); await click(A, '#cTf2'); await quiet(A); eq(await cls(A, '#tf2box', 'hidden'), true, 'off again'); await A.keyboard.press('Escape');
+  // «Подробнее»: closed at first, then as it was left, over a redraw and another coin
+  const fold = () => A.evaluate(() => [document.querySelectorAll('#dmore .dfold').length, document.querySelector('#dmore .dfold')?.open]);
+  await until(A, () => !!document.querySelector('#dmore .dfold'), null, '«Подробнее»'); eq(await fold(), [1, false], 'folded');
+  await A.locator('#dmore .dfold>summary').click(); await quiet(A); eq(await fold(), [1, true], 'opened'); ok(await A.evaluate(() => !!document.querySelector('#dmore .dfold .scales').offsetHeight), 'the scales are inside');
+  await A.evaluate(() => [...document.querySelectorAll('#tb tr.row')].find(r => !r.classList.contains('sel')).click()); await A.waitForTimeout(1200); eq(await fold(), [1, true], 'another coin: still open');
+  // «Фильтры»: nothing is gone, the window is lower than the list of rows it was (540)
+  await click(A, '#more'); await quiet(A);
+  eq(await A.evaluate(() => ['#fz', '#fhl', '#fl', '#top'].map(s => document.querySelectorAll('#fPop [data-fs="' + s + '"]').length)), [5, 3, 3, 4], 'every filter is there');
+  ok(await A.evaluate(() => document.querySelector('#fPop').offsetHeight < 460 && [...document.querySelectorAll('#fPop .mk-oc')].every(g => new Set([...g.querySelectorAll('.mk-chip')].map(c => c.offsetTop)).size === 1)), 'low, the chips of a group in one row');
+  await A.locator('#fPop [data-fs="#fhl"]').nth(1).click(); await quiet(A); eq(await A.evaluate(() => [document.querySelector('#fhl').selectedIndex, document.querySelectorAll('#fPop [data-fs="#fhl"]')[1].getAttribute('aria-pressed')]), [1, 'true'], 'T½ filters');
+  // a phone: the bar stays under the page's own; a chip and an order from the middle of the list give the new list from its start
+  const P = await tab(await context(srv, {}, UID1, true)), bar = () => P.evaluate(() => { const b = document.querySelector('.mk-bar').getBoundingClientRect(), t = document.querySelector('.top').getBoundingClientRect(), r = document.querySelector('#tb tr').getBoundingClientRect(); return [Math.round(b.top - t.bottom), Math.round(r.top - b.bottom)]; });
+  await P.evaluate(() => scrollTo({ top: 1400, behavior: 'instant' })); await quiet(P); eq((await bar())[0], 8, 'the chips stick'); ok((await bar())[1] < -300, 'in the middle of the list');
+  await P.tap('#mkQs [data-q=sig]'); await quiet(P); let b = await bar(); eq(b[0], 8, 'the pressed chip has not moved'); ok(b[1] >= -2 && b[1] < 70, 'the filtered list from its start: ' + b);
+  await P.tap('#mkQs [data-q=""]'); await quiet(P); eq((await bar())[0], 8, '«Все» neither');
+  await P.evaluate(() => scrollTo({ top: 1400, behavior: 'instant' })); await quiet(P); await P.tap('#more'); await quiet(P); await P.locator('#fPop [data-sort=sym]').tap(); await quiet(P); await P.locator('#fPop #fShow').tap(); await A.waitForTimeout(600);
+  b = await bar(); ok(b[0] === 8 && b[1] >= -2 && b[1] < 70, 'a new order from its start: ' + b);
+  await P.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await quiet(P); eq(await cls(P, '.mk-bar', 'stk'), false, 'no ground of its own at the top');
+});
 scenario('phone-sheets', async () => {
   const A = await tab(await context(fakeServer(), { sr_ev: [{ id: 'e1', t: Date.now() - 6e5, kind: 'sig', title: '▲ LONG ETH/USDT — новый сигнал', body: 'сила 68', link: 'c:ETHUSDT' }] }, UID1, true));
   const coinOpen = () => A.evaluate(() => document.body.classList.contains('sheet')), rows = () => A.evaluate(() => document.querySelectorAll('#tb tr.row').length);

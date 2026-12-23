@@ -761,7 +761,7 @@ function csigBlock(r) {
       ? `${grid(lv.e, lv.tp, lv.sl)}${cell('Вход', fpS(lv.e))}${cell('Тейк', fpS(lv.tp), 'pos', `${off(lv.tp)} от входа`)}${cell('Стоп', fpS(lv.sl), 'neg', `${off(lv.sl)} от входа`)}${cell('Риск : прибыль', '1 : ' + (lv.tpD / lv.slD).toFixed(1), 'c-rr')}</div>`
       : `<p class="csig-n">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</p>`;
     // what the levels are, under the verdict (the block stays as short as on the canvas)
-    if (lv) lvNote = `<p class="faint pnote">${r.rev ? '' : 'Разворота ещё нет: боты так рано не входят. '}Вход, тейк и стоп выше — для входа вручную по рынку сейчас: стоп — 1.5 ATR, тейк — центр канала, не дальше 3 %. Боты ставят свои по профилю.</p>`;
+    if (lv) lvNote = `<p class="faint pnote">Вход, тейк и стоп выше — для входа вручную по рынку сейчас: стоп — 1.5 ATR, тейк — центр канала, не дальше 3 %. Боты ставят свои по профилю.</p>`;
   } else if (isFinite(r.lo) && isFinite(r.up)) {
     const hlOk = isFinite(r.hl) && r.hl * TFMS[S.tf] < 30 * 864e5;
     box = `${grid(r.lo, r.mid, r.up)}${cell('Нижняя', fpS(r.lo), 'pos', 'Нижняя граница обычного диапазона цены (канала)')}${cell('Центр', fpS(r.mid), '', 'Обычная цена — центр канала, цель отскока')}`
@@ -784,37 +784,37 @@ function renderDetail() {
       + (r.hl <= 20 ? ' — быстро, отскок успевает дойти до цели.' : r.hl <= 40 ? ` — медленно: норма на ${tfS(S.tf)} — до 20 свечей, это ${dur(20 * TFMS[S.tf])}.` : ` — очень медленно, на ${tfS(S.tf)} это почти тренд: норма — до ${dur(20 * TFMS[S.tf])}.`)
     : `${name} сейчас в <b class="neg">тренде</b> и не стремится вернуться к своей цене — ловить разворот рискованно.`;
   // how long the signal stays: counted from the candle that touched the band, not from the confirmation
-  const life = r.touchTime && (r.rev || r.wasRev) ? ` <span class="mute">Касание было ${hmDay(r.touchTime)}, сигнал ${sigLife(r)}. Это срок для входа: дальше бот по нему не войдёт, а открытую позицию держат до тейка или стопа.</span>` : '';
+  const life = r.touchTime && (r.rev || r.wasRev) ? `<p class="faint pnote">Касание было ${hmDay(r.touchTime)}, сигнал ${sigLife(r)}. Это срок для входа: дальше бот по нему не войдёт, а открытую позицию держат до тейка или стопа.</p>` : '';
   const edge = r.side === 'low' ? 'нижней' : 'верхней';
-  let verdict;
+  let verdict = '', bot = '';
   if (r.rev) {
     // the bots trade by their own settings: promise an entry only when the chart shows exactly what the shared bot sees
     const bs = SJ?.settings, same = bs && bs.tf === S.tf && bs.method === S.method && bs.N === S.N && bs.k === S.k;
-    verdict = `<b>${r.side === 'low' ? '▲ Разворот вверх' : '▼ Разворот вниз'} ${pending(r) ? 'виден, но свеча ещё не закрылась' : 'подтверждён'}.</b> Сила ${r.score} из 100 — `
-      + (same ? (r.score < bs.minScore ? `ниже порога общего бота (${bs.minScore}), он не войдёт.`
-          : SJ.open.some(p => p.sym === chartSym) ? 'общий бот уже в сделке по этой монете.'
-          : SJ.open.length >= M.slotsOf(bs) ? `сигнал проходит, но у общего бота заняты все места (${M.slotsOf(bs)}) — войдёт, когда одно освободится.`
+    bot = same ? (r.score < bs.minScore ? `Сила ниже порога общего бота (${bs.minScore}): он не войдёт.`
+          : SJ.open.some(p => p.sym === chartSym) ? 'Общий бот уже в сделке по этой монете.'
+          : SJ.open.length >= M.slotsOf(bs) ? `Сигнал проходит, но у общего бота заняты все места (${M.slotsOf(bs)}) — войдёт, когда одно освободится.`
           // bots decide on a closed candle, as the backtest does (math.js tradeRow)
-          : M.tradeRow(r)?.rev ? 'общий бот войдёт в сделку на ближайшей проверке рынка.'
-          : `общий бот решит по закрытию этой свечи (через ${dur(chartK[chartK.length - 1][0] + TFMS[S.tf] - Date.now())}): войдёт, если цена удержится в канале.`)
-        : `${r.score >= 60 ? 'сильный сигнал' : 'слабый сигнал'}. Боты торгуют по своим настройкам${bs ? ` (общий — ${tfS(bs.tf)}, k = ${bs.k})` : ''}, поэтому могут его не взять.`) + life;
+          : M.tradeRow(r)?.rev ? 'Общий бот войдёт в сделку на ближайшей проверке рынка.'
+          : `Общий бот решит по закрытию этой свечи (через ${dur(chartK[chartK.length - 1][0] + TFMS[S.tf] - Date.now())}): войдёт, если цена удержится в канале.`)
+        : `Боты торгуют по своим настройкам${bs ? ` (общий — ${tfS(bs.tf)}, k = ${bs.k})` : ''}, поэтому могут не взять этот сигнал.`;
   } else if (r.wasRev && r.kind === 'touch') {
-    verdict = `<b>${r.side === 'low' ? '▲ Разворот вверх' : '▼ Разворот вниз'} ослаб.</b> Он был подтверждён, но последняя свеча закрылась против него, поэтому сила сейчас ${r.score} — без подтверждения. Следующая свеча в сторону сделки вернёт сигнал; бот по ослабшему сигналу не входит.` + life;
+    bot = 'По ослабшему сигналу бот не входит. Следующая свеча в сторону сделки вернёт сигнал.';
   } else if (r.touch) {
     const miss = [];
     if (!r.checks.closed) miss.push('свеча ещё не закрылась');
     if (r.checks.closed && !r.checks.candle) miss.push('цена пока не развернулась');
     if (!r.checks.inside) miss.push('цена ещё за границей');
     if (!r.checks.volume) miss.push('объём торгов обычный, а нужен повышенный');
-    verdict = `${name} ${r.kind === 'out' ? `сейчас <b>за ${edge} границей</b>` : `недавно выходил за ${edge} границу`}. Разворота пока нет: ${miss.join(', ')}. Ждём.`;
+    bot = `Боты ждут разворота${miss.length ? ': ' + miss.join(', ') : ''}.`;
   } else if (r.pB > 0.8 || r.pB < 0.2) {
     verdict = `${name} у ${r.pB > 0.5 ? 'верхней' : 'нижней'} границы диапазона (${pct}), но за неё не выходил.`;
   } else {
     verdict = `${name} в середине своего диапазона (${pct}). Сигналов нет — это нормально, бот просто наблюдает.`;
   }
-  if (r.squeeze) verdict += ` Монета сейчас вдвое спокойнее обычного — возможен резкий рывок.`;
+  const SQZ = 'Монета сейчас вдвое спокойнее обычного — возможен резкий рывок.';
+  if (r.squeeze) verdict += ' ' + SQZ;
   // with a signal the breakdown answers three things, each once: the plan (levels to trade it by hand), why it is a signal
-  // (one line per condition, with its number), and what the bot does (the verdict). Without one: where the price stands
+  // (one line per condition, with its number), and what the bot does (bot). Without one: where the price stands (verdict)
   const sig = !!r.side && !!(r.touch || r.rev || r.wasRev), low = r.side === 'low';
   const {html:csigH, lvNote} = csigBlock(r);
   $('#csig').innerHTML = csigH;
@@ -833,7 +833,7 @@ function renderDetail() {
         : ok(r.rev, r.rev ? `Разворот подтверждён${two(' закрытием свечи', '')}` : 'Разворота пока нет'))
       + ok(hlOk && r.hl <= 20, hlOk ? two(`К центру возвращается ${r.hl <= 20 ? '' : 'медленно: '}наполовину за ${dur(r.hl * TFMS[S.tf])}`, `К центру ${r.hl <= 20 ? 'быстро' : 'медленно'}: T½ ${dur(r.hl * TFMS[S.tf])}`) : two('Монета в тренде и к центру не тянется', 'В тренде, к центру не тянется'), hlOk ? `${r.hl.toFixed(0)} свечей; быстрым считается возврат до 20 свечей` : '')
       + `</ul>`;
-    el.innerHTML = html; html = `<div class="verdict">${verdict}</div>${lvNote}`;
+    el.innerHTML = html; html = '';
   } else { el.innerHTML = `<div class="verdict">${verdict}</div><div class="mute chl">${hlTxt}</div>`; html = ''; }
   // where the price and RSI stand, on the same scale as the table: marks at the channel's edges and at RSI 30 / 70
   const rv = sig ? NaN : +r.rsi, rsiCol = rv < 30 ? 'var(--lo)' : rv > 70 ? 'var(--up)' : 'var(--blue)';
@@ -851,11 +851,16 @@ function renderDetail() {
       + `<span class="gauge wide rsi" aria-hidden="true"><i style="left:${clamp(rv, 0, 100)}%;background:${rsiCol}"></i></span>`
       + `<div class="sca" aria-hidden="true">${mark('30%', '30')}${mark('50%', '50')}${mark('70%', '70')}</div></div>` : '')
     + '</div>';
-  if (sig && r.comps) html += `<details class="scomp"><summary>Из чего сложилась сила ${r.score ?? ''}</summary>${compsHtml(r, r.side, true)}</details>`;
+  if (sig) html += life + (r.squeeze ? `<p class="faint pnote">${SQZ}</p>` : '') + lvNote + (r.comps ? `<div class="scomp">${compsHtml(r, r.side, true)}</div>` : '');
+  // in sight: what the bot does with this signal and the open positions; the rest repeats or explains, so it is folded away
+  let top = sig ? `<div class="verdict">${bot}</div>` : '';
   for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym))
-    html += `<div class="cpos">Открыта позиция (${who} бот): ${p.side} от ${fp(p.entry)}, тейк ${fp(p.tp)}, стоп ${fp(p.sl)}.</div>`;
-  more.innerHTML = html;
+    top += `<div class="cpos">Открыта позиция (${who} бот): ${p.side} от ${fp(p.entry)}, тейк ${fp(p.tp)}, стоп ${fp(p.sl)}.</div>`;
+  more.innerHTML = top + `<details class="dfold"${dfoldOpen ? ' open' : ''}><summary>Подробнее<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>${html}</details>`;
 }
+// «Подробнее» stays as the person left it: the block is drawn anew with every scan and coin (toggle doesn't bubble, hence the capture)
+let dfoldOpen = false;
+$('#dmore').addEventListener('toggle', e => { if (e.target.isConnected) dfoldOpen = e.target.open; }, true);
 
 // ---------- walls in the coin card: big resting orders near the price ----------
 // One spot book snapshot from Binance (1000 levels, ~45 KB) when a coin opens and every 30 s while its card is in view (on a
@@ -972,7 +977,19 @@ const typed = (sel, key, dig, apply) => $(sel).onchange = e => {
 };
 // the filters are saved when the person changes them, never by a redraw: sr_tfilt is in the profile, and a redraw used to
 // write whatever the fields showed (2.74 — every redraw a new version for the other devices)
-function filtersChanged() { save('sr_tfilt', Object.fromEntries(TF_FILTERS.map(s => [s, $(s).value]))); holdTable(renderTable); }
+function filtersChanged() { save('sr_tfilt', Object.fromEntries(TF_FILTERS.map(s => [s, $(s).value]))); listTop(); holdTable(renderTable); }
+// a phone: the chips stick under the page's bar, so a filter or an order can change from the middle of the list — the new list is then
+// read from its start; the chips themselves don't move
+// how far the stuck bar stands from its own place (0 — not stuck)
+function barStuck() {
+  const P = $('#market .tpanel'), b = P.querySelector(':scope>.mk-bar');
+  return b.getBoundingClientRect().top - P.getBoundingClientRect().top;
+}
+let listNew = false;   // the list changed under an open sheet: closing it steps back in the history, and the browser puts the old scroll back
+function listTop() {
+  const over = barStuck(); listNew ||= !!popOpen;
+  if (isPhone() && over > 0) scrollBy({top:-over, behavior:'instant'});
+}
 // fewer rows make the page shorter: scrolled down, it jumped to its new end and took the pressed chip or the open «Фильтры» from under
 // the pointer (up to 225 px, tests/press-jumps.mjs). The list keeps reaching the window's bottom until the person scrolls up
 let tbHeld = false;
@@ -1059,7 +1076,7 @@ let tf2On = load('sr_tf2', false), tf2Pref = load('sr_tf2tf', null);
 const tf2Show = () => tf2On && !isPhone();
 function loadTf2() { if (tf2Show() && !LOCKED) chx?.load(); }   // signed out: no market requests before sign-in
 function setTf2(on) {
-  tf2On = on; save('sr_tf2', on);
+  tf2On = on; save('sr_tf2', on); $('#cTf2').checked = on;
   $('#tf2box').classList.toggle('hidden', !on); $('#cpair').classList.toggle('two', on);
   if (on) loadTf2(); else chx?.load();   // off: the second chart's stream stops
   requestAnimationFrame(drawChart);   // in wide mode the main chart gets narrower
@@ -1164,7 +1181,8 @@ let betaBgTimer = null, betaBgPaused = document.hidden;
 let popOpen = null;
 function popClose(then, focusBtn) {
   const p = popOpen; if (!p) return then?.();
-  popOpen = null; p.pop.classList.remove('open'); p.btn.setAttribute('aria-expanded', 'false');
+  popOpen = null; if (listNew) { listNew = false; const t = performance.now(), f = () => { listTop(); if (performance.now() - t < 300) requestAnimationFrame(f); }; if (isPhone()) f(); }
+  p.pop.classList.remove('open'); p.btn.setAttribute('aria-expanded', 'false');
   $('#mkVeil')?.classList.add('hidden');
   if (p.home) p.home.append(p.pop);   // back beside its button
   if (focusBtn) p.btn.focus();
@@ -1227,12 +1245,14 @@ function renderFilters() {
   const zone = {lo:r => r.pB < 0.1, hi:r => r.pB > 0.9, out:r => r.pB < 0 || r.pB > 1, in:r => r.pB >= 0 && r.pB <= 1};
   const n = $('#tb').querySelectorAll('tr.row').length;
   if (!isPhone()) {
-    // a computer (canvas Popovers): the zone and T½ as lists. «Сила», «Сторона», «Избранное» stand beside the button, the order — in the
+    // a computer (canvas Popovers): the zone as a list. «Сила», «Сторона», «Избранное» stand beside the button, the order — in the
     // table's head; what has no other place there — «Показать» and how many coins — as two short rows of chips under them
     const grp = (h, b, c = '') => `<div class="mk-og${c}" role="group" aria-label="${h}"><div class="mk-oh">${h}</div>${b}</div>`, fl = $('#fl').value;
-    $('#fGroups').innerHTML = grp('Зона', opRows('#fz', zone)) + grp('T½ — как быстро возвращается к центру', opRows('#fhl'))
+    // (T½ too is one row of chips, as on a phone, and «Сколько монет» stands beside its name: owner 23.12, a shorter window)
+    $('#fGroups').innerHTML = grp('Зона', opRows('#fz', zone))
+      + grp('T½ — как быстро возвращается к центру', [...$('#fhl').options].map(o => `<button class="mk-chip" data-fs="#fhl" data-v="${o.value}" aria-pressed="${$('#fhl').value === o.value}">${chipName(o.textContent)}</button>`).join(''), ' mk-oc')
       + grp('Показать только', ['touch', 'sq', 'bot'].map(v => `<button class="mk-chip" data-fs="#fl" data-v="${v}" aria-pressed="${fl === v}">${$('#fl').querySelector(`[value=${v}]`).textContent} <span class="cnt">${rows.length ? rows.filter(QUICK[v]).length : ''}</span></button>`).join(''), ' mk-oc')
-      + grp('Сколько монет проверять', [...$('#top').options].map(o => `<button class="mk-chip" data-fs="#top" data-v="${o.value}" aria-pressed="${$('#top').value === o.value}">${o.value}</button>`).join(''), ' mk-oc');
+      + grp('Проверять монет', [...$('#top').options].map(o => `<button class="mk-chip" data-fs="#top" data-v="${o.value}" aria-pressed="${$('#top').value === o.value}">${o.value}</button>`).join(''), ' mk-oc mk-o1');
     $('#fShow').textContent = `Показать ${n}`; return;
   }
   // «Порядок»: the only way to sort on a phone (no column headers there). The chosen chip again — the other direction
@@ -1340,7 +1360,7 @@ $('#qPop').onclick = e => {
 };
 $('#fPop').onclick = e => {
   const so = e.target.closest('[data-sort]');
-  if (so) { const k = so.dataset.sort; if (k !== sortKey || k !== 'ext') sortBy(k); renderFilters(); $(`#fPop [data-sort="${k}"]`)?.focus(); return; }
+  if (so) { const k = so.dataset.sort; if (k !== sortKey || k !== 'ext') { listTop(); sortBy(k); } renderFilters(); $(`#fPop [data-sort="${k}"]`)?.focus(); return; }
   const c = e.target.closest('[data-fs]');
   if (c) { const sel = $(c.dataset.fs), v = !isPhone() && c.dataset.fs === '#fl' && sel.value === c.dataset.v ? '' : c.dataset.v;   // a computer: «Касания» again — all
     if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } renderFilters(); $(`#fPop [data-fs="${c.dataset.fs}"][data-v="${c.dataset.v}"]`)?.focus(); return; }
@@ -1378,6 +1398,9 @@ $('#mkQs').addEventListener('scroll', fadeQs, {passive:true}); addEventListener(
 // through when the bar's height differed (zoom, a wrapped chip). Rounded down, so the head overlaps it rather than leaving a gap
 { const bar = document.querySelector('#market .tpanel>.mk-bar');
   if (bar) new ResizeObserver(() => $('#market').style.setProperty('--mbar-h', Math.floor(bar.getBoundingClientRect().height) + 'px')).observe(bar); }
+// a phone: the chips' bar has a ground only while it is stuck (over the page's glow it would be a dark patch), as the journal's
+{ const P = $('#market .tpanel'), bar = P.querySelector(':scope>.mk-bar');
+  addEventListener('scroll', () => { if (isPhone() && P.offsetParent) bar.classList.toggle('stk', barStuck() > 0.5); }, {passive:true}); }
 // «Стекло»: the stuck bar and head repeat their pane's own light so they hide the rows without a black stripe (app.css --gl-band):
 // how far down the pane each of them is (--py) and the pane's height (--ph)
 { const pane = $('#market .tpanel'), bands = [pane?.querySelector(':scope>.mk-bar'), $('#mtable thead')].filter(Boolean); let q = 0;
@@ -1403,6 +1426,8 @@ $('#top').onchange = e => { S.top = +e.target.value; rescanSoon(); };
 // screen has its own in «Индикаторы»). The switches keep no numbers of the scan, so nothing is counted again
 for (const [id, k, no] of [['#cChp', 'chp', false], ['#cVol', 'novol', true], ['#cRsi', 'norsi', true]])
   $(id).onchange = e => { S[k] = e.target.checked !== no; save('sr_settings', S); drawChart(); };
+// the second timeframe stands under the chart, often below the card's visible part: turned on here, it comes into view (the window stays put)
+$('#cTf2').onchange = e => { setTf2(e.target.checked); if (tf2On) $('#tf2box').scrollIntoView({block:'nearest'}); };
 $('#reset').onclick = () => { Object.assign(S, {method:DEF.method, N:DEF.N, k:DEF.k, candles:DEF.candles}); syncInputs(); loadChart(); rescanSoon(); };
 $('#csym').onkeydown = e => {
   if (e.key !== 'Enter') return;

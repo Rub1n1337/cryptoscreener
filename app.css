@@ -472,7 +472,12 @@ i.wv{display:block;height:10px}
 .why{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px;font-size:12px}.why li{display:flex;gap:8px;align-items:baseline;text-wrap:pretty}
 .why li>span:first-child{flex:0 0 auto;width:12px;font-weight:600}.why li.faint{color:var(--mute)}
 .scales.one{grid-template-columns:minmax(0,1fr)}
-.scomp{margin-top:2px}.scomp>summary{cursor:pointer;font-size:12px;color:var(--blue);min-height:36px;display:flex;align-items:center}
+.scomp{margin-top:var(--sp3)}
+#tf2box{scroll-margin:70px 0 104px}   /* turned on by its switch it comes into view above the card's stuck buttons */
+/* «Подробнее» under the walls: the dates of the signal, what the levels are, the scales and the strength's parts */
+.dfold>summary{display:inline-flex;align-items:center;gap:4px;min-height:36px;cursor:pointer;font-size:var(--fs-12);color:var(--mute);list-style:none}.dfold>summary::-webkit-details-marker{display:none}
+.dfold>summary .i{width:12px;height:12px;transition:transform .16s}.dfold[open]>summary .i{transform:rotate(180deg)}@media(hover:hover){.dfold>summary:hover{color:var(--text)}}
+@media(max-width:700px){.dfold>summary{min-height:44px}}
 
 /* ---------- banners, intro, toasts ---------- */
 .banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--s1);margin-bottom:14px;font-size:14px;line-height:1.55}
@@ -1709,9 +1714,10 @@ html.win-open{overflow:hidden}
   @media(hover:hover){.mk-op:hover{background:var(--hov);color:var(--text)}}
   #qPopB{gap:0}
   .mk-oh{padding:8px 10px 4px;font-size:var(--fs-12);line-height:15px;font-weight:500;color:var(--faint)}
-  .mk-oc{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 6px}.mk-oc .mk-oh{flex:0 0 100%;padding:8px 0 2px}
+  .mk-oc{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 6px}.mk-oc .mk-oh{flex:0 0 100%;margin:0 -10px;padding:8px 10px 2px}
   .mk-oc .mk-chip{height:30px;min-height:0;padding:0 11px;border:0;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-12);font-weight:400;color:var(--mute)}
   .mk-oc .mk-chip[aria-pressed=true]{background:var(--accbg);box-shadow:inset 0 0 0 1px var(--acc);color:var(--text)}.mk-oc .cnt{font-family:var(--mono)}
+  .mk-o1{flex-wrap:nowrap;align-items:center;padding-top:6px}.mk-o1 .mk-oh{flex:1 1 auto;margin:0;padding:0;white-space:nowrap}.mk-o1 .mk-chip{padding:0 8px}
   #fPop .mkp-f{display:flex;justify-content:space-between;margin-top:6px;padding:8px 6px 4px;border-top:1px solid var(--line)}
   #fPop .mkp-f button{width:auto;height:34px;min-height:0;padding:0 14px;border:0;font-size:var(--fs-13);font-weight:500}
 }
@@ -2059,6 +2065,10 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
   #mkStrip :is(.botnow,.mk-ev){padding-right:20px}#mkStrip .mk-evb .mk-chev{position:absolute;right:14px;top:50%;width:16px;height:16px;margin:-8px 0 0;stroke-width:1.8}
   .top .tools :is(#cmdbtn,#ntf) svg.i{width:18px;height:18px}
   #market .mk-bar{padding:0 var(--sp4) var(--sp3);margin:0;gap:5px}   /* «4ч» is one of the chips (5 apart); «Фильтры» keeps 8 */
+  /* the chips stay under the page's bar while the list scrolls, 8 below it; that strip gets the bar's ground too */
+  #market:not(.bx) .tpanel>.mk-bar{position:sticky;top:calc(var(--top-h) + 8px);z-index:6}#market .mk-bar.stk{background:var(--bg)}:root[data-glass="3"] #market .mk-bar.stk{background:var(--gl-page-ph),var(--bg);background-attachment:fixed}
+  #market .mk-bar.stk::before{content:"";position:absolute;inset:-8px 0 100%;background:inherit}
+  .ch-sw .wide{display:none}
   .mk-more{padding-left:3px}
   .mk-qs{gap:5px;padding:2px 0;margin:-2px 0}
   .mk-q,.mk-ttf{position:relative;height:var(--hc-s);padding:0 9px;border:0;box-shadow:none}
