@@ -314,7 +314,7 @@ function renderChart(cv, d, o = {}) {
   // hover
   const hi = o.hoverI;
   if (hi != null && hi >= s && hi <= e) {
-    const x = clamp(X(hi), padL, W - padR), FS = CD?.op != null;   // a bar cut by the edge: the line stays on the plot. FS: the full screen — quiet lines and labels in the scale's own type
+    const x = clamp(X(hi), padL, W - padR), FS = !!CD;   // a bar cut by the edge: the line stays on the plot. FS: a v4 chart (the full screen, the card) — quiet lines and labels in the scale's own type
     const crossLine = (x0, y0, x1, y1) => { g.strokeStyle = FS ? CD.text : PC.cross; g.globalAlpha = FS ? 0.3 : 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = 1; };
     const plate = (txt, tx, ty, w) => { g.fillStyle = CD.s3; g.beginPath(); g.roundRect(tx, ty - 9, w, 18, 4); g.fill(); g.fillStyle = CD.text; g.fillText(txt, tx + 6, ty); };
     crossLine(x, 0, x, H);
@@ -323,13 +323,14 @@ function renderChart(cv, d, o = {}) {
       isFinite(pb) ? `%B ${(pb*100).toFixed(1)}%  ${B.z[hi].toFixed(2)}σ` : '', o.hoverExtra ? '' : 'RSI ' + (isFinite(R[hi]) ? R[hi].toFixed(0) : '—'), ...(o.hoverExtra?.(hi) || [])].filter(Boolean);
     // tooltip sits below the toolbar (top-left corner) and flips to the other side of the cursor near the right edge;
     // o.hoverLine (a chart mirroring another one's crosshair) shows only the vertical line and the time
-    g.font = FS ? AF : '12px system-ui';
+    g.font = FS ? `12px ${BD.sans}` : '12px system-ui';
     if (!o.hoverLine && !o.noTip) {   // o.noTip: the caller shows the candle's values elsewhere (Beta: in the chart header)
       const tw = Math.max(178, ...txt.map(s2 => g.measureText(s2).width + 16)), bx = x > W / 2 ? x - tw - 10 : x + 10, by = o.top ? o.top + 2 : 46;
-      g.fillStyle = PC.tip; g.fillRect(bx, by, tw, txt.length * 17 + 10);
+      g.fillStyle = PC.tip; if (FS) { g.beginPath(); g.roundRect(bx, by, tw, txt.length * 17 + 10, 6); g.fill(); } else g.fillRect(bx, by, tw, txt.length * 17 + 10);
       g.fillStyle = PC.price; txt.forEach((s2, k) => g.fillText(s2, bx + 8, by + 10 + k * 17));
     }
     // crosshair: the price under the cursor on the right scale, the bar's time on the time axis
+    if (FS) g.font = AF;
     const hy = o.hoverY;
     if (hy != null && hy >= T0 && hy <= pH - 8) {
       const price = P(hy), lp = o.crossPct && c[n - 1] ? (price / c[n - 1] - 1) * 100 : null;   // o.crossPct: also the distance from the last price

@@ -3009,7 +3009,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .bw-wh{display:flex;align-items:baseline;justify-content:space-between}.bw-wh span,.bw-mh{font-size:var(--fs-12);font-weight:500;color:var(--faint)}
 .bside .bw-wh button{all:unset;cursor:pointer;font-size:var(--fs-12);color:var(--mute);text-decoration:underline dotted;text-underline-offset:3px}
 .bw-wt{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;font-size:var(--fs-12)}.bw-wt span{color:var(--text)}.bw-wt span:nth-child(3n+2){color:var(--faint)}.bw-wt span:nth-child(3n){text-align:right}
-.bw-wt .neg{color:var(--up)}.bw-wt .pos{color:var(--lo)}.bw-wt span:nth-child(4){color:var(--mute)}.bw-wt .faint{color:var(--faint)}
+.bw-wt .neg{color:var(--up)}.bw-wt .pos{color:var(--lo)}.bw-wt span:nth-child(4){color:var(--mute)}.bw-wt .faint{color:var(--faint);font-family:var(--sans)}
 .bw-wn{font-size:var(--fs-11);line-height:1.45;color:var(--faint)}
 .bw-ms{display:flex;flex-direction:column}
 .bside .bw-ms button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;padding:8px 0;font-size:var(--fs-13);border-bottom:1px solid var(--line);cursor:pointer}

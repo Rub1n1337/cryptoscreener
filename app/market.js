@@ -1640,9 +1640,10 @@ function whyHtml() {
   if (!cw || cw.sym !== chartSym || cw.err) h += `<div class="bw-wn">${cw?.err && cw.sym === chartSym ? 'Стакан Binance не загрузился, повтор через 30 с.' : 'Стакан загружается…'}</div>`;
   else {
     const near = nearWall;
-    const row = (w, s) => { if (!w) return `<span class="faint">${s === 'ask' ? 'выше' : 'ниже'} нет</span><span></span><span></span>`; const d = (w.price / cw.m - 1) * 100;
+    const row = (w, s) => { if (!w) return `<span class="faint">${s === 'ask' ? 'Выше' : 'Ниже'} нет</span><span></span><span></span>`; const d = (w.price / cw.m - 1) * 100;
       return `<span class="${s === 'ask' ? 'neg' : 'pos'}">${n(w.price)}</span><span>${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}%</span><span>${usdS(w.usd)}</span>`; };
-    h += `<div class="bw-wt mono">${row(near('ask'), 'ask')}<span>${n(cw.m)}</span><span>цена</span><span></span>${row(near('bid'), 'bid')}</div>`
+    if (!near('ask') && !near('bid')) h += '<div class="bw-v">Крупных стен рядом нет</div>';
+    else h += `<div class="bw-wt mono">${row(near('ask'), 'ask')}<span>${n(cw.m)}</span><span>цена</span><span></span>${row(near('bid'), 'bid')}</div>`
       + '<div class="bw-wn">Снимок стакана спота, раз в 30 с. На сигнал и бота стены не влияют.</div>';
   }
   const more = rows.filter(x => x.sym !== chartSym && x.side && (x.rev || x.touch)).sort((a, b) => !!b.rev - !!a.rev || b.score - a.score).slice(0, 3);
