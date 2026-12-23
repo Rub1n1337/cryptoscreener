@@ -362,12 +362,10 @@ canvas:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .ctools{position:absolute;top:8px;left:8px;display:flex;gap:4px;z-index:2;opacity:.85;transition:opacity var(--dur-1) var(--ease)}.cvwrap:hover .ctools,.ctools:focus-within{opacity:1}
 .ctools button{width:34px;height:30px;padding:0;font-size:16px;line-height:1;background:var(--s1);border-color:var(--line2);color:var(--mute)}.ctools button:hover{color:var(--text)}
 .ctools button.on{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}
-#cv.picking,#cv2.picking{cursor:copy}
+#cv.picking{cursor:copy}
 /* second timeframe: under the main chart, side by side with it in wide mode */
 .cpair{display:grid;gap:12px}
-#cv2{height:clamp(300px,40vh,460px);cursor:crosshair}
 
-.tf2head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;font-weight:600}.tf2head .mute{font-weight:400;font-size:12px}
 .ulv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12px}.ulv:empty{display:none}
 .ctools .ct-latest{display:none}.ctools.away .ct-latest{display:inline-flex;color:var(--acc);border-color:var(--warn-line);width:auto;padding:0 10px;font-size:12px;font-weight:600}
 @media (pointer:coarse){.ctools button{width:40px;height:36px}}
@@ -382,7 +380,7 @@ canvas:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .cvh.hidden{display:none}.cvh button{margin-left:auto;flex:none;height:28px;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:var(--s3);font-size:var(--fs-12)}.cvwrap:has(.cvh:not(.hidden)) .clg{visibility:hidden}
 @media(pointer:coarse){.cvh button{height:36px}}
 .clg i{font-style:normal}.clg .u{color:var(--up)}.clg .l{color:var(--lo)}
-@media(max-width:700px){#cpair .ctools{top:8px;right:8px}.clg,#tf2box{display:none}}
+@media(max-width:700px){#cpair .ctools{top:8px;right:8px}.clg{display:none}}
 .zoomhint{font-size:12px;color:var(--faint);margin-top:6px}
 .hint-touch{display:none}@media (pointer:coarse){.hint-mouse{display:none}.hint-touch{display:inline}}
 
@@ -481,7 +479,6 @@ i.wv{display:block;height:10px}
 .why li>span:first-child{flex:0 0 auto;width:12px;font-weight:600}.why li.faint{color:var(--mute)}
 .scales.one{grid-template-columns:minmax(0,1fr)}
 .scomp{margin-top:var(--sp3)}
-#tf2box{scroll-margin:70px 0 104px}   /* turned on by its switch it comes into view above the card's stuck buttons */
 /* «Подробнее» under the walls: the dates of the signal, what the levels are, the scales and the strength's parts */
 .dfold>summary{display:inline-flex;align-items:center;gap:4px;min-height:36px;cursor:pointer;font-size:var(--fs-12);color:var(--mute);list-style:none}.dfold>summary::-webkit-details-marker{display:none}
 .dfold>summary .i{width:12px;height:12px;transition:transform .16s}.dfold[open]>summary .i{transform:rotate(180deg)}@media(hover:hover){.dfold>summary:hover{color:var(--text)}}
@@ -551,7 +548,8 @@ i.wv{display:block;height:10px}
 .lsub{max-width:820px}.lsub h2,.lart h2{margin:0;font-weight:500;letter-spacing:-.01em;line-height:normal;text-wrap:balance}
 .lsub h2{font-size:var(--fs-32)}:is(.lsub,.lart) h2:focus{outline:none}:is(.lsub,.lart) h2:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:var(--r-s)}
 .lsub>.lbar{margin-bottom:var(--sp5)}.lsl{margin:10px 0 var(--sp5);max-width:640px;font-size:var(--fs-15);line-height:1.5;color:var(--mute);text-wrap:pretty}
-.lback{display:inline-block;font-size:var(--fs-12);line-height:normal;color:var(--faint);text-decoration:none}.lsub>.lback{margin-bottom:var(--sp5)}
+.lback{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-12);line-height:normal;color:var(--faint);text-decoration:none}.lsub>.lback{margin-bottom:var(--sp5)}
+.lback svg.i{width:14px;height:14px;margin-left:-4px}
 @media(hover:hover){.lback:hover{color:var(--text)}}
 @media(pointer:coarse){#learn .lback{padding:12px 12px 12px 0;margin-block:-12px}#learn .lsub>.lback{margin-bottom:var(--sp2)}}
 .lmeta{font-size:var(--fs-12);line-height:normal;color:var(--faint);font-variant-numeric:tabular-nums}
@@ -578,6 +576,14 @@ i.wv{display:block;height:10px}
 #learn .lart>.lmeta{line-height:normal}
 #learn .lart b{font-weight:500;color:var(--text)}
 #learn .lart .tablewrap{max-width:680px}.ltab :is(td,th):not(:first-child){text-align:right;white-space:nowrap}.lart table :is(td,th){font-variant-numeric:tabular-nums}
+.lart th{position:static;cursor:auto;background:none;font-size:var(--fs-12);font-weight:400;letter-spacing:normal;text-transform:none;color:var(--faint)}.lart th:hover{color:var(--faint)}.lart tbody tr:last-child td{border-bottom:0}
+/* a phone: a table fits the screen. Long row names (.lst) stand on a line of their own, the numbers under them in even columns (owner 23.12) */
+@media(max-width:700px){
+  #learn .lart .tablewrap{overflow:visible}.lart table :is(td,th){white-space:normal!important;vertical-align:top;padding-inline:12px}.lart th{vertical-align:bottom}
+  .lst :is(thead,tbody){display:block}.lst tr{display:flex;flex-wrap:wrap;gap:2px 8px;padding:9px 12px;border-bottom:1px solid var(--row-line)}.lst tbody tr:last-child{border-bottom:0}
+  .lst tr>:is(td,th){flex:1 1 0;min-width:0;padding:0!important;border:0;text-align:left!important;white-space:normal!important}.lst tr>:first-child{flex:0 0 100%;color:var(--text)}.lst thead tr>:first-child{color:var(--faint)}.lst tr>:first-child:empty{display:none}
+}
+@media(max-width:374.98px){.lart table :is(td,th){padding-inline:5px}}
 .lart .lp{display:none}
 .lkey{padding:var(--sp4) 18px;border-left:2px solid var(--acc);border-radius:var(--r);background:var(--s1);line-height:1.6}
 /* lesson schemes (learn.js fig): inline SVG, colours only through tokens, so both themes; not wider than 440, so the labels stay text-sized */
@@ -613,7 +619,7 @@ i.wv{display:block;height:10px}
 @media(min-width:1024px){
   .lgrid{grid-template-columns:260px minmax(0,1fr)}.lph{display:none}
   .ltoc{position:sticky;top:var(--top-h);display:block;height:calc(100dvh - var(--top-h));box-sizing:border-box;overflow-y:auto;padding:var(--sp10) var(--sp7);border-right:1px solid var(--line);scrollbar-width:thin}
-  .ltoc>.lback{display:block}.ltoc>.lback:first-child{margin-bottom:14px}
+  .ltoc>.lback{display:flex}.ltoc>.lback:first-child{margin-bottom:14px}
   .lart{padding:var(--sp12) var(--sp16)}
 }
 html[data-sec=learn]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as on «Рынок» (owner 15.12) and «Журнал»: the boards have no scrollbar */
@@ -1065,7 +1071,7 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 /* live freshness: the ticking "updated N s ago". One green dot a screen (the owner 23.12): here only in the market's header, elsewhere
    the dot comes with trouble (stale); nothing blinks */
 .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
-.live i{width:7px;height:7px;border-radius:50%;background:var(--lo);flex:0 0 auto}:is(#bwhy,#jdesc,.srv-l) .live:not(.stale) i{display:none}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--lo);flex:0 0 auto}:is(#bhero,#jdesc,.srv-l) .live:not(.stale) i{display:none}
 .live.stale{color:var(--acc-t)}.live.stale i{background:var(--acc)}.live.wait i{background:var(--faint)}
 /* why the bot is idle */
 .bh-why{margin-top:12px;padding:10px 12px;border-radius:var(--r);background:var(--accbg);border:1px solid var(--warn-line);font-size:13px;line-height:1.5}
@@ -1107,7 +1113,7 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 .bhero{display:flex;gap:14px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--s2)}
 .bhero.ok{border-color:var(--ok-line)}.bhero.warn{border-color:var(--warn-line)}
 .bh-t{font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px}.bh-t .sdot{width:10px;height:10px}
-.bh-s{color:var(--mute);font-size:13px;margin-top:4px}
+.bh-s{color:var(--mute);font-size:13px;margin-top:4px}.bh-live{display:flex;margin-top:6px}.bh-live .live{color:var(--faint);line-height:16px}.bh-live .live.stale{color:var(--acc-t)}
 .bh-m{font-size:13px;margin-top:10px;color:var(--mute)}.bh-m b{color:var(--text)}
 .bh-err{font-size:13px;margin-top:8px;color:var(--up)}
 .bh-a{display:flex;gap:8px;flex-wrap:wrap}.bh-a button{height:40px;padding:0 16px}
@@ -1331,6 +1337,8 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 @media(max-width:1099.98px){:root:not([data-nav=rail]) .top .tools #guardPill:is(.ok,.load):not([aria-expanded=true]){display:none}}
 @media(max-width:767.98px){:root .top .tools #guardPill:is(.ok,.load):not([aria-expanded=true]){display:none}}
 @media(min-width:768px) and (max-width:1439.98px){:root[data-nav=rail] .top #guardPill:is(.ok,.load):not([aria-expanded=true]){visibility:hidden}}
+/* on «Рынок» the strip at the top already says what the shared bot does (owner 23.12: once); trouble is said here too */
+@media(min-width:768px){body[data-pg=market] .top .tools #guardPill:is(.ok,.load):not([aria-expanded=true]){visibility:hidden}}
 .top .tools #guardPill:is(.ok,.load){width:36px;min-width:36px;padding:0;justify-content:center;border-radius:var(--r)}
 .top .tools #guardPill[aria-expanded=true]:is(.ok,.load){background:var(--ui-selected);border-color:var(--line2)}
 @media (hover:hover){.top .tools #guardPill:is(.ok,.load):hover{background:var(--ui-selected);border-color:var(--line2)}}   /* no stuck pad after a tap (2.81) */
@@ -2347,7 +2355,7 @@ html[data-sec=journal]:not(#_)::-webkit-scrollbar{display:none}
   /* by coins */
   #jcoins th,#jcoins tr.crow td{padding:0 6px;height:39px;box-sizing:border-box;border:0;border-top:1px solid var(--line);text-align:right}
   #jcoins th{height:30px;border:0}#jcoins tr:not(.csub)>:first-child{padding-left:0!important;text-align:left!important}#jcoins tr:not(.csub)>.cchev{width:22px;padding:0}
-  #jcoins .coin i{display:none}
+  #jcoins .coin i{width:20px;height:20px}
   #jcoins tr.csub>td{border-radius:0 0 var(--r-s) var(--r-s);padding:4px 10px 10px}
   #jcoins .csub-r{grid-template-columns:104px 56px minmax(130px,1.4fr) minmax(76px,1fr) 56px 88px 56px;gap:8px;font-size:var(--fs-13)}#jcoins .csub-r>span:is(:nth-child(3),:nth-child(5)){color:var(--faint)}
   #jcoins .csub-r .tag{padding:0;background:none;font-size:inherit;font-weight:400;color:var(--mute)}#jcoins .csub-r .neg:nth-child(6){color:var(--text)}#jcoins .csub-r>span:nth-child(7){color:var(--mute)}#jcoins .csub-r b{font-weight:400}
@@ -2365,7 +2373,7 @@ html[data-sec=journal]:not(#_)::-webkit-scrollbar{display:none}
   #jopen td:nth-child(3){grid-column:2}#jopen td:nth-child(5){grid-column:3}#jopen td:nth-child(9){grid-column:4}#jopen td:nth-child(10){grid-column:5}#jopen td.jx{grid-column:6}
   #jopen td:is(:nth-child(5),:nth-child(9),:nth-child(10)){font-family:var(--mono);font-variant-numeric:tabular-nums}#jopen tr.row td:is(:nth-child(9),:nth-child(10)){text-align:right}
   #jopen tr.row td:nth-child(5){color:var(--mute)}#jopen td:nth-child(10){color:var(--mute)}
-  #jopen .coin i{display:none}#jopen td.jx button{margin-left:12px}
+  #jopen .coin i{width:20px;height:20px}#jopen td.jx button{margin-left:12px}
   #jopen tr.row td.jm2{display:flex;flex-wrap:wrap;gap:0 10px;grid-column:1/-1;grid-row:2;white-space:normal;font-size:var(--fs-12);color:var(--faint)}
   #jopen td .bh-why{display:inline;margin:0;padding:0;border:0;background:none;color:inherit}#jopen td #bwhy{margin-top:10px;gap:10px}#jopen td #bwhy .bh-why{display:block}
   #jopen tr:not(.row),#jopen tr:not(.row) td{display:block}#jopen tr:not(.row) td{padding:22px;border:0;white-space:normal;font-size:var(--fs-13);line-height:1.5;color:var(--mute)}
@@ -3023,11 +3031,11 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .bside .bb-im button{all:unset;cursor:pointer;font-family:var(--mono);font-size:var(--fs-11);color:var(--faint)}.bside .bb-im button:hover{color:var(--text)}.bside .bb-im button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .bb-bar{height:6px;border-radius:999px;overflow:hidden;background:var(--up)}.bb-bar i{display:block;height:100%;background:var(--lo)}
 :is(.bb-im,.bb-sum) .b{color:var(--lo)}:is(.bb-im,.bb-sum) .s{color:var(--up)}
-.bb-h{display:grid;grid-template-columns:34px 1fr;padding-top:4px;font-size:var(--fs-11);color:var(--faint)}.bb-h>span:first-child{text-align:center}.bb-h>span+span{display:flex;justify-content:space-between;padding:0 12px 0 8px}
+.bb-h{display:grid;grid-template-columns:46px 1fr;padding-top:4px;font-size:var(--fs-11);color:var(--faint)}.bb-h>span:first-child{padding-left:12px}.bb-h>span+span{display:flex;justify-content:space-between;padding:0 12px 0 8px}
 .bb-l{position:relative;flex:1;min-height:0;overflow:hidden}
-.bb-act{position:absolute;left:33px;top:0;bottom:0;width:3px}.bb-act i{position:absolute;left:0;width:3px;height:14px}.bb-act .b,.bb-l>.b{background:var(--lo)}.bb-act .s,.bb-l>.s{background:var(--up)}
+.bb-act{position:absolute;left:45px;top:0;bottom:0;width:3px}.bb-act i{position:absolute;left:0;width:3px;height:14px}.bb-act .b,.bb-l>.b{background:var(--lo)}.bb-act .s,.bb-l>.s{background:var(--up)}
 .bb-l>b{position:absolute;border-radius:50%;transform:translate(-50%,-50%);opacity:.75}
-.bb-r{position:absolute;left:38px;right:0;height:18px;display:flex;align-items:center;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--fs-11)}
+.bb-r{position:absolute;left:50px;right:0;height:18px;display:flex;align-items:center;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--fs-11)}
 .bb-r i{position:absolute;right:0;top:1px;bottom:1px;opacity:.22}.bb-r.big i{opacity:.5}.bb-r.ask i{background:var(--up)}.bb-r.bid i{background:var(--lo)}
 .bb-r span{position:relative;padding-left:8px}.bb-r span+span{margin-left:auto;padding:0 12px 0 0;color:var(--mute)}
 .bb-r.ask span:first-of-type{color:var(--up)}.bb-r.bid span:first-of-type{color:var(--lo)}
@@ -3523,7 +3531,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 }
 
 /* the two sheets of «Рынок» (FiltersSheetPhone, EventsCalPhone) */
-.mk-evj,.rad-hs{display:none}
+.rad-hs{display:none}
 @media(max-width:700px){
   :is(#fPop,#evPop) .mkp-h{flex-wrap:wrap;margin:0;padding:0 0 4px;gap:0}:is(#fPop,#evPop) .mkp-h b{font-size:17px;line-height:21px}
   :is(#fPop,#evPop) .mkp-h .mk-quiet{display:block;height:40px;padding:0 4px;font-size:var(--fs-14);font-weight:400;color:var(--mute)}
@@ -3537,7 +3545,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #fPop.open{display:flex;flex-direction:column;overflow:hidden}#fPop .mkp-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#fPop :is(.mkp-h,.mkp-f){flex:none}
   #fPop.open{height:calc(100dvh - 112px);max-height:none}
   #evPop{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-  #evPop .mkp-h{padding-bottom:6px}#evPop .mkp-h .mk-quiet{padding:0}#evPop .mk-evr{gap:3px 12px;margin:0 -16px;padding:12px 16px;font-size:var(--fs-15);line-height:20px}#evPop .mk-evr .mono{font-size:var(--fs-14)}#evPop .mk-evr .faint{font-size:var(--fs-12);line-height:16px}
+  #evPop .mkp-h{padding-bottom:6px}#evPop .mkp-h b{margin:8.5px 0}   /* the height of the board's row with the button that went */#evPop .mk-evr{gap:3px 12px;margin:0 -16px;padding:12px 16px;font-size:var(--fs-15);line-height:20px}#evPop .mk-evr .mono{font-size:var(--fs-14)}#evPop .mk-evr .faint{font-size:var(--fs-12);line-height:16px}
   #evPop .mk-evn{margin:0 -16px;padding:12px 16px;line-height:1.45}
 }
 
@@ -3602,7 +3610,6 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   .jq-w:is(.lo,.no){border-radius:50%;box-sizing:border-box}.jq-w.lo{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;background:var(--up)}
   .jq-w.no{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border:2px solid var(--s1);background:var(--acc)}.jq-w.nl{margin-left:4px;transform:translateX(-100%);color:var(--text)}.peek .jq-w.no{visibility:hidden}
   .jq-ax{position:absolute;left:0;right:0;top:128px;height:22px;border-top:1px solid var(--line);font:10px/20px var(--mono);color:var(--faint)}.jq-ax i{position:absolute;font-style:normal;transform:translateX(-50%)}.jq-ax i:first-child{transform:none;margin-left:6px}.jq-ax i:last-child{right:6px;transform:none}
-  #jcards .hempty{margin:0}
   #jcards .statrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin:16px 0 0;padding:0 0 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
   #jcards .statrow .card{display:flex;flex-direction:column;padding:0;border:0;border-radius:0;background:none;box-shadow:none;min-width:0}
   #jcards .statrow .t{font-size:var(--fs-12);line-height:16px;font-weight:400;color:var(--faint);text-transform:none;letter-spacing:normal;text-decoration:none}#jcards .statrow .v{margin:0;font:400 var(--fs-16)/21px var(--mono);letter-spacing:normal}
@@ -3621,7 +3628,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #journal #jopen td:nth-child(3){font-size:var(--fs-14);font-weight:400}#journal #jopen td:nth-child(9){font-family:var(--mono);font-weight:400}#journal #jopen td:nth-child(10){font-family:var(--mono);font-size:var(--fs-12);color:var(--mute)}
   #journal #jopen td.jm2{grid-area:m;font-size:var(--fs-12);color:var(--faint);white-space:normal}#jopen td.jm2 span{white-space:nowrap}#jopen td.jm2 span:nth-child(n+4){display:none}
   #journal #jopen tr.row td.jx:has(button){display:block!important;grid-area:x;align-self:center}#jopen td.jx button{height:38px;margin-left:8px;padding:0 14px;border:0;background:var(--s2);font-size:var(--fs-13);font-weight:400}
-  #journal :is(#jopen,#jclosed) .coin i{display:none}#journal :is(#jopen,#jclosed) .coin b{font-size:var(--fs-14);font-weight:500}
+  #journal :is(#jopen,#jclosed) .coin{gap:6px;vertical-align:top}#journal :is(#jopen,#jclosed) .coin i{width:18px;height:18px;font-size:10px}#journal :is(#jopen,#jclosed) .coin b{font-size:var(--fs-14);font-weight:500}
   #journal #jopen tr:not(.row) td{padding:12px 14px;border-radius:var(--r);background:var(--s1);font-size:var(--fs-13);line-height:1.45;color:var(--mute)}#jopen td .bh-why{display:inline;margin:0;padding:0;border:0;background:none;color:inherit}#jopen td #bwhy .bh-why{display:block;margin-top:8px}
   #journal #jclosed tr.jday td{padding:10px 0 6px;border:0;font-size:var(--fs-12);line-height:16px;font-weight:400;color:var(--faint)}#journal #jclosed tr.jday:first-child td{padding-top:0}#jclosed tr.jday td>span{font-family:var(--mono)}#jclosed tr.jday td>.neg{color:inherit}
   #journal #jclosed tr.row{display:flex;align-items:baseline;gap:0;padding:11px 0;border:0;border-top:1px solid var(--line);font-size:var(--fs-14)}

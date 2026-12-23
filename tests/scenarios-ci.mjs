@@ -412,8 +412,6 @@ scenario('card-chart-keys', async () => {
   await key('f'); await until(A, () => document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#bPanes .bcv'), null, 'F — the full screen');
   await A.waitForTimeout(800); await A.keyboard.press('f'); await until(A, () => !document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#cv').offsetWidth, null, 'F again — the card');
   ok(!await has('#cpanel', 'ob'), 'in «Разбор»'); await A.waitForTimeout(400);
-  await key('t'); ok(!await has('#tf2box', 'hidden'), 'T shows the second timeframe');
-  await key('t'); ok(await has('#tf2box', 'hidden'), 'T again hides it');
   await key('l'); ok(await has('#cv', 'picking'), 'L — own level'); await A.keyboard.press('Escape'); ok(!await has('#cv', 'picking'), 'Esc leaves it');
   await click(A, '#cLv'); ok(await has('#cv', 'picking'), '«Уровень» under the card');
   await A.mouse.click(...await A.evaluate(() => { const r = document.querySelector('#cv').getBoundingClientRect(); return [r.x + r.width / 3, r.y + 60]; }));
@@ -600,12 +598,12 @@ scenario('full-sets', async () => {
   await A.keyboard.press('Escape'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'Esc — the card'); eq(await A.evaluate(() => document.querySelectorAll('#ulv [data-ulv]').length), 1, 'the level is on the card too');
 });
 scenario('card-phone-full', async () => {
-  const srv = fakeServer(), ctx = await context(srv, { sr_tf2: true, sr_bpanes: [{ sym: 'ETHUSDT', tf: '5m', range: 0 }], sr_v4mv: true }, UID1, true);
+  const srv = fakeServer(), ctx = await context(srv, { sr_bpanes: [{ sym: 'ETHUSDT', tf: '5m', range: 0 }], sr_v4mv: true }, UID1, true);
   const A = await tab(ctx), st = () => A.evaluate(() => ({ sheet: document.body.classList.contains('sheet'), page: document.body.classList.contains('sheet-full'), full: document.querySelector('#market').classList.contains('bx'),
     ob: document.querySelector('#cpanel').classList.contains('ob'), saved: JSON.parse(localStorage.getItem('sr_cmode')) }));
   const pane = () => ls(A, 'sr_bpanes').then(p => [p[0].sym, p[0].tf]);
   await A.tap('#tb tr.row[data-sym=BTCUSDT] .coin b'); await until(A, () => document.body.classList.contains('sheet') && !!window.__sr.chx?.panes()[0]?.geo, null, 'the half sheet with its chart');
-  eq(await A.evaluate(() => ['#tf2box', '#cset', '#cpair .ctools button'].map(s => !!document.querySelector(s).offsetWidth)), [false, false, false], 'no second timeframe, settings or chart buttons on a phone');
+  eq(await A.evaluate(() => ['#cset', '#cpair .ctools button'].map(s => !!document.querySelector(s).offsetWidth)), [false, false], 'no settings or chart buttons on a phone');
   // from the half sheet, back with the system's «Назад»
   await A.tap('#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx'), null, 'the full screen');
   for (let i = 0; i < 40 && (await pane())[0] !== 'BTCUSDT'; i++) await A.waitForTimeout(150);
@@ -766,9 +764,9 @@ scenario('bot-load-errors', async () => {
   down = false; ctx.errors.length = 0;
 });
 
-// signed out: no request to Binance, also with the second timeframe left on
+// signed out: no request to Binance
 scenario('locked-no-market', async () => {
-  const srv = fakeServer(), ctx = await context(srv, { sr_tf2: true }, null), asked = [];
+  const srv = fakeServer(), ctx = await context(srv, {}, null), asked = [];
   ctx.on('request', q => { if (/binance/.test(new URL(q.url()).hostname)) asked.push(q.url()); });
   for (const h of ['#market', '#legal']) { const A = await tab(ctx, h); await A.waitForTimeout(1200); }
   eq(asked, [], 'requests to Binance');
@@ -1396,6 +1394,22 @@ scenario('away-line', async () => {
   await A.reload(); await quiet(A); await A.waitForTimeout(800); eq(await seen(), false, 'a reload does not bring it back');
 });
 
+// owner 23.12, the small things: the deposit is written with spaces and kept, a lesson's table fits a phone, the coins have their logos
+scenario('small-things', async () => {
+  const ctx = await context(fakeServer(), { sr_jmode: 'shared' }), T0 = Date.now() - 864e5;
+  await ctx.route(/rest\/v1\/trades/, r => json(r, [{ id: 't1', sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl: 12, r: 1.2, reason: 'тейк', time: T0, topen: T0, tclose: T0 + 36e5 }]));
+  const A = await tab(ctx, '#backtest'), dep = () => A.evaluate(() => document.querySelector('#btStart').value.replace(/\s/g, ' '));
+  eq(await dep(), '10 000', 'the default');
+  for (const [v, w] of [['50000', '50 000'], ['25,000', '25 000'], ['1500.6', '1 501'], ['50', '100'], ['abc', '10 000'], ['77000', '77 000']]) { await A.fill('#btStart', v); await A.press('#btStart', 'Tab'); eq(await dep(), w, 'typed ' + v); }
+  eq(await A.evaluate(() => /"btStart":"77\s?000"/.test(localStorage.getItem('sr_btform'))), true, 'kept'); await A.reload(); await ready(A); eq(await dep(), '77 000', 'after a reload');
+  await A.setViewportSize({ width: 320, height: 700 });
+  const les = await A.evaluate(async () => (await import('/learn.js')).MODULES.flatMap(m => m.lessons.filter(l => /<table/.test(l.body)).map(l => m.id + '/' + l.id))); ok(les.length > 8, 'lessons with tables');
+  for (const k of les) { await A.evaluate(k => { location.hash = '#learn/' + k; }, k); await until(A, () => !!document.querySelector('.lart table'), null, k); await A.waitForTimeout(120);
+    eq(await A.evaluate(() => [...document.querySelectorAll('.lart .tablewrap')].flatMap(w => { const r = w.getBoundingClientRect().right + 1; return [...w.querySelectorAll('td,th')].filter(c => c.getBoundingClientRect().right > r || c.scrollWidth > c.clientWidth + 1).map(c => c.textContent); })), [], k + ': cells past the edge'); }
+  await A.evaluate(() => { location.hash = '#journal'; }); await until(A, () => !!document.querySelector('#jopen tr.row, #jclosed tr.row'), null, 'the journal'); await quiet(A);
+  eq(await A.evaluate(() => [...document.querySelectorAll('#journal tr.row .coin i')].map(i => i.offsetWidth)), [18], 'the coin\'s logo on a phone');
+});
+
 // «Справка» without the network: the search asks for the terms once, says what didn't load, «Повторить» brings them
 scenario('help-search-offline', async () => {
   const ctx = await context(fakeServer()); let down = true, asked = 0;
@@ -1462,16 +1476,16 @@ scenario('pressed-buttons', async () => {
 // v4 wave 12, a phone: what lies over the page takes every tap (M1: a tap beside the events pressed the coin under it), «Назад» closes one thing
 const cls = (p, s, c) => p.evaluate(([s, c]) => document.querySelector(s).classList.contains(c), [s, c]);
 const tapAt = async (p, x, y) => { await p.touchscreen.tap(x, y); await quiet(p); };
-// owner 23.12: the second timeframe's switch, «Подробнее» under the walls, a shorter «Фильтры», the phone's chips stay over the list
+// owner 23.12: no second timeframe in the card, the shared bot said once, «Подробнее» under the walls, a shorter «Фильтры», the phone's chips stay over the list
 scenario('market-handy', async () => {
-  const srv = fakeServer(), A = await tab(await context(srv, {})), at = s => A.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().top), s);
+  const srv = fakeServer(), A = await tab(await context(srv, {}));
   await A.setViewportSize({ width: 1440, height: 900 }); await quiet(A);
-  await click(A, '#cset'); await until(A, () => !document.querySelector('#chPop').getAnimations().length, null, 'the window has opened'); await quiet(A); const y0 = await at('#cTf2'); eq(await A.evaluate(() => document.querySelector('#cTf2').checked), false, 'off at first');
-  await click(A, '#cTf2'); await quiet(A);
-  eq([await cls(A, '#tf2box', 'hidden'), await cls(A, '#chPop', 'open'), await at('#cTf2')], [false, true, y0], 'the switch shows the second chart and stays under the pointer');
-  ok(await A.evaluate(() => { const b = document.querySelector('#tf2box').getBoundingClientRect(), f = document.querySelector('#cpanel .cfoot').getBoundingClientRect(); return b.top >= 0 && b.bottom <= f.top + 1; }), 'the second chart is in view, above the buttons');
-  await A.reload(); await ready(A); eq([await cls(A, '#tf2box', 'hidden'), await A.evaluate(() => document.querySelector('#cTf2').checked)], [false, true], 'kept over a reload');
-  await click(A, '#cset'); await click(A, '#cTf2'); await quiet(A); eq(await cls(A, '#tf2box', 'hidden'), true, 'off again'); await A.keyboard.press('Escape');
+  await A.evaluate(() => { localStorage.setItem('sr_tf2', 'true'); }); await A.reload(); await ready(A); await until(A, () => !!window.__sr.chx?.panes()[0]?.geo, null, 'the chart');
+  await A.focus('#cv'); await A.keyboard.press('t'); await quiet(A); eq(await A.evaluate(() => [document.querySelectorAll('#cpair canvas').length, localStorage.getItem('sr_tf2')]), [1, null], 'one chart; an earlier version\'s choice is dropped');
+  const pill = () => A.evaluate(() => getComputedStyle(document.querySelector('#guardPill')).visibility);
+  await until(A, () => document.querySelector('#guardPill').classList.contains('ok'), null, 'the shared bot is fine'); eq(await pill(), 'hidden', 'on «Рынок» only the strip names the bot');
+  await A.evaluate(() => { document.querySelector('#guardPill').className = 'pill bad'; }); eq(await pill(), 'visible', 'trouble is said in the menu too'); await A.evaluate(() => { document.querySelector('#guardPill').className = 'pill ok'; location.hash = '#journal'; }); await quiet(A); eq(await pill(), 'visible', 'the other sections keep it');
+  await A.evaluate(() => { location.hash = '#market'; }); await quiet(A);
   // «Подробнее»: closed at first, then as it was left, over a redraw and another coin
   const fold = () => A.evaluate(() => [document.querySelectorAll('#dmore .dfold').length, document.querySelector('#dmore .dfold')?.open]);
   await until(A, () => !!document.querySelector('#dmore .dfold'), null, '«Подробнее»'); eq(await fold(), [1, false], 'folded');

@@ -27,7 +27,6 @@
   ],
   "rows": [
     {"id":"a1","what":"«Ближайшие события»","board":".sheet>div:nth-of-type(2)>div:nth-of-type(1)","site":"#evPop>div:nth-of-type(1)>b:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"]},
-    {"id":"a2","what":"«Журнал бота»","board":".sheet>div:nth-of-type(2)>a:nth-of-type(1)","site":"#evJ","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a3","what":"«Закрытие свечи 4ч»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#evList>div:nth-of-type(1)>span:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a4","what":"«общий бот решает по ней»","board":".sheet>div:nth-of-type(3)>span:nth-of-type(3)>span:nth-of-type(1)","site":"#evList>div:nth-of-type(1)>span:nth-of-type(3)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a5","what":"«Фандинг»","board":".sheet>div:nth-of-type(4)>span:nth-of-type(1)>span:nth-of-type(1)","site":"#evList>div:nth-of-type(2)>span:nth-of-type(1)","rel":[null,"a1"],"glyphs":true,"props":["x","y","fs","fw","color"]},

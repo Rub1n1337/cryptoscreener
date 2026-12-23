@@ -44,7 +44,7 @@
     {"id":"g-1","what":"первый термин","in":["Learn","LearnLight","Learn1180","Learn1180Light","Learn1920","Learn1920Light","Learn1024","Learn1024Light","Learn768","Learn768Light"],"board":"main > div:last-child > div:last-child > a >> nth=0","site":"#learn .lterms a >> nth=0","rel":"g-t","props":["x","y","w","h","radius","bg","color","fs","pad","text"]},
     {"id":"g-3","what":"третий термин","in":["Learn","LearnLight","Learn1180","Learn1180Light","Learn1920","Learn1920Light","Learn1024","Learn1024Light","Learn768","Learn768Light"],"board":"main > div:last-child > div:last-child > a >> nth=2","site":"#learn .lterms a >> nth=2","rel":"g-t","props":["x","y","w","text"]},
     {"id":"aside","what":"список уроков модуля","in":["LessonDesk","LessonDeskLight"],"board":"aside","site":"#learn .ltoc","props":["x","y","w","h"]},
-    {"id":"a-back","what":"«← Учёба»","in":["LessonDesk","LessonDeskLight"],"board":"aside > a","site":"#learn .ltoc .lback","props":["x","y","fs","color","text"]},
+    {"id":"a-back","what":"«← Учёба»","in":["LessonDesk","LessonDeskLight"],"board":"aside > a","site":"#learn .ltoc .lback","props":["x","y","fs","color"]},
     {"id":"a-t","what":"название модуля","in":["LessonDesk","LessonDeskLight"],"board":"aside > div >> nth=0","site":"#learn .ltoc .ltm","props":["x","y","fs","fw","color","text"]},
     {"id":"a-bar","what":"полоса прогресса","in":["LessonDesk","LessonDeskLight"],"board":"aside > div >> nth=1","site":"#learn .ltoc .lbar","props":["x","y","w","h","bg"]},
     {"id":"a-1","what":"пройденный урок","in":["LessonDesk","LessonDeskLight"],"board":"aside .ls >> nth=0","site":"#learn .ltoc li:nth-child(1) a","props":["x","y","w","h","gap","pad","fs","fw","color"]},

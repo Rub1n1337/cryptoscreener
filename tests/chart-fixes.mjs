@@ -1,4 +1,4 @@
-// Checks for six chart bugs of v4 (audit 19.12: C1, C3, C2, C4, C5, waitRe).
+// Checks for five chart bugs of v4 (audit 19.12: C1, C3, C2, C5, waitRe; C4 went with the second timeframe).
 // node tests/chart-fixes.mjs [--only=C1,C3,...]   (PW_CHANNEL=msedge when Playwright's Chromium isn't downloaded)
 // Serves the repository on a local port; Supabase and Binance answer from tests/fake-site.mjs.
 import http from 'node:http';
@@ -16,9 +16,8 @@ const want = n => !ONLY.length || ONLY.includes(n);
 const MIME = {'.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2', '.woff':'font/woff'};
 const MINI = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/app.css">
 <style>canvas{display:block;width:800px;height:500px}</style></head><body>
-<div id="toasts"></div><div id="tf2stat"></div><div id="tf2seg"></div>
+<div id="toasts"></div>
 <div class="cvwrap" id="w1"><canvas id="cv"></canvas></div>
-<div class="cvwrap" id="w2"><canvas id="cv2"></canvas></div>
 <div id="bPanes"></div><div id="bNote"></div><input id="bSym"></body></html>`;
 const srv = http.createServer(async (req, res) => {
   try {
@@ -236,44 +235,6 @@ await check('C2', async () => {
     ok(r.loaded.includes('NEWUSDT'), 'the new coin did not load: ' + JSON.stringify(r));
     ok(r.failed.length === 0, 'a stale error was reported: ' + JSON.stringify(r.failed));
     return `loaded=${JSON.stringify(r.loaded)} failed=${JSON.stringify(r.failed)}`;
-  } finally { await ctx.close(); }
-});
-
-// ---------- C4: the second chart's failed load clears the veil and leaves the error in #tf2stat ----------
-await check('C4', async () => {
-  const {ctx, page} = await open(browser, {viewport:{width:1440, height:900}}, true, 'dark');
-  try {
-    let fail2 = false;
-    await page.route(u => /\/klines/.test(u.pathname) && /binance/.test(u.hostname), route => {
-      const u = new URL(route.request().url());
-      if (fail2 && u.searchParams.get('interval') === '1h') return route.fulfill({status:400, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body:'{}'});
-      return route.fallback().catch(() => {});
-    });
-    await page.goto(BASE + '/index.html#market');
-    let ready = await until(page, () => !!window.__sr?.chx, null, 30_000);
-    ok(ready, 'page did not start');
-    await page.evaluate(() => localStorage.setItem('sr_tf2', 'true'));
-    await page.reload();
-    ready = await until(page, () => !!window.__sr?.chx?.panes()[1]?.d && !!window.__sr.chx.panes()[0]?.d, null, 30_000);
-    ok(ready, 'the second chart did not load initially');
-    fail2 = true;
-    await page.evaluate(async () => {
-      const m = await import('/app/market.js'); m.S.tf = '5m'; m.loadChart();
-    });
-    const errShown = await until(page, () => /не удалось загрузить/.test(document.querySelector('#tf2stat').textContent), null, 15_000);
-    ok(errShown, '#tf2stat did not show the error: ' + await page.evaluate(() => document.querySelector('#tf2stat').textContent));
-    const st = await page.evaluate(() => {
-      const p2 = window.__sr.chx.panes()[1];
-      return {wait:p2.el.dataset.wait ?? null, first:p2.el.classList.contains('first'), stat:document.querySelector('#tf2stat').textContent, d:!!p2.d};
-    });
-    ok(st.wait == null, 'the veil stayed on the second chart: ' + JSON.stringify(st));
-    ok(!st.first, 'the loading class stayed');
-    ok(!st.d, 'the failed chart still has candles');
-    fail2 = false;
-    await page.evaluate(() => window.__sr.chx.load());
-    const back = await until(page, () => { const p2 = window.__sr.chx.panes()[1]; return !!p2?.d && !/не удалось загрузить/.test(document.querySelector('#tf2stat').textContent); }, null, 15_000);
-    ok(back, 'the next load did not retry the second chart');
-    return JSON.stringify(st);
   } finally { await ctx.close(); }
 });
 

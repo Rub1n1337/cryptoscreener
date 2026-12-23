@@ -2,39 +2,32 @@
 // REST and then live from the kline stream; in «Стакан» (canvas MarketBook) the same stream brings the spot order book too: the
 // ladder under the chart (#cBook) and the nearest walls as two lines on it. No trades, no collector. The layers are the old chart's, drawn by the same renderChart: the channel by the scan's model / N / k,
 // its touch marks and RSI, the bots' positions with their zones, the user's own levels, the candle tooltip. The page (app/market.js)
-// keeps what is not the chart's: the title and numbers, the level alerts (once a minute, as before), the second timeframe's
-// switch. Loaded by market.js's startCharts; nothing runs at load.
-import {Pane, put, K, C, TFL, calc, niceStep, fmtUsd, boardFonts, boardColors, sigMark, chTags} from './chart-pane.js';
+// keeps what is not the chart's: the title and numbers, the level alerts (once a minute, as before). Loaded by market.js's startCharts; nothing runs at load.
+import {Pane, put, K, C, calc, niceStep, fmtUsd, boardFonts, boardColors, sigMark, chTags} from './chart-pane.js';
 import {SLOW_MS, SLOW_TXT} from './core.js';
-
-// the second timeframe by default: the next one up that tells something new
-const NEXT = {'1m':'15m', '5m':'1h', '15m':'4h', '30m':'4h', '1h':'1d', '4h':'1d', '1d':'1w', '1w':'1d'};
 
 export function start(api) {
   put({K:window.__sr.kit}); put({cfg:K.load('sr_bcfg', {}) || {}});   // the book's settings (the range of «покупатели / продавцы») are the live charts'
   const {S} = api, $ = s => document.querySelector(s);
   // the chart's timeframe is the card's buttons' (S.tf). Its own one (sr_chtf, the list over the phone's chart) went with the buttons
-  // on the chart (canvas, owner 15.12): a kept value would leave the chart on a timeframe nothing on the card changes
-  try { localStorage.removeItem('sr_chtf'); } catch { /* storage closed */ }
+  // on the chart (canvas, owner 15.12): a kept value would leave the chart on a timeframe nothing on the card changes. The second
+  // chart under it went 23.12 (the owner: the full screen has layouts for that)
+  try { for (const k of ['sr_chtf', 'sr_tf2', 'sr_tf2tf']) localStorage.removeItem(k); } catch { /* storage closed */ }
   const tfNow = () => S.tf;
-  const tf2Now = () => { const p = api.tf2Pref(), tf = tfNow(); return p && p !== tf ? p : NEXT[tf]; };
-  let P1 = null, P2 = null, fid = 0;   // fid: the frame asked for
-  const main = p => p === P1;
+  let P1 = null, fid = 0;   // fid: the frame asked for
   // the channel's window as the old chart takes it: on daily and weekly candles no longer than the history allows
   const effN = (len, tf) => tf === '1d' || tf === '1w' ? Math.max(20, Math.min(S.N, len - 20)) : S.N;
   const ch = {
     frame:() => { fid ||= requestAnimationFrame(() => { fid = 0; paint(); }); },   // Pane's dirty = true calls it
-    shown:p => api.shown() && (main(p) || api.tf2()),
-    book:p => main(p) && api.ob() && api.shown(),   // the order book's stream: only while «Стакан» is open
-    cap:p => main(p) ? 1000 : Math.min(1000, S.N + 400),   // the card's chart pages older ones in by itself when it is dragged to them (draw)
+    shown:() => api.shown(),
+    book:() => api.ob() && api.shown(),   // the order book's stream: only while «Стакан» is open
+    cap:() => 1000,   // the card's chart pages older ones in by itself when it is dragged to them (draw)
     par:(p, len) => ({N:effN(len, p.tf), k:S.k, method:S.method}),
     // the boards' (owner 16.12, «Да, по макету»): 44 candles, a phone 36 at every width; the rest of the history is a drag or the wheel away
-    defSpan:p => main(p) ? api.plain() ? 36 : 44
-      : Math.min(p.d.c.length - p.d.N, Math.max(60, Math.round(p.cv.clientWidth / 5))),
+    defSpan:() => api.plain() ? 36 : 44,
     draw,
-    loaded(p) { settled(p); delete p.el.dataset.wait; p.parK = parKey(p); p.dirty = true; if (!main(p)) stat2(p); },
+    loaded(p) { settled(p); delete p.el.dataset.wait; p.parK = parKey(p); p.dirty = true; },
     failed(p, e) {
-      if (!main(p)) { settled(p); delete p.el.dataset.wait; $('#tf2stat').textContent = '· не удалось загрузить'; return; }
       settled(p); p.drawn = false;   // the reason stands in the chart's place; «Повторить» starts from the candles' silhouette
       api.fail(e);
     },
@@ -46,36 +39,26 @@ export function start(api) {
   function draw(p) {
     const d = p.d, cv = p.cv; if (!d) return;
     const clear = () => { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); p.geo = null; };
-    if (main(p) && d.c.length < 20) { clear(); p.drawn = false; p.el.dataset.wait = 'Мало истории для графика'; return; }
-    if (!main(p) && d.c.length < d.N + 10) { clear(); return; }
+    if (d.c.length < 20) { clear(); p.drawn = false; p.el.dataset.wait = 'Мало истории для графика'; return; }
     // the card's chart goes back past the channel's first candle too: a new coin has few candles after it, and there was nowhere to drag
-    const r = K.viewRange(d.c.length, first(p), p.view, p.defSpan(), main(p)), {levels, zones} = api.layers(d.t), phone = api.plain();
+    const r = K.viewRange(d.c.length, 0, p.view, p.defSpan(), true), {levels, zones} = api.layers(d.t), phone = api.plain();
     // the boards: a column of prices behind a hairline, mono 10 px without «$», dates «9 ноя» at the very bottom; a phone has neither
     // (its page — the price's tag over the plot, its half sheet — not even that). Volume and RSI only when switched on: the breakdown says both in words, the candles get the room
     const h = cv.clientHeight, low = Math.round(h * 0.1) + 16, rsi = Math.max(56, Math.round(h * 0.17));
-    const walls = main(p) && api.ob() ? api.walls() : [];
+    const walls = api.ob() ? api.walls() : [];
     p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),
       priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
-      board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price(), card:boardColors(), sig:main(p) && api.price() ? sigMark(p.d, api.sig()) : null},
+      board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price(), card:boardColors(), sig:api.price() ? sigMark(p.d, api.sig()) : null},
       // «Объём», «RSI», «Цены канала на шкале» — switches in the chart's settings (#chPop; owner 22.12)
       stack:[...(S.novol !== false ? [] : [{h:low, kind:'vol', label:'Объём'}]), ...(S.norsi !== false ? [] : [{h:rsi, kind:'rsi', label:'RSI 14'}])],
       tags:S.chp && (!phone || api.price()) ? chTags(d.B, d.c.length - 1) : [],
       over:(g, G) => { for (const w of walls) if (w.price >= G.mn && w.price <= G.mx) {
         g.save(); g.setLineDash([]); g.globalAlpha = 0.8; g.strokeStyle = w.side === 'ask' ? K.PC.up : K.PC.lo; g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(G.padL, G.Y(w.price)); g.lineTo(G.W - G.padR, G.Y(w.price)); g.stroke(); g.restore(); } },
-      ...(main(p) ? {fitPrice:api.fit(d, r)} : {})});
+      fitPrice:api.fit(d, r)});
     p.drawn = cv.clientWidth > 0;   // a phone loads the chart before its sheet opens: nothing was seen yet
     p.zs.sync();
-    if (main(p) && p.view && r.from < r.span * 0.25) p.loadOlder();
-    if (!main(p)) stat2(p);
-  }
-  const first = p => main(p) ? 0 : p.d.N - 1;
-  // the second chart's line: where the price is in its channel, or why there is none
-  function stat2(p) {
-    const d = p.d; if (!d) return;
-    const i = d.c.length - 1, pB = (d.c[i] - d.B.lo[i]) / (d.B.up[i] - d.B.lo[i]);
-    const t = d.c.length < d.N + 10 ? `на ${TFL[p.tf]} у монеты мало истории для канала` : `· ${(pB * 100).toFixed(0)}% диапазона на ${TFL[p.tf]}`;
-    if ($('#tf2stat').textContent !== t) $('#tf2stat').textContent = t;
+    if (p.view && r.from < r.span * 0.25) p.loadOlder();
   }
 
   // the book under the chart (canvas MarketBook): buyers against sellers near the price, then three levels a side on round prices about
@@ -115,15 +98,15 @@ export function start(api) {
     P1.dirty = true; book();
   }
 
-  function make(cv, isMain) {
-    const p = new Pane({ch, cv, sym:api.sym(), tf:isMain ? tfNow() : tf2Now()});
+  function make(cv) {
+    const p = new Pane({ch, cv, sym:api.sym(), tf:tfNow()});
     cv.addEventListener('mousemove', e => { p.hoverI = K.hoverIndex(p.geo, cv, e); p.hoverY = e.clientY - cv.getBoundingClientRect().top; p.dirty = true; });
     cv.addEventListener('mouseleave', () => { p.hoverI = p.hoverY = null; p.dirty = true; });
     cv.addEventListener('contextmenu', e => { if (p.geo) api.drop(e, p.geo, cv); });
     p.zs = K.attachZoom(cv, {wheelGate:true, bare:true,
-      state:() => p.d && p.geo && {n:p.d.c.length, minFrom:first(p), defSpan:p.defSpan(), flush:main(p), view:p.view, geo:p.geo},
+      state:() => p.d && p.geo && {n:p.d.c.length, minFrom:0, defSpan:p.defSpan(), flush:true, view:p.view, geo:p.geo},
       set:v => { p.view = v; p.dirty = true; }, pick:e => !!p.geo && api.pick(e, p.geo, cv),
-      ...(isMain ? {key:api.key, expand:api.expand} : {})});
+      key:api.key, expand:api.expand});
     return p;
   }
   // what the chart shows now: the coin, the timeframe, the number of candles; a changed one (or a chart without candles —
@@ -140,40 +123,34 @@ export function start(api) {
     p.sym = sym; p.tf = tf; p.capN = ch.cap(p); p.view = null; p.hoverI = null;
     p.el.dataset.wait = 'Загружаю график…'; p.busy = true; clearTimeout(p.slowT);
     // nothing drawn yet to fade: the silhouette of candles instead, and after 10 s what it waits for (canvas «Загрузка»)
-    if (main(p) && !p.drawn) { p.el.classList.add('first'); p.slowT = setTimeout(() => { p.el.dataset.wait = SLOW_TXT; }, SLOW_MS); }
+    if (!p.drawn) { p.el.classList.add('first'); p.slowT = setTimeout(() => { p.el.dataset.wait = SLOW_TXT; }, SLOW_MS); }
     p.restart().finally(() => { p.busy = false; });
   }
   function load() {
     const sym = api.sym();
-    P1 ||= make($('#cv'), true); want(P1, sym, tfNow());
-    if (api.tf2()) {
-      const tf = tf2Now(); document.querySelectorAll('#tf2seg .tab').forEach(b => b.classList.toggle('on', b.dataset.tf2 === tf));
-      P2 ||= make($('#cv2'), false); want(P2, sym, tf);
-    } else if (P2) { P2.disconnect(); P2.sym = null; P2.d = null; }   // the box is hidden; shown again, it loads afresh
+    P1 ||= make($('#cv')); want(P1, sym, tfNow());
   }
   // a setting of the channel changed (model, N, k — the page's computeChart), the positions, levels or theme: redraw;
   // the channel is counted again on the candles the chart has (a longer history comes with the next load)
   function redraw() {
-    for (const p of [P1, P2]) if (p?.d) { const k = parKey(p); if (k !== p.parK) { calc(p.d, p); p.parK = parKey(p); } p.dirty = true; }
+    const p = P1; if (p?.d) { const k = parKey(p); if (k !== p.parK) { calc(p.d, p); p.parK = parKey(p); } p.dirty = true; }
   }
 
   // drawing: at most once a frame, only what changed; the second's timer draws too when frames stop (a hidden tab or pane)
-  const paint = () => { for (const p of [P1, P2]) if (p?.dirty && !p.dead) { p.dirty = false; p.draw(); } };
+  const paint = () => { const p = P1; if (p?.dirty && !p.dead) { p.dirty = false; p.draw(); } };
   // the streams run while the card shows the «Канал»: off when it is hidden (another section, the phone's list, «Стакан», a
   // hidden tab), on again when it shows — the candles missed meanwhile are fetched (Pane.onKline → catchUp)
   let last = Date.now();
   setInterval(() => {
-    const now = Date.now(), slept = now - last > 3000; last = now;
-    for (const p of [P1, P2]) {
-      if (!p?.d || p.dead) continue;
-      if (!ch.shown(p)) { if (p.ws) p.disconnect(); continue; }
+    const now = Date.now(), slept = now - last > 3000, p = P1; last = now;
+    if (p?.d && !p.dead) if (!ch.shown(p)) { if (p.ws) p.disconnect(); } else {
       if (!p.ws && !p.waitRe) p.connect(); else if (p.ws && !!p.nd?.book !== ch.book(p)) p.connect(); else { p.watch(slept); if (p.nd?.book) p.nearEdge?.(); }
       const st = p.state(); if (p.ws && (st === 'live' || st === 'quiet' || st === 'sync')) p.wsOkAt = now;
     }
     paint(); book();
   }, 1000);
   load();
-  const ctl = {load, redraw, mode, panes:() => [P1, P2]};
+  const ctl = {load, redraw, mode, panes:() => [P1]};
   if (window.__sr) window.__sr.chx = ctl;   // for the checks in the preview (bands against the old chart's)
   return ctl;
 }

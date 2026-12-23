@@ -81,7 +81,6 @@ const KEYS = {
   sr_bprof:'device', sr_jmode:'device', sr_blay:'device', sr_bhide:'device', sr_bhides:'device', sr_bact:'device', sr_bactph:'device', sr_cmode:'device',
   // v4 waves 7 / 9: the trades' view in the journal and the backtest — list, calendar or by coin, {j, bt} (app/trades.js)
   sr_tview:'device',
-  sr_tf2:'device', sr_tf2tf:'device',   // the second timeframe next to the market chart, and which one (until 3.4 not listed here)
   // the card's chart: its own timeframe (null — the table's)
   sr_chtf:'device',
   // Г4: the live charts' price scale (log / %), the drawings' magnet and hidden drawings — how this screen is looked at, like sr_bhide

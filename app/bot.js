@@ -611,7 +611,7 @@ function renderTg(force = false) {
     : !SB_MINE ? (ubErr ? 'Сервер не ответил — настройки покажем, когда связь вернётся.' : 'Загружаю настройки…')   // «Выключено» here was a guess
     : v ? `Включено: сделки бота приходят в ${who}. ${!v.sig.on ? 'Сигналы выключены' : v.sig.top ? `Сигналы — по топ-${v.sig.top}` : 'Сигналы — по монетам бота'}${v.quiet.on ? `, с ${hourLabel(v.quiet.from)} до ${hourLabel(v.quiet.to)} без звука` : ''}.`
     : `Выключено. Включите — сделки и сигналы бота профиля будут приходить в ${who}.`;
-  el.innerHTML = `<span class="btg-i"><svg class="i"><use href="#i-bell"/></svg></span><div style="min-width:0;flex:1"><b>Telegram</b><p>${text}</p></div>${
+  el.innerHTML = `<span class="btg-i"><svg class="i"><use href="#i-tg"/></svg></span><div style="min-width:0;flex:1"><b>Telegram</b><p>${text}</p></div>${
     !srv ? '<button data-tg="server">Перевести на сервер</button>' : !SB_MINE ? '' : linked ? '<button data-tg="set" aria-haspopup="dialog">Настроить</button>' : '<button data-tg="on" class="primary">Включить Telegram</button>'}`;
   if ($('#tgDlg').classList.contains('hidden')) return;
   if (!srv) { tgClose(); return; }   // the bot moved to the browser or was deleted, here or in another tab: nothing to set
@@ -704,7 +704,7 @@ function renderBotPanelNow() {
     : !on ? `Новых сделок не открывает. ${what}`
     : srv ? what
     : `${what}. Если закрыть вкладку, бот остановится. Журнал в браузере — только на этом устройстве.`;
-  const live = !loading && on ? `<div style="margin-top:6px">${liveTag(checked, 3 * 60e3, 'Проверка рынка')}</div>` : '';
+  const live = !loading && on ? `<div class="bh-live">${liveTag(checked, 3 * 60e3, 'Проверка рынка')}</div>` : '';   // in the bot's card: it says the bot is alive (owner 23.12)
   const why = !loading && on ? idleReason(act, regT, srv) : '';
   const ers = botRegime ? M.MAJORS.map(s => `${base(s)} ${botRegime.by?.[s] ? botRegime.by[s].er.toFixed(2) : '—'}`).join(', ') : '';
   // the profile decides by its own timeframe, border and source: when they differ from the line above, say what it sees
@@ -718,10 +718,10 @@ function renderBotPanelNow() {
     : srv ? '' : '<button class="primary" data-act="server">Запустить на сервере 24/7</button>';
   const acts = btns + '<button data-act="prof" title="Правила, по которым торгует бот: выбрать, изменить, добавить">Профили</button>' + (!loading && on ? '<button class="bh-q" data-act="off" title="Новых сделок бот не откроет">Пауза</button>' : '');
   $('#bhero').className = 'bhero' + (loading ? '' : !on ? ' warn' : srv ? ' ok' : ' warn');
-  $('#bhero').innerHTML = `<div style="min-width:0;flex:1 1 360px"><div class="bh-t"><span class="sdot ${!on ? 'idle' : srv ? '' : 'idle'}"></span>${title}</div><div class="bh-s">${sub}</div>
+  $('#bhero').innerHTML = `<div style="min-width:0;flex:1 1 360px"><div class="bh-t"><span class="sdot ${!on ? 'idle' : srv ? '' : 'idle'}"></span>${title}</div><div class="bh-s">${sub}</div>${live}
     ${srv && SB_MINE?.error ? `<div class="bh-err">Ошибка на сервере: ${esc(SB_MINE.error)}</div>` : ''}</div><div class="bh-a">${acts}</div>`;
   // what it waits for and sees: beside the lists from 701 px, under the card on a phone (renderJournal moves both blocks)
-  $('#bwhy').innerHTML = live || market || why ? `${why}${market}${live}` : '';
+  $('#bwhy').innerHTML = `${why}${market}`;
   if (whereBusy) whereBtns();
   tickLive();
   // profile picker: a folded row once there are trades to look at (open while there are none); the user's choice is remembered

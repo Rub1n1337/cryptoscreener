@@ -7,7 +7,7 @@ import * as M from '../supabase/functions/_shared/math.js';
 import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
-import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
+import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
 import {priceAt, perFrame, barAt} from './chart.js';
 import {renderJournal, drawCardSoon} from './journal.js';
 import {SJ, BP, activeProfile, myOpen, runBot, mktReg} from './bot.js';
@@ -369,13 +369,15 @@ function gauge(pB) {
   return gaugeBar(pB) + `<span style="color:${pbTxt(pB)}${pB < 0.1 || pB > 0.9 ? ';font-weight:600' : ''}">${(pB*100).toFixed(1)}%</span>`;
 }
 // compact labels for the table; the long wording stays in the breakdown and the glossary
+// (math.js calls it «сжатие»; the site's word is «затишье», owner 23.12)
+const SQ = 'затишье';
 // a reversal seen on the forming candle: the bots decide when that candle closes (M.tradeRow), so the table says it is still pending
 const pending = r => r.rev && M.tradeRow(r)?.rev !== true;
 const WAIT = '<svg class="i tag-w" role="img" aria-label="свеча ещё не закрылась"><use href="#i-clock"/></svg>';
 const labelOf = r => r.kind === 'sig' ? (r.side === 'low' ? '▲ LONG' : '▼ SHORT') + (pending(r) ? WAIT : '')
   : r.kind === 'touch' && r.wasRev ? (r.side === 'low' ? '▲ LONG · ослаб' : '▼ SHORT · ослаб')
   : r.kind === 'out' ? (r.pB > 1 ? 'за границей ↑' : 'за границей ↓')
-  : r.kind === 'touch' ? `касание ${r.side === 'low' ? '↓' : '↑'} ${hm(r.touchTime)}` : r.label;
+  : r.kind === 'touch' ? `касание ${r.side === 'low' ? '↓' : '↑'} ${hm(r.touchTime)}` : r.kind === 'sq' ? SQ : r.label;
 // a signal lives TOUCH_BARS candles from the candle that touched the band: a window for an entry, not a reason to exit
 // a time of day, with «вчера» / «завтра» or the date when it is not today (4h and 1d signals span days)
 const hmDay = t => { const d = Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return (d === 0 ? '' : d === -1 ? 'вчера ' : d === 1 ? 'завтра ' : new Date(t).toLocaleDateString('ru', {day:'numeric', month:'short'}) + ' ') + hm(t); };
@@ -464,8 +466,8 @@ const COLS = {
   score:{h:'Сила', num:1, t:'Оценка сигнала от 0 до 100. Золотая — разворот подтверждён и сила не ниже порога бота, серая — пока нет'},
   hl:{h:'T½', num:1, t:'T½ — за сколько монета обычно проходит половину пути обратно к центру канала. Короче — лучше «пружинит». «тренд» — не возвращается, отскок рискован'},
   vol:{h:'К обычному', num:1, t:'Объём последней свечи относительно обычного для этой монеты'},
-  qv:{h:'За 24ч', num:1, t:'Оборот за 24 часа в долларах'},
-  ch:{h:'24ч', num:1, t:'Изменение цены за 24 часа'},
+  qv:{h:'Оборот', num:1, t:'Оборот за 24 часа в долларах'},
+  ch:{h:'Цена за 24ч', num:1, t:'Изменение цены за 24 часа'},
 };
 // a heading's hint (canvas Popovers): its words and the way to the dictionary, by a mouse or the keyboard's focus. A touch screen keeps
 // the title (startTips): there is no hover, and a tap sorts
@@ -630,7 +632,7 @@ async function loadChart(sym) {
     }
   }
   document.querySelectorAll('tr.row[data-sym]').forEach(tr => tr.classList.toggle('sel', tr.dataset.sym === chartSym));
-  renderLv(); loadTf2();
+  renderLv();
 }
 // the chart could not be loaded: the reason and «Повторить» in its place (canvas «Загрузка»); null — it is loading again or has come.
 // The numbers' candles (loadChart) and the chart's own (app/chart-ch.js) are two requests: either one that failed shows it
@@ -1059,7 +1061,7 @@ function renderLv() {
 function setLv(L, sym = chartSym) { if (L.length) ULV[sym] = L; else delete ULV[sym]; save('sr_lv', ULV); if (sym === chartSym) { renderLv(); drawChart(); } }
 function setLevelMode(on) {
   levelMode = on;
-  document.querySelectorAll('#cv, #cv2').forEach(c => c.classList.toggle('picking', on));
+  $('#cv').classList.toggle('picking', on);
   $('#cLv').classList.toggle('on', on); $('#cLv').setAttribute('aria-pressed', String(on));
   // what to do, in the chart itself where the lines' names are (as the full screen's hint): a toast stood over the card's buttons until 15.12
   $('#cvHint').classList.toggle('hidden', !on);
@@ -1092,17 +1094,6 @@ function tellLevels(evs) {
   notifyUser(evs, {title:`Цена пересекла ${numWord(evs.length).toLowerCase()} ${plural(evs.length, ['ваш уровень', 'ваших уровня', 'ваших уровней'])}`, body:coinList(evs.map(e => e.link.slice(2)))});
 }
 
-// ---------- second timeframe next to the main chart ----------
-let tf2On = load('sr_tf2', false), tf2Pref = load('sr_tf2tf', null);
-// on a phone there is none (owner 15.12: it went with its button; one left on by an earlier version would have no way off)
-const tf2Show = () => tf2On && !isPhone();
-function loadTf2() { if (tf2Show() && !LOCKED) chx?.load(); }   // signed out: no market requests before sign-in
-function setTf2(on) {
-  tf2On = on; save('sr_tf2', on); $('#cTf2').checked = on;
-  $('#tf2box').classList.toggle('hidden', !on); $('#cpair').classList.toggle('two', on);
-  if (on) loadTf2(); else chx?.load();   // off: the second chart's stream stops
-  requestAnimationFrame(drawChart);   // in wide mode the main chart gets narrower
-}
 
 // ---------- live charts (beta.js, loaded on first use): the full screen; the card's «Стакан» is the card's own chart with its book ----------
 // The closed «Бета» became the tab «Графики» in 2.88 and part of «Рынок» in 2.92–2.93 (the tab is gone; #charts and #beta
@@ -1452,8 +1443,6 @@ $('#top').onchange = e => { S.top = +e.target.value; rescanSoon(); };
 // screen has its own in «Индикаторы»). The switches keep no numbers of the scan, so nothing is counted again
 for (const [id, k, no] of [['#cChp', 'chp', false], ['#cVol', 'novol', true], ['#cRsi', 'norsi', true]])
   $(id).onchange = e => { S[k] = e.target.checked !== no; save('sr_settings', S); drawChart(); };
-// the second timeframe stands under the chart, often below the card's visible part: turned on here, it comes into view (the window stays put)
-$('#cTf2').onchange = e => { setTf2(e.target.checked); if (tf2On) $('#tf2box').scrollIntoView({block:'nearest'}); };
 $('#reset').onclick = () => { Object.assign(S, {method:DEF.method, N:DEF.N, k:DEF.k, candles:DEF.candles}); syncInputs(); loadChart(); rescanSoon(); };
 $('#csym').onkeydown = e => {
   if (e.key !== 'Enter') return;
@@ -1478,7 +1467,6 @@ $('#cExp').onclick = expandOb;
 $('#cBt').onclick = () => coinBt(chartSym);
 $('#cLv').onclick = () => setLevelMode(!levelMode);
 $('#cTg').onclick = tgSettings;
-$('#evJ').onclick = () => popClose(() => $('#botNow').click());
 $('#chartRetry').onclick = () => loadChart();
 $('#cvHint').onclick = e => { if (e.target.closest('button')) setLevelMode(false); };
 // the table filters combine (search + quick filter + position + strength + T½ + side); all but the search are remembered
@@ -1589,14 +1577,14 @@ for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('#radSvg').add
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#radWin')) && $('#cmdk').classList.contains('hidden')) { e.preventDefault(); radClose(); } });   // also with the focus on the page, after a click on the picture
 $('#cards').addEventListener('click', e => { if (e.target.closest('[data-retry]')) retryFirst(); });   // «Нет данных» → «Повторить»
 }
-// ...the chart's pointer, zoom, wide mode, levels and second timeframe (before applyTheme)...
+// ...the chart's pointer, zoom, wide mode and levels (before applyTheme)...
 export function startCharts() {
-// the main chart's own keys (both charts): L — own level, T — second timeframe, F — the full screen (attachZoom's expand)
-const key = k => { if (k === 'l' || k === 'д') { setLevelMode(!levelMode); return true; } if (k === 't' || k === 'е') { setTf2(!tf2On); return true; } return false; };
+// the chart's own keys: L — own level, F — the full screen (attachZoom's expand)
+const key = k => { if (k === 'l' || k === 'д') { setLevelMode(!levelMode); return true; } return false; };
 const chLoad = lazy(q => import('./chart-ch.js' + q));
 chStart = () => chLoad().then(m => {
   if (chx) return;
-  chx = m.start({S, sym:() => chartSym, tf2:tf2Show, tf2Pref:() => tf2Pref, shown:() => cardShown() && !bexp, ob:() => cmode === 'ob', src:cardSrc, fail:chartFail,
+  chx = m.start({S, sym:() => chartSym, shown:() => cardShown() && !bexp, ob:() => cmode === 'ob', src:cardSrc, fail:chartFail,
     walls:nearWalls, plain:isPhone, price:() => !isPhone() || document.body.classList.contains('sheet-full'),
     sig:() => cardSig(chartSym, S.tf),   // the label's ▲ / ▼
     layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand:expandOb});
@@ -1606,8 +1594,6 @@ if (!LOCKED) chStart();
 
 $('#ulv').onclick = e => { const b = e.target.closest('[data-ulv]'); if (!b) return; const L = [...lvOf(chartSym)]; L.splice(+b.dataset.ulv, 1); setLv(L); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && levelMode) setLevelMode(false); });
-document.querySelectorAll('#tf2seg .tab').forEach(b => b.onclick = () => { tf2Pref = b.dataset.tf2; save('sr_tf2tf', tf2Pref); loadTf2(); });
-if (tf2On) setTf2(true);
 }
 // ...and the live charts' switches (before the first scan)
 export function startLive() {
@@ -1683,4 +1669,4 @@ export const loadBeta = async () => betaMod = await betaLoad();   // the lessons
 
 export {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
-  tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, favTgl, renderCards, coinBt, labelOf, pxHtml};
+  betaWhere, betaSync, setCmode, showOb, setExp, expandOb, favTgl, renderCards, coinBt, labelOf, pxHtml};

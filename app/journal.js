@@ -46,7 +46,7 @@ const EQ = new Map(), EQH = {key:null, t:null, sticky:false};
 // part starts. Its scale takes the band in
 function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
   const cl2 = [...D.closed].sort((a, b) => a.tclose - b.tclose);
-  if (!cl2.length) { EQ.delete(key); return `<div class="hempty">Закрытых сделок пока нет — здесь появится график баланса и итоги: винрейт, средний результат, комиссии, просадка.</div>`; }
+  if (!cl2.length) { EQ.delete(key); return ''; }   // «Сделок пока нет» is said once, in the list (the board; owner 23.12)
   // a phone's journal keeps 4 % after «now»: the last point and its balance stand clear of the edge (JournalPhone)
   const t0 = Math.min(...cl2.map(x => x.time)), tL = tEnd ?? Date.now(), t1 = key === 'j' && isPhone() ? tL + (tL - t0) * .04 : tL;
   const pts = [{t:t0, b:baseOf(D), dd:0}]; let b = baseOf(D);
@@ -523,7 +523,7 @@ closedP = tradesPanel({
     const mine = hooks.jMode() === 'mine', srv = hooks.BP().where === 'server', on = srv ? hooks.SB_MINE()?.on : hooks.J().on;
     return `<div class="nil"><b>Сделок пока нет</b><p>${!mine ? 'Пропуск сделок — норма: бот ждёт подтверждённых сигналов.' : !on ? 'Бот на паузе и новых сделок не открывает.'
       : 'Бот торгует по вашему профилю, как только появится подходящий сигнал.' + (srv ? '' : ' Чтобы он торговал и при закрытом сайте — включите сервер.')}</p>
-      ${mine ? `<div class="nil-a">${on && !srv ? '<button data-nil="server">На сервере 24/7</button>' : ''}<button data-nil="prof">Выбрать профиль</button></div>` : ''}</div>`; }});
+      ${mine && !srv ? `<div class="nil-a">${on ? '<button data-nil="server">На сервере 24/7</button>' : ''}<button data-nil="prof">Выбрать профиль</button></div>` : ''}</div>`; }});
 $('#jclosedP').addEventListener('click', e => { const b = e.target.closest('[data-nil]'); if (b) $(`#bhero [data-act="${b.dataset.nil}"]`)?.click(); });
 $('#tcvW').prepend(document.querySelector('.cvsk').cloneNode(true));   // the silhouette of candles, as in the coin's card
 $('#tcvRetry').onclick = () => cardLoad?.();

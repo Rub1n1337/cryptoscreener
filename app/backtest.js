@@ -90,6 +90,9 @@ async function periodPool(tk, from, endT, top, say) {
 }
 const coinsGen = n => plural(n, ['монеты', 'монет', 'монет']);   // «история 1 монеты», «из 21 монеты», «5 монет»
 const coinsLabel = r =>r.pool && r.pool > r.pairs ? `топ-${r.pairs} на каждый момент (из ${r.pool} ${coinsGen(r.pool)})` : `${r.pairs} ${plural(r.pairs, ['монета', 'монеты', 'монет'])}`;
+// the starting balance is written with spaces («10 000», canvas «Бэктест»): «10,000» and «10.000» are read as ten thousand too
+const startOf = v => clamp(Math.round(parseFloat(String(v).replace(/\s/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'))) || 10000, 100, 1e7);
+const startShow = () => { const e = $('#btStart'); e.value = startOf(e.value).toLocaleString('ru'); };
 function btSettings() {
   const custom = $('#btTop').value === 'custom' ? parseCoins($('#btCustom').value) : null;
   return {method:$('#btMethod').value, N:clamp(+$('#btN').value || 210, 20, 300), k:clamp(+$('#btK').value || 3, 1, 5), tf:$('#btTf').value,
@@ -102,7 +105,7 @@ function btSettings() {
           ...M.studyOf({strategy:$('#btStrat').value, fibK:$('#btFibK').value, fibZone:$('#btFibZone').value, fibStop:$('#btFibStop').value, fibTarget:$('#btFibTarget').value,
             obEntry:$('#btObEntry').value, obSwing:$('#btObSwing').value, fvgMin:$('#btFvgMin').value, fvgLife:$('#btFvgLife').value}),
           // the starting balance, and the stake of the risk: the balance (compounding, as the bots trade) or the start (fixedRisk)
-          start:clamp(Math.round(+$('#btStart').value) || 10000, 100, 1e7), ...($('#btComp').checked ? {} : {fixedRisk:true})};
+          start:startOf($('#btStart').value), ...($('#btComp').checked ? {} : {fixedRisk:true})};
 }
 // rules may hold a value the form has no option for (Топ-150, a risk of 1.5%, T½ ≤ 30): it gets one of its own, in its place in the
 // list, until the next rules are put in (as pfSet in bot.js). Before 22.12 the coins went to the nearest option without a word,
@@ -731,7 +734,7 @@ $('#btDays').addEventListener('change', () => {
   if (!$('#btTo').value) $('#btTo').value = `${y}-12-31`;
   btEstimate();
 });
-$('#btStart').addEventListener('change', () => { $('#btStart').value = btSettings().start; });   // shows the amount the test will use: 50 → 100
+$('#btStart').addEventListener('change', startShow);   // shows the amount the test will use: 50 → 100
 $('#btTf').addEventListener('change', () => hlOpts('#btHL', $('#btTf').value));
 hlOpts('#btHL', $('#btTf').value);
 $('#btCustom').oninput = btEstimate;
@@ -749,7 +752,7 @@ btTradesP = tradesPanel({
 // the backtest opens on the rules that held up over a year (the shared bot trades by the same), not on a setup that loses — or on
 // the form as it was left on this device, with the last result under it
 $('#btDays').value = '60'; btFromProf(hooks.firstPreset()); btShow();
-btFormBack(load('sr_btform', null)); formOn = true; btEstimate(); btResBack();
+btFormBack(load('sr_btform', null)); startShow(); formOn = true; btEstimate(); btResBack();
 document.fonts?.ready.then(btFit);   // measured in the site's font
 }
 

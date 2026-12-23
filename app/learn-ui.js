@@ -89,7 +89,7 @@ const learnMin = n => `≈ ${n} мин`;
 const learnDoneN = (m, P) => m.lessons.filter(l => P.done[m.id + '/' + l.id]).length;
 const learnPct = (m, P) => Math.round(learnDoneN(m, P) / m.lessons.length * 100);
 const lbar = p => `<span class="lbar" aria-hidden="true"><i style="width:${p}%"></i></span>`;
-const LBACK = '<a class="lback" href="#learn">← Учёба</a>';
+const LBACK = '<a class="lback" href="#learn"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>Учёба</a>';
 // the terms shown under the modules (canvas «Учёба»), the rest behind «Словарь»
 const LTERMS = ['range', 'sigma', 'score', 'hl', 'r', 'tpsl', 'timestop', 'pf', 'drawdown', 'liq', 'funding', 'value', 'overfit', 'survivorship', 'lookahead'];
 function learnList() {
@@ -245,7 +245,7 @@ function learnTry(t, x) {
   if (b.coins) { $('#btTop').value = 'custom'; $('#btCustom').value = b.coins.join(', '); }
   else { $('#btTop').value = String(b.top || 20); $('#btPit').value = b.pit === 'now' ? 'now' : 'pit'; }
   if (b.from) { $('#btDays').value = 'custom'; $('#btFrom').value = b.from; $('#btTo').value = b.to; } else $('#btDays').value = String(b.days || 365);
-  $('#btStart').value = String(b.start || 10000); $('#btHold').value = String(b.hold || 0.3);
+  $('#btStart').value = (b.start || 10000).toLocaleString('ru'); $('#btHold').value = String(b.hold || 0.3);
   btFill(s);   // the rules, then btEstimate: the fields that depend on the selects show or hide
   hooks.go('backtest'); runBacktest();
   toast(`Урок «${x.l.title}»: запускаю бэктест`, `${t.label}. «Назад» в браузере вернёт к уроку.`, 'info', () => { location.hash = '#learn/' + x.key; }, 5000, 'К уроку');

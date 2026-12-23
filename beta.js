@@ -593,7 +593,7 @@ function sideBookHtml(p, h) {
   const dyn = ks.map((k, j) => { const v = ar.get(k); return v ? `<i style="top:${j * ROW + 1}px;opacity:${(0.15 + 0.85 * Math.sqrt(Math.abs(v) / am)).toFixed(2)}" class="${v > 0 ? 'b' : 's'}"></i>` : ''; }).join('');
   const T = p.on('tape') ? (p.tape || []).slice(-12) : [], tm = Math.max(1, ...T.map(t => t.usd));
   const dots = T.map((t, j) => { const r = 4 + Math.round(8 * Math.sqrt(t.usd / tm)), y = (k0 + up - t.p / step) * ROW + ROW / 2;
-    return y < 0 || y > h ? '' : `<b class="${t.sell ? 's' : 'b'}" style="left:${8 + j % 3 * 8}px;top:${y.toFixed(0)}px;width:${r}px;height:${r}px" title="${t.sell ? 'продажа' : 'покупка'} $${fmtUsd(t.usd)}"></b>`; }).join('');
+    return y < 0 || y > h ? '' : `<b class="${t.sell ? 's' : 'b'}" style="left:${17 + j % 3 * 8}px;top:${y.toFixed(0)}px;width:${r}px;height:${r}px" title="${t.sell ? 'продажа' : 'покупка'} $${fmtUsd(t.usd)}"></b>`; }).join('');
   const sh = im ? Math.round(im.share * 100) : 50, [ta, tb] = bookSum(p);
   return `<div class="bb-im" title="Заявки на покупку и продажу в пределах ±${C('imbRange')}% от цены"><div><span>Дисбаланс · ±${C('imbRange')}% от цены</span><button class="mono" data-domstep title="Шаг цены стакана: настройка">шаг $${niceNum(step)}</button></div><div class="bb-bar"><i style="width:${sh}%"></i></div><div><span class="b">покупатели ${sh}%</span><span class="s">${100 - sh}% продавцы</span></div></div>`
     + '<div class="bb-h"><span title="Последние сделки: чем крупнее кружок, тем крупнее сделка">лента</span><span><span>цена</span><span>заявки, $</span></span></div>'

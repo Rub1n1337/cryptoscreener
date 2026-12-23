@@ -27,7 +27,7 @@ import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './jo
 import * as MK from './market.js';   // wave 7
 import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
-  tgSettings, setLevelMode, tf2On, setTf2, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, marketLeave, coinBt, labelOf, pxHtml} from './market.js';
+  tgSettings, setLevelMode, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, marketLeave, coinBt, labelOf, pxHtml} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
 // settings both ways and compare
 if (new URLSearchParams(location.search).get('history') === 'off') HS.config({off:true});
@@ -361,7 +361,7 @@ function notifyUser(evs, sum) {
   const one = evs.length === 1, {title, body} = one ? evs[0] : sum;
   const act = one ? () => openLink(evs[0].link) : () => setTimeout(evOpen);   // after this press has closed what it closes
   if (!$('#evp').classList.contains('open')) toast(title, body, 'warn', act, 5000, one ? 'Открыть' : 'Показать');
-  if (ntfOn() && document.hidden) try { const n = new Notification(title, {body, tag:title}); n.onclick = () => { window.focus(); act(); n.close(); }; } catch {}
+  if (ntfOn() && document.hidden) try { const n = new Notification(title, {body, tag:title, icon:'icon-192.png'}); n.onclick = () => { window.focus(); act(); n.close(); }; } catch {}
 }
 $('#guardPill').onclick = e => { e.stopPropagation(); evClose(); const open = $('#guard').classList.toggle('open'); $('#guardPill').setAttribute('aria-expanded', String(open)); };
 const closeGuard = () => { $('#guard').classList.remove('open'); $('#guardPill').setAttribute('aria-expanded', 'false'); };
@@ -595,7 +595,6 @@ const CMD_SETTINGS = [
   {label:'Светлая или тёмная тема', kw:['тема', 'theme', 'светл', 'тёмн', 'темн', 'dark', 'light'], run:() => setTheme(themeNow() === 'light' ? 'dark' : 'light', {clientX:0, clientY:0})},
   {label:VIEW_CMD, hint:'в профиле', kw:['вид', 'профиль', 'стекло', 'жидкое', 'прозрачн', 'glass', 'настройк', 'уведомл', 'навигац', 'рейка', 'меню', 'вкладки', 'слева', 'сверху'], run:() => openAuth()},
   {label:LV_CMD, ico:'level', hint:'L', kw:['уровень', 'level', 'линия', 'line', 'алерт', 'alert', 'оповещ'], run:() => { showCh(); setLevelMode(true); }},
-  {label:'Второй таймфрейм: показать или убрать', when:() => !isPhone(), kw:['второй', 'таймфрейм', 'два', '2 тф', 'mtf', 'старш'], run:() => { showCh(); setTf2(!tf2On); focusEl(tf2On ? '#cv2' : '#cv'); }},
   {label:'График во весь экран', ico:'full', hint:'F', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график', 'графики', 'бета', 'ликвидац', 'футпринт', 'сделк'], run:() => { go('market'); expandOb(); }},
 ];
 let cmdItems = [], cmdIdx = 0, cmdBack = null;

@@ -20,5 +20,7 @@
     {"id":"h1","what":"«Рынок» в шапке","board":"main h1, h1 >> nth=0","site":"#market .mk-head h2","props":["x","y","fs","fw","color"]},
     {"id":"q","what":"поиск в шапке","board":"header >> button:has-text('Ctrl K') >> nth=0","site":"#mkFind","props":["r","y","w","h","radius"]}
   ],
-  "known": []
+  "known": [
+    {"row":"bot","owner":"2026-12-23","why":"владелец 23.12: на «Рынке» общий бот назван один раз, в строке; в меню — только при сбое"}
+  ]
 }
