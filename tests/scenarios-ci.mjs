@@ -1781,10 +1781,10 @@ scenario('candles-kept', async () => {
   await again(); eq(await table(), t0, 'no storage'); ok(asked.filter(n => n >= 100).length >= rows, 'downloaded without storage');
 });
 scenario('heading-hint', async () => {
-  const A = await tab(await context(fakeServer(), {})), th = k => `#mhead th[data-s="${k}"]`, on = () => A.evaluate(() => { const t = document.querySelector('.thtip'); return !!t && !t.hidden; });
-  await A.hover(th('score')); await A.waitForTimeout(600); eq(await on(), true, 'shown'); await A.hover('.thtip'); await A.waitForTimeout(400); eq(await on(), true, 'stays under the mouse');
+  const A = await tab(await context(fakeServer(), {})), th = k => `#mhead th[data-s="${k}"]`, on = () => A.evaluate(() => { const t = document.querySelector('#hTip'); return !!t && !t.hidden; });
+  await A.hover(th('score')); await A.waitForTimeout(600); eq(await on(), true, 'shown'); await A.hover('#hTip'); await A.waitForTimeout(400); eq(await on(), true, 'stays under the mouse');
   await A.keyboard.press('Escape'); eq(await on(), false, 'Esc'); await A.click(th('score')); eq(await on(), false, 'a sort');
-  await A.mouse.move(700, 20); await A.waitForTimeout(300); await A.hover(th('hl')); await A.waitForTimeout(600); await A.click('.thtip a'); await quiet(A);
+  await A.mouse.move(700, 20); await A.waitForTimeout(300); await A.hover(th('hl')); await A.waitForTimeout(600); await A.click('#hTip a'); await quiet(A);
   eq([await on(), await A.evaluate(() => location.hash)], [false, '#learn/gloss/hl'], 'the dictionary');
 });
 
@@ -1885,6 +1885,34 @@ scenario('profile-undo', async () => {
   const said = async q => { await A.fill('#cmdq', q); await quiet(A); return A.evaluate(() => document.querySelector('#cmdl').textContent); };
   await click(A, '#cmdbtn'); ok(!/График|график/.test(await said('qwertyzz')), 'no chart for a coin that does not exist');
   eq(await A.evaluate(async () => { const w = document.querySelector('#cmdk'), d = () => getComputedStyle(w).display !== 'none'; document.querySelector('#cmdx').click(); await 0; const a = d(); await new Promise(r => setTimeout(r, 400)); return [a, d()]; }), [true, false], 'fades, then is gone');
+});
+
+// the site's own opened lists, the calendar and the hints (app/pick.js, core.js): the value and one `change` go to the same <select> and
+// date field; Esc closes the list alone; a hint takes the browser's words off and puts them back; a finger keeps the phone's list
+scenario('own-lists', async () => {
+  const ctx = await context(fakeServer(), {}), A = await tab(ctx, '#backtest'); await quiet(A);
+  const shown = () => A.evaluate(() => !document.querySelector('#pk').classList.contains('hidden')), at = () => A.evaluate(() => document.activeElement.id);
+  await A.evaluate(() => { window.__ch = []; document.addEventListener('change', e => window.__ch.push(e.target.id)); });
+  await A.locator('#btStrat').click(); ok(await shown(), 'a press opens the list');
+  await A.locator('#btStrat').click(); ok(!await shown(), 'the second press closes it');
+  await A.keyboard.press('Space'); ok(await shown(), 'Space opens it'); await A.keyboard.press('Home'); await A.keyboard.press('Enter');
+  eq([await A.inputValue('#btStrat'), await at(), await shown()], ['revert', 'btStrat', false], 'Enter chooses, the focus is back on the field');
+  await A.keyboard.press('Space'); await A.keyboard.press('ArrowDown'); await A.keyboard.press('Escape'); eq([await A.inputValue('#btStrat'), await at()], ['revert', 'btStrat'], 'Esc changes nothing');
+  await A.locator('#btDays').click(); await A.locator('#pk .pk-op').last().click();
+  eq(await A.evaluate(() => window.__ch), ['btStrat', 'btDays'], 'one change for each choice');
+  const words = () => A.evaluate(() => [...document.querySelectorAll('[data-date]')].map(b => b.textContent)), y = new Date().getUTCFullYear() - 1;
+  eq(await words(), [`1 января ${y}`, `31 декабря ${y}`], 'the dates in words');
+  await A.locator('[data-date=btFrom]').click(); await A.locator('#pk [data-calm="-12"]').click(); await A.locator('#pk [data-day]').nth(4).click();
+  eq([await A.inputValue('#btFrom'), (await words())[0]], [`${y - 1}-01-05`, `5 января ${y - 1}`], 'a day is picked');
+  await A.keyboard.press('Enter'); ok(await shown(), 'the keyboard opens it again'); await A.keyboard.press('ArrowRight'); await A.keyboard.press('Enter'); eq(await A.inputValue('#btFrom'), `${y - 1}-01-06`, 'and picks');
+  await A.reload(); await quiet(A); eq((await words())[0], `6 января ${y - 1}`, 'the words after a reload');
+  const t = await A.evaluate(() => document.querySelector('#cmdbtn').title); await A.locator('#cmdbtn').hover(); await A.waitForSelector('#tt:not([hidden])');
+  eq(await A.evaluate(() => [document.querySelector('#cmdbtn').title, document.querySelector('#tt kbd').textContent]), ['', 'Ctrl K'], 'the site\'s hint and not the browser\'s');
+  await A.mouse.move(900, 700); eq(await A.evaluate(() => [document.querySelector('#cmdbtn').title, document.querySelector('#tt').hidden]), [t, true], 'the words are back');
+  // in the profile's drawer Esc closes the list, not the drawer
+  await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); await click(A, '.jm[data-m=mine]'); await A.evaluate(() => { document.querySelector('#bprof').open = true; }); await click(A, '#blist [data-pe]'); await quiet(A);
+  await A.locator('#pfStrat').click(); ok(await shown(), 'the list over the drawer'); await A.keyboard.press('Escape'); eq([await shown(), await A.locator('#pfStrat').isVisible()], [false, true], 'the drawer stays');
+  const P = await tab(await context(fakeServer(), {}, UID1, true), '#backtest'); await quiet(P); await P.locator('#btStrat').tap(); ok(await P.evaluate(() => document.querySelector('#pk').classList.contains('hidden')), 'a phone keeps its own list');
 });
 
 // ---------- run ----------

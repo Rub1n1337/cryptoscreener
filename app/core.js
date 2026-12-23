@@ -409,21 +409,74 @@ function askNow({title, text = '', rows = null, ok = 'Готово', no:noText =
     };
   });
 }
-// ---------- tooltips on touch screens ----------
-// A phone has no hover, and ~440 explanations live in title="…" (what PF or R is, why a strength is grey, what the borrowing is).
-// A tap on something that only explains — a card, a label, a tag — shows its text; on a button, a link or a table row the tap
-// keeps its action and a long press (½ s) shows the text instead. Another tap or a scroll hides it. Called by the page where this
-// section used to be: its capture listener on document keeps its place among the page's own
-function startTips() { if (matchMedia('(hover: none)').matches) {
-  const tip = document.createElement('div'); tip.className = 'taptip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.append(tip);
+// ---------- the hints of title="…" ----------
+// ~440 explanations live in title="…" (what PF or R is, why a strength is grey, what the borrowing is). One look for all of them, that of
+// a table heading's hint (owner 24.12, docs/V4-OLD-PARTS.md О2). tipFill(tip, el, t): the name in bold, then the words; a short one
+// is a line, with its key («… (F)») drawn as a key. False: the hint would only repeat the word already on the button
+const ownWord = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, n => n.parentElement.closest('select, svg, .hidden') ? NodeFilter.FILTER_REJECT : n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP); return w.nextNode()?.textContent.trim() || ''; };
+function tipFill(tip, el, t) {
+  const [words, key] = (t.match(/^(.+?) \((Esc|End|[A-Z0-9−+]|(?:Ctrl|⌘)[^()]*)\)$/s) || ['', t, '']).slice(1), low = s => s.trim().toLowerCase();
+  if (!key && low(el.innerText || '') === low(words)) return false;
+  let name = '', rest = words, sep = '';
+  const m = words.match(/^([^.:—\n]{1,40}?)(: | — )(.+)$/s), own = el.matches('label, th') ? ownWord(el) : '';
+  if (m) [name, sep, rest] = m.slice(1);
+  else if (own && own.length <= 40 && !low(words).startsWith(low(own))) { name = own; sep = ' — '; if (/^[А-ЯЁ][а-яё ]/.test(rest)) rest = rest[0].toLowerCase() + rest.slice(1); }
+  const short = !name && words.length <= 60 && !/[.\n]/.test(words);
+  tip.className = 'thtip tt' + (short ? ' s' : '');
+  const b = document.createElement('b'); b.textContent = name;
+  tip.replaceChildren(...(name ? [b] : []), sep + rest + (short || /[.!?…]$/.test(rest) ? '' : '.'));
+  if (key) { const k = document.createElement('kbd'); k.textContent = key; tip.append(k); }
+  return true;
+}
+function startTips() {
+  const tip = document.createElement('div'); tip.id = 'tt'; tip.className = 'thtip tt'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.append(tip);
+  if (matchMedia('(hover: none)').matches) tapTips(tip); else hoverTips(tip);
+}
+// a mouse: half a second over the thing, and the hint stands beside it, never on it. The browser draws its own from the same title, so
+// the words are taken off the element while the pointer is there (title="" also stops the parent's) and put back when it leaves
+function hoverTips(tip) {
+  let el = null, words = '', t = 0, done = false, named = false, x = 0, y = 0;
+  const hide = () => { clearTimeout(t); t = 0; if (!tip.hidden) { tip.hidden = true; el?.removeAttribute('aria-describedby'); } };
+  const show = () => {
+    if (!el?.isConnected || !words || el.getAttribute('aria-expanded') === 'true' || !tipFill(tip, el, words)) return hide();
+    tip.hidden = false; el.setAttribute('aria-describedby', 'tt');
+    const r = el.getBoundingClientRect(), W = document.documentElement.clientWidth, w = tip.offsetWidth, h = tip.offsetHeight, big = r.height > 90;   // a card, a chart: by the pointer
+    const top = big ? y - 14 : r.top, bot = big ? y + 22 : r.bottom + 6, up = top - h - 6, wide = r.width > 340;
+    const over = el.matches('label') ? up >= 8 : bot + h > innerHeight - 8;   // a field's hint stands above its name: the field is under it
+    tip.style.left = Math.max(8, Math.min(wide ? x - 16 : r.left, W - 8 - w)) + 'px'; tip.style.top = Math.max(8, over ? up : bot) + 'px';
+    if (r.width <= 48 && r.left < 60 && r.right + 8 + w < W) { tip.style.left = r.right + 8 + 'px'; tip.style.top = Math.max(8, Math.min(r.top + (r.height - h) / 2, innerHeight - 8 - h)) + 'px'; }   // an icon of an upright bar: beside it, its neighbours stay open
+  };
+  const obs = new MutationObserver(() => { const now = el.getAttribute('title'); words = now || ''; if (now) { el.title = ''; obs.takeRecords(); } if (!tip.hidden) show(); });   // the page wrote other words meanwhile
+  const leave = () => { hide(); if (!el) return; obs.disconnect(); if (words && el.getAttribute('title') === '') el.title = words; if (named) el.removeAttribute('aria-label'); el = null; };
+  // a move and not only an entry: after a scroll the pointer is on the same thing, and its hint comes back with the first move
+  document.addEventListener('mousemove', /** @param {any} e */ e => {
+    x = e.clientX; y = e.clientY;
+    const now = e.target.closest?.('[title]');
+    if (now !== el) {
+      leave(); el = now; done = false; if (!el) return;
+      words = el.getAttribute('title');
+      named = !!words && !el.hasAttribute('aria-label') && el.matches('button, a, input, select') && !el.textContent.trim(); if (named) el.setAttribute('aria-label', words);   // its only name
+      if (words) el.title = ''; obs.observe(el, {attributes:true, attributeFilter:['title']});
+    }
+    // a field's own box asks for a press, not for words: the hint is on the field's name. A canvas has its own numbers under the pointer
+    if (!el || done || e.target.closest('canvas') || (el.matches('label') && e.target.closest('select, input:not([type=checkbox]), textarea, button'))) return hide();
+    if (tip.hidden && !t) t = window.setTimeout(show, 450);
+  });
+  document.documentElement.addEventListener('mouseleave', leave);
+  for (const ev of ['mousedown', 'keydown']) document.addEventListener(ev, () => { done = true; hide(); }, true);
+  for (const ev of ['scroll', 'hashchange', 'popstate', 'blur']) addEventListener(ev, hide, {passive:true, capture:true});
+}
+// A phone has no hover. A tap on something that only explains — a card, a label, a tag — shows its text; on a button, a link or a
+// table row the tap keeps its action and a long press (½ s) shows the text instead. Another tap or a scroll hides it. Called by the
+// page where this section used to be: its capture listener on document keeps its place among the page's own
+function tapTips(tip) {
   const ACT = 'button, a, select, input, textarea, summary, [role=button], [role=radio], [tabindex], th[data-s], tr[data-sym], [data-fav], [data-act], [data-pick], canvas';
   let shownFor = null, lp = null, lpShown = false;
   const hide = () => { tip.hidden = true; shownFor = null; };
   const show = el => {
-    const t = el.getAttribute('title'); if (!t) return false;
-    tip.textContent = t; tip.hidden = false; shownFor = el;
+    const t = el.getAttribute('title'); if (!t || !tipFill(tip, el, t)) return false;
+    tip.hidden = false; shownFor = el;
     const r = el.getBoundingClientRect(), W = document.documentElement.clientWidth;
-    tip.style.maxWidth = Math.min(320, W - 32) + 'px';
     const x = Math.min(Math.max(16, r.left + r.width / 2 - tip.offsetWidth / 2), W - 16 - tip.offsetWidth);
     let y = r.bottom + 8; if (y + tip.offsetHeight > innerHeight - 8) y = Math.max(8, r.top - tip.offsetHeight - 8);
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
@@ -446,7 +499,7 @@ function startTips() { if (matchMedia('(hover: none)').matches) {
   document.addEventListener('touchend', e => { clearTimeout(lp); if (lpShown) e.preventDefault(); }, {passive:false});   // a long press does not also tap
   addEventListener('scroll', hide, {passive:true, capture:true});
   addEventListener('hashchange', hide); addEventListener('popstate', hide);   // another section: the text belonged to the last one
-} }
+}
 
 // ---------- what ran at load: the page calls start() first (startTips() at its old place, near the end) ----------
 function start() {

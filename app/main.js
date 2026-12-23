@@ -16,6 +16,7 @@ import {btBusy, btRes, btHist, btEstimate, renderBacktest, btCacheShow, profToBa
 import * as LEARN_UI from './learn-ui.js';   // wave 3
 import {LEARN, GLOSS, loadLearn, learnPath, setLearnPath, learnLesson, renderLearn, renderChangelog, loadOldChangelog} from './learn-ui.js';
 import * as SCROLL from './scroll.js';
+import * as PICK from './pick.js';
 import {renderChart, hoverIndex, priceAt, viewRange, wheelPx, wheelZoom, attachZoom, barAt} from './chart.js';   // wave 4 (for beta.js's kit)
 import * as BOT from './bot.js';   // wave 6
 import {tgLinked, J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
@@ -742,7 +743,8 @@ $('#away').onclick = e => { const b = e.target.closest('[data-away]'); if (!b) r
 if (awayFresh) $('#away').dataset.fresh = '1';
 seenTick(); setInterval(seenTick, 6e4); document.addEventListener('visibilitychange', seenTick);
 
-CORE.startTips();   // tooltips on touch screens (app/core.js), at their old place among the page's listeners
+CORE.startTips();   // the hints of title="…" (app/core.js), at their old place among the page's listeners
+PICK.start();   // the opened lists and the calendar
 
 // ---------- auto-update: reload open tabs when a new version is deployed ----------
 // Journal and settings live in localStorage, so a reload loses nothing.

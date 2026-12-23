@@ -6,6 +6,7 @@ import * as HS from '../history.js';
 import {$, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, heldFor, tickers, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
 import {showTrade, equityChart, balH, eqRestore} from './journal.js';
 import {tradesPanel} from './trades.js';
+import {pickDates} from './pick.js';
 const { TFMS, clamp } = M;
 
 // the page's own functions and values this code needs: given by start() as wrappers, since some are declared further down the page
@@ -287,6 +288,7 @@ function btEstimate() {
   // loaded used to leave the dates hidden, and a result that came for the settings before the change looked fresh
   $('#btCustomL').classList.toggle('hidden', $('#btTop').value !== 'custom'); $('#btPitL').classList.toggle('hidden', $('#btTop').value === 'custom');
   for (const id of ['#btFromL', '#btToL']) $(id).classList.toggle('hidden', $('#btDays').value !== 'custom');
+  pickDates();
   const stale = btStale();
   if (btBusy) return;   // the status line is the run's
   const s = btSettings(), per = btPeriod(), days = per.days || 0, bars = days * 864e5 / TFMS[s.tf] + 450;

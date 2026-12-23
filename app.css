@@ -493,12 +493,32 @@ i.wv{display:block;height:10px}
 .banner.info svg{color:var(--blue)}
 .banner b{color:var(--text)}.banner .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 
-/* touch screens: a tooltip shown by a tap (or a long press on a button), see "tooltips on touch screens" */
-.taptip{position:fixed;z-index:95;max-width:320px;background:var(--s2);color:var(--text);border:1px solid var(--line2);border-radius:var(--r);padding:8px 11px;font-size:13px;line-height:1.45;box-shadow:var(--shadow);pointer-events:none}
-.taptip[hidden]{display:none}
 /* the hint of a table heading (canvas Popovers) */
 .thtip{position:fixed;z-index:95;box-sizing:border-box;width:320px;max-width:calc(100vw - 32px);padding:12px 14px;border-radius:var(--r);background:var(--s3);color:var(--mute);box-shadow:0 0 0 1px var(--line2),var(--shadow);font-size:var(--fs-13);line-height:1.5;text-wrap:pretty}
 :root[data-theme=light] .thtip{background:var(--sheet)}.thtip[hidden]{display:none}.thtip b{font-weight:500;color:var(--text)}.thtip a{display:block;width:max-content;margin-top:8px;color:var(--acc-t);font-size:var(--fs-12);text-decoration:none}.thtip a:hover{text-decoration:underline}
+/* every other hint (title="…", core.js tipFill): the same look, as wide as its words; .s — one short line, its key as a key */
+.thtip.tt{width:max-content;max-width:min(320px,calc(100vw - 32px));white-space:pre-line;pointer-events:none}.thtip.tt.s{padding:7px 11px;line-height:18px;color:var(--text)}
+.thtip.tt kbd{margin-left:8px;padding:1px 6px;border:0;border-radius:5px;background:var(--hov);color:var(--mute);font:var(--fs-12)/16px var(--mono);white-space:nowrap}
+/* ---------- the opened lists and the calendar of a date (app/pick.js; owner 24.12): one window over the form ---------- */
+.pk{position:fixed;z-index:95;box-sizing:border-box;max-width:min(420px,calc(100vw - 16px));padding:6px;border-radius:var(--r);background:var(--s3);box-shadow:0 0 0 1px var(--line2),var(--shadow);color:var(--text);font-size:var(--fs-13);animation:popin var(--dur-1) var(--ease)}
+:root[data-theme=light] .pk{background:var(--sheet)}
+.pk-list{max-height:380px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.pk-op{display:flex;align-items:center;gap:10px;min-height:34px;padding:0 10px;border-radius:var(--r-s);line-height:18px;cursor:pointer}.pk-op span{min-width:0;padding:6px 0}.pk-op .i{flex:none;margin-left:auto;color:var(--acc);stroke-width:2}
+.pk-op[aria-selected=true]{background:var(--s2)}.pk-op:focus{outline:none;background:var(--hov)}.pk-op[aria-disabled]{opacity:.45;cursor:default}
+/* a group's name is not one more option (owner 24.12: «заголовок сливается»): small, grey, under a line, its options stand a step in */
+.pk-oh{padding:6px 10px 4px;font-size:var(--fs-12);line-height:16px;font-weight:500;color:var(--faint)}[role=group]+[role=group]>.pk-oh{margin-top:6px;padding-top:12px;border-top:1px solid var(--line2)}.pk [role=group] .pk-op{padding-left:20px}
+:root:not([data-theme=light]) .pk{--faint:#8B9098}
+/* the field whose window is open */
+.btform .fields :is(select,.pk-date)[data-open]{border-color:var(--acc)!important;outline:none}.drwbox :is(.pff,.tgq) select[data-open]{box-shadow:inset 0 0 0 1px var(--acc)!important;outline:none}
+.btform .fields button.pk-date{position:relative;width:100%;justify-content:flex-start;padding:0 28px 0 12px;border-radius:var(--r-s);background-color:var(--s1);color:var(--text);font-weight:400;white-space:nowrap;overflow:hidden;box-shadow:none}
+.pk-date::after{content:"";position:absolute;right:12px;top:calc(50% - 6px);width:12px;height:12px;background:var(--faint);-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
+@media(min-width:701px){.btform .fields button.pk-date{border-radius:6px}}@media(max-width:700px){.btform .fields button.pk-date{background-color:var(--s2);font-size:var(--fs-16)}}
+.pk-cal{width:292px;padding:12px}.pk-ch{display:flex;align-items:center;margin-bottom:6px}.pk-ch b{flex:1;font-weight:500;text-align:center}
+.pk-cal button{all:unset;box-sizing:border-box;display:grid;place-items:center;height:32px;border-radius:var(--r-s);cursor:pointer;-webkit-tap-highlight-color:transparent}.pk-ch button{flex:none;width:32px;color:var(--mute)}.pk-ch .i{stroke-width:2}
+.pk-cd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;font-size:var(--fs-12);text-align:center}.pk-cd span{line-height:24px;color:var(--faint)}.pk-cd i{height:32px}
+.pk-cal button.on{background:var(--accbg);box-shadow:inset 0 0 0 1px var(--acc)}.pk-cal button:disabled{color:var(--faint);opacity:.45;cursor:default}.pk-cal button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+@media(hover:hover){.pk-cal button:not(:disabled,.on):hover{background:var(--hov)}}
+@media(max-width:700px){.pk-cal{width:min(340px,calc(100vw - 16px))}.pk-cal button,.pk-cd i{height:44px}.pk-ch button{width:40px}}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:70;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 32px))}
 .toast{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;font-size:var(--fs-13);line-height:18px;animation:tin var(--dur-2) var(--ease);cursor:pointer}
 .t-d{flex:none;width:8px;height:8px;margin-top:5px;border-radius:50%;background:var(--faint)}.toast.ok .t-d{background:var(--lo)}.toast.bad .t-d{background:var(--up)}.toast.warn .t-d{background:var(--acc)}
@@ -2491,7 +2511,7 @@ html[data-sec=backtest]:not(#_)::-webkit-scrollbar{display:none}
   .btform .fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}
   .btform .fields>*{min-width:0}.btform .btsec:nth-of-type(4) .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
   .btform label:not(.inline){gap:6px;line-height:normal}.btform label.inline{margin:0}
-  .btform .fields :is(select,input:not([type=checkbox])){width:100%!important;height:36px;padding:0 12px;background-color:var(--s1);border:1px solid var(--line2);border-radius:6px;font-size:var(--fs-14)}
+  .btform .fields :is(select,input:not([type=checkbox]),.pk-date){width:100%!important;height:36px;padding:0 12px;background-color:var(--s1);border:1px solid var(--line2);border-radius:6px;font-size:var(--fs-14)}
   .btform select{-webkit-appearance:none;appearance:none;background-image:none;text-overflow:ellipsis}.btform .fields select{padding-right:28px}
   /* every list has its arrow (the owner 23.12: «Да, поставить»; the board draws it on the first one only) */
   .btform .fields label:has(>select){position:relative}
@@ -2504,7 +2524,7 @@ html[data-sec=backtest]:not(#_)::-webkit-scrollbar{display:none}
   .btduo{display:contents}   /* the owner 23.12: «Топ-50», «честно», «60 дней», «4ч» are four fields, each with its name and arrow (the board has two in one frame) */
   .btduo:has(>#btPitL.hidden)>label:first-child{grid-column:1/-1}
   .btform .fields #btPit{padding-right:calc(100% - 14px - var(--w,60px));text-overflow:clip}   /* the closed field shows the option's first word, the list — all of it */
-  @media(hover:hover){.btform .fields :is(select,input:not([type=checkbox])):hover:not(:disabled){border-color:var(--faint)}}.btform .fields :is(select,input:not([type=checkbox])):active:not(:disabled){border-color:var(--mute)}   /* board Interact: a field's frame a step lighter under the pointer, one more when pressed */
+  @media(hover:hover){.btform .fields :is(select,input:not([type=checkbox]),.pk-date):hover:not(:disabled){border-color:var(--faint)}}.btform .fields :is(select,input:not([type=checkbox]),.pk-date):active:not(:disabled){border-color:var(--mute)}   /* board Interact: a field's frame a step lighter under the pointer, one more when pressed */
   @supports(-moz-appearance:none){.btform input[type=number]:not(:hover,:focus){-moz-appearance:textfield}}   /* Firefox: the arrows on hover, as in Chrome */
   .btform .btfold{padding:12px 0;border-bottom:1px solid var(--line)}.btform #btAdv{border-top:1px solid var(--line)}.btform .btfold>summary{min-height:0;line-height:normal}
   .btform .btfold .fields{padding:6px 0 4px}
