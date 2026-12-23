@@ -1519,6 +1519,16 @@ scenario('channel-window', async () => {
   await click(A, '#cset'); await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); eq(await op(), false, 'another section');
 });
 
+// 23.12: the hint of a table heading (canvas Popovers): shown under a mouse, stays under it, Esc and a sort close it, its link leads to
+// the dictionary also when the heading holds the focus after a sort
+scenario('heading-hint', async () => {
+  const A = await tab(await context(fakeServer(), {})), th = k => `#mhead th[data-s="${k}"]`, on = () => A.evaluate(() => { const t = document.querySelector('.thtip'); return !!t && !t.hidden; });
+  await A.hover(th('score')); await A.waitForTimeout(600); eq(await on(), true, 'shown'); await A.hover('.thtip'); await A.waitForTimeout(400); eq(await on(), true, 'stays under the mouse');
+  await A.keyboard.press('Escape'); eq(await on(), false, 'Esc'); await A.click(th('score')); eq(await on(), false, 'a sort');
+  await A.mouse.move(700, 20); await A.waitForTimeout(300); await A.hover(th('hl')); await A.waitForTimeout(600); await A.click('.thtip a'); await quiet(A);
+  eq([await on(), await A.evaluate(() => location.hash)], [false, '#learn/gloss/hl'], 'the dictionary');
+});
+
 // 22.12: the computer's windows by the boards — «Фильтры» as lists, the table's timeframe, the events, one indicator's settings, a
 // calendar day; and a head of the table sorts once per key (it was sorted twice: the order did not change)
 scenario('computer-windows', async () => {

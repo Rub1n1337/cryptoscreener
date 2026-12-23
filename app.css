@@ -483,6 +483,9 @@ i.wv{display:block;height:10px}
 /* touch screens: a tooltip shown by a tap (or a long press on a button), see "tooltips on touch screens" */
 .taptip{position:fixed;z-index:95;max-width:320px;background:var(--s2);color:var(--text);border:1px solid var(--line2);border-radius:var(--r);padding:8px 11px;font-size:13px;line-height:1.45;box-shadow:var(--shadow);pointer-events:none}
 .taptip[hidden]{display:none}
+/* the hint of a table heading (canvas Popovers) */
+.thtip{position:fixed;z-index:95;box-sizing:border-box;width:320px;max-width:calc(100vw - 32px);padding:12px 14px;border-radius:var(--r);background:var(--s3);color:var(--mute);box-shadow:0 0 0 1px var(--line2),var(--shadow);font-size:var(--fs-13);line-height:1.5;text-wrap:pretty}
+:root[data-theme=light] .thtip{background:var(--sheet)}.thtip[hidden]{display:none}.thtip b{font-weight:500;color:var(--text)}.thtip a{display:block;width:max-content;margin-top:8px;color:var(--acc-t);font-size:var(--fs-12);text-decoration:none}.thtip a:hover{text-decoration:underline}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:70;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 32px))}
 .toast{display:flex;gap:10px;align-items:flex-start;background:var(--s2);border:1px solid var(--line2);border-left:3px solid var(--blue);border-radius:var(--r);padding:11px 14px;box-shadow:var(--shadow);font-size:13px;animation:tin var(--dur-2) var(--ease);cursor:pointer}
 .toast.ok{border-left-color:var(--lo)}.toast.bad{border-left-color:var(--up)}.toast.warn{border-left-color:var(--acc)}
@@ -1281,7 +1284,7 @@ th{border-bottom-color:var(--glass-top)}
 }
 h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 /* only from 16 px: smaller words are not squeezed (the calendar's cells, .tcal-*, are: their numbers have to fit) */
-#bform h4,#profDlg h4,#bprof h3,#evpIn h4,#navSheet h4,#maside h4,#mwhy h4,#lgsH,#lSrcH,#bPop .cfg-h,#changelog .cl-new,#cmdk .cprice{letter-spacing:0}
+#bform h4,#profDlg h4,#bprof h3,#evpIn h4,#navSheet h4,#maside h4,#mwhy h4,#lgsH,#lSrcH,#bPop .cfg-h,#changelog .cl-new,#cmdk .cprice,#help h4{letter-spacing:0}
 @media(max-width:700px){
   .mbox{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
   .mhead{background:var(--control-shine),var(--topbg);box-shadow:var(--glass-inset)}   /* the trade card's sticky head */
@@ -1647,7 +1650,7 @@ html.win-open{overflow:hidden}
 .mk-chips{display:flex;flex-wrap:wrap;gap:var(--sp2)}.mk-chip .cnt{color:var(--faint);font-weight:400}
 .mk-fh{font-size:var(--fs-12);color:var(--mute);margin:var(--sp3) 0 var(--sp2)}.mk-fg:first-child .mk-fh{margin-top:0}
 .tpanel>.filters>.mk-pw{flex:0 0 auto;min-width:0}
-#mtable :is(th,td).num{text-align:right}
+#mtable :is(th,td).num{text-align:right}:is(#mtable th.num,#jclosed td.td-dur,#btTrades td.td-dur){font-family:var(--sans)}   /* the headings are words */
 #mtable td.mc-sig{padding-left:var(--sp4)}
 .coin i{position:relative;overflow:hidden;flex:none}   /* the logo (img) is laid over the letter inside this circle — everywhere coin() is used, not only in the table */
 .coin i img{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:2px;border-radius:50%;background:var(--s3);object-fit:contain}
@@ -1913,7 +1916,7 @@ html.win-open{overflow:hidden}
   #tb tr.row>td{line-height:1.25;padding-top:0;padding-bottom:0}#tb tr.row{row-gap:var(--sp1)}
   #tb tr.row>.mc-coin{flex:0 0 auto;position:static;background:none}
   #tb tr.row>td.mc-sig{order:1;flex:1 1 auto;min-width:0}
-  #tb tr.row>.mc-px{order:2;font-size:var(--fs-15);font-weight:400}
+  #tb tr.row>.mc-px{order:2;font-size:var(--fs-15);font-weight:400}#tb .mc-px .cur,.mk-ttf b{font-weight:400}
   #tb tr.row>td:nth-child(n+4){margin-left:0}
   #tb tr.row>td[data-l="T½"]{order:5}#tb tr.row>td[data-l="T½"]::before{content:"· T½ "}
   #tb tr.row>td[data-l="сила"]{order:6;margin-left:auto}
@@ -2868,7 +2871,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   #bWork .bbar>.bsym{display:none}
   #bWork #bCoinBtn,#bWork #bTypeBtn{display:inline-flex;background:none;border-color:transparent;box-shadow:none}
   #bWork #bCoinBtn{gap:6px;padding:0 10px;font-weight:500;color:var(--text)}
-  #bWork #bCoinBtn .coin{gap:var(--sp2)}#bWork #bCoinBtn .coin i{width:20px;height:20px;font-size:10px}#bWork #bCoinBtn .coin b{font-weight:500}
+  #bWork #bCoinBtn .coin{gap:var(--sp2)}#bWork #bCoinBtn .coin i{width:20px;height:20px;font-size:10px;font-weight:500}#bWork #bCoinBtn .coin b{font-weight:500}
   #bWork #bCoinBtn .bc-ch{width:12px;height:12px;stroke-width:var(--lw-icon-s);color:var(--mute)}
   #bWork #bTypeBtn{width:var(--hc);padding:0;justify-content:center}
   #bWork #bCoinPx{display:inline-flex;align-items:baseline;gap:var(--sp2);padding:0 var(--sp2) 0 var(--sp1);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -2942,7 +2945,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   /* the charts */
   #bWork .bchart{padding:0}#bWork .bpanes{gap:0}#bWork .bpane{border-radius:0;outline:0}
   #bWork .bpane>.bph{margin:8px 8px 0;padding:6px 8px 0;gap:10px;font-size:var(--fs-12);line-height:normal;flex-wrap:nowrap}
-  #bWork .bpane>.bph .lg{font-family:var(--mono);color:var(--mute);flex:1}#bWork .bpane>.bph .lg i{margin-right:6px}
+  #bWork .bpane>.bph .lg{font-family:var(--mono);color:var(--mute);flex:1}#bWork .bpane>.bph .lg i{margin-right:6px;color:inherit}
   #bWork .bpane>.bchips{margin:0 8px;padding:6px 8px 6px;gap:6px}
   #bWork .bchips .lchip{box-sizing:border-box;min-height:0;gap:6px;background:var(--backdrop)}#bWork .bchips .lchip .i{width:14px;height:14px;stroke-width:var(--lw-icon-s)}
   #bWork .bnote,#bWork .bpane .ctools button:not(.ct-latest){display:none}
@@ -3170,7 +3173,7 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
 .dirty .pfch{position:relative;padding-left:16px}.dirty .pfch::before{content:"";position:absolute;left:0;top:calc(.675em - 3px);width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .drwf button{flex:none;height:38px;padding:0 18px;border:0;box-shadow:none;font-size:var(--fs-14);font-weight:500;gap:8px}#pfCancel{background:transparent;color:var(--mute)}#pfSave,#pfSave:hover{background-image:none}
 @media(hover:hover){#pfCancel:hover{background:var(--hov);color:var(--text)}}
-.drwf kbd{padding:0;border:0;font-size:var(--fs-12);line-height:normal;color:inherit;opacity:.85}
+.drwf kbd{font-weight:400;padding:0;border:0;font-size:var(--fs-12);line-height:normal;color:inherit;opacity:.85}
 .drwn{flex:none;margin:0;padding:16px var(--dx) 22px;border-top:1px solid var(--line);font-size:var(--fs-12);line-height:1.5;color:var(--faint)}
 .tgst{display:flex;align-items:center;gap:10px;margin:0 var(--dx) 18px;padding:12px 14px;border-radius:var(--r);background:var(--s1);font-size:var(--fs-13);line-height:normal}.tgst.on{background:var(--lo-tint)}
 .tgst i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--faint)}.tgst.on i{background:var(--lo)}.tgst span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -3522,7 +3525,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   .rad-coin.heap{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden}.rad-hh{display:flex;align-items:baseline;gap:8px;padding:12px 16px 10px}.rad-hh b{font-size:var(--fs-14);line-height:18px;font-weight:500}.rad-hh span{font-size:var(--fs-12);color:var(--faint)}
   .rad-hl2{max-height:228px;overflow-y:auto;overscroll-behavior:contain}
   #radWin .rad-hl2 button{display:grid;grid-template-columns:28px 1fr auto;gap:2px 12px;align-items:center;width:100%;height:57px;padding:10px 16px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;font-weight:400;text-align:left;color:var(--text)}
-  .rad-hl2 :is(b,.mono){line-height:18px}#radWin .rad-hl2 button{align-content:center}.rad-hl2 .coin{grid-row:span 2}.rad-hl2 .coin i{width:28px;height:28px}.rad-hl2 b{font-size:var(--fs-14);font-weight:500}.rad-hl2 .mono{font-size:var(--fs-14);text-align:right}.rad-hl2 .mono .cur{color:var(--faint)}.rad-hl2 span:nth-last-child(-n+2){font-size:var(--fs-12);line-height:16px}.rad-hl2 span:nth-last-child(2){color:var(--faint)}
+  .rad-hl2 :is(b,.mono){line-height:18px}#radWin .rad-hl2 button{align-content:center}.rad-hl2 .coin{grid-row:span 2}.rad-hl2 .coin i{width:28px;height:28px}.rad-hl2 b{font-size:var(--fs-14);font-weight:500}.rad-hl2 .mono{font-size:var(--fs-14);text-align:right}.rad-hl2 .mono .cur{color:var(--faint)}.rad-hl2 button>span:nth-last-child(-n+2){font-size:var(--fs-12);line-height:16px}.rad-hl2 button>span:nth-last-child(2){color:var(--faint)}
   #radWin button:not(#_):active{box-shadow:inset 0 0 0 100px var(--prs)}
 }
 /* a phone on its side: the radar beside the words */

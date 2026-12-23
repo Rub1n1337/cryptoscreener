@@ -130,7 +130,7 @@ function tradesPanel(cfg) {
     return d.toLocaleDateString('ru', {day:'numeric', month:'long', weekday:'short', ...(d.getFullYear() !== new Date().getFullYear() && {year:'numeric'})}); };
   const row = x => `<tr tabindex="0" class="row" data-kind="closed" data-id="${x.id}" title="Открыть карточку сделки"><td><span class="d-d">${dtL(x.tclose).slice(0, -5)}</span>${dtL(x.tclose).slice(-5)}</td><td>${coin(x.sym)}</td>
     <td class="${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</td>${[x.entry, x.exit].map(p => { const s = px(p); return `<td${s.length > 9 ? ' class="long"' : ''}>${s}</td>`; }).join('')}<td class="hm">$${thou(x.size.toFixed(0))}</td>
-    <td>${reasonTag(x.reason)}</td><td class="hm mute">${durL(x.hold)}</td><td class="hm ${cl(x.gross)}">${usd(x.gross)}</td><td class="hm neg">${usd(-x.fee)}</td>
+    <td>${reasonTag(x.reason)}</td><td class="hm mute td-dur">${durL(x.hold)}</td><td class="hm ${cl(x.gross)}">${usd(x.gross)}</td><td class="hm neg">${usd(-x.fee)}</td>
     <td class="${cl(x.pnl)}"><b>${usd(x.pnl)}</b></td><td class="${cl(x.r)}">${rr(x.r)}</td>${cfg.score ? `<td class="hm">${x.score ?? '—'}</td>` : ''}</tr>`;
   // a coin's own trades under its row: every one of them, newest first, each opens its card; the names of the columns and the totals
   // under them are shown where there is room (CoinsOpen: the backtest's list from 1100 px)

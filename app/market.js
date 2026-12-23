@@ -458,17 +458,34 @@ const COLS = {
   pB:{h:'Диапазон', num:1, t:'Где цена внутри своего обычного диапазона: 0% — у нижней границы, 50% — посередине, 100% — у верхней'},
   z:{h:'Отклонение', num:1, t:'Отклонение от обычной цены в σ. При k = 3 границы — это ±3σ'},
   label:{h:'Сигнал', t:'▲/▼ — подтверждённый разворот (контуром — слабый, ниже порога бота); «за границей» — цена прямо сейчас за границей; «касание» — была за границей недавно'},
-  score:{h:'Сила', num:1, t:'Сила сигнала 0–100. Золотая — разворот подтверждён и сила не ниже порога бота, серая — пока нет'},
+  score:{h:'Сила', num:1, t:'Оценка сигнала от 0 до 100. Золотая — разворот подтверждён и сила не ниже порога бота, серая — пока нет'},
   hl:{h:'T½', num:1, t:'T½ — за сколько монета обычно проходит половину пути обратно к центру канала. Короче — лучше «пружинит». «тренд» — не возвращается, отскок рискован'},
   vol:{h:'К обычному', num:1, t:'Объём последней свечи относительно обычного для этой монеты'},
   qv:{h:'За 24ч', num:1, t:'Оборот за 24 часа в долларах'},
   ch:{h:'24ч', num:1, t:'Изменение цены за 24 часа'},
 };
+// a heading's hint (canvas Popovers): its words and the way to the dictionary, by a mouse or the keyboard's focus. A touch screen keeps
+// the title (startTips): there is no hover, and a tap sorts
+const HTERM = {pB:'range', z:'sigma', score:'score', hl:'hl', vol:'vol'}, hovers = matchMedia('(hover:hover)');
+let hTip = null, hTipFor = null, hTipT = 0;
+function headTipHide() { clearTimeout(hTipT); hTipFor?.removeAttribute('aria-describedby'); hTipFor = null; if (hTip) hTip.hidden = true; }
+function headTipShow(th) {
+  clearTimeout(hTipT); if (!th.isConnected || hTipFor === th) return;
+  headTipHide(); const c = COLS[th.dataset.s], id = HTERM[th.dataset.s]; if (!c) return;
+  if (!hTip) { hTip = document.createElement('div'); hTip.className = 'thtip'; hTip.id = 'hTip'; hTip.setAttribute('role', 'tooltip'); document.body.append(hTip);
+    hTip.onmouseenter = () => clearTimeout(hTipT); hTip.onmouseleave = () => headTipLater(null, 200); hTip.onclick = e => { if (e.target.closest('a')) headTipHide(); }; }
+  const own = c.t.startsWith(c.h + ' — ') ? c.t.slice(c.h.length + 3) : c.t;
+  hTip.innerHTML = `<b>${c.h}</b>${/^[А-ЯЁа-яё]/.test(own) ? ' — ' + own[0].toLowerCase() + own.slice(1) : ': ' + own}.${id ? `<a href="#learn/gloss/${id}" tabindex="-1">В словаре →</a>` : ''}`;
+  hTip.hidden = false; hTipFor = th; th.setAttribute('aria-describedby', 'hTip');
+  const r = th.getBoundingClientRect(), W = document.documentElement.clientWidth, w = hTip.offsetWidth;
+  hTip.style.left = Math.max(16, Math.min(c.num ? r.right - w : r.left, W - 16 - w)) + 'px'; hTip.style.top = r.bottom + 6 + 'px';
+}
+const headTipLater = (th, ms) => { clearTimeout(hTipT); hTipT = setTimeout(() => th ? headTipShow(th) : headTipHide(), ms); };
 // the header of the open tab: built when the tab changes (and at start); sorting only moves its marks
 function renderHead() {
-  const t = tabNow();
+  const t = tabNow(); headTipHide();
   $('#mhead').innerHTML = '<th data-s="fav" title="Избранное — всегда наверху" aria-label="Избранное">★</th><th data-s="sym">Монета</th><th data-s="price" class="num">Цена</th>'
-    + TABS[t].cols.map(c => `<th data-s="${c}" class="mc-${c}${COLS[c].num ? ' num' : ''}" title="${COLS[c].t}">${COLS[c].h}</th>`).join('');
+    + TABS[t].cols.map(c => `<th data-s="${c}" class="mc-${c}${COLS[c].num ? ' num' : ''}"${hovers.matches ? '' : ` title="${COLS[c].t}"`}>${COLS[c].h}</th>`).join('');
   $('#mhead').querySelectorAll('th').forEach(th => { th.tabIndex = 0; });
   document.querySelectorAll('#mtabs [data-mt]').forEach(b => { const on = b.dataset.mt === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $('#mtable').dataset.tab = t;
@@ -1435,8 +1452,14 @@ $('#tb').onclick = e => {
 const sortBy = k => setSort(k, sortKey === k ? -sortDir : (k === 'sym' || (k === 'pB' && tabNow() === 'rng') ? 1 : -1));
 // the head: a column's own direction → the other one → the tab's own order again («Сначала сигналы» has no column)
 const headSort = k => { const t = tabNow(), d = k === 'sym' || (k === 'pB' && t === 'rng') ? 1 : -1; if (sortKey === k && sortDir !== d && k !== TABS[t].def[0]) setSort(...TABS[t].def); else sortBy(k); };
-$('#mhead').onclick = e => { const th = e.target.closest('th[data-s]'); if (th) headSort(th.dataset.s); };
+$('#mhead').onclick = e => { headTipHide(); const th = e.target.closest('th[data-s]'); if (th) headSort(th.dataset.s); };
 $('#mhead').onkeydown = e => { const th = e.target.closest('th[data-s]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); headSort(th.dataset.s); } };
+$('#mhead').onmouseover = e => { const th = e.target.closest('th[data-s]'); if (hovers.matches && th && COLS[th.dataset.s]) headTipLater(th, hTipFor ? 120 : 400); };
+$('#mhead').onmouseout = () => headTipLater(null, 200);
+$('#mhead').addEventListener('focusin', e => { if (hovers.matches && e.target.matches('th:focus-visible')) headTipShow(e.target); });
+$('#mhead').addEventListener('focusout', () => { if (!hTip?.matches(':hover')) headTipHide(); });   // a press on the hint takes the focus off the heading
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && hTipFor) headTipHide(); });
+for (const ev of ['scroll', 'hashchange', 'popstate']) addEventListener(ev, headTipHide, {passive:true, capture:true});
 $('#sheetBack').onclick = () => history.state?.sheet ? history.back() : closeSheet();
 // a tablet's drawer and a phone's half sheet: a click on the veil beside it (the body's ::after) closes it like «Назад»
 document.body.addEventListener('click', e => { if (e.target === document.body && document.body.classList.contains('sheet')) $('#sheetBack').click(); });
