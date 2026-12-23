@@ -1,7 +1,7 @@
 // The chart renderer and the zoom & pan (docs/PLAN-UNTANGLE-modules.md, wave 4). Used by the market chart, the second timeframe and
 // the trade card in the page, and by beta.js through window.__sr.kit. Only declarations: nothing runs at load, the storage is not read.
 // Colours come from PC (core.js: pal()).
-import {PC, fpRaw as fp, dt} from './core.js';
+import {PC, fpRaw as fp, dt, hm} from './core.js';
 import {clamp} from '../supabase/functions/_shared/math.js';
 
 // ---------- chart renderer (market chart and trade card) ----------
@@ -314,14 +314,16 @@ function renderChart(cv, d, o = {}) {
   // hover
   const hi = o.hoverI;
   if (hi != null && hi >= s && hi <= e) {
-    const x = clamp(X(hi), padL, W - padR);   // a bar cut by the edge: the line stays on the plot
-    g.strokeStyle = PC.cross; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+    const x = clamp(X(hi), padL, W - padR), FS = CD?.op != null;   // a bar cut by the edge: the line stays on the plot. FS: the full screen — quiet lines and labels in the scale's own type
+    const crossLine = (x0, y0, x1, y1) => { g.strokeStyle = FS ? CD.text : PC.cross; g.globalAlpha = FS ? 0.3 : 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = 1; };
+    const plate = (txt, tx, ty, w) => { g.fillStyle = CD.s3; g.beginPath(); g.roundRect(tx, ty - 9, w, 18, 4); g.fill(); g.fillStyle = CD.text; g.fillText(txt, tx + 6, ty); };
+    crossLine(x, 0, x, H);
     const pb = (c[hi] - B.lo[hi]) / (B.up[hi] - B.lo[hi]);
     const txt = [dt(t[hi]), candles ? CD ? `О ${ax(op[hi])}  М ${ax(h[hi])}` : `O ${fp(op[hi])}  H ${fp(h[hi])}` : '', candles ? CD ? `Н ${ax(l[hi])}  З ${ax(c[hi])}` : `L ${fp(l[hi])}  C ${fp(c[hi])}` : 'цена ' + fp(c[hi]),
       isFinite(pb) ? `%B ${(pb*100).toFixed(1)}%  ${B.z[hi].toFixed(2)}σ` : '', o.hoverExtra ? '' : 'RSI ' + (isFinite(R[hi]) ? R[hi].toFixed(0) : '—'), ...(o.hoverExtra?.(hi) || [])].filter(Boolean);
     // tooltip sits below the toolbar (top-left corner) and flips to the other side of the cursor near the right edge;
     // o.hoverLine (a chart mirroring another one's crosshair) shows only the vertical line and the time
-    g.font = '12px system-ui';
+    g.font = FS ? AF : '12px system-ui';
     if (!o.hoverLine && !o.noTip) {   // o.noTip: the caller shows the candle's values elsewhere (Beta: in the chart header)
       const tw = Math.max(178, ...txt.map(s2 => g.measureText(s2).width + 16)), bx = x > W / 2 ? x - tw - 10 : x + 10, by = o.top ? o.top + 2 : 46;
       g.fillStyle = PC.tip; g.fillRect(bx, by, tw, txt.length * 17 + 10);
@@ -332,11 +334,12 @@ function renderChart(cv, d, o = {}) {
     if (hy != null && hy >= T0 && hy <= pH - 8) {
       const price = P(hy), lp = o.crossPct && c[n - 1] ? (price / c[n - 1] - 1) * 100 : null;   // o.crossPct: also the distance from the last price
       const lbl = base ? `${pctTxt(price)} · ${fp(price)}` : fp(price) + (lp != null ? ` ${lp >= 0 ? "+" : "−"}${Math.abs(lp).toFixed(2)}%` : ""), lw = g.measureText(lbl).width + 10;
-      g.setLineDash([3, 3]); g.strokeStyle = PC.cross; g.beginPath(); g.moveTo(padL, hy); g.lineTo(W - padR, hy); g.stroke(); g.setLineDash([]);
-      const lx = Math.min(W - padR + RC + 2, W - lw - 2); g.fillStyle = PC.cross; g.fillRect(lx, hy - 9, lw, 18); g.fillStyle = PC.canvas; g.fillText(lbl, lx + 5, hy);
+      g.setLineDash([3, 3]); crossLine(padL, hy, W - padR, hy); g.setLineDash([]);
+      if (FS) { const s2 = base ? pctTxt(price) : ax(price), w = g.measureText(s2).width + 12; plate(s2, Math.min(W - padR + RC + 2, W - w - 2), hy, w); }   // as the price's own tag, inside the scale
+      else { const lx = Math.min(W - padR + RC + 2, W - lw - 2); g.fillStyle = PC.cross; g.fillRect(lx, hy - 9, lw, 18); g.fillStyle = PC.canvas; g.fillText(lbl, lx + 5, hy); }
     }
-    const tl = new Date(t[hi]).toLocaleDateString('ru', {weekday:'short'}) + ' ' + dt(t[hi]), tw = g.measureText(tl).width + 10, tx = clamp(x - tw / 2, padL, W - padR - tw);
-    g.fillStyle = PC.cross; g.fillRect(tx, axY - 8, tw, 17); g.fillStyle = PC.canvas; g.fillText(tl, tx + 5, axY);
+    const D = new Date(t[hi]), tl = FS ? `${D.toLocaleDateString('ru', {day:'numeric', month:'short', ...(D.getFullYear() !== new Date().getFullYear() && {year:'numeric'})}).replace('.', '').replace(' г.', '')} · ${hm(t[hi])}` : D.toLocaleDateString('ru', {weekday:'short'}) + ' ' + dt(t[hi]), tw = g.measureText(tl).width + (FS ? 12 : 10), tx = clamp(x - tw / 2, padL, W - padR - tw);
+    if (FS) plate(tl, tx, axY, tw); else { g.fillStyle = PC.cross; g.fillRect(tx, axY - 8, tw, 17); g.fillStyle = PC.canvas; g.fillText(tl, tx + 5, axY); }
   }
   return {s, e, f, padL, padR, pw, bw, mn, mx, pH, W, T0, ph, Y, P, lg};   // enough to turn a pointer position back into a bar and a price
 }
@@ -441,7 +444,7 @@ function attachZoom(cv, api) {
   // api.bare: the coin card's charts (canvas: no buttons on them) — the wheel, the fingers and the keys; only the way back to the latest candle
   bar.innerHTML = (api.bare ? '' : `<button data-z="out" title="Отдалить (−)" aria-label="Отдалить">−</button><button data-z="in" title="Приблизить (+)" aria-label="Приблизить">+</button>`
     + `<button data-z="reset" title="Обычный вид (0 или двойной клик)" aria-label="Обычный вид">⟲</button>` + (api.tools || ''))
-    + `<button data-z="latest" class="ct-latest" title="К последней свече (End)" aria-label="К последней свече"><span class="ctl-t">к последней свече </span><svg class="i go-i" aria-hidden="true"><use href="#i-go"/></svg></button>`;   // a phone's charts keep the arrow only
+    + `<button data-z="latest" class="ct-latest" title="К последней свече (End)" aria-label="К последней свече"><span class="ctl-t">к последней свече </span><svg class="i go-i" aria-hidden="true"><use href="#i-${api.tools ? 'last' : 'go'}"/></svg></button>`;   // the full screen: a round button; a phone's charts keep the arrow only
   cv.parentElement.appendChild(bar);
   // "to the latest candle" shows up only when the view has been scrolled into the past
   const sync = () => { const st = api.state(); bar.classList.toggle('away', !!st?.geo && range(st).endOff > 2); };

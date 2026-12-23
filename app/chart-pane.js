@@ -36,6 +36,7 @@ const STATE_SHORT = {offline:'нет интернета', off:'нет связи
 // ---------- indicators: which are on, their settings (the catalogue with names and hints is the picker's, in beta.js) ----------
 // the indicators drawn from the live part (app/chart-live.js): from the order book, from the trades; liquidations and
 // their history (futures) are Pane.needs' third and fourth
+const PART = {imb:'dom', tape:'dom', act:'dom', obsum:'dom', poc:'vp', dpoc:'vp'};   // a part of another indicator: hidden with it, switched in its settings (beta.js)
 const BOOK_IDS = ['dom', 'imb', 'act', 'obsum', 'heat', 'walls'], TRADE_IDS = ['tape', 'bubbles', 'fp', 'mk'];
 // v4 Г4: each chart has its own (Pane.sel, Pane.hid); sel and hidden are the active chart's — the same Sets, for the page around it
 let sel = new Set(), hidden = new Set(), labels = true;      // chosen indicators, chosen-but-hidden ones (the eye), text labels on the chart
@@ -103,7 +104,7 @@ let bcT = null, bc = null;
 const boardColors = () => {
   const th = document.documentElement.dataset.theme || ''; if (bcT === th) return bc;
   const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); bcT = th;
-  return bc = {text:v('--text'), mute:v('--mute'), faint:v('--faint'), line2:v('--line2'), lo:[v('--lo-t'), v('--lo-tint')], up:[v('--up-t'), v('--up-tint')]};
+  return bc = {text:v('--text'), mute:v('--mute'), faint:v('--faint'), line2:v('--line2'), s3:v('--s3'), lo:[v('--lo-t'), v('--lo-tint')], up:[v('--up-t'), v('--up-tint')]};
 };
 // the prices of the channel now — the upper border, the middle, the lower — as tags like the price's own (a switch, S.chp: off, as on
 // the boards; owner 22.12). Off the visible range they stay at the edge with an arrow
@@ -130,17 +131,18 @@ function bandFar(d, r, lo, hi) {
   return b - a > 3 * (hi - lo);
 }
 function setLevels(sym, L) {
-  undoS.push({sym, lv:lvOf(sym).slice()}); if (undoS.length > 100) undoS.shift(); redoS = [];
+  undoS.push({sym, lv:lvOf(sym).slice()}); if (undoS.length > 100) undoS.shift(); redoS = []; ui.syncSteps?.();
   K.setLevels(sym, L.sort((a, b) => b - a)); redrawAll();
 }
 function mutate(sym, fn) {
-  undoS.push({sym, prev:JSON.stringify(drw(sym))}); if (undoS.length > 100) undoS.shift(); redoS = [];
+  undoS.push({sym, prev:JSON.stringify(drw(sym))}); if (undoS.length > 100) undoS.shift(); redoS = []; ui.syncSteps?.();
   const a = drw(sym).slice(); fn(a); drawings[sym] = a; K.save('sr_bdraw', drawings); redrawAll();
 }
 function undoRedo(from, to) {
   const h = from.pop(); if (!h) { K.toast(from === undoS ? 'Нечего отменять' : 'Нечего повторять', '', 'info'); return; }
   if (h.lv) { to.push({sym:h.sym, lv:lvOf(h.sym).slice()}); K.setLevels(h.sym, h.lv); redrawAll(); }
   else { to.push({sym:h.sym, prev:JSON.stringify(drw(h.sym))}); drawings[h.sym] = JSON.parse(h.prev); K.save('sr_bdraw', drawings); redrawAll(); }
+  ui.syncSteps?.();
   if (!panes.some(p => p.sym === h.sym)) K.toast(from === undoS ? 'Отменено' : 'Повторено', `Изменение было на ${K.base(h.sym)} — сейчас эта монета не на экране.`, 'info');
 }
 const undo = () => undoRedo(undoS, redoS), redo = () => undoRedo(redoS, undoS);
@@ -228,7 +230,7 @@ class Pane {
     this.label();
   }
   // an indicator drawn on this chart: chosen and not hidden by the eye
-  on(id) { return this.sel.has(id) && !this.hid.has(id); }
+  on(id) { return this.sel.has(id) && !this.hid.has(id) && !(this.sel.has(PART[id]) && this.hid.has(PART[id])); }
   // the book has its place in the full screen's panel «Стакан» (one chart, the panel open): no column at the price scale then (ChartBook)
   bookAside() { return bookWant && layout === 1 && !!ui.full?.(); }
   inBook(e) { const g = this.geo; if (!g || this.rc <= this.tw) return false; const x = e.clientX - this.cv.getBoundingClientRect().left; return x >= g.W - g.padR + this.tw && x <= g.W - g.padR + this.rc; }
@@ -501,7 +503,7 @@ class Pane {
     this.disconnect(); this.book = null; this.wc = null; this.liqs = []; this.fund = null; this.fpLive = this.fpMin = null; this.view = null; this.setY(null); this.d = null; this.trades = []; this.tradeUsd = []; this.tape = []; this.thr = 0; this.label();
     if (ruler?.pane === this) ruler = null;
     const key = this.mkt + this.sym + this.tf; if (this.heatKey !== key) { this.heat = new Map(); this.heatKey = key; this.heatMs = 0; this.base = 0; }
-    if (this === act()) { $('#bNote').innerHTML = '<span>Загружаю…</span>'; $('#bSym').placeholder = K.base(this.sym); }
+    if (this === act()) { $('#bNote').innerHTML = '<span>Загружаю…</span>'; }
     this.dirty = true;
     const lv = this.liveOn() ? loadLive().catch(() => {}) : null;   // the live part loads while the candles do
     const req = this.req + 1;
@@ -633,9 +635,12 @@ class Pane {
         if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);
-        if (labels && this.on('heat') && this.heatMs < 15 * 6e4) {   // the heatmap only has what was collected while the tab was open: say so
+        const cw = this.el.querySelector('.cvwrap'), at = `${Math.round(G.padR)}|${Math.round(this.cv.clientHeight - G.pH)}`;   // «к последней свече» stands in the price pane's corner, by the scale
+        if (cw && this.atW !== at) { this.atW = at; cw.style.setProperty('--sc', Math.round(G.padR) + 'px'); cw.style.setProperty('--pb', Math.round(this.cv.clientHeight - G.pH) + 'px'); }
+        // the heatmap only has what was collected while the tab was open: said on the left, off the signal's label; a wide full screen says it in the footer
+        if (labels && this.on('heat') && this.heatMs < 15 * 6e4 && !(full && !PHONE.matches && !LOW.matches && this.state() === 'live')) {
           const m = Math.floor(this.heatMs / 6e4), st = this.state(), t = st === 'live' ? `карта копится · ${m} мин` : STATE_SHORT[st];
-          g.font = '11px system-ui'; g.textBaseline = 'middle'; g.fillStyle = PC.mute; g.fillText(t, Math.max(G.padL + 4, G.X(G.e) - G.bw - 8 - g.measureText(t).width), G.T0 + 8);
+          g.font = '11px system-ui'; g.textBaseline = 'middle'; g.fillStyle = PC.mute; g.fillText(t, G.padL + 8, G.T0 + 8);
         }
       }});
     this.el.querySelector('.bpx').textContent = K.fp(d.c[n - 1]);
@@ -843,11 +848,22 @@ class Pane {
     const up = b.p >= a.p, col = up ? PC.lo : PC.up, bars = b.i - a.i, pct = (b.p / a.p - 1) * 100;
     g.fillStyle = col + '22'; g.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) || 1, Math.abs(y1 - y0) || 1);
     g.strokeStyle = col; g.lineWidth = 1.2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]);
+    if (ui.full()) return this.rulerPlate(g, G, x1, y1, up, bars, pct);
     const l1 = `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%  (${pct >= 0 ? '+' : '−'}${K.fp(Math.abs(b.p - a.p))})`, l2 = `${Math.abs(bars)} свеч. · ${durTxt(Math.abs(bars) * TFMS[this.tf])}`;
     g.font = '600 12px system-ui'; const w = Math.max(g.measureText(l1).width, g.measureText(l2).width) + 16;
     const bx = clamp(x1 - w / 2, G.padL, G.W - G.padR - w), by = clamp(up ? y1 - 46 : y1 + 8, G.T0, G.pH - 40);
     g.fillStyle = col; g.fillRect(bx, by, w, 38); g.fillStyle = PC.canvas; g.textBaseline = 'middle';
     g.fillText(l1, bx + 8, by + 11); g.font = '11px system-ui'; g.fillText(l2, bx + 8, by + 27);
+  }
+  // the full screen's ruler: a plate like the hints', only the move in colour — «+2.8% · $1 747 · 14 свечей · 2 дня»
+  rulerPlate(g, G, x, y, up, bars, pct) {
+    const F = boardFonts(), BC = boardColors(), n = Math.abs(bars), m = Math.round(n * TFMS[this.tf] / 6e4), a = Math.abs(pct), few = v => String(+v.toFixed(v < 10 ? 1 : 0));
+    const w1 = (v, f) => few(v) + ' ' + (Number.isInteger(+v.toFixed(v < 10 ? 1 : 0)) ? K.plural(Math.round(v), f) : f[1]);
+    const long = m < 60 ? w1(m, ['минута', 'минуты', 'минут']) : m < 1440 ? w1(m / 60, ['час', 'часа', 'часов']) : w1(m / 1440, ['день', 'дня', 'дней']);
+    const t1 = `${pct >= 0 ? '+' : '−'}${a.toFixed(a < 1 ? 2 : 1)}%`, t2 = ` · ${K.fp(Math.abs(ruler.b.p - ruler.a.p)).replace(/^\$(\d{1,})(\d{3})$/, '$$$1 $2')} · ${n} ${K.plural(n, ['свеча', 'свечи', 'свечей'])} · ${long}`;
+    g.font = `12px ${F.sans}`; const a1 = g.measureText(t1).width, w = a1 + g.measureText(t2).width + 24, h = 30, bx = clamp(x - w / 2, G.padL + 4, Math.max(G.padL + 4, G.W - G.padR - w - 4)), by = clamp(up ? y - h - 10 : y + 10, G.T0 + 4, G.pH - h - 4);
+    g.beginPath(); g.roundRect(bx + 0.5, by + 0.5, w, h, 8); g.fillStyle = BC.s3; g.fill(); g.strokeStyle = BC.line2; g.lineWidth = 1; g.stroke();
+    g.textBaseline = 'middle'; g.fillStyle = up ? BC.lo[0] : BC.up[0]; g.fillText(t1, bx + 12, by + h / 2 + 1); g.fillStyle = BC.text; g.fillText(t2, bx + 12 + a1, by + h / 2 + 1);
   }
   // one line of plain words under the charts (active one): walls near the price, who is stronger in the book, the channel
   note(W) {
@@ -933,7 +949,7 @@ export function put(o) {
 let live = false;
 export const loadLive = lazy(q => import('./chart-live.js' + q).then(m => { m.install(Pane); live = true; redrawAll(); }));
 
-export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, WS, WSF_PUB, WSF_MKT,
+export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, PART, WS, WSF_PUB, WSF_MKT,
   sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
   boardFonts, boardColors, sigMark, drawings, undoS, redoS, drw, mutate, undo, redo, lvOf, setLevels, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
   setActive, openPop, head};

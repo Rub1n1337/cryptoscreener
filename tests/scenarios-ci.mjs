@@ -477,8 +477,8 @@ scenario('chart-shows', async () => {
   ok(b[3] < a[3] && c[3] < b[3] && c[3] > a[3] * 0.55, 'the panes take their room from the price: ' + [a[3], b[3], c[3]]);
   await A.reload(); await ready(A); await drew(); eq((await got()).slice(0, 3), [[true, true, true], true, true], 'kept over a reload');
   await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && window.__t.bcv.length > 5, null, 'the full screen'); await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(800);
-  eq((await got(true)).slice(0, 3), [[true, true, true], true, true], 'the full screen: the prices, its own volume and RSI'); await click(A, '#bIndBtn'); eq(await A.evaluate(() => document.querySelector('#bChp').checked), true, 'its switch is the same');
-  await click(A, '#bChp'); eq([(await got(true))[0], (await ls(A, 'sr_settings')).chp], [[false, false, false], false], 'off for both');
+  eq((await got(true)).slice(0, 3), [[true, true, true], true, true], 'the full screen: the prices, its own volume and RSI'); await click(A, '#bLookBtn'); eq(await A.evaluate(() => document.querySelector('#bPop [data-mark=chp]').checked), true, 'its switch is the same');
+  await click(A, '#bPop [data-mark=chp]'); eq([(await got(true))[0], (await ls(A, 'sr_settings')).chp], [[false, false, false], false], 'off for both');
   // the clusters' numbers and the markers / bubbles are the same trades: one of them at a time (canvas IndicatorRules, 22.12)
   eq(await A.evaluate(async () => {
     const p = (await import('/app/chart-pane.js')).act(), run = wide => { const n = []; p.on = id => ['fp', 'mk', 'bubbles'].includes(id); p.drawFootprint = () => { n.push('fp'); return wide; }; p.drawMarkers = () => n.push('mk'); p.drawBubbles = () => n.push('bub'); p.draw(); return [...new Set(n)]; };
@@ -503,11 +503,44 @@ scenario('full-draw', async () => {
   eq(s.sig, /LONG|SHORT/.test(card[1]) ? [card[1].match(/[▲▼] (LONG|SHORT)/)[0]] : [], 'the signal in words'); eq(s.ch, card[0], 'the same change over 24 hours');
   await A.focus('#bPanes .bcv'); await A.keyboard.press('ArrowLeft'); await A.waitForTimeout(200);
   ok(await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); return p.geo.e < p.d.c.length - 1; }), 'the history scrolls');
-  // the time to the candle's close beside the price: off, as on the board; switched on in «Индикаторы» and kept over a reload
+  // the time to the candle's close beside the price: off, as on the board; switched on in «Вид» and kept over a reload
   const timer = () => A.evaluate(() => window.__tx.some(t => / · (\d+д|\d+:\d\d)/.test(t)));
-  eq(await timer(), false, 'no countdown by default'); await click(A, '#bIndBtn'); await click(A, '#bCount'); await A.waitForTimeout(300); eq([await timer(), await ls(A, 'sr_bcount')], [true, true], 'the countdown is on');
+  eq(await timer(), false, 'no countdown by default'); await click(A, '#bLookBtn'); await click(A, '#bPop [data-mark=count]'); await A.waitForTimeout(300); eq([await timer(), await ls(A, 'sr_bcount')], [true, true], 'the countdown is on');
   await A.reload(); await ready(A); if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await click(A, '#cExp');
-  await until(A, () => window.__tx.length > 5, null, 'the full screen again'); await A.waitForTimeout(800); eq([await timer(), await A.evaluate(() => document.querySelector('#bCount').checked)], [true, true], 'kept over a reload');
+  await until(A, () => window.__tx.length > 5, null, 'the full screen again'); await A.waitForTimeout(800); await click(A, '#bLookBtn'); eq([await timer(), await A.evaluate(() => document.querySelector('#bPop [data-mark=count]').checked)], [true, true], 'kept over a reload');
+});
+// the full chart's own buttons (owner 23.12): the coin's name opens the list with the cursor in its search, the market and the candle in one
+// press, «Вид» and «Период», the book's parts in its settings, «Отменить» / «Повторить» out while there is nothing to undo
+scenario('full-buttons', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx), q = f => A.evaluate(f), on = s => A.evaluate(s => [...document.querySelectorAll(s)].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent.trim()), s);
+  const full = async () => { if (!await cls(A, '#market', 'bx')) await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#bPanes .bcv') && !!document.querySelector('#bCoinPx b'), null, 'the full screen'); await A.waitForTimeout(400); };
+  await full();
+  const conf = async () => { const p = (await ls(A, 'sr_bpanes'))[0]; return [p.sym, p.mkt, p.tf, p.range]; };
+  // the coin: the panel off comes back, the search has the cursor; a letter and Enter change the chart
+  await click(A, '#bHeadR [data-act=panel]'); await click(A, '#bCoinBtn'); await quiet(A);
+  eq(await q(() => [document.activeElement.id, document.querySelector('#bSide').offsetWidth > 0, document.querySelector('#bList').offsetWidth > 0]), ['bListQ', true, true], 'the list and its search');
+  await A.keyboard.type('eth'); await A.waitForTimeout(150); await A.keyboard.press('Enter'); await until(A, () => /ETH/.test(document.querySelector('#bCoinBtn').textContent), null, 'another coin');
+  await click(A, '#bListTabs [data-bl=down]'); eq(await on('#bListTabs [data-bl]'), ['Падают'], 'one filter at a time');
+  // the market and the candle
+  await click(A, '#bMkt [data-mkt=fut]'); await click(A, '#bTfs [data-tf="1h"]'); await quiet(A); eq([await conf(), await on('#bMkt .tab'), await on('#bTfs [data-tf]')], [['ETHUSDT', 'fut', '1h', 0], ['Фьючерсы'], ['1ч']], 'futures, 1 hour'); await click(A, '#bMkt [data-mkt=spot]');
+  // «Период»: the last days, then a day of the past, then back to the latest candle
+  const per = () => q(() => document.querySelector('#bRangeBtn').innerText.replace(/\s+/g, ' ').trim()); await A.waitForTimeout(500);
+  eq(await per(), 'Период', 'nothing chosen'); await click(A, '#bRangeBtn'); await click(A, '#bPop [data-range="7"]'); await A.waitForTimeout(500); eq([await per(), (await conf())[3]], ['Период: 7 дней', 7], 'the last 7 days');
+  await click(A, '#bRangeBtn'); await click(A, '#bPop [data-calm="-1"]'); await click(A, '#bCalD button:not(:disabled)'); await until(A, () => /^Период: 1 /.test(document.querySelector('#bRangeBtn').innerText.replace(/\s+/g, ' ')), null, 'a day of the past'); await A.waitForTimeout(1300);
+  ok(/^Период: 1 /.test(await per()) && await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); return p.geo.e < p.d.t.length - 1; }), 'the day stays named while it is on screen'); await click(A, '#bPanes .ct-latest'); await A.waitForTimeout(1300); eq(await per(), 'Период: 7 дней', 'and back at the latest candle');
+  // «Вид» stays open and answers at once
+  await click(A, '#bLookBtn'); await click(A, '#bPop [data-ctype=line]'); await click(A, '#bPop [data-layset="2"]'); eq([await ls(A, 'sr_bctype'), await on('#bPop [data-layset]'), await on('#bPop [data-ctype]'), await q(() => document.querySelectorAll('#bPanes .bpane:not(.hidden)').length)], ['line', ['2'], ['Линия'], 2], 'two charts by a line');
+  await click(A, '#bPop [data-layset="1"]'); await click(A, '#bPop [data-ctype=""]'); await click(A, '#bLookBtn'); eq(await cls(A, '#bPop', 'hidden'), true, 'the button closes it');
+  // the book: its parts are switched in its settings, go with it and come back with it; one indicator in every count
+  await click(A, '#bIndBtn'); await click(A, '#bIndClear'); await click(A, '#bCats [data-tog=dom]'); const ind = async () => [...(await ls(A, 'sr_binds'))[0].ind].sort(), n = () => q(() => ['#bIndN', '#bIndN2', '#bIndN3'].map(s => document.querySelector(s).textContent));
+  eq([await ind(), await n(), await q(() => !!document.querySelector('#bCats [data-tog=tape]'))], [['dom', 'imb'], ['1', '1', '1'], false], 'the book with its balance');
+  await click(A, '#bSel [data-cfg=dom]'); await click(A, '#bPop [data-part=tape]'); await click(A, '#bPop [data-part=imb]'); eq([await ind(), (await n())[0]], [['dom', 'tape'], '1'], 'the tape instead of the balance');
+  await click(A, '#bPop [data-rm=dom]'); eq(await ind(), [], 'gone with its parts'); await click(A, '#bIndBtn'); await click(A, '#bCats [data-tog=dom]'); eq(await ind(), ['dom', 'tape'], 'and back with them'); await click(A, '#bIndClose');
+  // undo and redo
+  const st = () => q(() => ['undo', 'redo'].map(k => document.querySelector(`#bTools [data-act=${k}]`).disabled)); eq(await st(), [true, true], 'nothing to undo');
+  await click(A, '#bTools [data-tool=level]'); const b = await A.locator('#bPanes .bcv').first().boundingBox(); await A.mouse.click(b.x + b.width * 0.3, b.y + b.height * 0.4); await quiet(A); eq(await st(), [false, true], 'a level drawn');
+  await click(A, '#bTools [data-act=undo]'); eq(await st(), [true, false], 'undone'); await click(A, '#bTools [data-act=redo]'); eq(await st(), [false, true], 'redone');
+  await A.reload(); await ready(A); await full(); eq([(await conf())[3], await st(), await ind()], [7, [true, true], ['dom', 'tape']], 'kept over a reload; the steps are not');   // the coin and the candle are the card's
 });
 // v4 Г4: sets of indicators, each chart's own, and the user's own levels in the full screen
 scenario('full-sets', async () => {
@@ -518,7 +551,7 @@ scenario('full-sets', async () => {
   const front = async (T, i) => { await T.evaluate(async i => (await import('/app/chart-pane.js')).ui.setActive(i), i); await T.waitForTimeout(200); };
   await A.evaluate(() => localStorage.setItem('sr_blay', '2')); await full(A);
   eq((await ls(A, 'sr_binds')).map(b => b.ind), [OLD, OLD, OLD, OLD], 'the move: every chart keeps the indicators shown until now');
-  eq(await name(A), 'не выбран', 'no set yet');
+  eq(await name(A), 'свой', 'no set yet');
   await pick(A, 'ch'); eq([await name(A), await dot(A)], ['Канал', false], '«Канал» on the first chart');
   let b = await ls(A, 'sr_binds'); eq([b[0], b[1].ind], [{ ind: ['bb', 'vol', 'rsi'], set: 'ch' }, OLD], 'the second chart keeps its own');
   eq(await ls(A, 'sr_bind'), ['bb', 'vol', 'rsi'], 'the old key follows the first chart (a rollback)');
@@ -545,7 +578,7 @@ scenario('full-sets', async () => {
   // another tab adds its own set: this tab's next write keeps it
   await A.evaluate(() => { const L = JSON.parse(localStorage.sr_bsets); L.push({ id: 'uB', n: 'Чужой', tf: '1h', mkt: 'spot', ind: ['vol'], tab: 'why' }); localStorage.sr_bsets = JSON.stringify(L); });
   await click(A, '#bSetBtn'); await click(A, '#bPop [data-setmenu]'); await click(A, '#bPop [data-setdel]'); await A.waitForTimeout(200);
-  eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Чужой'], 'не выбран'], 'deleted, the other one stays');
+  eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Чужой'], 'свой'], 'deleted, the other one stays');
   await A.evaluate(() => document.querySelector('#toasts .toast').click()); await A.waitForTimeout(200); eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Утро', 'Чужой'], 'Утро'], 'brought back from the toast');
   // three lower panes: the newest two stay
   await pick(A, 'ch'); await A.evaluate(async () => { const m = await import('/beta.js'); await m.setInd(['delta']); await m.setInd(['cvd']); });

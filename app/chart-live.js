@@ -530,7 +530,7 @@ class Live {
     // the column, left to right (after the tape's lane): book dynamics, the book, the imbalance strip
     const PC = K.PC, xA = G.W - G.padR + this.tw, aw = this.aw, x0 = xA + aw, cw = this.rc - this.tw - aw, ph = G.pH - G.T0, m = this.mid();
     g.fillStyle = PC.grid; g.globalAlpha = 0.16; g.fillRect(x0, G.T0, cw, ph); g.globalAlpha = 1;   // the book's lane
-    if (!this.book?.ok || !m) { const st = this.state(); g.save(); g.translate(x0 + cw / 2, G.T0 + ph / 2); g.rotate(-Math.PI / 2); g.font = '11px system-ui'; g.textAlign = 'center'; g.fillStyle = PC.mute; g.fillText(STATE_SHORT[st === 'live' ? 'sync' : st], 0, 0); g.restore(); return; }
+    if (!this.book?.ok || !m) { const st = this.state(); if (st === 'live' || st === 'sync') return; g.save(); g.translate(x0 + cw / 2, G.T0 + ph / 2); g.rotate(-Math.PI / 2); g.font = '11px system-ui'; g.textAlign = 'center'; g.fillStyle = PC.mute; g.fillText(STATE_SHORT[st], 0, 0); g.restore(); return; }
     const im = this.on('imb') ? this.imbalance() : null, sw = im ? 4 : 0, right = x0 + cw - sw - (im ? 2 : 0), bw = right - x0;
     if (this.on('dom') && bw > 8) {
       const step = this.bookStep(G); this.lastBookStep = step;

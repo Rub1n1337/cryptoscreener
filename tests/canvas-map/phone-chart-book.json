@@ -78,5 +78,8 @@
     {"id":"a16","what":"«Разбор»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(3)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"why\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a17","what":"«Монеты»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(4)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"coins\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a18","what":"«Ещё»","board":":is(.v4d,.v4l)>nav:nth-of-type(1)>button:nth-of-type(5)>span:nth-of-type(1)","site":"#bNav>button[data-nav=\"more\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
+  ],
+  "known": [
+    {"row":"a13b","prop":"w","owner":"2026-12-23","why":"владелец «Да, все семь»: дисбаланс, лента и POC — части стакана и профиля, своих плашек у них нет"}
   ]
 }

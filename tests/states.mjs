@@ -79,7 +79,7 @@ function lib() {
       const res = [], wait = () => new Promise(r => setTimeout(r, 260));
       const run = async (label, fn) => { const row = this.row(e); fn(); await wait(); const m = this.moved(row); if (m.length) res.push(label + ': ' + m.slice(0, 4).join(', ')); };
       if (e.matches('select')) { const v = e.value; for (const o of [...e.options].slice(0, 14)) if (!o.disabled && o.value !== e.value && !/^custom/.test(o.value)) await run('→ ' + o.textContent.trim(), () => { e.value = o.value; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); if (e.isConnected) { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); await wait(); } }
-      else { const h = location.hash; await run('press', () => e.click()); if (e.isConnected && vis(e) && location.hash === h && e.matches('#bMktBtn,[type=checkbox],[aria-pressed]:not(.tab)')) await run('press again', () => e.click()); if (location.hash !== h) return { n: name(e), nav: true, bad: [] }; }
+      else { const h = location.hash; await run('press', () => e.click()); if (e.isConnected && vis(e) && location.hash === h && e.matches('[type=checkbox],[aria-pressed]:not(.tab)')) await run('press again', () => e.click()); if (location.hash !== h) return { n: name(e), nav: true, bad: [] }; }
       return { n: name(e), bad: res };
     },
     // a bar's button with a menu: each of its choices, the bar measured with the menu closed
@@ -121,7 +121,7 @@ for (const [id, s] of Object.entries(SCREENS)) {
           if (SHOTS && r.field) await page.screenshot({ path: join(SHOTS, `${id}-${W}-${String(i).padStart(3, '0')}.png`), clip: { x: Math.max(0, r.r[0] - 60), y: Math.max(0, r.r[1] - 40), width: 380, height: 120 } }).catch(() => {});
         }
       } else {
-        for (const [q, fn] of [['select,#bMktBtn,[type=checkbox],[aria-pressed],[role=radio],[role=tab],.tab', 'values'], ['.pick-btn[aria-haspopup],[data-qp],#ttf', 'menu']]) {
+        for (const [q, fn] of [['select,[type=checkbox],[aria-pressed],[role=radio],[role=tab],.tab', 'values'], ['.pick-btn[aria-haspopup],[data-qp],#ttf', 'menu']]) {
           if (fn === 'menu') await enter();
           const els = await page.evaluate(([r, q]) => window.__st.list(r, q), [s.in, q]), seen = {};
           for (let i = 0; i < els.length; i++) {

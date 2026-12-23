@@ -51,5 +51,8 @@
     {"id":"a15","what":"«Σ стакана»","board":".sheet>div:nth-of-type(4)>div:nth-of-type(10)>span:nth-of-type(1)","site":"#bCats>button:nth-of-type(8)>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a18","what":"«Готово»","board":".sheet>div:nth-of-type(5)>button:nth-of-type(1)","site":"#bIndDone","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a18b","what":"плашка «Готово»","board":".sheet>div:nth-of-type(5)>button:nth-of-type(1)","site":"#bIndDone","props":["x","y","w","h","radius","bg"]}
+  ],
+  "known": [
+    {"row":"a15","prop":"y","owner":"2026-12-23","why":"владелец «Да, все семь»: в «Индикаторах» нет «Набора», «Быстрого выбора», инструментов и частей стакана; окно ниже, «Цена» в первой колонке"}
   ]
 }
