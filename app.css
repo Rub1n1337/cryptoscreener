@@ -2488,16 +2488,17 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
   .btform .fields>*{min-width:0}.btform .btsec:nth-of-type(4) .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
   .btform label:not(.inline){gap:6px;line-height:normal}.btform label.inline{margin:0}
   .btform .fields :is(select,input:not([type=checkbox])){width:100%!important;height:36px;padding:0 12px;background-color:var(--s1);border:1px solid var(--line2);border-radius:6px;font-size:var(--fs-14)}
-  .btform select{-webkit-appearance:none;appearance:none;background-image:none}#btStratL{position:relative}#btStrat{padding-right:32px!important}
-  #btStratL::after{content:"";position:absolute;right:12px;bottom:12px;color:var(--faint);pointer-events:none;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
+  .btform select{-webkit-appearance:none;appearance:none;background-image:none;text-overflow:ellipsis}.btform .fields select{padding-right:28px}
+  /* every list has its arrow (the owner 23.12: «Да, поставить»; the board draws it on the first one only) */
+  .btform .fields label:has(>select){position:relative}
+  .btform .fields label:has(>select)::after{content:"";position:absolute;right:12px;bottom:12px;color:var(--faint);pointer-events:none;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
   .btform .fields:has(#btStrat){grid-template-columns:1.4fr 1fr 1fr}#btStratL,#btCustomL{grid-column:1/-1}
   /* a study idea's own settings: two in a row, the channel's three under them */
   .btform .fields:has(#btStrat):has(>:is(.btfib,.btob,.btfvg):not(.hidden)){grid-template-columns:repeat(6,minmax(0,1fr))}
   .btform .fields>:is(.btfib,.btob,.btfvg){grid-column:span 3}.btform .fields>.btob:has(#btObEntry){grid-column:span 4}.btform .fields>.btob:has(#btObSwing){grid-column:span 2}.btform .fields:has(>:is(.btfib,.btob,.btfvg):not(.hidden))>.btch{grid-column:span 2}
   .btform .btrrfib{grid-column:1/-1;max-width:none}
   .btduo{display:contents}   /* the owner 23.12: «Топ-50», «честно», «60 дней», «4ч» are four fields, each with its name and arrow (the board has two in one frame) */
-  .btduo>label{position:relative;min-width:0}.btform .btduo select{padding-right:32px;text-overflow:ellipsis}.btduo:has(>#btPitL.hidden)>label:first-child{grid-column:1/-1}
-  .btduo>label::after{content:"";position:absolute;right:12px;bottom:12px;color:var(--faint);pointer-events:none;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
+  .btduo:has(>#btPitL.hidden)>label:first-child{grid-column:1/-1}
   .btform .fields #btPit{padding-right:calc(100% - 14px - var(--w,60px));text-overflow:clip}   /* the closed field shows the option's first word, the list — all of it */
   @media(hover:hover){.btform .fields :is(select,input:not([type=checkbox])):hover:not(:disabled){border-color:var(--faint)}}.btform .fields :is(select,input:not([type=checkbox])):active:not(:disabled){border-color:var(--mute)}   /* board Interact: a field's frame a step lighter under the pointer, one more when pressed */
   @supports(-moz-appearance:none){.btform input[type=number]:not(:hover,:focus){-moz-appearance:textfield}}   /* Firefox: the arrows on hover, as in Chrome */

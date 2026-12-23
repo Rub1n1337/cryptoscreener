@@ -1156,9 +1156,9 @@ scenario('backtest-from-profile', async () => {
   await click(A, '#blist [data-pb=p1]'); await there();
   eq([(await form())[0], await tops()], ['Топ-150', '20,50,100,150,200,custom'], '«В бэктест»: the number of coins, in its place in the list');
   await back(); await click(A, '#blist [data-pe=p2]'); await drawer(A, '#bform'); await click(A, '#pfTest'); await there();
-  eq(await form(), ['Топ-150', '≥ 4%', '1.3%', '1 : 2.5', '30 свечей', 'T½ ≤ 30', 'пропускать ER ≥ 0.25', '4×', '< 0.20'], '«Проверить в бэктесте»: the form\'s values');
+  eq(await form(), ['Топ-150', '≥ 4%', '1.3%', '1 : 2.5', '30 свечей', 'T½ ≤ 30', 'только ER < 0.25', '4×', '< 0.20'], '«Проверить в бэктесте»: the form\'s values');
   await back(); await click(A, '#blist [data-pb=p2]'); await there();
-  eq(await form(), ['Топ-150', '≥ 4%', '1.25%', '1 : 2.5', '30 свечей', 'T½ ≤ 30', 'пропускать ER ≥ 0.25', '4×', '< 0.20'], 'values without an option');
+  eq(await form(), ['Топ-150', '≥ 4%', '1.25%', '1 : 2.5', '30 свечей', 'T½ ≤ 30', 'только ER < 0.25', '4×', '< 0.20'], 'values without an option');
   // the run takes them, and a profile saved from the backtest gets them back
   await A.evaluate(() => { const d = document.querySelector('#btDays'); d.value = '7'; d.dispatchEvent(new Event('change', { bubbles: true })); });
   await click(A, '#btRun'); await btDone(A);

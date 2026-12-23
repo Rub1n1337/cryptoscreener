@@ -107,7 +107,7 @@ function btSettings() {
 // rules may hold a value the form has no option for (Топ-150, a risk of 1.5%, T½ ≤ 30): it gets one of its own, in its place in the
 // list, until the next rules are put in (as pfSet in bot.js). Before 22.12 the coins went to the nearest option without a word,
 // the other fields came out empty and ran as their defaults
-const BT_OWN = {btTop:v => 'Топ-' + v, btRR:v => '1 : ' + v, btRisk:v => v + '%', btLev:v => v + '×', btW:v => `≥ ${v}%`, btHL:v => 'T½ ≤ ' + v, btCoinER:v => 'пропускать ER ≥ ' + v,
+const BT_OWN = {btTop:v => 'Топ-' + v, btRR:v => '1 : ' + v, btRisk:v => v + '%', btLev:v => v + '×', btW:v => `≥ ${v}%`, btHL:v => 'T½ ≤ ' + v, btCoinER:v => 'только ER < ' + v,
   btTS:v => `${v} ${plural(+v, ['свеча', 'свечи', 'свечей'])}`, btER:v => '< ' + (+v).toFixed(Math.max(2, (v.split('.')[1] || '').length))};
 function btSet(id, val) {
   const e = $('#' + id), v = String(val);
