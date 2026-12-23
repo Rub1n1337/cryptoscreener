@@ -3,7 +3,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import * as M from "../_shared/math.js";
 import { alertsOf } from "../_shared/alerts.js";
-import { COMMANDS, SITE, coin, dur, esc, fp, handleUpdate, pct, rr, usd } from "../_shared/tg.ts";
+import { COMMANDS, SITE, coin, dur, esc, fp, handleUpdate, pct, rr, sideMark, tfName, usd } from "../_shared/tg.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const BASES = ["https://data-api.binance.vision", "https://api.binance.com"];
@@ -118,15 +118,16 @@ async function tgCall(method: string, body: unknown) {
   const r = await fetch(`https://api.telegram.org/bot${tg.bot_token}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
   return await r.json().catch(() => null);
 }
-const FOOT = `\n\n<i>бумажная торговля · не финансовый совет</i>`;
+const FOOT = `\n\n<i>Бумажная торговля, не финансовый совет</i>`;
 // syms: up to 3 coins get a button that opens the coin's chart on the site; under them — the notification settings
 // ("+n": opens them as a new message, so the signal itself stays in the chat)
 // the link is percent-encoded: a coin named in Chinese would otherwise make Telegram refuse the whole message
 const keyboard = (syms: string[]) => {
   const coins = [...new Set(syms.map((s) => s.replace(/USDT$/, "")))].slice(0, 3);
+  const charts = coins.map((c) => ({ text: `График ${c}`, url: `${SITE}/#coin/${encodeURIComponent(c)}` }));   // #coin: on a phone the chart opens at once
   return { inline_keyboard: [
-    ...(coins.length ? [coins.map((c) => ({ text: `📈 ${c}`, url: `${SITE}/#coin/${encodeURIComponent(c)}` }))] : []),   // #coin: on a phone the chart opens at once
-    [{ text: "🔔 Уведомления", callback_data: "+n" }, { text: "🤖 Мой бот", callback_data: "+m" }],
+    ...(charts.length ? [charts.slice(0, 2)] : []), ...(charts.length > 2 ? [charts.slice(2)] : []),   // two in a row: a third would cut the names on a phone
+    [{ text: "Уведомления", callback_data: "+n" }, { text: "Мой бот", callback_data: "+m" }],
   ] };
 };
 // Telegram refuses HTML cut mid-tag or with an open tag: cut a long text only at a line break and close the tags that stay
@@ -244,8 +245,9 @@ function freshSignals(rows: any[], min: number, sent: Record<string, any>, now: 
   if (first) sent["_init" + pre] = now;   // once: a marker rewritten every minute made the memory look changed every minute
   return first ? [] : fresh;
 }
-// one signal, in the order a trader reads it: side and coin; the plan (entry, take, stop — prices in <code>, a tap copies them);
-// why it is a signal, in numbers; whether the reversal is confirmed and if not, what is missing; how long it can still be entered
+// words, not emoji (the owner, 24.12): ▲ / ▼ as on the site, everything else is said in text, so nothing depends on colour.
+// one signal, always in this order: side, coin and strength; whether the reversal is confirmed and if not, what is missing; the plan
+// (entry, take, stop — prices in <code>, a tap copies them); why it is a signal, in numbers; how long it can still be entered
 // (a touch counts for M.TOUCH_BARS candles) and how fast the coin usually gets back to the centre (T½); what the bot does.
 // short: one signal of a list — head, plan in one line and the bot's decision, so 15 of them stay within Telegram's 4096 characters
 const px = (v: number) => `$<code>${fp(v).slice(1)}</code>`;
@@ -263,25 +265,25 @@ const brkSide = (r: any) => r?.brk ? (r.brk.side === "long" ? "LONG" : "SHORT") 
 const sigSide = (r: any, S: any) => brkMode(r, S) ? (M.wants(r, S) || brkSide(r)) : (r.side === "low" ? "LONG" : "SHORT");
 const tradeSideOf = (r: any) => r.tradeSide || (r.side === "low" ? "LONG" : "SHORT");
 const sigLine = (tf: string, short = false) => (r: any) => {
-  const long = tradeSideOf(r) === "LONG", touchLow = r.side === "low", ok = r.conf ?? r.rev;
+  const touchLow = r.side === "low", ok = r.conf ?? r.rev;
   const toMid = (r.mid / r.price - 1) * 100, tfms = (M.TFMS as any)[tf];
   const left = r.touchTime + M.TOUCH_BARS * tfms - Date.now(), hlMs = r.hl * tfms;
-  const head = `${long ? "🟢" : "🔴"} <b>${long ? "LONG" : "SHORT"} ${coin(r.sym)}</b> · сила <b>${r.score}</b>`;
-  const state = r.brkMode ? (ok ? "✔ пробой подтверждён" : "⏳ ждём подтверждения")
-    : ok ? "✔ отскок подтверждён" : `⏳ ждём подтверждения${missing(r)}`;
+  const head = `<b>${sideMark(tradeSideOf(r))} ${coin(r.sym)} · сила ${r.score}</b>`, what = r.brkMode ? "Пробой" : "Отскок";
+  const state = r.failed ? `<b>${what} не удержался:</b> цена снова за границей канала, ждём нового подтверждения`
+    : ok ? `${what} подтверждён` : `Ждём подтверждения${r.brkMode ? "" : missing(r)}`;
   const lv = r.lv, rrTxt = lv ? `1 : ${(lv.tpD / lv.slD).toFixed(1)}` : "";
-  if (short) return `${head} · ${ok ? "✔" : "⏳"}\n` +
-    (lv ? `вход ${px(lv.e)} · тейк ${px(lv.tp)} ${pct(lv.tp, lv.e)} · стоп ${px(lv.sl)} ${pct(lv.sl, lv.e)}` : `цена ${px(r.price)} · до центра ${toMid >= 0 ? "+" : "−"}${Math.abs(toMid).toFixed(1)}%`) +
-    (r.botNote ? `\n${r.botNote}` : "");
+  if (short) return `${head} · ${ok ? "подтверждён" : "ждём подтверждения"}\n` +
+    (lv ? `Вход ${px(lv.e)} · тейк ${px(lv.tp)} ${pct(lv.tp, lv.e)} · стоп ${px(lv.sl)} ${pct(lv.sl, lv.e)}` : `Цена ${px(r.price)} · до центра ${toMid >= 0 ? "+" : "−"}${Math.abs(toMid).toFixed(1)}%`) +
+    (r.botNote ? `\n<b>Ваш бот:</b> ${r.botNote}` : "");
   const plan = lv
-    ? `Вход ${px(lv.e)}\nТейк ${px(lv.tp)} · ${pct(lv.tp, lv.e)}\nСтоп ${px(lv.sl)} · ${pct(lv.sl, lv.e)}\n<i>риск : прибыль ${rrTxt}</i>`
+    ? `Вход ${px(lv.e)}\nТейк ${px(lv.tp)}  ${pct(lv.tp, lv.e)}\nСтоп ${px(lv.sl)}  ${pct(lv.sl, lv.e)}\nРиск к прибыли ${rrTxt}`
     : `Цена ${px(r.price)} · до центра ${toMid >= 0 ? "+" : "−"}${Math.abs(toMid).toFixed(1)}%`;
   const edge = touchLow ? "нижнюю" : "верхнюю";
   // exc: how far past the band, in σ; a few hundredths is a touch, not a way out
   const why = [+r.exc >= 0.05 ? `вышла за ${edge} границу на ${(+r.exc).toFixed(+r.exc < 1 ? 2 : 1)}σ` : `коснулась ${touchLow ? "нижней" : "верхней"} границы`,
-    r.volX ? `объём ×${(+r.volX).toFixed(1)}` : "", `RSI ${Math.round(r.rsi)}`].filter(Boolean).join(" · ");
-  const hl = !isFinite(hlMs) || hlMs >= 30 * 864e5 ? "монета в тренде ⚠️" : `к центру обычно за ${dur(hlMs)}${r.hl <= 20 ? " ✅" : r.hl > 40 ? " ⚠️" : ""}`;
-  return `${head}\n\n${plan}\n\n📊 ${why}\n${state}\n⌛ войти можно ещё ${left > 6e4 ? dur(left) : "минуту"} · ${hl}` + (r.botNote ? `\n${r.botNote}` : "");
+    r.volX ? `объём ×${(+r.volX).toFixed(1)}` : "", `RSI ${Math.round(r.rsi)}`].filter(Boolean).join(", ");
+  const hl = !isFinite(hlMs) || hlMs >= 30 * 864e5 ? "монета в тренде, отскок рискован" : `к центру обычно за ${dur(hlMs)}${r.hl > 40 ? ", это медленно" : ""}`;
+  return `${head}\n${state}\n\n${plan}\n\n<b>Почему:</b> ${why}\n<b>Срок:</b> войти можно ещё ${left > 6e4 ? dur(left) : "минуту"}, ${hl}` + (r.botNote ? `\n<b>Ваш бот:</b> ${r.botNote}` : "");
 };
 // why the profile's own bot passes a signal at its threshold — so a signal it doesn't take is not a mystery
 function whyNot(r: any, S: any, nOpen: number) {
@@ -307,16 +309,16 @@ function whyNot(r: any, S: any, nOpen: number) {
 // a signal message: title, the rules it follows in one grey line, up to 15 signals
 const sigMsg = (title: string, rules: string, list: any[], tf: string) =>
   [`${title}\n<i>${rules}</i>`, ...list.slice(0, 15).map(sigLine(tf, list.length > 1)), ...(list.length > 15 ? [`…и ещё ${list.length - 15} — на сайте`] : [])];
-// who: "общий бот" or "ваш бот «…»"
-const openedMsg = (p: any, who = "общий бот") =>
-  `${p.side === "LONG" ? "🟢" : "🔴"} <b>${p.side} ${coin(p.sym)}</b> — ${who} вошёл\n` +
-  `вход <b>${fp(p.entry)}</b>\n🎯 тейк ${fp(p.tp)} (${pct(p.tp, p.entry)})\n🛑 стоп ${fp(p.sl)} (${pct(p.sl, p.entry)})\n` +
-  `<i>${esc(String(p.note || "").replace(/^«[^»]*» · /, ""))} · риск $${p.risk.toFixed(2)}</i>`;
+// who: "Общий бот" or "Ваш бот «…»"
+const openedMsg = (p: any, who = "Общий бот") =>
+  `<b>${sideMark(p.side)} ${coin(p.sym)} · бот вошёл</b>\n\n` +
+  `Вход ${px(p.entry)}\nТейк ${px(p.tp)}  ${pct(p.tp, p.entry)}\nСтоп ${px(p.sl)}  ${pct(p.sl, p.entry)}\n\n` +
+  `<i>${who} · ${esc(String(p.note || "").replace(/^«[^»]*» · /, ""))} · риск $${p.risk.toFixed(2)}</i>`;
 const WHY: Record<string, string> = { "тейк": "по тейку", "стоп": "по стопу", "тайм-стоп": "по времени", "вручную": "вручную" };
-const closedMsg = (t: any, who = "общий бот") =>
-  `${t.pnl > 0 ? "✅" : "❌"} <b>${t.side} ${coin(t.sym)}</b> — ${who} закрыл ${WHY[t.reason] || esc(t.reason)}\n` +
-  `${fp(t.entry)} → ${fp(t.exit)} · <b>${usd(t.pnl)}</b>${rr(t.r)}\n` +
-  `<i>в сделке ${dur(t.tclose - t.time)} · комиссия${t.fin ? " и заём" : ""} $${t.fee.toFixed(2)}</i>`;
+const closedMsg = (t: any, who = "Общий бот") =>
+  `<b>${usd(t.pnl)} · ${t.side} ${coin(t.sym)} закрыт ${WHY[t.reason] || esc(t.reason)}</b>\n\n` +
+  `Вход ${px(t.entry)}\nВыход ${px(t.exit)}${rr(t.r) ? `\nРезультат ${rr(t.r).replace(/[ ()]/g, "")}` : ""}\n\n` +
+  `<i>${who} · в сделке ${dur(t.tclose - t.time)} · комиссия${t.fin ? " и заём" : ""} $${t.fee.toFixed(2)}</i>`;
 
 // ---------- shared bot ----------
 // a run that lost its lock (see bot_commit): it stops before the personal bots and writes only its line in bot_runs
@@ -476,7 +478,7 @@ async function runUserBots(now: number, reqStart: number, runId: string) {
     if (wrote === false) return [];
     if (b.tg_chat) {
       if (quietNow(alertsOf(b.alerts).quiet)) QUIET.add(String(b.tg_chat));
-      const who = `ваш бот «${esc(String(b.active_profile ?? "Профиль").replace(/[<>&"'`]/g, "").slice(0, 60))}»`;
+      const who = `Ваш бот «${esc(String(b.active_profile ?? "Профиль").replace(/[<>&"'`]/g, "").slice(0, 60))}»`;
       await sendTo([b.tg_chat], res.closed.map((t: any) => closedMsg(t, who)), res.closed.map((t: any) => t.sym));
     }
     return res.closed;
@@ -589,8 +591,8 @@ async function runUserBots(now: number, reqStart: number, runId: string) {
       if (b.tg_chat) {
         if (quietNow(alertsOf(b.alerts).quiet)) QUIET.add(String(b.tg_chat));
         await sendTo([b.tg_chat], [
-          ...res.closed.map((t: any) => closedMsg(t, `ваш бот «${esc(pname)}»`)),
-          ...res.opened.map((p: any) => openedMsg(p, `ваш бот «${esc(pname)}»`))], [...res.opened, ...res.closed].map((x: any) => x.sym));
+          ...res.closed.map((t: any) => closedMsg(t, `Ваш бот «${esc(pname)}»`)),
+          ...res.opened.map((p: any) => openedMsg(p, `Ваш бот «${esc(pname)}»`))], [...res.opened, ...res.closed].map((x: any) => x.sym));
         later.push({ b, P, S, pname, list, rows, res });
       }
       done++;
@@ -694,20 +696,17 @@ async function runUserBots(now: number, reqStart: number, runId: string) {
       if (r.score < sigMin || (A.long && r.tradeSide !== "LONG") || (A.when === "confirmed" && stage < 2)) continue;
       fresh.push({ r, key, stage, retry });
     }
-    const botCoins = P.coins?.mode === "list" ? "по списку профиля" : `топ-${list.length}`;
-    const note = (r: any, stage: number) => !inList.has(r.sym) ? `✋ для ручной торговли: бот торгует ${botCoins}, по этой монете не войдёт`
-      : stage === 3 ? "🤖 бот вошёл в сделку" : entered.has(r.sym) ? "🤖 бот уже в сделке по этой монете"
-      : stage === 1 ? (r.brkMode ? (r.brk ? "🤖 пробой есть, бот решит по закрытию свечи" : "🤖 бот ждёт подтверждения пробоя")
-        : r.rev0 ? "🤖 разворот есть, бот решит по закрытию свечи: войдёт, если цена удержится в канале" : "🤖 бот ждёт подтверждения разворота")
-      : `🤖 бот не войдёт: ${whyNot(conf(r) ?? r, S, entered.size)}`;
+    const botCoins = P.coins?.mode === "list" ? "по списку профиля" : `только топ-${list.length}`;
+    const note = (r: any, stage: number) => !inList.has(r.sym) ? `торгует ${botCoins}, по этой монете не войдёт`
+      : stage === 3 ? "вошёл в сделку" : entered.has(r.sym) ? "уже в сделке по этой монете"
+      : stage === 1 ? (r.brkMode ? (r.brk ? "пробой есть, решит по закрытию свечи" : "ждёт подтверждения пробоя")
+        : r.rev0 ? "разворот есть, решит по закрытию свечи: войдёт, если цена удержится в канале" : "ждёт подтверждения разворота")
+      : `не войдёт, ${whyNot(conf(r) ?? r, S, entered.size)}`;
     // levels as the bot would set them now (the regime decides the strategy for "переключатель")
     const text = (r: any, stage: number, failed = false) => {
       const x = { ...r, mkt: r.mkt ?? mktT }, lv = stage < 3 ? M.levels(x, S, tradeSideOf(r)) : null;
-      const fail = r.brkMode ? "пробой не удержался" : "отскок не удержался";
       // the profile last, like a signature: a notification shows the first line, and that is the side and the coin
-      return sigLine(S.tf)({ ...x, lv, botNote: note(r, stage) }) +
-        (failed ? `\n⚠️ <b>${fail}</b>: цена снова за границей канала — ждём нового подтверждения` : "") +
-        `\n<i>📡 «${esc(pname)}» · ${S.tf}</i>`;
+      return sigLine(S.tf)({ ...x, lv, failed, botNote: note(r, stage) }) + `\n\n<i>${esc(pname)} · ${tfName(S.tf)}</i>`;
     };
     fresh.sort((a, b) => b.r.score - a.r.score);
     let n = 0;
@@ -727,7 +726,7 @@ async function runUserBots(now: number, reqStart: number, runId: string) {
     }
     // more than 6 at once: the rest in one list, without updates
     if (rest.length) {
-      const ok = await sendTo([chat], sigMsg(`📡 <b>Ещё сигналы «${esc(pname)}»</b>`, `${S.tf} · сила от ${sigMin}`, rest.map((x) => ({ ...x.r, botNote: note(x.r, x.stage) })), S.tf), rest.map((x) => x.r.sym)) > 0;
+      const ok = await sendTo([chat], sigMsg(`<b>Ещё сигналы · ${esc(pname)}</b>`, `${tfName(S.tf)} · сила от ${sigMin}`, rest.map((x) => ({ ...x.r, botNote: note(x.r, x.stage) })), S.tf), rest.map((x) => x.r.sym)) > 0;
       for (const x of rest) remember(x, 0, ok);
     }
     // an update counts as told when the message was edited or the short reply got through (the reply alone says it); when both
@@ -739,7 +738,7 @@ async function runUserBots(now: number, reqStart: number, runId: string) {
         const edited = await tgEdit(chat, x.prev.mid, text(x.r, x.stage, x.failed), [x.r.sym]);
         const what = x.failed ? `${x.r.brkMode ? "пробой" : "отскок"} не удержался, ждём нового подтверждения`
           : x.prev.st === 1 ? `${x.r.brkMode ? "пробой" : "разворот"} подтверждён${x.stage === 3 ? ", бот вошёл" : ""}` : "";
-        const replied = what ? await tgSend(chat, `${x.failed ? "⚠️" : "✔"} <b>${tradeSideOf(x.r)} ${coin(x.r.sym)}</b> — ${what}`, [], x.prev.mid) > 0 : false;
+        const replied = what ? await tgSend(chat, `<b>${sideMark(tradeSideOf(x.r))} ${coin(x.r.sym)}:</b> ${what}`, [], x.prev.mid) > 0 : false;
         told = edited || replied || !what;   // no reply: confirmed → entered, which the trade message tells anyway
       }
       // a failed bounce moves back to waiting either way: kept at «confirmed», a later confirmation would not count as news
@@ -764,7 +763,7 @@ async function runUserBots(now: number, reqStart: number, runId: string) {
     const tries: Record<string, number> = {};
     for (const [k, v] of Object.entries(sent)) if (k.startsWith("m:") && !isTold(v)) tries[k] = (v as any).retry;
     const mktSigs = freshSignals(rowsM, SM.minScore, sent, now, "m:", win).map((r: any) => ({ ...r, lv: M.levels({ ...r, mkt: reg }, SM) }));
-    if (mktSigs.length && !(await sendTo([chat], sigMsg("🔔 <b>Рынок</b>", `${SM.tf} · топ-${SM.top} · сила от ${SM.minScore} · только подтверждённые развороты`, mktSigs, SM.tf), mktSigs.map((r: any) => r.sym)))) {
+    if (mktSigs.length && !(await sendTo([chat], sigMsg("<b>Рынок · подтверждённые развороты</b>", `${tfName(SM.tf)} · топ-${SM.top} · сила от ${SM.minScore}`, mktSigs, SM.tf), mktSigs.map((r: any) => r.sym)))) {
       // not delivered: tried again next run, three tries at most (as the bot's own signals)
       for (const r of mktSigs) { const k = `m:${r.sym}:${r.touchTime}`, n = (tries[k] || 0) + 1; if (n < 3) sent[k] = { t: now, retry: n }; }
     }
@@ -817,7 +816,7 @@ Deno.serve(async (req) => {
     // alert on the third failure in a row, once: a single lost minute (Binance refusing a shared address for a moment) is not news
     const { data: prev } = await db.from("bot_runs").select("ok").order("ts", { ascending: false }).limit(3);
     await db.from("bot_runs").insert({ ok: false, ms: Date.now() - t0, error: usersErr ? `${msg}; личные боты: ${usersErr}` : msg });
-    if (prev?.[0]?.ok === false && prev?.[1]?.ok === false && prev?.[2]?.ok !== false) await notify([`⚠️ <b>Общий бот: ошибка три минуты подряд</b>\n${esc(msg)}`]);
+    if (prev?.[0]?.ok === false && prev?.[1]?.ok === false && prev?.[2]?.ok !== false) await notify([`<b>Сбой: общий бот не работает три минуты подряд</b>\n${esc(msg)}`]);
     return Response.json({ error: msg }, { status: 500 });
   } finally {
     await db.from("bot_runs").delete().lt("ts", new Date(Date.now() - 3 * 864e5).toISOString());
