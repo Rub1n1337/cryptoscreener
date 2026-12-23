@@ -282,7 +282,7 @@ input:not([type=checkbox]):not([type=range]):focus,select:focus,button:focus-vis
 /* a field drawn by its wrapper (an icon and an input, two selects in one): the ring goes round the whole field, not inside it (board Interact) */
 .dfind:focus-within{outline:2px solid var(--focus);outline-offset:2px}.dfind input:not([type=checkbox]):not([type=range]):focus{outline:none}
 /* rows and chips in a box that scrolls: its edge would cut an outer ring */
-:is(.mk-op,.mk-q,.lchip,#bList button,#bIndSets .tab,summary[data-srv],[data-tmore],.jx button,#fGroups button):is(:focus,:focus-visible){outline-offset:-2px!important}
+:is(.mk-op,.mk-q,.lchip,#bList button,#bIndSets .tab,summary[data-srv],[data-tmore],.jx button,#fGroups button,#radLg button):is(:focus,:focus-visible){outline-offset:-2px!important}
 /* a word in a bar that changes with the choice: its place is as wide as the longest (data-w), so nothing beside it moves */
 @media(min-width:701px){.fitw{display:inline-grid;justify-items:start}.fitw::after{content:attr(data-w);height:0;overflow:hidden;visibility:hidden}}
 @media(min-width:701px){#bWork #bCoinBtn{white-space:nowrap}#market .mk-more{margin-left:-4px}}@media(min-width:701px) and (max-width:1099px){#bWork #bCoinPx i{display:none}}
