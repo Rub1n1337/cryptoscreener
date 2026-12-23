@@ -1811,7 +1811,7 @@ html.win-open{overflow:hidden}
 .coin i{background:var(--s2);color:var(--mute);font-weight:400}   /* canvas: a coin without a logo is a quiet letter, not a coloured circle */
 #mkStrip{flex-wrap:nowrap;min-height:38px;padding:0}
 #mkStrip .botnow{flex-wrap:nowrap;white-space:nowrap;align-items:center}
-#mkStrip .bn-pos{margin-left:6px}#botNow :is(.pos,.neg){font-variant-numeric:tabular-nums}   /* live sums: even digits, the words after them stand still */
+#mkStrip .bn-pos{margin-left:6px}#botNow :is(.pos,.neg){font-variant-numeric:tabular-nums;white-space:nowrap}   /* live sums: even digits, the words after them stand still */
 #mkStrip .bn-main,#mkStrip .bn-last{flex:none}   /* neither shrinks under the other: what does not fit makes #botNow overflow, and fitStrip hides the last trade */
 #evNextT>.ev-x:nth-child(n+4){display:none}   /* the strip names three events at most, the window has them all */
 /* ≥ 1100: the first screen is the canvas (verdict, bot's line, table, card to the window's right edge; flat panes split by a line),
