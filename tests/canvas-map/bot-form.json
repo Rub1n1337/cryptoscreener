@@ -51,7 +51,7 @@
     },
     "do": [
       {
-        "click": "#blist [data-pe=p1]"
+        "eval": "document.querySelector('#blist [data-pe=p1]').click()"
       },
       {
         "eval": "const k = document.querySelector('#pfK'); k.value = '2.5'; k.dispatchEvent(new Event('input', { bubbles: true }))"

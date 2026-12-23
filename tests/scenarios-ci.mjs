@@ -1476,16 +1476,13 @@ scenario('pressed-buttons', async () => {
 // v4 wave 12, a phone: what lies over the page takes every tap (M1: a tap beside the events pressed the coin under it), «Назад» closes one thing
 const cls = (p, s, c) => p.evaluate(([s, c]) => document.querySelector(s).classList.contains(c), [s, c]);
 const tapAt = async (p, x, y) => { await p.touchscreen.tap(x, y); await quiet(p); };
-// owner 23.12: no second timeframe in the card, the shared bot said once, «Подробнее» under the walls, a shorter «Фильтры», the phone's chips stay over the list
+// owner 23.12: no second timeframe in the card, «Подробнее» under the walls, a shorter «Фильтры», the phone's chips stay over the list
 scenario('market-handy', async () => {
   const srv = fakeServer(), A = await tab(await context(srv, {}));
   await A.setViewportSize({ width: 1440, height: 900 }); await quiet(A);
   await A.evaluate(() => { localStorage.setItem('sr_tf2', 'true'); }); await A.reload(); await ready(A); await until(A, () => !!window.__sr.chx?.panes()[0]?.geo, null, 'the chart');
   await A.focus('#cv'); await A.keyboard.press('t'); await quiet(A); eq(await A.evaluate(() => [document.querySelectorAll('#cpair canvas').length, localStorage.getItem('sr_tf2')]), [1, null], 'one chart; an earlier version\'s choice is dropped');
-  const pill = () => A.evaluate(() => getComputedStyle(document.querySelector('#guardPill')).visibility);
-  await until(A, () => document.querySelector('#guardPill').classList.contains('ok'), null, 'the shared bot is fine'); eq(await pill(), 'hidden', 'on «Рынок» only the strip names the bot');
-  await A.evaluate(() => { document.querySelector('#guardPill').className = 'pill bad'; }); eq(await pill(), 'visible', 'trouble is said in the menu too'); await A.evaluate(() => { document.querySelector('#guardPill').className = 'pill ok'; location.hash = '#journal'; }); await quiet(A); eq(await pill(), 'visible', 'the other sections keep it');
-  await A.evaluate(() => { location.hash = '#market'; }); await quiet(A);
+  eq(await A.evaluate(() => getComputedStyle(document.querySelector('#guardPill')).visibility), 'visible', 'the shared bot stays in the menu on «Рынок»');
   // «Подробнее»: closed at first, then as it was left, over a redraw and another coin
   const fold = () => A.evaluate(() => [document.querySelectorAll('#dmore .dfold').length, document.querySelector('#dmore .dfold')?.open]);
   await until(A, () => !!document.querySelector('#dmore .dfold'), null, '«Подробнее»'); eq(await fold(), [1, false], 'folded');
