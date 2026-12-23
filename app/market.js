@@ -4,7 +4,7 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, esc, beep, METHOD_NAME,
+import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
@@ -67,6 +67,9 @@ function retryFirst() {
   if (!rows.length) { scanErr = null; for (const id in SK) $('#' + id).innerHTML = SK[id]; renderCards(); }
   clearTimeout(scanTimer); scan();
 }
+// the newest bars of 24 coins at once (small answers: the wait is the way to Binance and back), whole histories 10 at once: more
+// would share a slow phone's network and run out of their 10 s
+const wholeTurn = slots(10);
 async function scan() {
   if (scanning) { scanQueued = true; return; }
   scanning = true; scanQueued = false;
@@ -86,8 +89,8 @@ async function scan() {
     scanAsked = new Set(list);
     const limit = barsFor(set), res = [], fresh = {}, failed = new Set(), ctx = JSON.stringify(set); let done = 0, fails = 0;
     const t24 = new Map(tk.map(t => [t.symbol, t]));   // «24ч» and «За 24ч» of the «Диапазон» and «Объём» tabs
-    await pool(list, 10, async sym => {
-      try { const K = await klines(sym, tf, limit); fresh[sym] = K; const r = M.analyze(sym, K, set);
+    await pool(list, 24, async sym => {
+      try { const K = await klines(sym, tf, limit, wholeTurn); fresh[sym] = K; const r = M.analyze(sym, K, set);
         if (r) { const t = t24.get(sym); r.ch = t && +t.openPrice ? (t.lastPrice / t.openPrice - 1) * 100 : NaN; r.qv = t ? +t.quoteVolume : NaN; res.push(r); } }
       catch { fails++; failed.add(sym); }
       if (++done % 10 === 0) { foot.textContent = `сканирую ${done}/${list.length}…`; firstLoad(`загружаю монеты: ${done} из ${list.length}…`); }

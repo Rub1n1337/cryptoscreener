@@ -34,8 +34,12 @@ const TFL = {'5m':'5м', '15m':'15м', '1h':'1ч', '4h':'4ч', '1d':'1д', '1w':
 const usd = (x, sign = true) => x == null || !isFinite(x) ? '—' : (sign && x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&\u00a0');   // «$10 809.73»
 const rr = x => x == null || !isFinite(x) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2) + 'R';
 const cl = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
-const hm = t => new Date(t).toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'});
-const dt = t => new Date(t).toLocaleString('ru', {day:'2-digit', month:'2-digit', ...(new Date(t).getFullYear() !== new Date().getFullYear() && {year:'2-digit'}), hour:'2-digit', minute:'2-digit'});
+// one formatter for all: toLocaleString made a new one per call, and the journal shows hundreds of times
+const HM = new Intl.DateTimeFormat('ru', {hour:'2-digit', minute:'2-digit'}), DT = {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'};
+const DT0 = new Intl.DateTimeFormat('ru', /** @type {any} */ (DT)), DT1 = new Intl.DateTimeFormat('ru', /** @type {any} */ ({...DT, year:'2-digit'}));
+const fmtT = (f, d) => isNaN(+d) ? 'Invalid Date' : f.format(d);   // as toLocaleString: a missing time must not stop the drawing
+const hm = t => fmtT(HM, new Date(t));
+const dt = t => { const d = new Date(t); return fmtT(d.getFullYear() === new Date().getFullYear() ? DT0 : DT1, d); };
 const dur = ms => ms == null || !isFinite(ms) ? '—' : ms < 36e5 ? Math.round(ms/6e4) + 'м' : ms < 864e5 ? (ms/36e5).toFixed(1) + 'ч' : (ms/864e5).toFixed(1) + 'д';
 const base = s => s.replace(/USDT$/, '');
 const pair = s => s.replace(/USDT$/, '/USDT');
@@ -150,26 +154,86 @@ async function tickers() {
   const w = /** @type {any} */ (window), e = w.__tk; delete w.__tk;
   return (e && Date.now() - e.t < 3e4 && await e.d) || api('/api/v3/ticker/24hr?type=MINI');
 }
-// candles of the last scan are kept, and the next ones only fetch the newest 3 bars and splice them in:
+// ---------- candles between visits: IndexedDB «sigma-candles», {k: coin|timeframe, limit, at, K: JSON} ----------
+// A closed candle never changes, so a new visit asks only the ones since the last (before 23.12 every opening downloaded 450 candles
+// of each coin again). Never the last row of an answer: it may still be forming, by the exchange's clock and not this computer's.
+// Every call is wrapped and has a time limit: storage may be missing, wiped or stuck — then it is a miss, as on the first visit
+const KEEP_LAG = 40, KEEP_DAYS = 14, KEEP_MAX = 400;   // written again once 40 candles behind: a few more in one request cost nothing
+let kdb = null, keepT = 0, keepSwept = false; const keepQ = new Map(), keptLast = new Map();   // keptLast: what is stored, {t: its last candle, limit}
+const kReq = q => new Promise((res, rej) => { q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+const inTime = (p, ms) => Promise.race([p, new Promise(res => setTimeout(res, ms, null))]);
+const candleDb = () => kdb ??= inTime(new Promise(res => {
+  try {
+    const q = indexedDB.open('sigma-candles', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('c', {keyPath:'k'}).createIndex('at', 'at');
+    q.onsuccess = () => { const d = q.result; d.onversionchange = () => { d.close(); kdb = Promise.resolve(null); }; d.onclose = () => { kdb = Promise.resolve(null); }; res(d); };
+    q.onerror = q.onblocked = () => res(null);
+  } catch { res(null); }
+}), 1500);
+async function keptCandles(key) {
+  try {
+    const d = await candleDb(); if (!d) return null;
+    const x = await inTime(kReq(d.transaction('c').objectStore('c').get(key)), 1500); if (!x) return null;
+    const K = JSON.parse(x.K), t = K.at(-1)[0];
+    if (!(t > 0) || !(x.limit > 0)) return null;
+    keptLast.set(key, {t, limit:x.limit});
+    return {K, limit:x.limit, used:0};
+  } catch { return null; }
+}
+function keepCandles(key, K, limit, tfms) {
+  const was = keptLast.get(key), t = K.at(-2)?.[0];
+  if (!t || (was && was.limit >= limit && t - was.t < KEEP_LAG * tfms)) return;
+  keptLast.set(key, {t, limit}); keepQ.set(key, {K, limit});
+  if (!keepT) keepT = setTimeout(keepFlush, 3000);
+}
+// a few at a time: writing 150 coins at once would hold the page
+async function keepFlush() {
+  keepT = 0;
+  const part = [...keepQ].slice(0, 8); part.forEach(([k]) => keepQ.delete(k));
+  try {
+    const d = await candleDb(); if (!d) { keepQ.clear(); return; }
+    const st = d.transaction('c', 'readwrite').objectStore('c');
+    for (const [k, {K, limit}] of part) st.put({k, limit, at:Date.now(), K:JSON.stringify(K.slice(0, -1))}).onerror = e => e.preventDefault();
+    if (!keepQ.size && !keepSwept) {   // once a visit: coins long not written, and the oldest over the cap
+      keepSwept = true;
+      const all = await kReq(st.index('at').getAllKeys()), old = new Set(await kReq(st.index('at').getAllKeys(IDBKeyRange.upperBound(Date.now() - KEEP_DAYS * 864e5))));
+      all.forEach((k, i) => { if (old.has(k) || i < all.length - KEEP_MAX) st.delete(k); });
+    }
+  } catch { /* the storage is full or gone: the next visit downloads */ }
+  if (keepQ.size && !keepT) keepT = setTimeout(keepFlush, 60);
+}
+// candles of the last scan are kept, and the next ones only fetch the newest bars and splice them in:
 // every minute only the last bar changes, so re-downloading 360 bars of ~150 coins (~10 MB a minute) was waste
 const KST = new Map(); let kstSwept = 0;
-async function klines(sym, tf, limit) {
-  const key = sym + '|' + tf, st = KST.get(key), tfms = TFMS[tf];
+// whole: how a whole history is asked (the scan's 10 at a time, slots below); the newest bars alone never wait for it
+async function klines(sym, tf, limit, whole = f => f()) {
+  const key = sym + '|' + tf, tfms = TFMS[tf];
   if (Date.now() - kstSwept > 6e4) {   // coins nobody asked for in 10 min (left the list, another timeframe) are dropped
     kstSwept = Date.now();
     for (const [k, v] of KST) if (kstSwept - v.used > 6e5) KST.delete(k);
   }
-  if (st && st.K.length && st.limit >= limit && Date.now() - st.K[st.K.length - 1][0] < 2 * tfms) {
-    const N = await api(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=3`);
-    if (N.length && N[0][0] <= st.K[st.K.length - 1][0]) {   // overlaps the stored bars: no gap
-      const K = st.K.filter(k => k[0] < N[0][0]).concat(N).slice(-st.limit);
-      KST.set(key, {K, limit:st.limit, used:Date.now()});
-      return K.slice(-limit);
+  const st = KST.get(key) || await keptCandles(key);
+  const have = (K, lim) => { KST.set(key, {K, limit:lim, used:Date.now()}); keepCandles(key, K, lim, tfms); };
+  if (st && st.K.length && st.limit >= limit) {
+    // from the last bar held to the one forming now, and one more; half of the whole or more — simply the whole
+    const last = st.K[st.K.length - 1][0], n = Math.max(3, Math.floor((Date.now() - last) / tfms) + 2);
+    if (n < limit / 2) {
+      const N = await api(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=${n}`);
+      if (N.length && N[0][0] <= last) {   // overlaps the stored bars: no gap
+        const K = st.K.filter(k => k[0] < N[0][0]).concat(N).slice(-st.limit);
+        have(K, st.limit);
+        return K.slice(-limit);
+      }
     }
   }
-  const K = await api(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=${limit}`);
-  KST.set(key, {K, limit, used:Date.now()});
+  const K = await whole(() => api(`/api/v3/klines?symbol=${sym}&interval=${tf}&limit=${limit}`));
+  have(K, limit);
   return K;
+}
+// at most n of these at once, the others in their turn
+function slots(n) {
+  let free = n; const wait = [];
+  return async f => { if (free) free--; else await new Promise(res => wait.push(res)); try { return await f(); } finally { wait.length ? wait.shift()() : free++; } };
 }
 async function pool(items, n, fn) {
   let i = 0;
@@ -399,4 +463,4 @@ function tickLive() {
 }
 
 export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, tickers, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, tickers, KST, klines, pool, slots, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};

@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, firstShow, TFL, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
@@ -932,7 +932,7 @@ function renderServer() {
   for (let m = nowMin - 119; m <= nowMin; m++) {
     const r = byMin.get(m);
     // amber: the run went fine, but the collector did not answer and the bot computed everything itself (its note is in `error`)
-    cells.push(`<i class="${r ? (r.ok ? (r.error ? 'warn' : 'ok') : 'err') : ''}" title="${new Date(m * 6e4).toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'})} — ${r ? (r.ok ? `ок, ${r.ms} мс, пар ${r.scanned}, сигналов ${r.signals}${r.error ? ' · ' + esc(r.error) + ', бот посчитал сам' : ''}` : 'ошибка: ' + esc(r.error)) : 'нет прогона'}"></i>`);
+    cells.push(`<i class="${r ? (r.ok ? (r.error ? 'warn' : 'ok') : 'err') : ''}" title="${hm(m * 6e4)} — ${r ? (r.ok ? `ок, ${r.ms} мс, пар ${r.scanned}, сигналов ${r.signals}${r.error ? ' · ' + esc(r.error) + ', бот посчитал сам' : ''}` : 'ошибка: ' + esc(r.error)) : 'нет прогона'}"></i>`);
   }
   const win = runs.filter(r => Date.now() - Date.parse(r.ts) < 4 * 36e5);
   const okN = win.filter(r => r.ok).length, expected = Math.min(240, Math.max(1, Math.round((Date.now() - (runs.length ? Date.parse(runs[runs.length - 1].ts) : Date.now())) / 6e4) + 1));

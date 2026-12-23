@@ -1750,6 +1750,25 @@ scenario('market-place', async () => {
   for (let i = 1; i <= 14; i++) { await P.tap('[data-cnav="1"]'); await until(P, s => document.querySelector('#tb tr.sel')?.dataset.sym === s, syms[i], 'the next one: ' + syms[i], 5000); eq(await x(), x0, 'the button stays'); }
   await P.waitForTimeout(500); await P.evaluate(() => document.querySelector('#sheetBack').click()); await P.waitForTimeout(700); { const r = await P.evaluate(s => { const r = document.querySelector(`#tb tr[data-sym="${s}"]`).getBoundingClientRect(); return [...[r.top, r.bottom, innerHeight, scrollY].map(Math.round), document.body.className, document.querySelector('#mtable thead').getBoundingClientRect().bottom, document.querySelector('#market .tpanel>.mk-bar').getBoundingClientRect().bottom, document.querySelector('#tb tr.sel')?.dataset.sym, history.state && JSON.stringify(history.state)]; }, syms[14]); ok(r[0] > 56 && r[1] < r[2] - 60, 'the list stands at it: ' + r); }
 });
+// the candles of the last visit (IndexedDB «sigma-candles»): the next one asks only the new ones and shows the same table; a spoilt
+// record or no storage at all — everything is downloaded, as on the first visit
+scenario('candles-kept', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}), asked = [];
+  ctx.on('request', q => { const u = new URL(q.url()); if (u.pathname === '/api/v3/klines') asked.push(+u.searchParams.get('limit')); });
+  const A = await tab(ctx); await quiet(A);
+  const table = () => A.evaluate(() => [...document.querySelectorAll('#tb tr.row')].map(r => r.dataset.sym + [...r.cells].map(c => c.textContent).join('|')).sort().join('\n'));
+  const kept = () => A.evaluate(() => new Promise(res => { const q = indexedDB.open('sigma-candles', 1); q.onsuccess = () => { const c = q.result.transaction('c').objectStore('c').count(); c.onsuccess = () => { q.result.close(); res(c.result); }; }; }));
+  const rows = await A.evaluate(() => document.querySelectorAll('#tb tr.row').length), t0 = await table(); ok(asked.filter(n => n >= 100).length >= rows, 'the first visit downloads the history');
+  for (let i = 0; await kept() < rows && i < 60; i++) await A.waitForTimeout(250); ok(await kept() >= rows, 'every coin is kept');
+  const again = async () => { asked.length = 0; await A.reload(); await ready(A); await quiet(A); };
+  await again(); eq(await table(), t0, 'the same table'); ok(asked.filter(n => n <= 3).length >= rows, 'only the new candles'); ok(asked.filter(n => n >= 100).length <= 6, 'not the history again');
+  // the forming candle is never kept: the last one kept ends before now
+  ok(await A.evaluate(() => new Promise(res => { const q = indexedDB.open('sigma-candles', 1); q.onsuccess = () => { const c = q.result.transaction('c').objectStore('c').getAll(); c.onsuccess = () => { q.result.close(); res(c.result.every(x => JSON.parse(x.K).at(-1)[6] < Date.now())); }; }; })), 'closed candles only');
+  await A.evaluate(() => new Promise(res => { const q = indexedDB.open('sigma-candles', 1); q.onsuccess = () => { const tx = q.result.transaction('c', 'readwrite'), st = tx.objectStore('c'); st.getAll().onsuccess = e => e.target.result.forEach(x => st.put({ ...x, K: '[[' })); tx.oncomplete = () => { q.result.close(); res(); }; }; }));
+  await again(); eq(await table(), t0, 'spoilt records'); ok(asked.filter(n => n >= 100).length >= rows, 'downloaded again');
+  await A.addInitScript(() => { IDBFactory.prototype.open = () => { throw new Error('no storage'); }; });
+  await again(); eq(await table(), t0, 'no storage'); ok(asked.filter(n => n >= 100).length >= rows, 'downloaded without storage');
+});
 scenario('heading-hint', async () => {
   const A = await tab(await context(fakeServer(), {})), th = k => `#mhead th[data-s="${k}"]`, on = () => A.evaluate(() => { const t = document.querySelector('.thtip'); return !!t && !t.hidden; });
   await A.hover(th('score')); await A.waitForTimeout(600); eq(await on(), true, 'shown'); await A.hover('.thtip'); await A.waitForTimeout(400); eq(await on(), true, 'stays under the mouse');
