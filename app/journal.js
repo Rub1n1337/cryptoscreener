@@ -496,7 +496,7 @@ $('#mnav').onclick = e => { const b = e.target.closest('[data-mnav]'); if (!b ||
   // a position closed under the open card is no longer in its list: step over it; none left that way — the button is at its end
   const nav = cardNav, d = +b.dataset.mnav; let j = navAt() + d;
   for (; j >= 0 && j < nav.ids.length; j += d) { nav.go(nav.ids[j]); if (cardNav !== nav) return; }   // another card is open
-  { b.setAttribute('aria-disabled', 'true'); b.title = 'Дальше в этом списке сделок нет'; }
+  b.setAttribute('aria-disabled', 'true'); b.title = 'Дальше в этом списке сделок нет';
 };
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#modal'))) { e.preventDefault(); closeModal(); } });   // not under the profile or a question
