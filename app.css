@@ -3240,6 +3240,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 @media(min-width:1280px){:root[data-glass="3"] body:not(#_#_) #btListW :is(#bthead,tr.row){grid-template-columns:1fr .75fr .7fr .95fr .95fr .9fr 1.1fr .6fr 1fr .85fr 1fr .8fr .55fr;gap:8px}:root[data-glass="3"] body:not(#_#_) #btListW :is(#bthead th,tr.row td):nth-child(7){padding-left:8px}}
 @media(min-width:1440px){:root[data-glass="3"] body:not(#_#_) .tcal-body{grid-template-columns:minmax(0,1fr) 396px;gap:16px}}
 @media(min-width:701px) and (max-width:1439.98px){:root[data-glass="3"] body:not(#_#_) .lsub:not(:has(.llist))::before{inset:-16px -18px}}
+@media(min-width:701px) and (max-width:1099.98px){:root[data-glass="3"] body:not(#_#_) :is(.dpg,#changes,.lsub:not(:has(.llist)))::before{inset-inline:-12px}}
 @media(max-width:700px){
   :root[data-glass="3"] body:not(#_#_) :is(.htop .bhero,#jcards .jq,#btChart .jq,#jdesc>:is(.bh-why,.sprof),#bwhy>.bh-why,#jmine :is(.btg,details.dis),#srv>details.dis,#btTrust:not(.ok),#btSk .btv,.btmore2 :is(.statrow,.panel),.lgo,.lcard,.lrow,.gate,.lfig,.lq,.lkey){
     border:1px solid transparent;border-radius:14px;background:var(--gl-pane-ps);box-shadow:none}
