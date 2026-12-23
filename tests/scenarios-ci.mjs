@@ -1869,6 +1869,24 @@ scenario('candles-once', async () => {
   eq(Object.entries(n).filter(([k, c]) => c > (k.startsWith('BTC') ? 2 : 1)), [], 'a coin\'s history is downloaded once at the start');   // BTC: the card's coin, it needs a longer one
 });
 
+// a deleted bot profile comes back to its place and its role; a role given to another one meanwhile stays; the quick search offers
+// a chart only for a pair Binance has; a window is still there while it fades and gone after it
+scenario('profile-undo', async () => {
+  const ctx = await context(fakeServer(), {}), A = await tab(ctx, '#journal'), bp = async () => { const b = await ls(A, 'sr_bot'); return b && { ids: b.profiles.map(p => p.id), active: b.active }; };
+  await click(A, '.jm[data-m=mine]'); await A.evaluate(() => { document.querySelector('#bprof').open = true; });
+  const del = async id => { await click(A, `#blist [data-pd="${id}"]`); await A.waitForSelector('#dlg:not(.hidden)'); await click(A, '#dlgOk'); await quiet(A); };
+  const undo = async () => { await A.locator('.toast button', { hasText: 'Вернуть' }).last().click(); await quiet(A); };
+  await del('p-sw4h'); const gone = await bp(); eq([gone.ids.includes('p-sw4h'), gone.active !== 'p-sw4h'], [false, true], 'deleted, its role is given on');
+  await undo(); const back = await bp(); eq([back.ids[0], back.active], ['p-sw4h', 'p-sw4h'], 'back first and active');
+  await del('p-sw4h'); const other = (await bp()).ids.find(i => i !== gone.active);
+  await click(A, `#blist [data-pick="${other}"]`); await quiet(A); eq((await bp()).active, other, 'another one is chosen');
+  await undo(); const kept = await bp(); eq([kept.ids.includes('p-sw4h'), kept.active], [true, other], 'back, the later choice stays');
+  await A.evaluate(() => { location.hash = '#market'; }); await quiet(A);
+  const said = async q => { await A.fill('#cmdq', q); await quiet(A); return A.evaluate(() => document.querySelector('#cmdl').textContent); };
+  await click(A, '#cmdbtn'); ok(!/График|график/.test(await said('qwertyzz')), 'no chart for a coin that does not exist');
+  eq(await A.evaluate(async () => { const w = document.querySelector('#cmdk'), d = () => getComputedStyle(w).display !== 'none'; document.querySelector('#cmdx').click(); await 0; const a = d(); await new Promise(r => setTimeout(r, 400)); return [a, d()]; }), [true, false], 'fades, then is gone');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();

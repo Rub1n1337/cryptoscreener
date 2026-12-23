@@ -85,6 +85,12 @@ let SB_MINE = null;               // the server bot's journal, when it runs on t
 let tgAt = 0;   // Telegram turned on or off here: an answer asked for earlier doesn't turn it back
 let alertsQ = Promise.resolve(), alertsAt = 0;   // its notification settings' saves, one after another (saveAlerts)
 const saveBP = () => save('sr_bot', BP);
+// the server names its active profile: each name once
+function freeName(name) {
+  const taken = s => BP.profiles.some(x => x.name === s), copy = n => cleanName(name.slice(0, 46) + (n > 1 ? ` (копия ${n})` : ' (копия)'));
+  if (!taken(name)) return name;
+  let n = 1; while (taken(copy(n))) n++; return copy(n);
+}
 const profById = id => BP.profiles.find(p => p.id === id) || BP.profiles[0];
 // the flat / impulse border: the profile's own when it has one (presets, shared links and saved backtests carry it), else the bot's
 // common one. Before 2.34 the common one always won, so a shared profile backtested differently for people with different settings.
@@ -1069,8 +1075,7 @@ $('#pimp').onclick = e => {
   const a = e.target.closest('[data-imp]')?.dataset.imp; if (!a) return;
   if (a === 'add' && pendingImport) {
     const p = {...pendingImport, id:'p' + Date.now()};
-    const taken = s => BP.profiles.some(x => x.name === s), copy = n => cleanName(pendingImport.name.slice(0, 46) + (n > 1 ? ` (копия ${n})` : ' (копия)'));   // the server names its active profile: each name once
-    if (taken(p.name)) { let n = 1; while (taken(copy(n))) n++; p.name = copy(n); }
+    p.name = freeName(p.name);
     BP.profiles.push(p); saveBP(); renderBotPanel(); syncServerBot();
     toast(`Профиль «${p.name}» добавлен`, 'нажмите на него в списке, чтобы бот торговал по нему', 'ok');
   }
@@ -1195,9 +1200,18 @@ $('#blist').onclick = async e => {
     if (!(await ask({title:`Удалить профиль «${p.name}»?`, ok:'Удалить', danger:true,
       text:`Сделки в журнале останутся.${inUse ? ` Бот сейчас использует этот профиль — вместо него возьмёт «${next.name}».` : ''}`}))) return;
     const rest = BP.profiles.filter(x => x.id !== p.id); if (!rest.length) return;   // another tab deleted the others while the question was open
+    const at = BP.profiles.findIndex(x => x.id === p.id), had = ['active', 'flat', 'impulse'].filter(k => BP[k] === p.id), heir = (rest.find(x => x.id === next.id) || rest[0]).id;
+    const show = () => { saveBP(); renderBotPanel(); if (!$('#journal').classList.contains('hidden')) renderJournal(); syncServerBot(); };
     BP.profiles = rest;
-    for (const k of ['active', 'flat', 'impulse']) if (BP[k] === p.id) BP[k] = (rest.find(x => x.id === next.id) || rest[0]).id;
-    saveBP(); renderBotPanel(); renderJournal(); syncServerBot();
+    for (const k of had) BP[k] = heir;
+    show();
+    // back to its place and its role, unless another profile was chosen for the role meanwhile
+    toast(`Профиль «${p.name}» удалён`, '', 'info', () => {
+      if (BP.profiles.some(x => x.id === p.id)) return;
+      BP.profiles.splice(at < 0 ? BP.profiles.length : at, 0, {...p, name:freeName(p.name)});
+      for (const k of had) if (BP[k] === heir) BP[k] = p.id;
+      show();
+    }, 10000, 'Вернуть');
   }
 };
 $('#blist').onkeydown = e => { const c = e.target.closest('.prof.pick'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickProfile(c.dataset.pick); } };

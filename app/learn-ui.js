@@ -72,10 +72,11 @@ function helpFind(doc) {
       if (any) n++;
       if (s.tagName === 'DETAILS') { if (q) { if (!was.has(s)) was.set(s, s.open); s.open = true; } else if (was.has(s)) { s.open = was.get(s); was.delete(s); } }
     });
-    $('#helpNone').classList.toggle('hidden', n > 0 || glBusy);
+    $('#helpNone').classList.toggle('hidden', n > 0 || glBusy); $('#helpNone span').textContent = `По запросу «${inp.value.trim()}» ничего не нашлось`;
     doc.mark();
   };
   helpRun = run;
+  $('#helpNone button').onclick = () => { inp.value = ''; run(); inp.focus(); };
   inp.oninput = () => { run(); scrollTo({top:0, behavior:'instant'}); };
   inp.onkeydown = e => { if (e.key === 'Escape' && inp.value) { e.preventDefault(); inp.value = ''; run(); } };
 }
@@ -147,7 +148,7 @@ function learnGloss() {
     + `<input type="search" id="lgq" class="lgq" placeholder="Найти термин" aria-label="Найти термин" autocomplete="off">`
     + `<dl class="gdl">${list.map(g => `<div id="g-${g.id}" tabindex="-1" data-s="${[g.t, g.d, ...(g.kw || [])].join(' ').toLowerCase()}"><dt>${g.t}</dt><dd>${g.d}`
       + (uses[g.id] ? `<span class="gu">В уроках: ${uses[g.id].join(', ')}</span>` : '') + '</dd></div>').join('')}</dl>`
-    + '<p class="mute" id="lgnone" hidden>Такого термина нет. Попробуйте другое слово или быстрый поиск (Ctrl K).</p></article>';
+    + '<div class="qnone hidden" id="lgnone" role="status"><span></span><button type="button">Очистить поиск</button></div></article>';
 }
 // a term in a lesson: a hint right after it (so Tab goes from the term to the hint's link) — on hover with a mouse, on a tap
 // or Enter / Space; one at a time, Esc or a tap elsewhere closes it. Placed under the term, kept inside the screen
@@ -230,7 +231,8 @@ function renderLearn() {
   else if (learnShown != null && learnShown !== learnPath && learnPath) $('#lTitle').focus({preventScroll:true});
   learnShown = learnPath;
   if (gl) $('#lgq').oninput = e => { const q = e.target.value.trim().toLowerCase(); let n = 0;
-    box.querySelectorAll('.gdl>div').forEach(d => { const on = !q || d.dataset.s.includes(q); d.hidden = !on; n += on; }); $('#lgnone').hidden = n > 0; };
+    box.querySelectorAll('.gdl>div').forEach(d => { const on = !q || d.dataset.s.includes(q); d.hidden = !on; n += on; }); $('#lgnone').classList.toggle('hidden', n > 0); $('#lgnone span').textContent = `Термина «${e.target.value.trim()}» нет в словаре`; };
+  if (gl) $('#lgnone button').onclick = () => { const i = $('#lgq'); i.value = ''; i.dispatchEvent(new Event('input')); i.focus(); };
 }
 // «Проверьте сами» → the backtest form filled as the lesson says, then a run (as btFromProf + «Запустить»). Every field the
 // lesson doesn't name is reset to the rules of PROFILE_DEF, so the run doesn't depend on what was in the form; the form is not

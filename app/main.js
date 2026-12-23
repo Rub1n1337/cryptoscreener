@@ -599,7 +599,7 @@ const CMD_SETTINGS = [
   {label:LV_CMD, ico:'level', hint:'L', kw:['уровень', 'level', 'линия', 'line', 'алерт', 'alert', 'оповещ'], run:() => { showCh(); setLevelMode(true); }},
   {label:'График во весь экран', ico:'full', hint:'F', kw:['развернуть', 'шире', 'весь экран', 'fullscreen', 'wide', 'график', 'графики', 'бета', 'ликвидац', 'футпринт', 'сделк'], run:() => { go('market'); expandOb(); }},
 ];
-let cmdItems = [], cmdIdx = 0, cmdBack = null;
+let cmdItems = [], cmdIdx = 0, cmdBack = null, cmdAsked = false;
 const recentGet = () => load('sr_recent', []);
 const recentAdd = id => save('sr_recent', [id, ...recentGet().filter(x => x !== id)].slice(0, 5));
 // a coin's row: logo, what is happening with it, the price
@@ -641,8 +641,10 @@ function cmdBuild(raw) {
     if (ls.length + gs.length) groups.push(['Учёба и словарь', [...ls, ...gs]]);
   }
   // nothing matched: maybe a coin outside the scanner's list — offer to open its chart
-  const sym = qs.find(x => /^[a-z0-9]{2,12}$/.test(x));
-  if (!groups.length && sym) { const s = sym.toUpperCase() + 'USDT';
+  // — only one that Binance has (any word used to give a chart that doesn't exist). The list comes with the first scan; not here yet — asked once
+  const sym = groups.length ? null : qs.find(x => CORE.PAIRS?.has(x.toUpperCase() + 'USDT'));
+  if (!groups.length && !CORE.PAIRS && !cmdAsked) { cmdAsked = true; CORE.tickers().then(() => { if (!$('#cmdk').classList.contains('hidden')) cmdRender(); }, () => { cmdAsked = false; }); }
+  if (sym) { const s = sym.toUpperCase() + 'USDT';
     groups.push(['Монеты', [{id:'c:' + s, ico:'candle', label:`Открыть график ${pair(s)}`, hint:'монеты нет в списке сканера', run:() => openCoin(s)}]]); }
   return groups;
 }

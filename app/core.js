@@ -162,11 +162,13 @@ async function api(path) {
 }
 // every pair's last 24 hours (the short form: no bid, ask and the like, two thirds of the size). The first one is asked by the early
 // script in <head>, while the site's files are still loading (index.html, window.__tk); too old or failed — asked here
+let PAIRS = null;   // every pair Binance names, from the last answer: Ctrl+K offers a chart only for a coin that exists
 async function tickers() {
   const w = /** @type {any} */ (window), e = w.__tk; delete w.__tk;
-  const d = e && Date.now() - e.t < 3e4 ? await e.d : null; if (d) return d;
+  const all = d => { PAIRS = new Set(d.map(x => x.symbol)); return d; };
+  const d = e && Date.now() - e.t < 3e4 ? await e.d : null; if (d) return all(d);
   if (e && Date.now() - e.t > 9000) hostDown[BASES[0]] ??= Date.now() + 5 * 6e4;   // it waited its 10 s there for nothing: the other host first
-  return api('/api/v3/ticker/24hr?type=MINI');
+  return all(await api('/api/v3/ticker/24hr?type=MINI'));
 }
 // ---------- candles between visits: IndexedDB «sigma-candles», {k: coin|timeframe, limit, at, K: JSON} ----------
 // A closed candle never changes, so a new visit asks only the ones since the last (before 23.12 every opening downloaded 450 candles
@@ -334,7 +336,22 @@ function grab(box, head, close, when = () => true) {
   head.addEventListener('pointermove', move);
   head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
 }
+// ---------- a window leaves with a short fade (DESIGN-RULES, rule 59) ----------
+// Its class (.hidden, or no .open) hides it at once; [data-closing] keeps it on screen for --dur-1 while app.css fades it. By the attribute
+// and not by a transition of `display`: Firefox has none, and every window vanished there in one frame (24.12). fadeWin(el): once
+// per window. An observer runs before the next paint, so nothing blinks between
+const LV_MS = 160, noMotion = matchMedia('(prefers-reduced-motion:reduce)');
+function fadeWin(el) {
+  const byOpen = el.matches('.evp, .guard, .mkp, .bside'), shown = () => byOpen ? el.classList.contains('open') : !el.classList.contains('hidden');
+  let was = shown(), t = 0;
+  new MutationObserver(() => {
+    const on = shown(); if (on === was) return;
+    was = on; clearTimeout(t); delete el.dataset.closing;
+    if (!on && !noMotion.matches) { el.dataset.closing = ''; t = setTimeout(() => { delete el.dataset.closing; }, LV_MS); }
+  }).observe(el, {attributes:true, attributeFilter:['class']});
+}
 function winStart() {
+  document.querySelectorAll('.modal, .cmdk, .evp, .guard, .bpop, .mkp, .bside').forEach(fadeWin);
   // before the market's own listener (core's start() runs first): «Назад» meant for a window doesn't also close the coin's sheet
   addEventListener('popstate', e => {
     if (winSkip) { winSkip--; e.stopImmediatePropagation(); const t = winThen; winThen = null; t?.(); return; }
@@ -486,4 +503,4 @@ function tickLive() {
 }
 
 export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, KST, klines, pool, slots, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, PAIRS, KST, klines, pool, slots, esc, sleep, beep, ask, winOpen, winClosed, winTop, fadeWin, LV_MS, noMotion, grab, start, startTips};

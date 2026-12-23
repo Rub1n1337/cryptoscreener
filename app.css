@@ -207,7 +207,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iOS enlarges text
 button,a,[role=button],label,select,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 /* type=search: the system clear ✕ and «Найти» on the keyboard, but our field shape, not Safari's rounded one */
 input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
-.hidden{display:none!important}
+.hidden:not([data-closing]){display:none!important}   /* data-closing: a window on its way out (core.js fadeWin) */
 .pos{color:var(--lo)}.neg{color:var(--up)}.mute{color:var(--mute)}.faint{color:var(--faint)}
 svg.i{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:var(--lw-icon);stroke-linecap:round;stroke-linejoin:round}   /* the boards: 1.8; a rule that makes an icon 14 px or smaller also sets --lw-icon-s (2) */
 /* the arrow after a button's words and the star of «Избранное» are drawn, not typed (the owner 23.12) */
@@ -512,7 +512,7 @@ i.wv{display:block;height:10px}
 .guard{position:fixed;top:64px;right:16px;z-index:45;width:min(460px,calc(100vw - 32px));background:var(--s2);border:1px solid var(--line2);border-radius:var(--r);padding:14px 16px;font-size:13px;box-shadow:var(--shadow);line-height:1.6}
 .guard b{color:var(--lo);margin-right:8px}.guard.bad b{color:var(--up)}.guard.idle b{color:var(--acc)}
 .guard span{color:var(--mute);display:block;margin-top:4px}
-.guard:not(.open){display:none}
+.guard:not(.open,[data-closing]){display:none}
 
 /* ---------- server strip ---------- */
 .strip{display:flex;gap:1.5px;height:18px;margin:8px 0}.strip i{flex:1;border-radius:2px;background:var(--s3)}.strip i.ok{background:var(--sig-lo)}.strip i.err{background:var(--bad)}.strip i.warn{background:var(--acc)}
@@ -667,6 +667,7 @@ html[data-sec=learn]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as
   opacity:0;transition:opacity var(--dur-1) var(--ease)}.ltip.open{opacity:1;transition-duration:var(--dur-2)}
 .ltip b{color:var(--text)}.ltip span{color:var(--mute)}.ltip a{display:inline-flex;align-items:center;gap:4px;min-height:36px;color:var(--acc-t);font-weight:600;justify-self:start}
 /* «Словарь» (#learn/gloss): every term, a filter, the lessons that use it */
+.qnone{padding:var(--sp4) 0;color:var(--mute);font-size:var(--fs-14);overflow-wrap:anywhere}.qnone button{display:flex;margin-top:var(--sp3)}   /* nothing found: the query and a way back */
 .lgq{width:100%;max-width:360px;margin:6px 0 14px}
 .gdl{margin:0;display:grid;gap:2px}.gdl>div{padding:10px 12px;border-radius:var(--r-s);scroll-margin-top:90px}.gdl>div:focus{outline:none}.gdl>div:focus-visible{outline:2px solid var(--focus)}
 .gdl dt{font-weight:600;color:var(--text)}.gdl dd{margin:2px 0 0;color:var(--mute);line-height:1.5;text-wrap:pretty}
@@ -864,10 +865,10 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .modal:not(.hidden),.cmdk:not(.hidden){animation:fadein var(--dur-1) var(--ease)}
 .modal:not(.hidden) .mbox,.cmdk:not(.hidden) .cmdbox,.cmdk:not(.hidden) .dlgbox{animation:popin var(--dur-2) var(--ease)}
 .evp.open,.guard.open{animation:popin var(--dur-2) var(--ease)}
-/* closing is quicker than opening (--dur-1 against --dur-2) and is a transition, so reopening halfway turns it back smoothly;
-   display waits for the fade (allow-discrete); browsers without it just hide */
-.modal,.cmdk,.evp,.guard,.bpop{transition:opacity var(--dur-1) var(--ease),display var(--dur-1);transition-behavior:allow-discrete}
-.modal.hidden,.cmdk.hidden,.evp:not(.open),.guard:not(.open),.bpop.hidden{opacity:0;pointer-events:none}
+/* closing is quicker than opening (--dur-1 against --dur-2): core.js fadeWin keeps the window for that time with data-closing.
+   Keyframes, not a transition: code that closes a window reads the layout at once (focus), and a transition would not start */
+@keyframes fadeout{to{opacity:0}}
+[data-closing]{animation:fadeout var(--dur-1) var(--ease) forwards!important;pointer-events:none!important}
 details.dis[open]>.dbody{animation:pagein var(--dur-2) var(--ease)}
 .card,.prof,.btn,.botnow,button{transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease),transform var(--dur-1) var(--ease),box-shadow var(--dur-1) var(--ease)}
 @media (hover:hover){.prof.pick:hover{transform:translateY(-1px)}}
@@ -1046,7 +1047,7 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 #ntf{position:relative}
 .nbadge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-size:10px;font-weight:600;line-height:16px;box-shadow:0 0 0 2px var(--bg)}
 .evp{position:fixed;top:64px;right:16px;z-index:45;width:min(380px,calc(100vw - 32px));background:var(--s2);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-.evp:not(.open){display:none}
+.evp:not(.open,[data-closing]){display:none}
 /* the list under the bell on a computer and a tablet (canvas Market with the bell open): the mark's colour says the side, a gold dot what is new */
 @media(min-width:701px){#evpIn{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}html.bx:not(#_) .evp{z-index:59}}   /* over the full chart: opened from a message */
 .evh{flex:none;display:flex;align-items:center;gap:8px;padding:14px 16px 10px;font-size:var(--fs-12);line-height:18px;color:var(--faint)}.evh b{font-size:var(--fs-14);font-weight:500;color:var(--text)}
@@ -1697,7 +1698,7 @@ html.win-open{overflow:hidden}
 .mkp{position:absolute;top:calc(100% + 6px);left:0;z-index:40;width:320px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:var(--sp3) var(--sp4) var(--sp4);
   background:var(--s3);border-radius:var(--r-l);box-shadow:0 0 0 1px var(--line2),0 24px 60px -16px var(--shd);font-size:var(--fs-13);line-height:var(--lh-13);
   color:var(--text);text-align:left;white-space:normal;font-weight:400;cursor:auto}
-.mkp:not(.open){display:none}
+.mkp:not(.open,[data-closing]){display:none}
 .mkp.open{animation:popin var(--dur-2) var(--ease)}
 .mkp-r{left:auto;right:0}.mk-fpop{width:380px}
 .mkp-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp2);margin-bottom:var(--sp2)}.mkp-h b{font-size:var(--fs-14);font-weight:500}
@@ -1705,7 +1706,7 @@ html.win-open{overflow:hidden}
 .mkp-b p{margin:0 0 var(--sp2)}.mkp-b p:last-child{margin-bottom:0}
 .mkp-f{margin-top:var(--sp4)}.mkp-f button{width:100%;height:40px}
 /* «Фильтры» is taller than a laptop's window under the bar: it ends at the window's bottom (--room, popShow), its groups scroll, the head and «Показать» stay */
-@media(min-width:701px){.mk-fpop.open{display:flex;flex-direction:column;max-height:max(280px,var(--room,100dvh))}.mk-fpop .mkp-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.mk-fpop :is(.mkp-h,.mkp-f){flex:none}}
+@media(min-width:701px){.mk-fpop:is(.open,[data-closing]){display:flex;flex-direction:column;max-height:max(280px,var(--room,100dvh))}.mk-fpop .mkp-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.mk-fpop :is(.mkp-h,.mkp-f){flex:none}}
 :root[data-theme=light] .mkp{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
 :root:not([data-theme=light]) .mkp{--faint:#8B9098}
 :root:not([data-glass="0"]) .mkp{background:var(--gl-win);backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));-webkit-backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));
@@ -1814,7 +1815,7 @@ html.win-open{overflow:hidden}
 #mtable .gauge{display:inline-block;width:28px;height:3px;margin:0 6px 0 0;vertical-align:.2em}
 #mtable .gauge::before{opacity:.4}#mtable .gauge::after{top:-1px;bottom:-1px}
 #mtable .gauge i{width:6px;height:6px;margin:-3px 0 0 -3px;box-shadow:none}
-#tb .mc-px .cur{color:var(--faint)}
+#tb .mc-px .cur{color:var(--faint);opacity:1}
 @media(max-width:700px){.mk-verd .mk-t{display:none}.mk-v{font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-m)}.mk-s{font-size:var(--fs-13);line-height:var(--lh-13)}}
 /* ---------- canvas «Рынок», second pass (07.12, owner: «как в макете»): the search in the heading; the bar over the table — tabs,
    «Таблица», quick chips, «Фильтры» at the right; no star column; the selected row on --s2; the bot's line one line ---------- */
@@ -3045,7 +3046,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   /* windows: «Наборы», «Сколько времени в одной свече», «Сколько истории показать» */
   #bWork .bpop h4{margin:0;font-size:var(--fs-13);font-weight:500;letter-spacing:0}#bWork .bpop h4 [data-close]{display:none}
   #bWork .bpop:is(.sets,.setn,.tf,.rng,.look,.lcm){box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px;width:324px;line-height:normal}#bWork .bpop.sets{width:420px;max-width:calc(100vw - 16px)}
-  #bWork .bpop:is(.sets,.setn,.tf,.rng,.look,.lcm).hidden{display:none}#bWork .bpop:is(.look,.rng){padding:16px}#bWork .bpop.look{width:300px;outline:none}#bWork .bpop.lcm{width:260px}
+  #bWork .bpop:is(.sets,.setn,.tf,.rng,.look,.lcm).hidden:not([data-closing]){display:none}#bWork .bpop:is(.look,.rng){padding:16px}#bWork .bpop.look{width:300px;outline:none}#bWork .bpop.lcm{width:260px}
   #bWork .bpop:is(.tf,.rng,.look) .pgrid button{height:34px;min-height:0;padding:0;border:0;border-radius:8px;background:var(--s1);color:var(--mute);font-size:var(--fs-12);font-weight:400;box-shadow:none}
   #bWork .bpop:is(.tf,.rng,.look) .pgrid button.on,#bWork .bpop .pcal button.on,#bWork .pset.on,#bWork .psown.on{background:color-mix(in srgb,var(--acc) 11%,transparent);color:var(--text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)}
   #bWork .bpop:is(.sets,.setn,.tf,.rng) .phint{margin:0;font-size:var(--fs-12);line-height:1.45;color:var(--faint)}
@@ -3168,7 +3169,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
    went under the table and the card that come later — these two lie over them */
 @media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) #cards{position:relative;z-index:8}:root[data-glass="3"] body #market:not(.bx) #mkStrip{position:relative;z-index:9}}
 /* the verdict with its window open lies over the bot's line too: the window hangs down across it */
-@media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) #cards:has(.mkp.open){z-index:10}}
+@media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) #cards:has(.mkp:is(.open,[data-closing])){z-index:10}}
 /* a window inside a frosted pane can blur only the pane's own content (the pane is the browser's backdrop root): what lies under the
    pane showed through it. Inside the panes the windows are nearly solid */
 @media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) :is(#cards,.tpanel,#cpanel) .mkp{background:var(--gl-win-in)}}
@@ -3243,7 +3244,7 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
   .drwn{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 }
 /* «Работа ботов» (canvas «Popovers»): the title with a dot, rows «name — value»; the window's glass is as it was */
-.guard.open{display:flex;flex-direction:column;gap:12px}
+.guard:is(.open,[data-closing]){display:flex;flex-direction:column;gap:12px}
 .guard .guard-heading{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--fs-14);line-height:normal;font-weight:500;color:var(--text)!important}.gdot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--lo)}.guard.idle .gdot{background:var(--acc)}.guard.bad .gdot{background:var(--up)}
 .guard .guard-message{margin:0;font-size:var(--fs-13);line-height:1.5;color:var(--mute)}
 .guard .guard-bot{display:flex;flex-direction:column;gap:6px;margin:0;padding:10px 0 0}
@@ -3542,8 +3543,8 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #fPop .mk-chip .cnt{font-family:var(--mono);font-size:var(--fs-12)}
   #fPop .mkp-f{margin:0 -16px;padding:12px 16px calc(26px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#fPop .mkp-f button{height:50px;font-size:var(--fs-15);font-weight:500}
   /* the button stays in sight: the groups scroll between the heading and it */
-  #fPop.open{display:flex;flex-direction:column;overflow:hidden}#fPop .mkp-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#fPop :is(.mkp-h,.mkp-f){flex:none}
-  #fPop.open{height:calc(100dvh - 112px);max-height:none}
+  #fPop:is(.open,[data-closing]){display:flex;flex-direction:column;overflow:hidden}#fPop .mkp-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#fPop :is(.mkp-h,.mkp-f){flex:none}
+  #fPop:is(.open,[data-closing]){height:calc(100dvh - 112px);max-height:none}
   #evPop{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
   #evPop .mkp-h{padding-bottom:6px}#evPop .mkp-h b{margin:8.5px 0}   /* the height of the board's row with the button that went */#evPop .mk-evr{gap:3px 12px;margin:0 -16px;padding:12px 16px;font-size:var(--fs-15);line-height:20px}#evPop .mk-evr .mono{font-size:var(--fs-14)}#evPop .mk-evr .faint{font-size:var(--fs-12);line-height:16px}
   #evPop .mk-evn{margin:0 -16px;padding:12px 16px;line-height:1.45}
@@ -3811,10 +3812,11 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #bWork .bnav{order:9;flex:none;display:flex;justify-content:space-between;box-sizing:border-box;height:calc(56px + max(20px,env(safe-area-inset-bottom)));padding:0 10px max(0px,env(safe-area-inset-bottom) - 20px);border-top:1px solid var(--line);background:var(--bg)}
   .bnav button{min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:400;line-height:14px}.bnav button .i{width:20px;height:20px}.bnav [data-nav=x]{display:none}.bnav [aria-expanded=true]{color:var(--acc)}
   /* sheets */
-  #bWork:has(.bpop:not(.hidden)) .bveil,#bWork:has(.bside.open) .bveil{display:block;position:fixed;inset:0;z-index:59;background:var(--dim)}#bInd{background:var(--dim)}
+  #bWork:has([data-closing]) .bveil{animation:fadeout var(--dur-1) var(--ease) forwards}
+  #bWork:has(.bpop:is(:not(.hidden),[data-closing])) .bveil,#bWork:has(.bside:is(.open,[data-closing])) .bveil{display:block;position:fixed;inset:0;z-index:59;background:var(--dim)}#bInd{background:var(--dim)}
   :root[data-theme=light] #bWork :is(.bpop,.bside),:root[data-theme=light] #bInd .indbox{--s1:#F1F1EE;--s2:#F1F1EE;--s3:#E7E7E3}
   #bWork .bpop,#bWork .bpop:is(.sets,.setn,.tf,.rng){box-sizing:border-box;width:auto;max-width:none;max-height:calc(100dvh - 60px);padding:0 16px calc(28px + env(safe-area-inset-bottom));gap:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0}
-  #bWork .bpop:not(.hidden){display:flex;flex-direction:column}#bWork .bpop>*{flex:none}
+  #bWork .bpop:is(:not(.hidden),[data-closing]){display:flex;flex-direction:column}#bWork .bpop>*{flex:none}
   #bWork .bpop h4{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin:0 -16px;padding:0 16px 10px;font-size:17px;font-weight:500;line-height:22px;touch-action:none}#bWork .bpop h4 .grab{margin:0 0 1px}#bWork .bpop h4 [data-close]{display:none}
   #bWork .bpop h4 button:not([data-close]){width:auto;height:34px;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:var(--fs-14);font-weight:400;color:var(--mute)}
   #bWork .bpop .phint{margin:12px 0 0;font-size:var(--fs-12);line-height:1.45;color:var(--faint)}
@@ -3823,11 +3825,11 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   .psets{gap:8px}.bpop .pset,.bpop .psown{padding:11px 14px;border-radius:var(--r);background:var(--s1)}.pset>span:first-child,.pset b,.psown b{font-size:var(--fs-15);line-height:19px}.pset .ps-l,.psown .ps-l{font-size:var(--fs-13);line-height:1.35}.ps-own{padding:12px 0 6px}.psown+.psown{margin-top:8px}#bWork .bpop.sets .pact.two{margin-top:12px}#bWork .bpop.sets .phint{margin-top:10px}
   .bpop.sets .pact.two button:disabled{opacity:.45}
   #bWork .bpop .pdraw.tiles{gap:8px}#bWork .bpop .pdraw .tile{min-height:74px;height:auto;gap:7px;padding:12px 4px 10px;border:0;border-radius:var(--r);background:var(--s1);box-shadow:none;font-size:11px;font-weight:400;line-height:1.25;color:var(--mute);text-align:center;white-space:normal;justify-content:flex-start}#bWork .bpop .pdraw .tile .i{width:20px;height:20px;color:var(--text)}#bWork .bpop .pdraw .tile.on{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)}#bWork .bpop.draw .phint{margin-top:14px}
-  #bWork .bpop.pm:not(.hidden){gap:14px}#bWork .bpop.pm h4{padding-bottom:0;margin-bottom:-3px}#bWork .bpop.pm .pact{margin:2px 0 -2px}
+  #bWork .bpop.pm:is(:not(.hidden),[data-closing]){gap:14px}#bWork .bpop.pm h4{padding-bottom:0;margin-bottom:-3px}#bWork .bpop.pm .pact{margin:2px 0 -2px}
   #bWork .bpop.tf{padding-bottom:calc(22px + env(safe-area-inset-bottom))}#bWork .bpop.tf h4{padding-bottom:12px}#bWork .bpop.sets{padding-bottom:calc(13px + env(safe-area-inset-bottom))}#bWork .bpop:is(.draw,.pm){padding-bottom:calc(34px + env(safe-area-inset-bottom))}
   /* the panel as a sheet */
-  #bWork .bside{display:none}#bWork .bside.open{position:fixed;left:0;right:0;bottom:0;z-index:60;box-sizing:border-box;display:flex;flex-direction:column;width:auto;height:calc(100dvh - 76px - env(safe-area-inset-top));margin:0;padding:0 16px env(safe-area-inset-bottom);gap:12px;border:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--s2);box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden;line-height:normal;animation:sheetup var(--dur-2) var(--ease)}
-  :root[data-theme=light] #bWork .bside.open{background:#FFFFFF}
+  #bWork .bside{display:none}#bWork .bside:is(.open,[data-closing]){position:fixed;left:0;right:0;bottom:0;z-index:60;box-sizing:border-box;display:flex;flex-direction:column;width:auto;height:calc(100dvh - 76px - env(safe-area-inset-top));margin:0;padding:0 16px env(safe-area-inset-bottom);gap:12px;border:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--s2);box-shadow:0 -1px 0 var(--line2),0 -30px 80px -20px var(--shd);backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden;line-height:normal;animation:sheetup var(--dur-2) var(--ease)}
+  :root[data-theme=light] #bWork .bside:is(.open,[data-closing]){background:#FFFFFF}
   #bWork .bside .bs-top{flex-wrap:wrap;touch-action:none}#bWork .bside .bs-top .grab{margin-bottom:0}#bWork .bside[data-tab=book] .bs-top{padding:0}#bWork .bside .bstabs{flex:1;background:var(--s1)}#bWork .bside .bstabs .tab{flex:1;height:38px;font-size:var(--fs-13)}#bWork .bside .bs-live{display:none!important}
   #bWork .bside[data-tab=why] .bsw{flex:1;min-height:0;overflow:auto;padding-bottom:20px}#bWork .bside .blist{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;padding-bottom:20px}
   #bWork .bside .blf{gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;flex:none}.blf::-webkit-scrollbar{display:none}#bWork .blf button{flex:none;height:40px;padding:0 13px;font-size:var(--fs-13)}#bWork .bside .bls{flex:none}#bWork .bside .bls input{height:44px}
@@ -3858,7 +3860,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #bWork .bbar>:is(#bTfBtn,#bSetBtn,#bRangeBtn){display:inline-flex;align-items:center;flex:none;height:34px;padding:0 12px;gap:6px;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);color:var(--text);white-space:nowrap}#bWork .bbar>:is(#bTfBtn,#bSetBtn,#bRangeBtn)>.i:first-child{display:none}#bWork .bbar :is(.bf-t,.bs-t){display:inline;margin-right:-2px}#bWork .bbar>#bSetBtn{order:5}#bWork .bbar>#bRangeBtn{order:6}
   #bWork .bbar>#bHeadLive{order:7;display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--faint);white-space:nowrap}
   #bWork .bmain .bbody,#bWork[data-side=on] .bmain .bbody{margin-right:0}#bWork[data-side=on] .bmain .bbody{margin-right:300px}#bWork .bside{top:45px;bottom:0}
-  .bpop{max-height:calc(100dvh - 12px);overflow-y:auto}#bWork .bpop.pm{width:320px}#bWork .bpop.pm:not(.hidden){display:flex;flex-direction:column;gap:10px}
+  .bpop{max-height:calc(100dvh - 12px);overflow-y:auto}#bWork .bpop.pm{width:320px}#bWork .bpop.pm:is(:not(.hidden),[data-closing]){display:flex;flex-direction:column;gap:10px}
 }
 /* board Interact: the search fields of the closed trades answer the pointer like every field */
 @media(hover:hover){:is(#jfilters,#btFilters) .search input:hover{box-shadow:inset 0 0 0 1px var(--faint)}}:is(#jfilters,#btFilters) .search input:active{box-shadow:inset 0 0 0 1px var(--mute)}

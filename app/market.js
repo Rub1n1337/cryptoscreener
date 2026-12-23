@@ -4,7 +4,7 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
+import {$, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
@@ -1202,13 +1202,13 @@ let betaBgTimer = null, betaBgPaused = document.hidden;
 // ---------- the market's small windows (v4 wave 4): «Фильтры», «Таблица: 4ч», «Как считается», «Ближайшие события» ----------
 // One open at a time, beside its button; Esc or a click elsewhere closes. On a phone each is a sheet from the bottom on the
 // window layer (app/core.js winOpen: «Назад» and the handle close it) over a veil that takes the tap beside it
-let popOpen = null;
+let popOpen = null; const popHome = new Map();
 function popClose(then, focusBtn) {
   const p = popOpen; if (!p) return then?.();
   popOpen = null; if (listNew) { listNew = false; const t = performance.now(), f = () => { listTop(); if (performance.now() - t < 300) requestAnimationFrame(f); }; if (isPhone()) f(); }
   p.pop.classList.remove('open'); p.btn.setAttribute('aria-expanded', 'false');
   $('#mkVeil')?.classList.add('hidden');
-  if (p.home) p.home.append(p.pop);   // back beside its button
+  if (p.home) { const back = () => { if (popOpen?.pop !== p.pop) p.home.append(p.pop); }; noMotion.matches ? back() : setTimeout(back, LV_MS); }   // back beside its button, after its fade
   if (focusBtn) p.btn.focus();
   winClosed(p.pop, then);
 }
@@ -1216,18 +1216,19 @@ function popShow(btn, pop, fill) {
   if (popOpen?.pop === pop) return popClose();
   popClose();
   fill?.(); popOpen = {btn, pop};
+  const home = popHome.get(pop) || pop.parentElement; popHome.set(pop, home);   // opened again before it went back: <body> is not its home
   pop.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
   if (isPhone()) {
     // a sheet is fixed to the screen, but the list's panel is a size container (and the filter row may be glass): either makes
     // a fixed child sit inside them. The sheet goes to <body> while open
-    popOpen.home = pop.parentElement; document.body.append(pop); pop.style.left = pop.style.top = '';
-    let v = $('#mkVeil'); if (!v) { v = document.createElement('div'); v.id = 'mkVeil'; v.className = 'mk-veil'; v.onclick = () => popClose(); document.body.append(v); }
+    popOpen.home = home; document.body.append(pop); pop.style.left = pop.style.top = '';
+    let v = $('#mkVeil'); if (!v) { v = document.createElement('div'); v.id = 'mkVeil'; v.className = 'mk-veil hidden'; v.onclick = () => popClose(); document.body.append(v); fadeWin(v); }
     v.classList.remove('hidden');
     winOpen(pop, pop, () => popClose(), pop.querySelector('.mkp-h'));
   } else if (pop.id === 'chPop') {
     // «Канал» beside the card, so the chart is seen while its numbers change; no room there (a tablet's drawer) — under its button.
     // In <body>: the card scrolls and would cut it off
-    popOpen.home = pop.parentElement; document.body.append(pop);
+    popOpen.home = home; document.body.append(pop);
     const b = btn.getBoundingClientRect(), c = $('#cpanel').getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, side = c.left - w - 12 >= 12;
     pop.style.left = Math.round(side ? c.left - w - 12 : Math.max(12, b.right - w)) + 'px'; pop.style.top = Math.round(Math.max(12, Math.min(side ? b.top : b.bottom + 6, innerHeight - h - 12))) + 'px';
     pop.querySelector('[aria-checked=true]')?.focus({preventScroll:true});
