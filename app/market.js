@@ -4,7 +4,7 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, klines, pool, esc, beep, METHOD_NAME,
+import {$, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode, levels and tf2 read the storage below, after the profile's values
@@ -79,7 +79,7 @@ async function scan() {
     foot.textContent = 'загружаю список пар…'; firstLoad('загружаю список монет…'); slowLine(true);
     if (!document.hidden) radSweep();   // the radar's sweep turns once: a scan is really running
     const now = Date.now();
-    const tk = await api('/api/v3/ticker/24hr'), P = activeProfile();
+    const tk = await tickers(), P = activeProfile();
     scanTk = {d:tk, now};   // «Бот» picks the bot's top-N from it (botSet)
     // besides the top: my bot's open positions and its profile's own coins (the «Бот» filter shows them even outside the top)
     const list = M.pickSymbols(tk, S.top, [...myOpen().map(p => p.sym), ...(P?.coins.mode === 'list' ? P.coins.list : [])], now);
@@ -88,7 +88,7 @@ async function scan() {
     const t24 = new Map(tk.map(t => [t.symbol, t]));   // «24ч» and «За 24ч» of the «Диапазон» and «Объём» tabs
     await pool(list, 10, async sym => {
       try { const K = await klines(sym, tf, limit); fresh[sym] = K; const r = M.analyze(sym, K, set);
-        if (r) { const t = t24.get(sym); r.ch = t ? +t.priceChangePercent : NaN; r.qv = t ? +t.quoteVolume : NaN; res.push(r); } }
+        if (r) { const t = t24.get(sym); r.ch = t && +t.openPrice ? (t.lastPrice / t.openPrice - 1) * 100 : NaN; r.qv = t ? +t.quoteVolume : NaN; res.push(r); } }
       catch { fails++; failed.add(sym); }
       if (++done % 10 === 0) { foot.textContent = `сканирую ${done}/${list.length}…`; firstLoad(`загружаю монеты: ${done} из ${list.length}…`); }
     });
@@ -530,7 +530,9 @@ function patchRows(html) {
     const o = was[i];
     for (const a of ['class', 'title']) { const v = tr.getAttribute(a); if (o.getAttribute(a) !== v) v == null ? o.removeAttribute(a) : o.setAttribute(a, v); }
     const nc = [...tr.cells];
-    nc.forEach((td, j) => { if (o.cells[j].outerHTML !== td.outerHTML) o.cells[j].replaceWith(td); });
+    // .n (numbers to the right) is put on after the rows are in (alignNums, app/main.js): without it here every number of the
+    // table looked changed and was replaced each minute
+    nc.forEach((td, j) => { if (o.cells[j].classList.contains('n')) td.classList.add('n'); if (o.cells[j].outerHTML !== td.outerHTML) o.cells[j].replaceWith(td); });
   });
 }
 // the pointer over the table (a mouse): a minute's scan keeps the rows where they are, new numbers in place; the new order comes
@@ -1150,7 +1152,7 @@ function setExp(on, own) {
   if (on === bexp) return;
   betaHold = true;
   try {
-    bexp = on; $('#market').classList.toggle('bx', on); fitCard();
+    bexp = on; $('#market').classList.toggle('bx', on); document.documentElement.classList.toggle('bx', on); fitCard();
     if (on) { if (document.body.classList.contains('sheet')) closeSheet(true); }
     else {
       const a = !own && betaMod?.activeSym();   // a spot coin, or one the market scans, can be the card's coin; a futures-only one can't

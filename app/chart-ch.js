@@ -18,11 +18,12 @@ export function start(api) {
   try { localStorage.removeItem('sr_chtf'); } catch { /* storage closed */ }
   const tfNow = () => S.tf;
   const tf2Now = () => { const p = api.tf2Pref(), tf = tfNow(); return p && p !== tf ? p : NEXT[tf]; };
-  let P1 = null, P2 = null;
+  let P1 = null, P2 = null, fid = 0;   // fid: the frame asked for
   const main = p => p === P1;
   // the channel's window as the old chart takes it: on daily and weekly candles no longer than the history allows
   const effN = (len, tf) => tf === '1d' || tf === '1w' ? Math.max(20, Math.min(S.N, len - 20)) : S.N;
   const ch = {
+    frame:() => { fid ||= requestAnimationFrame(() => { fid = 0; paint(); }); },   // Pane's dirty = true calls it
     shown:p => api.shown() && (main(p) || api.tf2()),
     book:p => main(p) && api.ob() && api.shown(),   // the order book's stream: only while «Стакан» is open
     cap:p => main(p) ? 1000 : Math.min(1000, S.N + 400),   // the card's chart pages older ones in by itself when it is dragged to them (draw)
@@ -158,7 +159,6 @@ export function start(api) {
 
   // drawing: at most once a frame, only what changed; the second's timer draws too when frames stop (a hidden tab or pane)
   const paint = () => { for (const p of [P1, P2]) if (p?.dirty && !p.dead) { p.dirty = false; p.draw(); } };
-  const frame = () => { paint(); requestAnimationFrame(frame); }; requestAnimationFrame(frame);
   // the streams run while the card shows the «Канал»: off when it is hidden (another section, the phone's list, «Стакан», a
   // hidden tab), on again when it shows — the candles missed meanwhile are fetched (Pane.onKline → catchUp)
   let last = Date.now();

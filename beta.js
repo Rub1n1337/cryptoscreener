@@ -885,8 +885,10 @@ function setLive() {
 // one frame draws the chart under the mouse (or the active one), then the others while it has time left, the longest
 // waiting first; past that, one chart that has waited 3 frames. So four charts marked at once (the sampler does it every
 // second) spread over four short frames instead of one long one, and a frame never draws more than two of them over its time
+let fid = 0;   // the frame asked for: a chart that changed asks (Pane's dirty), nothing runs while nothing changes
+ui.frame = () => { if (loopOn) fid ||= requestAnimationFrame(loop); };
 function loop() {
-  if (!loopOn) return;
+  fid = 0; if (!loopOn) return;
   const t0 = performance.now(), a = under && panes.includes(under) ? under : act(), draw = p => { p.dirty = false; p.waited = 0; p.draw(); };
   if (a?.dirty) draw(a);
   let late = false;
@@ -894,7 +896,7 @@ function loop() {
     if (performance.now() - t0 > 8) { if (late || (p.waited || 0) < 3) { p.waited = (p.waited || 0) + 1; continue; } late = true; }
     draw(p);
   }
-  requestAnimationFrame(loop);
+  if (panes.some(p => p.dirty)) ui.frame();   // the ones this frame had no time for
 }
 
 // ---------- public: called by app/market.js when the charts come into view / leave it ----------
@@ -937,7 +939,7 @@ export function open(kit, sym, tf = null) {
   let tick = 0, tickAt = Date.now();
   sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); syncFoot(); coinPx(); pool.forEach(fitChips); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
   for (const p of panes) p.d ? p.connect() : p.restart();
-  requestAnimationFrame(loop);
+  ui.frame();
 }
 // a lesson's «Проверьте сами» (learnGo in app/learn-ui.js): show indicators as if picked in the window. Resolves with what really
 // changed — [{id, hid}], hid: it was chosen but hidden (the eye) — so undoInd («убрать» in the toast) puts back exactly the state

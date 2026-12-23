@@ -160,13 +160,18 @@ const LINES = ['trend', 'ray', 'rect'], TWO = ['ruler', 'frvp', 'fib', 'raff', .
 const act = () => panes[active];
 const redrawAll = () => panes.forEach(p => p.dirty = true);
 
+// dirty = true asks for one frame (the card's chart: ch.frame, the live charts: ui.frame): a loop asking every frame kept the
+// browser awake with nothing to draw, in every section
 class Pane {
+  get dirty() { return this.changed; }
+  set dirty(v) { this.changed = v; if (v) (this.ch ? this.ch.frame : ui.frame)?.(); }
   constructor(conf) {
     // conf.ch: the market card's «Канал» on this engine (app/chart-ch.js, v4 Г2, ?chart=1) — the page's own canvas (conf.cv), the
     // channel by the scan's settings, candles and their stream only; its pointer, zoom and layers are chart-ch.js's, not wired here
     if (conf.ch) {
+      this.ch = conf.ch;   // first: dirty asks it for a frame
       Object.assign(this, {sel:new Set(), hid:new Set(), sym:conf.sym, mkt:'spot', tf:TFMS[conf.tf] ? conf.tf : '5m', range:0, d:null, view:null, geo:null, hoverI:null, hoverY:null, liqs:[], fund:null,
-        heat:new Map(), heatKey:'', base:0, trades:[], tradeUsd:[], ws:null, wsTimer:null, book:null, dirty:true, req:0, dead:false, ch:conf.ch, cv:conf.cv, el:conf.cv.parentElement});
+        heat:new Map(), heatKey:'', base:0, trades:[], tradeUsd:[], ws:null, wsTimer:null, book:null, dirty:true, req:0, dead:false, cv:conf.cv, el:conf.cv.parentElement});
       return;
     }
     // sel, hid — this chart's indicators and the hidden ones; set — the id of the set they were put by (beta.js SETS / own), or null

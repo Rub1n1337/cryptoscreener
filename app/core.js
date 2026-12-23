@@ -144,6 +144,12 @@ async function api(path) {
   }
   throw err;
 }
+// every pair's last 24 hours (the short form: no bid, ask and the like, two thirds of the size). The first one is asked by the early
+// script in <head>, while the site's files are still loading (index.html, window.__tk); too old or failed — asked here
+async function tickers() {
+  const w = /** @type {any} */ (window), e = w.__tk; delete w.__tk;
+  return (e && Date.now() - e.t < 3e4 && await e.d) || api('/api/v3/ticker/24hr?type=MINI');
+}
 // candles of the last scan are kept, and the next ones only fetch the newest 3 bars and splice them in:
 // every minute only the last bar changes, so re-downloading 360 bars of ~150 coins (~10 MB a minute) was waste
 const KST = new Map(); let kstSwept = 0;
@@ -191,13 +197,16 @@ function beep() {
 // head null: no handle (the chart's popovers: their content is rebuilt on every opening). winClosed(el, then): `then` runs once
 // the window's step is taken back — a link from the window (an event → a coin's sheet, the journal) adds its own step only after
 // that, or the window's step would stay under it and one «Назад» later would do nothing visible (v4 wave 3)
+// html[data-win] names the open windows for app.css (html[data-win~=navSheet]): `html:has(#navSheet:not(.hidden))` made the browser
+// recount the styles of the whole page on any change anywhere (docs/LESSONS.md, 23.12)
+const winMark = () => { const d = document.documentElement; d.classList.toggle('win-open', !!WIN.length); if (WIN.length) d.dataset.win = WIN.map(w => w.el.id).join(' '); else delete d.dataset.win; };
 const WIN = [];   // open windows, the top one last: {el, close, n, h: holds a history step, popped: closed by «Назад»}
 let winSkip = 0, winSeq = 0, winThen = null;
 const winBoot = Date.now();   // n stays unique across reloads: steps from before one are still in the history
 function winOpen(el, box, close, head = box) {
   if (WIN.some(w => w.el === el)) return;
   const w = {el, close, n:`${winBoot}.${++winSeq}`};
-  WIN.push(w); document.documentElement.classList.add('win-open');
+  WIN.push(w); winMark();
   // the handle is made once per window and outlives this opening: it closes whatever opening is current
   if (head && !box.querySelector(':scope > .grab, :scope > * > .grab')) grab(box, head, () => WIN.find(x => x.el === el)?.close());
   // a step left by a window that is gone (closed by a button just now — its step is taken back only after the caller's work, and
@@ -213,7 +222,7 @@ const winTop = el => WIN.at(-1)?.el === el;
 function winClosed(el, then) {
   const i = WIN.findIndex(w => w.el === el); if (i < 0) return then?.();
   const [w] = WIN.splice(i, 1);
-  if (!WIN.length) document.documentElement.classList.remove('win-open');
+  winMark();
   if (w.h && !w.popped) setTimeout(() => { if (history.state?.n === w.n) { winSkip++; winThen = then || null; history.back(); } else then?.(); }, 0);
   else then?.();
 }
@@ -378,12 +387,16 @@ const liveTag = (ts, staleMs, label = 'обновлено') => `<span class="liv
 function tickLive() {
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.live[data-ts]')).forEach(el => {
     const ts = +el.dataset.ts, age = Date.now() - ts, st = !ts ? 'wait' : age > +el.dataset.stale ? 'stale' : '';
-    el.className = 'live ' + st;
+    if (el.className !== 'live ' + st) el.className = 'live ' + st;
     // the label in its own span: a phone's market bar shows only «12 с назад» (canvas «Рынок на телефоне»)
-    if (!ts) el.lastChild.textContent = 'ждём данные…';
-    else /** @type {Element} */ (el.lastChild).replaceChildren(Object.assign(document.createElement('span'), {className:'lv-l', textContent:el.dataset.l + ' '}), `${ago(age)} назад${st ? ' · данные устарели' : ''}`);
+    // only the text that changed, in the same nodes: new ones every second cost the page a recount of its styles
+    const box = /** @type {Element} */ (el.lastChild), l = box.firstElementChild, put = (n, t) => { if (n.textContent !== t) n.textContent = t; };
+    if (!ts) return put(box, 'ждём данные…');
+    const t = `${ago(age)} назад${st ? ' · данные устарели' : ''}`;
+    if (l && box.childNodes.length === 2) { put(l, el.dataset.l + ' '); put(box.lastChild, t); }
+    else box.replaceChildren(Object.assign(document.createElement('span'), {className:'lv-l', textContent:el.dataset.l + ' '}), t);
   });
 }
 
 export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, tickers, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};

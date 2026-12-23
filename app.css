@@ -616,10 +616,10 @@ i.wv{display:block;height:10px}
   .ltoc>.lback{display:block}.ltoc>.lback:first-child{margin-bottom:14px}
   .lart{padding:var(--sp12) var(--sp16)}
 }
-html:has(#learn:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* as on «Рынок» (owner 15.12) and «Журнал»: the boards have no scrollbar */
+html[data-sec=learn]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as on «Рынок» (owner 15.12) and «Журнал»: the boards have no scrollbar */
 /* beside the rail the page is the board's <main>: no gutter of .wrap */
 @media(min-width:768px){
-  :root[data-nav=rail]:not(.locked) .wrap:has(>#learn:not(.hidden)){max-width:none;padding:0}
+  :root[data-nav=rail][data-sec=learn]:not(.locked) .wrap:not(#_){max-width:none;padding:0}
   :root[data-nav=rail]:not(.locked) #learn{padding:var(--sp7) var(--sp7) var(--sp10)}
   :root[data-nav=rail]:not(.locked) #learn[data-v=lesson]{padding:0}
   :root[data-nav=rail]:not(.locked) #learn .lph{padding:0 var(--sp4)}
@@ -629,8 +629,8 @@ html:has(#learn:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* a
 @media(max-width:1023.98px){.lcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){
   /* a lesson takes the whole screen: its own bar instead of the site's two (canvas LearnPhone) */
-  body[data-pg=learn]:has(#learn[data-v=lesson]) header.top{display:none}
-  .wrap:has(>#learn[data-v=lesson]:not(.hidden)){padding:0 0 var(--sp6)}
+  [data-lv=lesson] body[data-pg=learn]:not(#_) header.top{display:none}
+  [data-sec=learn][data-lv=lesson] .wrap:not(#_){padding:0 0 var(--sp6)}
   #learn .lph{top:0}
   .lart{gap:var(--sp4);padding:6px var(--sp5) 0;font-size:var(--fs-16);line-height:1.6}.lart>.lmeta,.lart .lw{display:none}.lart .lp{display:inline}
   #learn .lart>h2{font-size:var(--fs-26);line-height:1.2}
@@ -1974,10 +1974,10 @@ html.win-open{overflow:hidden}
    Beside the rail the page is the board's <main>: no gutter of .wrap, the header a 61 px band across it, every block 28 px in
    (--sp7). The page scrolls (owner 08.12), but its scrollbar is not drawn on «Рынок» (owner 15.12, «да, спрячь»; it took 15 px of
    the board's width): the wheel, a finger and the keys still scroll; no gutter is kept for it either */
-html:has(#market:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}
-html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
+html[data-sec=market]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}
+html[data-sec=market]:not(#_)::-webkit-scrollbar{display:none}
 @media(min-width:768px){
-  :root[data-nav=rail]:not(.locked) .wrap:has(>#market:not(.hidden)){max-width:none;padding-top:0;overflow-x:clip}
+  :root[data-nav=rail][data-sec=market]:not(.locked) .wrap:not(#_){max-width:none;padding-top:0;overflow-x:clip}
   :root[data-nav=rail]:not(.locked) #market{width:calc(100vw - var(--rail));margin-left:calc(-1 * var(--sp4))}
   :root[data-nav=rail]:not(.locked) #market .mk-head h2{line-height:normal}
   :root[data-nav=rail]:not(.locked) #market .mk-find{height:34px}
@@ -2056,7 +2056,7 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
   .top .tabs{padding:0 0 env(safe-area-inset-bottom);gap:0}
   .top .tab{height:64px;padding:0 2px;gap:var(--sp1);font-size:var(--fs-12);font-weight:400}
   :root[data-glass="0"] .top .tab:not(.on,.on-ph){color:var(--faint)}
-  .wrap:has(>#market:not(.hidden)){padding-top:0}
+  [data-sec=market] .wrap:not(#_){padding-top:0}
   #market .mk-verd{gap:var(--sp4);padding:var(--sp1) 0 14px}
   .mk-mood{gap:6px}.mk-v{line-height:normal}
   .mk-reg{margin-top:-3px;line-height:normal;gap:0 7px}.mk-reg b{font-size:var(--fs-14)}
@@ -2236,12 +2236,12 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 /* a phone keeps its cards (its own boards — wave 12) */
 @media(max-width:700px){#jsub,.jm2,.jq-t span{display:none!important}.jq-t{top:4px;left:8px}#bwhy{margin:8px 0 12px;font-size:13px}#srv .srv-l{display:none}#jopenP,#jmine{margin-bottom:12px}
   .jhd{align-items:center;margin-bottom:var(--sp3)}.jhd .seg{margin:0}#jdesc .insight{display:none}#jdesc>.sprof{margin-top:10px}}
-html:has(#journal:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* as on «Рынок» (owner 15.12): the boards have no scrollbar */
-html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
+html[data-sec=journal]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as on «Рынок» (owner 15.12): the boards have no scrollbar */
+html[data-sec=journal]:not(#_)::-webkit-scrollbar{display:none}
 @media(min-width:701px){
   #journal{--jx:0px;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "p" "c" "o" "t" "d" "m"}   /* my bot's panel (Telegram, profiles, «Дополнительно») goes under the lists: its state is beside the balance */
   #journal.hidden{display:none}
-  .wrap:has(>#journal:not(.hidden)){padding-top:0}
+  [data-sec=journal] .wrap:not(#_){padding-top:0}
   #journal>*{min-width:0;margin:0 var(--jx) 22px}
   #journal>.jhd{grid-area:h;margin:0 0 24px;height:61px;box-sizing:border-box;padding:0 var(--jx);flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:var(--sp4);border-bottom:1px solid var(--line)}
   #pimp{grid-area:p}#jcards{grid-area:c}#jmine{grid-area:m}#jopenP{grid-area:o}#jclosedP{grid-area:t}#jdesc{grid-area:d}
@@ -2377,7 +2377,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   @media(max-width:1099px){#jclosedP{--jb:94px}.jbar{flex-wrap:wrap;gap:8px 16px}#jclosedP #jfilters{flex:1 0 100%}#jclosedP .ptitle{line-height:31px}#journal #jview{position:absolute;top:12px;right:0}#jfilters .search{flex:1 1 120px}}
 }
 @media(min-width:768px){
-  :root[data-nav=rail]:not(.locked) .wrap:has(>#journal:not(.hidden)){max-width:none;overflow-x:clip}
+  :root[data-nav=rail][data-sec=journal]:not(.locked) .wrap:not(#_){max-width:none;overflow-x:clip}
   :root[data-nav=rail]:not(.locked) #journal{--jx:var(--sp7);width:calc(100vw - var(--rail));margin-left:calc(-1 * var(--sp4))}
 }
 @media(min-width:1024px){
@@ -2467,10 +2467,10 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   #btCards .htop{margin-bottom:12px}#btCards .t{font-size:12px;font-weight:400;text-transform:none;letter-spacing:normal;color:var(--faint)}#btCards .hv{font-weight:400}#btCards .hside{flex-wrap:wrap}
   .btleg{margin-top:12px}
 }
-html:has(#backtest:not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}   /* as «Рынок» and «Журнал»: the boards have no scrollbar */
-html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
+html[data-sec=backtest]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as «Рынок» and «Журнал»: the boards have no scrollbar */
+html[data-sec=backtest]:not(#_)::-webkit-scrollbar{display:none}
 @media(min-width:701px){
-  #backtest{--bx:0px}.wrap:has(>#backtest:not(.hidden)){padding-top:0}
+  #backtest{--bx:0px}[data-sec=backtest] .wrap:not(#_){padding-top:0}
   #backtest>.phead{height:61px;box-sizing:border-box;margin:0;padding:0 var(--bx);flex-wrap:nowrap;align-items:center;justify-content:flex-start;border-bottom:1px solid var(--line)}
   #backtest>.phead>div{display:flex;align-items:center;gap:var(--sp4)}#backtest>.phead h2{font-size:var(--fs-18);line-height:normal;font-weight:500;letter-spacing:normal}
   #backtest>.phead p{display:none;margin:0;font-size:12px;line-height:normal;color:var(--faint)}
@@ -2560,7 +2560,7 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
   #btCoins .csub-r{grid-template-columns:92px 48px minmax(0,1fr) 80px 44px minmax(72px,auto) 56px;gap:8px}
 }
 @media(min-width:768px){
-  :root[data-nav=rail]:not(.locked) .wrap:has(>#backtest:not(.hidden)){max-width:none;overflow-x:clip}
+  :root[data-nav=rail][data-sec=backtest]:not(.locked) .wrap:not(#_){max-width:none;overflow-x:clip}
   :root[data-nav=rail]:not(.locked) #backtest{--bx:var(--sp7);width:calc(100vw - var(--rail));margin-left:calc(-1 * var(--sp4))}
 }
 @media(min-width:701px) and (max-width:1023.98px){
@@ -3172,8 +3172,8 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .drwbox{--fh:36px;--dx:28px;display:flex;flex-direction:column;width:min(600px,100%);height:100%;box-sizing:border-box;overflow:hidden;background:var(--s3);color:var(--text);box-shadow:-1px 0 0 var(--line2),-40px 0 100px -30px var(--shd)}
 .drw.tg .drwbox{--fh:34px;--dx:26px;width:min(480px,100%)}
 /* messages over the drawer («Повторить», «Впишите монеты»): beside it, on a narrow screen above its buttons */
-body:has(>.drw:not(.hidden)) #toasts{z-index:85}
-@media(min-width:701px){body:has(>.drw:not(.hidden)) #toasts{bottom:88px}}@media(min-width:1024px){body:has(>.drw:not(.hidden)) #toasts{right:616px;bottom:16px}body:has(>.drw.tg:not(.hidden)) #toasts{right:496px}}
+html:is([data-win~=bform],[data-win~=tgDlg],[data-win~=profDlg])[data-win] #toasts{z-index:85}
+@media(min-width:701px){html:is([data-win~=bform],[data-win~=tgDlg],[data-win~=profDlg])[data-win] #toasts{bottom:88px}}@media(min-width:1024px){html:is([data-win~=bform],[data-win~=tgDlg],[data-win~=profDlg])[data-win] #toasts{right:616px;bottom:16px}html[data-win~=tgDlg][data-win][data-win] #toasts{right:496px}}
 .cmdk.drw:not(.hidden) .drwbox{animation:drawerin var(--dur-2) var(--ease)}
 .drwh{flex:none;display:flex;align-items:center;gap:12px;padding:20px var(--dx)}
 .drwt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-12);line-height:normal;color:var(--faint)}
@@ -3282,7 +3282,7 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
 @media(pointer:coarse){.authb .authgo,.authb .authgo:hover{height:var(--hc-xl)}}
 /* the profile */
 .drw.pdl .drwbox{--dx:24px;width:min(440px,100%)}
-@media(min-width:1024px){body:has(>.drw.pdl:not(.hidden)) #toasts{right:456px}}
+@media(min-width:1024px){html[data-win~=profDlg][data-win][data-win] #toasts{right:456px}}
 .pdl .drwh{gap:14px;padding-block:12px}.pdl .drwt h3{font-size:var(--fs-16)}
 .pr-av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--s1);font-size:17px;font-weight:500;color:var(--mute)}
 .pdl .drwb{display:flex;flex-direction:column}
@@ -3367,14 +3367,14 @@ body>.intro.wait{visibility:hidden}
 .cl-new{flex:none;padding:2px 8px;border-radius:var(--r-pill);background:rgba(242,179,61,.12);color:var(--acc);font-size:var(--fs-12);font-weight:500}
 .cl-item ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:var(--fs-14);line-height:1.5;color:var(--mute)}
 .clold{border-top:1px solid var(--line)}.clold>summary{padding:16px 0;cursor:pointer;font-size:var(--fs-14);font-weight:500}.clold>summary .mute{font-weight:400}
-html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar-gutter:auto}
+html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-width:none;scrollbar-gutter:auto}
 @media(hover:hover){.cl-h a:hover{color:var(--text)}}
 @media(max-width:767px){#changes{padding-top:6px}.cl-h{flex-wrap:wrap;gap:4px 12px}.cl-h h2,.dpg h2{font-size:var(--fs-26)}.cl-item{grid-template-columns:1fr;gap:8px;padding:16px 0}.cl-v{flex-direction:row;gap:10px;align-items:baseline}.cl-h a{display:inline-flex;align-items:center;min-height:44px}}
 
 /* ---------- wave 11: «Справка» and «Правовая информация» (canvas Help, Legal): the list of sections beside the text ---------- */
 .dgrid:not(.hidden){display:grid;grid-template-columns:200px minmax(0,760px);gap:56px;padding:30px 0 var(--sp10)}
 @media(min-width:768px){
-  :root[data-nav=rail]:not(.locked) .wrap:has(>.dgrid:not(.hidden)){max-width:none;padding:0}
+  :root[data-nav=rail]:is([data-sec=help],[data-sec=legal]):not(.locked) .wrap.wrap{max-width:none;padding:0}
   :root[data-nav=rail]:not(.locked) .dgrid:not(.hidden){padding:48px 56px var(--sp12)}
 }
 .dtoc{position:sticky;top:calc(var(--top-h) + 48px);align-self:start;display:flex;flex-direction:column;gap:2px;padding-top:6px}
@@ -3453,7 +3453,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 @media(min-width:701px){#navSheet{display:none}}
 @media(max-width:700px){
   #navSheet{inset:0 0 calc(65px + env(safe-area-inset-bottom)) 0;z-index:42}
-  html:has(#navSheet:not(.hidden)) .top .tabs .tab.tab:not(#navMore){color:var(--mute)}html:has(#navSheet:not(.hidden)) .top .tabs .tab:not(#navMore) svg{stroke:currentColor}:root[data-glass="0"]:has(#navSheet:not(.hidden)) .top .tabs .tab.tab:not(#navMore){color:var(--faint)}
+  html[data-win~=navSheet]:not(#_) .top .tabs .tab.tab:not(#navMore){color:var(--mute)}html[data-win~=navSheet]:not(#_) .top .tabs .tab:not(#navMore) svg{stroke:currentColor}:root[data-glass="0"][data-win~=navSheet]:not(#_) .top .tabs .tab.tab:not(#navMore){color:var(--faint)}
   .top .tabs #navMore[aria-expanded=true]{color:var(--acc);background:transparent;box-shadow:none}
   #navSheet .navbox{height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 16px 0;border-radius:0;color:var(--text)}
   #navSheet h3{display:flex;align-items:center;height:56px;margin:0;font-size:17px;line-height:1.2;font-weight:500}
@@ -3771,7 +3771,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 .pm-g .seg{display:flex;width:100%;gap:0;margin:0;padding:3px;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:none}.pm-g .seg .tab{flex:1;height:37px;min-height:0;padding:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute)}.bpop .pm-g .seg .tab{border-radius:var(--r-pill)!important}.pm-g .seg .tab.on{background:var(--s3);color:var(--text)}
 .bpop.pm .pact.two button:only-child{grid-column:1/-1}.bpop.pm .pact.two button,.bpop.sets .pact.two button{height:46px;padding:0;border:0;border-radius:var(--r-pill);background:var(--s3);box-shadow:none;font-size:var(--fs-14);font-weight:400}
 @media(max-width:700px){
-  html:has(#market.bx:not(.hidden)){overflow:hidden}
+  html.bx[data-sec=market]:not(#_){overflow:hidden}
   #market.bx>#bWork{position:fixed;inset:0;z-index:58;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);background:var(--bg)}
   #bWork .bgrid{flex:1;min-height:0;display:flex;align-items:stretch}
   #bWork .bmain{flex:1;min-width:0;display:flex;flex-direction:column;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -3874,7 +3874,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   @media(hover:hover){:root:not([data-nav=rail]):not(.locked) .top #guardPill:hover{color:var(--text)}}
   :root:not([data-nav=rail]):not(.locked) .top .tgroup>*{order:4}:root:not([data-nav=rail]):not(.locked) .top #acct{margin-left:3px}
   /* the pages keep the rail's margins: 28 px, dividers from edge to edge */
-  :root:not([data-nav=rail]):not(.locked) .wrap:has(>:is(#market,#journal,#backtest):not(.hidden)){max-width:none;overflow-x:clip}:root:not([data-nav=rail]):not(.locked) .wrap:has(>#market:not(.hidden)){padding-top:0}
+  :root:not([data-nav=rail]):not(.locked):is([data-sec=market],[data-sec=journal],[data-sec=backtest]) .wrap:not(#_){max-width:none;overflow-x:clip}:root:not([data-nav=rail]):not(.locked)[data-sec=market] .wrap:not(#_){padding-top:0}
   :root:not([data-nav=rail]):not(.locked) :is(#market,#journal,#backtest){--jx:var(--sp7);--bx:var(--sp7);width:100vw;margin-left:calc(-1 * var(--sp4))}
   :root:not([data-nav=rail]):not(.locked) #market .mk-head{height:61px;box-sizing:border-box;padding:0 var(--sp7);gap:var(--sp4);border-bottom:1px solid var(--line)}:root:not([data-nav=rail]):not(.locked) #market .mk-head h2{line-height:normal}:root:not([data-nav=rail]):not(.locked) #market .mk-find{height:34px}
   :root:not([data-nav=rail]):not(.locked) #learn:not([data-v=lesson]){padding-inline:12px}

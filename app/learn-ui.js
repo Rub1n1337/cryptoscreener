@@ -220,7 +220,7 @@ function renderLearn() {
   const gl = /^gloss(\/|$)/.test(learnPath), src = learnPath === 'src', x = gl || src ? null : learnLesson(), mod = !x && LEARN.find(m => m.id === learnPath && m.lessons.length);
   if (learnPath && !x && !mod && !gl && !src) { learnPath = ''; hooks.setHash(); }  // a lesson that isn't (or no longer is) there: the list
   box.innerHTML = gl ? learnGloss() : src ? learnSources() : x ? learnPage(x) : mod ? learnModule(mod) : learnList();
-  $('#learn').dataset.v = x ? 'lesson' : learnPath ? 'sub' : 'list';   // the page's own head is the overview's; a phone's lesson takes the whole screen
+  $('#learn').dataset.v = document.documentElement.dataset.lv = x ? 'lesson' : learnPath ? 'sub' : 'list';   // the page's own head is the overview's; a phone's lesson takes the whole screen
   learnTerms(box); learnPlace();
   hooks.setTitle();
   // a new lesson opened from a link inside the page: the keyboard goes on from its title, not from the top of the document;

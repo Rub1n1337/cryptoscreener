@@ -115,7 +115,7 @@ function go(t, push = true, back = false) {
   if (t !== 'market') marketLeave();
   if (t !== page && !bexp) PLACE[page] = scrollY;   // under the full screen the page stands at its top
   const y = back && t !== page && !['learn', 'help'].includes(t) ? PLACE[t] || 0 : 0;   // «Учёба» opens another page of its own, the help starts from its beginning
-  page = t; document.body.dataset.pg = t;   // CSS: the market's heading in a phone's top bar shows only on the market
+  page = t; document.body.dataset.pg = t; document.documentElement.dataset.sec = t;   // CSS: the market's heading in a phone's top bar shows only on the market
   document.querySelectorAll('.tab[data-t]').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.dataset.t === t ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
   // a phone's bottom bar has no «Справка», «Что нового» or the legal page: they live in «Ещё», which is marked while one is open
   $('#navMore').classList.toggle('on-ph', t === 'help' || t === 'changes' || t === 'legal');
@@ -461,7 +461,7 @@ function applyTheme(t) {
   syncPrefs();
   $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   pal();
-  try { drawChart(); drawCard(); renderJournal(); if (btRes) renderBacktest(); } catch {}
+  try { drawChart(); drawCard(); if (page === 'journal') renderJournal(); if (btRes) renderBacktest(); } catch {}
 }
 const themeNow = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 function setTheme(t, e) {
@@ -749,10 +749,12 @@ const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 3
 const IS_DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // no auto-reload while developing locally
 // cache:'no-cache' asks the server every time, but with the file's ETag: an unchanged file comes back as an empty 304 and is read
 // from the browser's cache. Before 2.111 every check (~870 KB raw) was downloaded whole: a unique ?_= and no-store skipped the cache
-const fetchVersion = () => Promise.all(UPDATE_FILES.map(p => fetch(p, {cache:'no-cache', signal:AbortSignal.timeout(15000)}).then(r => r.ok ? r.text() : null)))
+// first: this tab's own version, from the browser's cache — what it really runs, and nothing downloaded while the prices load; the
+// two files not loaded at start are asked from the server (the cache may hold an older visit's)
+const fetchVersion = first => Promise.all(UPDATE_FILES.map(p => fetch(p, {cache:first && !/\/(beta|chart-live)\.js$/.test(p) ? 'force-cache' : 'no-cache', signal:AbortSignal.timeout(15000)}).then(r => r.ok ? r.text() : null)))
   .then(ts => ts.includes(null) ? null : hashText(ts.join('\n'))).catch(() => null);
 let selfHash = null;
-fetchVersion().then(h => { selfHash = h; });
+setTimeout(() => fetchVersion(true).then(h => { selfHash ??= h; }), 5000);   // after the first prices
 // the timer and a return to the tab can start a check at the same moment: one check at a time, and one countdown only
 let updWarned = false, updBusy = false, reloading = false;
 async function checkUpdate() {

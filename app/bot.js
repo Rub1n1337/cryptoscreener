@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, firstShow, TFL, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, firstShow, TFL, load, save, fp, usd, rr, cl, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
@@ -331,7 +331,7 @@ async function botStep() {
     if (mkt) { botMkt = mkt; botProfile = P.id; }
     let list;
     if (P.coins.mode === 'list') list = [...P.coins.list];
-    else { if (!tickerCache || now - tickerCache.t > 5 * 6e4) tickerCache = {t:now, d:await api('/api/v3/ticker/24hr')}; list = M.pickSymbols(tickerCache.d, P.coins.top, [], now); }
+    else { if (!tickerCache || now - tickerCache.t > 5 * 6e4) tickerCache = {t:now, d:await tickers()}; list = M.pickSymbols(tickerCache.d, P.coins.top, [], now); }
     // the market scan already has these candles when it was loaded for exactly this profile's timeframe and N; the same
     // history length as the server bots and the collector (M.BARS), so the strength matches theirs
     const cache = hooks.cache(), tag = hooks.cacheTag?.(), same = !!tag && tag.tf === set.tf && tag.N === set.N, own = {}, nb = barsFor(set);

@@ -3,7 +3,7 @@
 // tests/backtest-audit.js. What ran at load in the page is start(), called by the page at the same place as before.
 import * as M from '../supabase/functions/_shared/math.js';
 import * as HS from '../history.js';
-import {$, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
+import {$, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, tickers, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
 import {showTrade, equityChart, balH, eqRestore} from './journal.js';
 import {tradesPanel} from './trades.js';
 const { TFMS, clamp } = M;
@@ -338,7 +338,7 @@ async function runBacktest() {
     const now = Date.now(), {from, endT} = per, startT = from - 450 * tfms;   // 450 bars of warm-up covers N ≤ 300
     if (s.custom && !s.custom.length) throw new Error('список монет пуст');
     // honest top: a wider pool is loaded and the backtest trades, at each moment, only that moment's top by 24 h turnover
-    const tk = s.custom ? null : await api('/api/v3/ticker/24hr');
+    const tk = s.custom ? null : await tickers();
     let traded, gone = [], first = null, lastDay = null;
     if (s.pit) {   // the coins that made the period's daily top (periodPool), delisted ones among them
       ({list:traded, first, last:lastDay} = await periodPool(tk, from, endT, s.top, t => { stop(); st.textContent = t; }));
