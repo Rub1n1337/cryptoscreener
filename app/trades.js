@@ -108,7 +108,7 @@ function tradesPanel(cfg) {
     cs:pill('tp-cs', 'Порядок монет', []), ls:pill('tp-ls', 'Порядок сделок', L_SORTS.filter(o => cfg.score || !o[0].startsWith('score')))};
   if (cfg.bar) P.mon = pill('tp-mon', 'Месяц', []);
   E.filters.append(...Object.values(P)); P.cs.querySelector('select').remove(); P.cs.append(E.csort);
-  const say = (p, v, txt) => { const s = p.querySelector('select'); if (v != null) s.value = v; p.firstElementChild.textContent = txt && p === P.cs ? txt : (txt || s.selectedOptions[0]?.textContent || '') + ' ▾'; };   // the coins' order is «PnL ↓» (CoinsOpen)
+  const say = (p, v, txt) => { const s = p.querySelector('select'); if (v != null) s.value = v; p.firstElementChild.textContent = txt || s.selectedOptions[0]?.textContent || ''; p.firstElementChild.classList.toggle('dn', !(txt && p === P.cs)); };   // the coins' order is «PnL ↓» (CoinsOpen)
   const up = cfg.bar && document.createElement('button');
   if (up) {
     up.className = 'icon tp-up'; up.type = 'button'; up.title = 'Наверх'; up.setAttribute('aria-label', 'Наверх'); up.innerHTML = '<svg class="i"><use href="#i-chev"/></svg>'; up.onclick = () => scrollTo({top:0});

@@ -226,13 +226,13 @@ function renderJournalNow() {
   const st = M.journalStats(baseOf(D), D.closed);
   // v4 (wave 7): the answer first — the balance, and beside it, at the same level and weight, that the shared bot's rules have no
   // edge; not a banner above the answer, not hidden under it. A phone stacks them: the balance, then the warning
-  const noEdge = !(shared && sharedNoEdge()) ? '' : ph ? `<button class="hne" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории"><b>У правил этого бота нет преимущества: три года в минусе на честной проверке.</b><span aria-hidden="true">›</span></button>` : `<div class="banner warn noedge hne"><svg class="i"><use href="#i-warn"/></svg><div class="hne-b"><b>У правил этого бота не найдено преимущества</b>
+  const noEdge = !(shared && sharedNoEdge()) ? '' : ph ? `<button class="hne" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории"><b>У правил этого бота нет преимущества: три года в минусе на честной проверке.</b><svg class="i go-i" aria-hidden="true"><use href="#i-next"/></svg></button>` : `<div class="banner warn noedge hne"><svg class="i"><use href="#i-warn"/></svg><div class="hne-b"><b>У правил этого бота не найдено преимущества</b>
         <p>На честной проверке (топ-50 на каждый момент, со снятыми с биржи) — в минусе каждый из трёх лет: <span class="term num" title="R — риск одной сделки: сумма, которую она теряет, если сработал стоп. −0.42R на сделку — в среднем каждая сделка теряла почти половину этой суммы">−0.42R, −0.40R, −0.30R</span> на сделку. Бот показывает, как работает бот, а не по чему торговать.</p>
-        <button class="hne-go" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории">Проверить в бэктесте →</button></div></div>`;
+        <button class="hne-go" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории">Проверить в бэктесте<svg class="i go-i" aria-hidden="true"><use href="#i-go"/></svg></button></div></div>`;
   // nothing open: why the bot waits is said in the same block as «Позиций нет» (canvas «Журнал»); with positions — under them
   const idleIn = !D.open.length, idle = shared ? sharedIdle() : '';
   $('#jdesc').innerHTML = shared
-    ? `<div class="jd-t">Один бот для всех — торгует на сервере круглосуточно, даже когда сайт закрыт. ${liveTag(SJ.checked, 5 * 60e3, 'проверка рынка')}</div>${idleIn ? '' : idle}
+    ? `<div class="jd-t">Один бот для всех — торгует на сервере круглосуточно, даже когда сайт закрыт. ${liveTag(SJ.checked, 5 * 60e3, 'Проверка рынка')}</div>${idleIn ? '' : idle}
       <div class="sprof"><div style="min-width:0;flex:1"><span class="faint">Профиль общего бота</span><div class="pplain">${profPlain(sharedProf())}</div><div class="ptech">${profSummary(sharedProf())}</div></div>
         <div class="sprof-a">${tgBot ? `<button id="jSharedTg" title="Входы и выходы общего бота — сообщениями в Telegram">Получать в Telegram</button>` : ''}${noEdge ? '' : `<button data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории">Проверить в бэктесте</button>`}</div></div>`
     : `<div class="jd-t">Ваш личный бот на виртуальные ${bal0(D.start || 10000)}: торгует по вашим профилям, журнал видите только вы.</div>`;
@@ -252,7 +252,7 @@ function renderJournalNow() {
        <div class="htop${noEdge ? ' ne' : ''}">
          <div class="hbal"><div class="t">Баланс · бумажные деньги</div>
            <div class="hv">${balH(D.balance)}</div>
-           <div class="hchg">${ph ? `<span><span class="num">${usd(allNet)}</span> за всё время${wk.length && wk.length < D.closed.length ? ` · <span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней` : ''}</span></div></div>` : `<span><span class="num">${usd(allNet)} · ${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}%</span> за всё время, после комиссий</span>
+           <div class="hchg">${ph ? `<span><span class="num">${usd(allNet)}</span> за всё время${wk.length && wk.length < D.closed.length ? ` · <span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней` : ''}</span></div></div>` : `<span><span class="num">${usd(allNet)} · ${Math.abs(chg) < 5e-5 ? '' : chg > 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}%</span> за всё время, после комиссий</span>
              ${wk.length && wk.length < D.closed.length ? `<span><span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней · ${wk.length} ${plural(wk.length, ['сделка', 'сделки', 'сделок'])}</span>` : ''}</div></div>`}
          <div class="hside">
            <div>Старт<b>${curH('$' + money(D.start))}</b></div>
@@ -286,7 +286,7 @@ function renderJournalNow() {
       <td class="${cl(u)}">${usd(u)}</td><td class="${cl(u)}">${rr(risk ? u / risk : null)}</td><td>${scoreOf(p)}</td>
       <td class="jx">${jMode === 'mine' ? `<button data-close="${p.id}"${p.closeReq ? ' disabled' : ''} title="Закрыть позицию по рынку">${p.closeReq ? 'закрывается…' : 'Закрыть'}</button>` : ''}</td>
       <td class="jm2" title="Открыта ${dt(p.time)}"><span>вход ${fp(p.entry)}</span> <span>тейк ${fp(p.tp)}</span> <span>стоп ${fp(p.sl)}</span> <span>$${Math.round(p.qty * p.entry).toLocaleString('ru')}</span> <span>сила ${scoreOf(p)}</span> <span>${dur(now - p.time)}</span></td></tr>`;
-  }).join('') || `<tr><td colspan="13" class="mute">Позиций нет — бот ждёт подтверждённого сигнала. ${idleIn ? idle : ''}</td></tr>`;
+  }).join('') || `<tr><td colspan="13" class="mute">Позиций нет${shared || D.on !== false ? '<span class="jw-w"> — бот ждёт подтверждённого сигнала</span>' : ''}. ${idleIn ? idle : ''}</td></tr>`;
   if (!shared && idleIn) $('#jopen td').append($('#bwhy'));
   $('#jcloseAll').classList.toggle('hidden', jMode !== 'mine' || D.open.filter(p => !p.closeReq).length < 2);
   renderClosed();

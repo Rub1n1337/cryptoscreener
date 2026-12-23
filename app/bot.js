@@ -469,9 +469,9 @@ function renderBotNow() {
     : `ждёт сигнала: ${TF_PLAIN[s.tf] || s.tf}, сила от ${s.minScore}`;
   const last = [...(SJ.closed || [])].sort((a, b) => b.tclose - a.tclose)[0];
   const was = new Map([...el.querySelectorAll('[data-u]')].map(s => [s.dataset.u, +s.dataset.v]));   // a P&L that changed glows once
-  const html = `<span class="bn-dot${open.length ? ' on' : off ? ' wait' : ''}"></span><span class="bn-main"><b>Общий бот</b> ${now}</span>`
+  const html = `<span class="bn-main"><b>Общий бот</b> ${now}</span>`
     + (last ? `<span class="bn-last faint">последняя сделка: ${pair(last.sym)} · ${last.reason} · <span class="${cl(last.pnl)}">${usd(last.pnl)}</span> · ${dur(Date.now() - last.tclose)} назад</span>` : '')
-    + '<button class="bn-go mk-quiet" aria-label="Журнал общего бота">Журнал →</button>';
+    + '<button class="bn-go mk-quiet" aria-label="Журнал общего бота">Журнал<svg class="i go-i" aria-hidden="true"><use href="#i-go"/></svg></button>';
   if (html !== el._html) {   // the same line again (the regime's or the cards' redraw) is left as is: a glow in progress is not cut
     el._html = html; el.innerHTML = html;
     el.querySelectorAll('[data-u]').forEach(s => bumpAt(s, was.get(s.dataset.u), +s.dataset.v)); }
@@ -515,7 +515,7 @@ function sharedIdle() {
     return `<div class="bh-why"><b>Бот ждёт:</b> ${only === 'flat' ? `он торгует только в боковике, а сейчас ${regPlain(reg)}` : only === 'impulse' ? 'он торгует только в импульсе, а сейчас боковик' : 'в падающем рынке он в сделки не входит'}. Новых сделок не будет, пока рынок не сменится — так правила и задуманы.${SJ.regime?.tf === s.tf ? erScale(SJ.regime.by, s) : ''}</div>`;
   const last = (SJ.closed || []).reduce((m, x) => Math.max(m, x.tclose || 0), 0);
   if (!open.length && (!last || Date.now() - last > 6 * 36e5))
-    return `<div class="bh-why"><b>Подходящих сигналов пока нет.</b> Бот смотрит на ${TF_PLAIN[s.tf] || s.tf} и входит только по подтверждённым разворотам с силой от ${s.minScore}.</div>`;
+    return `<div class="bh-why">Бот смотрит на ${TF_PLAIN[s.tf] || s.tf} и входит только по подтверждённым разворотам с силой от ${s.minScore}.</div>`;
   return '';
 }
 function idleReason(act, reg, srv) {
@@ -544,7 +544,7 @@ function idleReason(act, reg, srv) {
   }
   const last = closed.reduce((m, x) => Math.max(m, x.tclose || 0), 0);
   if (!open.length && (!last || Date.now() - last > 6 * 36e5))
-    return `<div class="bh-why"><b>Подходящих сигналов пока нет.</b> Профиль смотрит на ${TF_PLAIN[profSet(act).tf] || profSet(act).tf} и входит только по подтверждённым разворотам с силой от ${profSet(act).minScore} — такие бывают не каждый час. ${last ? `Последняя сделка закрылась ${ago(Date.now() - last)} назад.` : 'Сделок ещё не было.'}
+    return `<div class="bh-why">Профиль смотрит на ${TF_PLAIN[profSet(act).tf] || profSet(act).tf} и входит только по подтверждённым разворотам с силой от ${profSet(act).minScore} — такие бывают не каждый час. ${last ? `Последняя сделка закрылась ${ago(Date.now() - last)} назад.` : ''}
       <div class="acts"><button data-act="mkt:${act.id}">Показать рынок глазами профиля</button></div></div>`;
   return '';
 }
@@ -696,7 +696,7 @@ function renderBotPanelNow() {
     : !on ? `Новых сделок не открывает. ${what}`
     : srv ? what
     : `${what}. Если закрыть вкладку, бот остановится. Журнал в браузере — только на этом устройстве.`;
-  const live = !loading && on ? `<div style="margin-top:6px">${liveTag(checked, 3 * 60e3, 'проверка рынка')}</div>` : '';
+  const live = !loading && on ? `<div style="margin-top:6px">${liveTag(checked, 3 * 60e3, 'Проверка рынка')}</div>` : '';
   const why = !loading && on ? idleReason(act, regT, srv) : '';
   const ers = botRegime ? M.MAJORS.map(s => `${base(s)} ${botRegime.by?.[s] ? botRegime.by[s].er.toFixed(2) : '—'}`).join(', ') : '';
   // the profile decides by its own timeframe, border and source: when they differ from the line above, say what it sees
@@ -908,8 +908,9 @@ function renderGuard() {
 // server health of the shared bot: one cell per minute for the last 2 hours
 function renderServer() {
   const el = $('#srv');
-  // from 701 px it is the status at the right of the header, for either bot (canvas «Журнал»); its details open under it
-  const off = !SJ || (jMode !== 'shared' && isPhone());
+  // from 701 px it is the status at the right of the header (canvas «Журнал»); its details open under it. It speaks of the shared
+  // bot, so «Мой бот», which has its own status, doesn't show it (the owner 23.12)
+  const off = !SJ || jMode !== 'shared';
   el.classList.toggle('hidden', off);
   if (off) return;
   const wasOpen = el.querySelector('details')?.open ? ' open' : '';
@@ -930,8 +931,8 @@ function renderServer() {
   const avgMs = okN ? win.filter(r => r.ok).reduce((a, r) => a + r.ms, 0) / okN : null;
   const lastErr = runs.find(r => !r.ok), noColl = win.filter(r => r.ok && r.error).length;
   const share = okN / expected * 100, late = SJ.checked && Date.now() - SJ.checked > 5 * 60e3, st = late ? 'bad' : share >= 95 ? '' : share >= 80 ? 'idle' : 'bad';
-  el.innerHTML = `<details class="dis"${wasOpen}><summary data-srv title="Проверки рынка по минутам"><span class="sdot ${st}"></span>${late ? 'Общий бот не отвечает' : st ? 'Сервер работает с перебоями' : 'Сервер работает'} <span class="mute">· ${share.toFixed(0)}% проверок за 4 ч</span></summary>
-    <div class="dbody"><div class="srv-l">${liveTag(SJ.checked, 5 * 60e3, 'проверка рынка')}</div><div class="mute" style="font-size:12px">Каждая клетка — одна минута за последние 2 часа: зелёная — проверка рынка прошла, жёлтая — прошла, но коллектор не ответил и бот посчитал всё сам (дольше, но так же), красная — ошибка, серая — проверки не было.</div>
+  el.innerHTML = `<details class="dis"${wasOpen}><summary data-srv title="Проверки рынка по минутам">${st ? `<span class="sdot ${st}"></span>` : ''}${late ? 'Общий бот не отвечает' : st ? 'Сервер работает с перебоями' : 'Сервер работает'} <span class="mute">· ${share.toFixed(0)}% проверок за 4 ч</span></summary>
+    <div class="dbody"><div class="srv-l">${liveTag(SJ.checked, 5 * 60e3, 'Проверка рынка')}</div><div class="mute" style="font-size:12px">Каждая клетка — одна минута за последние 2 часа: зелёная — проверка рынка прошла, жёлтая — прошла, но коллектор не ответил и бот посчитал всё сам (дольше, но так же), красная — ошибка, серая — проверки не было.</div>
     <div class="strip">${cells.join('')}</div>
     <div class="mute" style="font-size:12px">${okN} из ${expected} проверок · в среднем ${avgMs == null ? '—' : (avgMs / 1000).toFixed(1) + ' с'} ·
       ${lastErr ? `последняя ошибка ${dt(Date.parse(lastErr.ts))}: <span class="neg">${esc(lastErr.error)}</span>` : 'ошибок нет'}${noColl ? ` · без коллектора: ${noColl}` : ''}</div></div></details>`;

@@ -191,7 +191,7 @@ function learnPage(x) {
     + (l.key?.length ? `<aside class="lkey" aria-label="Главное"><b>Главное<span class="lw">.</span></b> <span class="lkt">${nbPct(l.key.join(' '))}</span></aside>` : '') + l.body
     + learnCheck(l, key)
     + `<div class="lend">${tries ? `<div class="ltry">${tries}${l.tryLead ? `<p class="ltn">${l.tryLead}</p>` : ''}</div>` : ''}<div class="lon">`
-    + (nx ? `<a class="lnext" href="#learn/${m.id}/${nx.id}" title="${nx.title}">Следующий урок →</a>` : `<a class="lnext" href="#learn">Все модули</a>`)
+    + (nx ? `<a class="lnext" href="#learn/${m.id}/${nx.id}" title="${nx.title}">Следующий урок<svg class="i go-i" aria-hidden="true"><use href="#i-go"/></svg></a>` : `<a class="lnext" href="#learn">Все модули</a>`)
     + `<button id="lDone" aria-pressed="${!!done}" title="${done ? `Отмечено ${fmtDay(Date.parse(done))}. Нажмите, чтобы снять отметку` : 'Отметка сохраняется в профиле'}">${done ? '<svg class="i"><use href="#i-check"/></svg>Пройдено' : 'Отметить пройденным'}</button></div></div>`
     + learnSrc(l.src) + '</article></div>';
 }

@@ -149,7 +149,7 @@
   <symbol id="i-clock" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM12 7.2V12l3.2 2"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-level" viewBox="0 0 24 24"><path d="M3 12h6.3M14.7 12H21M14.7 12a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z"/></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol><symbol id="i-chup" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol><symbol id="i-chup" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
@@ -286,7 +286,7 @@
 <!-- the phone's page «Ещё» (canvas MorePhone): between the top of the screen and the bottom bar -->
 <div id="navSheet" class="cmdk hidden"><div class="navbox" role="dialog" aria-labelledby="navSheetT">
   <h3 id="navSheetT">Ещё</h3>
-  <button class="nv-me" data-nm="acct"><span class="nv-av" id="navAv"><svg class="i"><use href="#i-user"/></svg></span><span class="nv-t"><b id="navMe">Профиль</b><span id="navMeS">Профиль · Telegram</span></span><i aria-hidden="true">›</i></button>
+  <button class="nv-me" data-nm="acct"><span class="nv-av" id="navAv"><svg class="i"><use href="#i-user"/></svg></span><span class="nv-t"><b id="navMe">Профиль</b><span id="navMeS">Профиль · Telegram</span></span><svg class="i go-i" aria-hidden="true"><use href="#i-next"/></svg></button>
   <h4>Боты</h4>
   <div class="nv-g">
     <button data-nm="guard"><span class="dot" id="navBotDot"></span>Работа ботов<span class="r" id="navBot"></span></button>
@@ -364,7 +364,7 @@
     </div>
     <!-- the shared bot's line (app/bot.js renderBotNow) and, on its right, the nearest events (app/events.js) -->
     <div class="mk-strip" id="mkStrip">
-      <div class="botnow sk-bot" id="botNow" title="Открыть журнал общего бота"><span class="bn-dot"></span><span class="bn-main"><i class="wv"></i></span></div>
+      <div class="botnow sk-bot" id="botNow" title="Открыть журнал общего бота"><span class="bn-main"><i class="wv"></i></span></div>
       <div class="mk-ev mk-pw"><button class="mk-evb" id="evNext" aria-haspopup="dialog" aria-expanded="false" aria-controls="evPop" title="Ближайшие события"><svg class="i"><use href="#i-clock"/></svg><span id="evNextT">—</span><svg class="i mk-chev"><use href="#i-chev"/></svg></button>
         <div class="mkp mkp-r" id="evPop" role="dialog" aria-label="Ближайшие события"><div class="mkp-h"><b>Ближайшие события</b><button class="mk-quiet mk-evj" id="evJ">Журнал бота</button></div><div class="mkp-b" id="evList"></div></div></div>
     </div>
@@ -450,7 +450,7 @@
             <span class="mk-pw q-d"><button class="mk-q" data-qp="#fmin" aria-haspopup="dialog" aria-expanded="false" aria-controls="qPop"><span class="mk-ql">Сила</span><svg class="i"><use href="#i-chev"/></svg></button></span>
             <span class="mk-pw q-d"><button class="mk-q" data-qp="#fside" aria-haspopup="dialog" aria-expanded="false" aria-controls="qPop"><span class="mk-ql">Сторона</span><svg class="i"><use href="#i-chev"/></svg></button>
               <div class="mkp" id="qPop" role="dialog" aria-labelledby="qPopT"><div class="mkp-h"><b id="qPopT"></b></div><div class="mkp-b"><div class="mk-chips" id="qPopB"></div></div></div></span>
-            <button class="mk-q q-d" data-q="fav" aria-pressed="false">★ Избранное</button>
+            <button class="mk-q q-d" data-q="fav" aria-pressed="false"><svg class="i st-i" aria-hidden="true"><use href="#i-star"/></svg>Избранное</button>
           </div>
           <span class="mk-pw mk-more"><button id="more" class="icon" title="Фильтры" aria-label="Фильтры" aria-haspopup="dialog" aria-expanded="false" aria-controls="fPop"><svg class="i"><use class="wd" href="#i-sliders"/><use class="ph" href="#i-tune"/></svg></button>
             <div class="mkp mkp-r mk-fpop" id="fPop" role="dialog" aria-label="Фильтры"><div class="mkp-h"><b>Фильтры</b><button class="mk-quiet" data-fclear>Сбросить</button></div><div class="mkp-b" id="fGroups"></div>
@@ -460,7 +460,7 @@
              a coin is found with Ctrl K («/» opens it too), the segment's filters are in «Фильтры», the scan refreshes itself -->
         <div class="filters hidden">
           <div class="search" style="flex:1 1 110px"><svg class="i"><use href="#i-search"/></svg><input id="fs" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" title="Горячая клавиша: /"><kbd class="skey" aria-hidden="true">/</kbd></div>
-          <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button><button class="tab" data-fl="bot" title="Монеты, которыми торгует «Мой бот»: свой список его профиля или топ монет из профиля">Бот <span class="cnt" id="cntBot"></span></button><button class="tab" data-fl="fav" title="Избранное" aria-label="Избранное">★ <span class="cnt" id="cntFav"></span></button></div>
+          <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button><button class="tab" data-fl="bot" title="Монеты, которыми торгует «Мой бот»: свой список его профиля или топ монет из профиля">Бот <span class="cnt" id="cntBot"></span></button><button class="tab" data-fl="fav" title="Избранное" aria-label="Избранное"><svg class="i st-i" aria-hidden="true"><use href="#i-star"/></svg> <span class="cnt" id="cntFav"></span></button></div>
           <button id="refresh" class="icon" title="Обновить сейчас" aria-label="Обновить сейчас"><svg class="i"><use href="#i-refresh"/></svg></button>
         </div>
         <!-- the filters' values live in these selects (sr_tfilt, filtersChanged); the «Фильтры» window shows them as chips -->
@@ -723,7 +723,7 @@
 
   <!-- CHANGELOG -->
   <section id="changes" class="hidden">
-    <div class="cl-h"><h2>Что нового</h2><span class="mono" id="clVer"></span><a href="https://t.me/sigmascreener" target="_blank" rel="noopener">Telegram владельца →</a></div>
+    <div class="cl-h"><h2>Что нового</h2><span class="mono" id="clVer"></span><a href="https://t.me/sigmascreener" target="_blank" rel="noopener">Telegram владельца<svg class="i go-i" aria-hidden="true"><use href="#i-go"/></svg></a></div>
     <p class="cl-p">Открытые вкладки переходят на новую версию сами.</p>
     <div id="changelog"></div>
   </section>

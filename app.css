@@ -210,6 +210,10 @@ input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-
 .hidden{display:none!important}
 .pos{color:var(--lo)}.neg{color:var(--up)}.mute{color:var(--mute)}.faint{color:var(--faint)}
 svg.i{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:var(--lw-icon);stroke-linecap:round;stroke-linejoin:round}   /* the boards: 1.8; a rule that makes an icon 14 px or smaller also sets --lw-icon-s (2) */
+/* the arrow after a button's words and the star of «Избранное» are drawn, not typed (the owner 23.12) */
+:root{--i-dn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+svg.i.go-i.go-i{width:14px;height:14px;margin-left:4px;vertical-align:-.17em}:is(.hne,.nv-me,.bn-go,#btSet button)>svg.i.go-i.go-i{margin-left:0}svg.i.st-i{width:11px;height:11px;margin-right:-1px;fill:currentColor;vertical-align:-1px}
+.tp-s>.dn::after{content:"";display:inline-block;margin-left:3px;vertical-align:-2px;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
 
 /* ---------- top bar ---------- */
 .top{position:sticky;top:0;z-index:40;background:var(--control-shine),var(--glow-bg),var(--topbg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border-bottom:1px solid var(--glass-top);box-shadow:var(--glass-inset),0 8px 20px -16px var(--glass-shade)}
@@ -422,8 +426,8 @@ tr.row:hover .gauge,tr.row:focus-visible .gauge{--ring:var(--s2)}tr.sel .gauge{-
 @media (pointer:coarse){.chip{height:36px}}
 .whint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 14px;border-radius:var(--r);background:var(--s3);border:1px solid var(--line2);color:var(--text);font-size:12px;pointer-events:none;opacity:0;transition:opacity var(--dur-1) var(--ease);z-index:3;white-space:nowrap}.whint.show{opacity:1;transition-duration:var(--dur-2)}
 .botnow{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1);cursor:pointer;font-size:14px}.botnow:hover{border-color:var(--line2)}.botnow:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.bn-dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:0 0 auto}.bn-dot.on{background:var(--lo)}.bn-dot.wait{background:var(--acc)}.bn-main{min-width:0}.bn-pos{display:inline-flex;gap:5px;margin-left:8px}.bn-last{font-size:12px}.bn-go{margin-left:auto;color:var(--blue);font-weight:600;font-size:13px}
-@media(max-width:560px){.botnow{display:block}.bn-dot{display:inline-block;margin-right:8px;vertical-align:1px}.bn-main{display:inline}.bn-go{display:block;margin-top:6px}
+.bn-main{min-width:0}.bn-pos{display:inline-flex;gap:5px;margin-left:8px}.bn-last{font-size:12px}.bn-go{gap:4px;margin-left:auto;color:var(--blue);font-weight:600;font-size:13px}
+@media(max-width:560px){.botnow{display:block}.bn-main{display:inline}.bn-go{display:block;margin-top:6px}
   .bn-last{display:none}}   /* the phone's first screen is for the coins; the last trade is in «Журнал» one tap away */
 .tag.up{background:var(--up-tint);color:var(--up-t)}.tag.lo{background:var(--lo-tint);color:var(--lo-t)}.tag.sq{background:var(--accbg);color:var(--acc-t)}
 .tag.upc{background:var(--sig-up);color:#fff}.tag.loc{background:var(--sig-lo);color:#fff}
@@ -1045,14 +1049,16 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 .dchip{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
 .dchip.pos{background:var(--lo-tint)}.dchip.neg{background:var(--up-tint)}
 .insight{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px;color:var(--text);line-height:1.5}.insight svg{color:var(--blue);margin-top:2px}
-/* live freshness: pulsing dot + ticking "updated N s ago" */
+/* live freshness: the ticking "updated N s ago". One green dot a screen (the owner 23.12): here only in the market's header, elsewhere
+   the dot comes with trouble (stale); nothing blinks */
 .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
-.live i{width:7px;height:7px;border-radius:50%;background:var(--lo);flex:0 0 auto;animation:livep 2.4s infinite}
-.live.stale{color:var(--acc-t)}.live.stale i{background:var(--acc);animation:none}.live.wait i{background:var(--faint);animation:none}
-@keyframes livep{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
-@media (prefers-reduced-motion:reduce){.live i{animation:none}}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--lo);flex:0 0 auto}:is(#bwhy,#jdesc,.srv-l) .live:not(.stale) i{display:none}
+.live.stale{color:var(--acc-t)}.live.stale i{background:var(--acc)}.live.wait i{background:var(--faint)}
 /* why the bot is idle */
 .bh-why{margin-top:12px;padding:10px 12px;border-radius:var(--r);background:var(--accbg);border:1px solid var(--warn-line);font-size:13px;line-height:1.5}
+@media(max-width:700px){:is(#bwhy,#jdesc) .bh-why{padding:12px 14px;border:0;background:var(--s1);color:var(--mute)}}   /* waiting is no warning: grey, as on a computer */
+/* the reason under «Позиций нет» says itself that the bot waits */
+#jopen td:has(.bh-why>b) .jw-w{display:none}
 .bh-why b{color:var(--text)}
 .erscale{display:grid;gap:5px;max-width:380px;margin-top:10px;font-size:12px}
 .er-row{display:grid;grid-template-columns:36px minmax(0,1fr) 34px;gap:8px;align-items:center}.er-row>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -1306,6 +1312,12 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
    while loading too, so the header doesn't jump; a problem shows its words, also on a phone, where they wrap inside the row */
 .top .tools #guardPill{min-height:36px;background:transparent;box-shadow:none;border-color:transparent}
 #guardPill .dot{flex:none;width:7px;height:7px}#guardPill.ok .dot{box-shadow:none}
+/* all well: no dot (the owner 23.12). Where the button is a dot alone it keeps its place and is hidden until something is wrong; the
+   window opens from «Ещё» on a phone */
+#guardPill:is(.ok,.load):not([aria-expanded=true]) .dot{display:none}#guardPill:is(.ok,.load):not([aria-expanded=true]) #guardTxt{grid-column:1/-1}
+@media(max-width:1099.98px){:root:not([data-nav=rail]) .top .tools #guardPill:is(.ok,.load):not([aria-expanded=true]){display:none}}
+@media(max-width:767.98px){:root .top .tools #guardPill:is(.ok,.load):not([aria-expanded=true]){display:none}}
+@media(min-width:768px) and (max-width:1439.98px){:root[data-nav=rail] .top #guardPill:is(.ok,.load):not([aria-expanded=true]){visibility:hidden}}
 .top .tools #guardPill:is(.ok,.load){width:36px;min-width:36px;padding:0;justify-content:center;border-radius:var(--r)}
 .top .tools #guardPill[aria-expanded=true]:is(.ok,.load){background:var(--ui-selected);border-color:var(--line2)}
 @media (hover:hover){.top .tools #guardPill:is(.ok,.load):hover{background:var(--ui-selected);border-color:var(--line2)}}   /* no stuck pad after a tap (2.81) */
@@ -1933,9 +1945,6 @@ html.win-open{overflow:hidden}
   #mkStrip{padding:var(--sp2) var(--sp4);border-radius:10px}#mkStrip .botnow{line-height:17px}
   /* no line under the verdict: on a phone it ran full width along the bot card's top edge (canvas: hero, then the card) */
   #market .mk-verd{border-bottom:0}
-  /* the dot in its own column: a second line of the bot's state and «свеча через…» start under the text, not under the dot */
-  #mkStrip .botnow{position:relative;padding-left:20px}#mkStrip .bn-dot{position:absolute;left:0;top:4.5px;margin:0}
-  #mkStrip .mk-ev{padding-left:20px}
   .mk-ev .mk-evb{height:36px;margin:-4px 0 -10px;font-size:var(--fs-12);color:var(--faint)}.mk-ev .mk-evb>.i:first-child{display:none}
   /* chips stay 36 (a finger; the canvas draws 32) */
   #tb tr.row{padding:10px var(--sp4) 10px 58px;row-gap:2px}
@@ -2043,11 +2052,11 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
   .mk-mood{gap:6px}.mk-v{line-height:normal}
   .mk-reg{margin-top:-3px;line-height:normal;gap:0 7px}.mk-reg b{font-size:var(--fs-14)}
   #market #mkStrip{padding:9px 14px;margin-bottom:10px}
-  #mkStrip .botnow{padding-left:20px}@media(max-width:374.98px){#mkStrip #botNow{padding-right:16px}}   /* 360: the sum's even digits (3 px wider) keep the line one */
+  @media(max-width:374.98px){#mkStrip #botNow{padding-right:16px}}   /* 360: the sum's even digits (3 px wider) keep the line one */
   #mkStrip .mk-ev{margin-top:2px}
   .mk-ev .mk-evb{height:36px;margin:-10px 0 -11px;line-height:normal;font-weight:400}
-  /* the dot and the arrow stand in the middle of the card, not of its first line */
-  #mkStrip{position:relative}#mkStrip .botnow{position:static}#mkStrip .bn-dot{left:14px;top:50%;margin:-4px 0 0}#mkStrip .bn-main>b:first-child{font-weight:400}#mkStrip .mk-evb b{font-weight:400;color:var(--mute)}
+  /* the arrow stands in the middle of the card, not of its first line */
+  #mkStrip{position:relative}#mkStrip .bn-main>b:first-child{font-weight:400}#mkStrip .mk-evb b{font-weight:400;color:var(--mute)}
   #mkStrip :is(.botnow,.mk-ev){padding-right:20px}#mkStrip .mk-evb .mk-chev{position:absolute;right:14px;top:50%;width:16px;height:16px;margin:-8px 0 0;stroke-width:1.8}
   .top .tools :is(#cmdbtn,#ntf) svg.i{width:18px;height:18px}
   #market .mk-bar{padding:0 var(--sp4) var(--sp3);margin:0;gap:5px}   /* «4ч» is one of the chips (5 apart); «Фильтры» keeps 8 */
@@ -2058,7 +2067,7 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
   .mk-q[aria-pressed=true],.mk-q.on{background:var(--s3);color:var(--text)}
   .mk-q:not([aria-pressed=true]):not(.on){background:var(--s2);color:var(--mute)}
   .mk-more #more{width:var(--hc);height:var(--hc-s);border:0}
-  .mk-pw:has(>.mk-ttf){flex:none}.mk-ttf .i{display:none}.mk-ttf b::after{content:" ▾"}.mk-more #more svg.i{width:17px;height:17px}#more .wd{display:none}#more .ph{display:inline}.mk-q .mk-qn{font-family:var(--mono);margin-left:2px}#qAll{display:none}   /* the board's phone chip says «Все» alone */
+  .mk-pw:has(>.mk-ttf){flex:none}.mk-ttf .i{display:none}.mk-ttf b::after{content:"";display:inline-block;margin-left:2px;vertical-align:-1px;width:10px;height:10px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}.mk-more #more svg.i{width:17px;height:17px}#more .wd{display:none}#more .ph{display:inline}.mk-q .mk-qn{font-family:var(--mono);margin-left:2px}#qAll{display:none}   /* the board's phone chip says «Все» alone */
   .mk-more #more::after{content:"";position:absolute;inset:-2px 0}   /* 36 for a finger (the pills: the coarse rule below) */
   .mk-more #more{position:relative}
   #market #mtable{border-top:1px solid var(--line)}
@@ -2382,7 +2391,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 .btpre button{height:var(--h);font-size:13px;white-space:nowrap}
 .btfold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px;font-size:var(--fs-13);color:var(--mute)}
 .btfold>summary::-webkit-details-marker{display:none}.btfold>summary>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btfold>summary::after{content:"▾";flex:none}.btfold[open]>summary::after{content:"▴"}.btfold[open]>summary{margin-bottom:10px}
+.btfold>summary::after{content:"";flex:none;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}.btfold[open]>summary::after{transform:rotate(180deg)}.btfold[open]>summary{margin-bottom:10px}
 @media(hover:hover){.btfold>summary:hover{color:var(--text)}}
 
 .btacts{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--line)}#btRun{height:44px;font-size:var(--fs-14);font-weight:500}#btSave{height:var(--h);font-size:var(--fs-13)}
@@ -2408,7 +2417,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
 .btchk-s button,.btrand button{position:relative;height:auto;min-height:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;font-size:12px;line-height:normal;color:var(--text);text-decoration:underline;text-underline-offset:3px}
 .btchk-s button::after,.btrand button::after{content:"";position:absolute;inset:-12px -10px}
 .btwhy{font-size:var(--fs-13);line-height:1.5}.btwhy>summary{position:absolute;top:12px;right:14px;list-style:none;cursor:pointer;padding:6px;border-radius:6px;font-size:12px;line-height:normal;color:var(--mute)}
-.btwhy>summary::-webkit-details-marker{display:none}.btwhy>summary span{display:none}.btwhy>summary::after{content:" ▾"}.btwhy[open]>summary::after{content:" ▴"}@media(hover:hover){.btwhy>summary:hover{color:var(--text)}}
+.btwhy>summary::-webkit-details-marker{display:none}.btwhy>summary span{display:none}.btwhy>summary::after{content:"";display:inline-block;margin-left:4px;vertical-align:-2px;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}.btwhy[open]>summary::after{transform:rotate(180deg)}@media(hover:hover){.btwhy>summary:hover{color:var(--text)}}
 #btWhy{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 .bthold{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}.bthold .tablewrap{flex:1 1 320px;min-width:0}
 .btwhy:not([open]){margin-top:-12px}#btWarn{display:grid;gap:8px}#btWarn:empty{display:none}#btWarn .banner{margin:0}
@@ -2462,7 +2471,7 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
   .btform label:not(.inline){gap:6px;line-height:normal}.btform label.inline{margin:0}
   .btform .fields :is(select,input:not([type=checkbox])){width:100%!important;height:36px;padding:0 12px;background-color:var(--s1);border:1px solid var(--line2);border-radius:6px;font-size:var(--fs-14)}
   .btform select{-webkit-appearance:none;appearance:none;background-image:none}#btStratL{position:relative}#btStrat{padding-right:32px!important}
-  #btStratL::after{content:"▾";position:absolute;right:13px;bottom:0;line-height:36px;font-size:14px;color:var(--faint);pointer-events:none}
+  #btStratL::after{content:"";position:absolute;right:12px;bottom:12px;color:var(--faint);pointer-events:none;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
   .btform .fields:has(#btStrat){grid-template-columns:1.4fr 1fr 1fr}#btStratL,#btCustomL{grid-column:1/-1}
   /* a study idea's own settings: two in a row, the channel's three under them */
   .btform .fields:has(#btStrat):has(>:is(.btfib,.btob,.btfvg):not(.hidden)){grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -3149,7 +3158,7 @@ body:has(>.drw:not(.hidden)) #toasts{z-index:85}
 .drwbox input[type=number],.tgq select,.tgm .inp{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .drwbox input[type=number]{-moz-appearance:textfield;appearance:textfield}.drwbox input[type=number]::-webkit-inner-spin-button{display:none}
 .drwbox select{-webkit-appearance:none;appearance:none;text-overflow:ellipsis}.drwbox .pff select{padding-right:26px}
-.pff:has(>select:not(.hidden))::after{content:"▾";position:absolute;right:12px;bottom:0;font-size:var(--fs-12);line-height:var(--fh);color:var(--faint);pointer-events:none}
+.pff:has(>select:not(.hidden))::after{content:"";position:absolute;right:12px;bottom:calc((var(--fh) - 12px)/2);color:var(--faint);pointer-events:none;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
 /* states of the canvas «Состояния элементов»: a field's frame under the pointer --t3, pressed --t2; a pressed button --prs, no other shadow */
 @media(hover:hover){.drwbox :is(.pff,.tgq) :is(input,select):hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--faint)}}
 .drwbox :is(.pff,.tgq) :is(input,select):active:not(:disabled){box-shadow:inset 0 0 0 1px var(--mute)}
@@ -3384,7 +3393,8 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 .nil b{font-size:var(--fs-18);line-height:normal;font-weight:500;color:var(--text)}.nil p{margin:0;font-size:var(--fs-14);line-height:1.5;color:var(--mute);text-wrap:pretty}
 .nil-a{display:flex;flex-wrap:wrap;gap:8px;font-variant-numeric:normal}.nil-a button{font-variant-numeric:inherit}
 :is(.nil-a,.tbl-err) button:not(.x){height:36px;margin:0;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s3);box-shadow:none;font-size:var(--fs-13);font-weight:500;color:var(--text);display:inline-flex;align-items:center;justify-content:center}
-.nil-a button[data-nil=prof]:not(.x){background:transparent;color:var(--mute);font-weight:400}
+.nil-a button[data-nil=prof]:not(.x){background:transparent;color:var(--mute);font-weight:400}#jclosedP td.tbl-empty .nil-a:not(.col)>button[data-nil=prof]:first-child{margin-left:-14px}   /* its words stand on the text's edge */
+#jclosedP table:has(.nil) thead{display:none}   /* no trades at all: no columns to name */
 .nil-a.col{flex-direction:column;width:260px;max-width:100%}.nil-a.col button:not(.x){height:40px}.nil-a button.primary:not(.x){background:var(--acc);color:var(--on-acc)}
 @media(hover:hover){:is(.nil-a,.tbl-err) button:not(.primary,.x):hover{box-shadow:inset 0 0 0 100px var(--hov);color:var(--text)}.nil-a button.primary:not(.x):hover{background:var(--acc-h)}}
 /* pressed (canvas «Состояния элементов»): a step more than under the pointer; these buttons take the common shadow off, the rule for :active went with it */
@@ -3419,7 +3429,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #navSheet .nv-me{display:flex;align-items:center;gap:14px;height:auto;margin-top:4px;padding:14px 16px;border-radius:var(--r-l);background:var(--s1)}
   .nv-av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--s3);color:var(--mute)}.nv-av b{font-size:17px;font-weight:500}
   .nv-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.nv-t b{font-size:var(--fs-16,16px);line-height:20px;font-weight:500;overflow-wrap:anywhere}.nv-t span{font-size:var(--fs-12);line-height:16px;color:var(--faint)}
-  .nv-me>i{font-style:normal;font-size:16px;color:var(--faint)}
+  .nv-me>svg.i{color:var(--faint)}
   .nv-g{border-radius:var(--r-l);background:var(--s1);overflow:hidden}
   #navSheet .nv-g button{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;border-radius:0;font-size:var(--fs-15)}
   #navSheet .nv-g button+button{height:53px;border-top:1px solid var(--line)}#navSheet .nv-g button{white-space:nowrap}@media(max-width:340px){#navSheet .nv-g button{gap:8px}#navSheet .nv-g svg.i{margin-right:6px}#navSheet .nv-g .dot{margin-right:12px}}
@@ -3553,7 +3563,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #jcards .hbal .hv{margin:0;font-size:40px;line-height:1;font-weight:400;letter-spacing:-.02em;font-variant-numeric:normal}#jcards .hv .cur{font-weight:400;color:var(--faint);opacity:1;margin:0}#jcards .hv .cents{font-size:24px;letter-spacing:inherit;color:var(--mute)}
   #jcards .hchg{display:block;font-size:var(--fs-13);line-height:17px;color:var(--mute)}#jcards .hchg .num{font-family:var(--mono);font-weight:400}#jcards .hchg .num:not(.pos){color:var(--text)}
   #jcards button.hne{display:flex;align-items:flex-start;gap:10px;width:100%;height:auto;margin:0;padding:12px 14px;border:0;border-radius:var(--r);background:var(--warn-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 22%,transparent);
-    font-size:var(--fs-13);line-height:1.45;text-align:left;white-space:normal}#jcards button.hne b{flex:1;font-size:var(--fs-13);line-height:1.45;margin:0;font-weight:500;color:var(--acc)}#jcards button.hne span{font-weight:400;color:var(--faint)}
+    font-size:var(--fs-13);line-height:1.45;text-align:left;white-space:normal}#jcards button.hne b{flex:1;font-size:var(--fs-13);line-height:1.45;margin:0;font-weight:500;color:var(--acc)}#jcards button.hne svg.i{display:block;margin-top:3px;color:var(--faint)}
   #jcards .jq{height:150px;border-radius:var(--r)}#jcards .jq-ph svg{height:128px}#jcards .jq-ph .hcross{bottom:22px}
   .jq-ph .jq-w,.jq-ph .jq-ax{display:block}.jq-w{position:absolute;font:10px/13px var(--mono);color:var(--faint);white-space:nowrap;pointer-events:none}
   .jq-w:is(.lo,.no){border-radius:50%;box-sizing:border-box}.jq-w.lo{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;background:var(--up)}
@@ -3686,7 +3696,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #btCards .hside .tl{font-size:11px;line-height:15px;color:var(--faint);text-decoration:none}#btCards .hside b{font:400 var(--fs-16)/21px var(--mono);letter-spacing:normal;color:var(--text)}#btCards .hside b.ph-pos{color:var(--lo)}
   #btSet:not(:empty){display:block}#btSet>span{display:block;padding-bottom:4px;font-size:var(--fs-12);line-height:16px;color:var(--faint)}
   #btSet button{display:flex;align-items:center;gap:4px;width:100%;height:auto;min-height:43px;padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;font-size:var(--fs-14);line-height:18px;font-weight:400;text-align:left;color:var(--text)}
-  #btSet b{flex:none;font-weight:400}#btSet button span{flex:1;min-width:0;margin-left:12px;font-size:var(--fs-13);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--faint)}#btSet i{font-style:normal;font-size:var(--fs-13);color:var(--faint)}
+  #btSet b{flex:none;font-weight:400}#btSet button span{flex:1;min-width:0;margin-left:12px;font-size:var(--fs-13);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--faint)}#btSet svg.i{color:var(--faint)}
   /* the two buttons over the bottom bar, while there is a result */
   #backtest .btsum,#backtest.bt-fold .btsum{display:none}
   #backtest:has(#btOut:not(.hidden)) .btsum{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:39;display:flex;flex-wrap:nowrap;gap:8px;margin:0;padding:12px 16px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg)}
@@ -3855,7 +3865,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 #jmine .prof .radio{width:16px;height:16px;border:1.5px solid var(--faint);background:none}#jmine .prof.on .radio{border-color:var(--text);background:var(--text);box-shadow:inset 0 0 0 3px var(--s2)}
 .bpr-t{flex:1;min-width:0}.bpr-n{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}#jmine .prof b{font-weight:500}
 .bpr-n .tag{border:0;background:none;padding:0;color:var(--faint);font-weight:400;font-size:var(--fs-12)}
-.bpr-on{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-12);color:var(--mute)}.bpr-on.live{color:var(--lo-t)}.bpr-on.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lo)}
+.bpr-on{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-12);color:var(--mute)}.bpr-on.live{color:var(--lo-t)}
 #jmine .prof .pplain{margin-top:4px;color:var(--mute);line-height:1.45;text-wrap:pretty}
 #jmine .prof .pa{gap:var(--sp1);align-items:center}#jmine .prof .pa button{height:32px;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:transparent;color:var(--mute);font-size:var(--fs-13);font-weight:400;box-shadow:none}
 @media(hover:hover){#jmine .prof .pa button:not(:disabled):hover{background:var(--hov);color:var(--text)}#jmine .prof .pa [data-pd]:not(:disabled):hover{color:var(--up-t)}}

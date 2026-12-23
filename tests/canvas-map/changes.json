@@ -39,5 +39,7 @@
     {"id":"u1","what":"список","board":"main article >> nth=1 >> ul","site":"#changelog > .cl-item >> nth=1 >> ul","rel":"a1","props":["x","w","pad","gap"]},
     {"id":"new","what":"«новое»","board":"main article >> nth=0 >> h2 + span","site":"#changelog > .cl-item >> nth=0 >> .cl-new","rel":"a0","props":["y","h","pad","radius","bg","color","fs","fw","text"]}
   ],
-  "known": []
+  "known": [
+    {"row":"tg","prop":"text","owner":"2026-12-23","why":"стрелка — иконка, а не символ шрифта («Да, все семь»)"}
+  ]
 }

@@ -441,7 +441,7 @@ function attachZoom(cv, api) {
   // api.bare: the coin card's charts (canvas: no buttons on them) — the wheel, the fingers and the keys; only the way back to the latest candle
   bar.innerHTML = (api.bare ? '' : `<button data-z="out" title="Отдалить (−)" aria-label="Отдалить">−</button><button data-z="in" title="Приблизить (+)" aria-label="Приблизить">+</button>`
     + `<button data-z="reset" title="Обычный вид (0 или двойной клик)" aria-label="Обычный вид">⟲</button>` + (api.tools || ''))
-    + `<button data-z="latest" class="ct-latest" title="К последней свече (End)" aria-label="К последней свече"><span class="ctl-t">к последней свече </span>→</button>`;   // a phone's charts keep the arrow only
+    + `<button data-z="latest" class="ct-latest" title="К последней свече (End)" aria-label="К последней свече"><span class="ctl-t">к последней свече </span><svg class="i go-i" aria-hidden="true"><use href="#i-go"/></svg></button>`;   // a phone's charts keep the arrow only
   cv.parentElement.appendChild(bar);
   // "to the latest candle" shows up only when the view has been scrolled into the past
   const sync = () => { const st = api.state(); bar.classList.toggle('away', !!st?.geo && range(st).endOff > 2); };

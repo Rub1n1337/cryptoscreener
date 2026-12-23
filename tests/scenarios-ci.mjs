@@ -782,7 +782,7 @@ scenario('journal-server-live', async () => {
   await until(A, () => !document.querySelector('#srv .strip .err'), null, 'the cells follow the new runs');
   eq([was.share < 60, was.open, await seen()], [true, true, { red: 0, share: 100, open: true, mark: true }], 'cells and share moved, the details open, the journal not redrawn');
   await click(A, '.jm[data-m=mine]'); await quiet(A);
-  ok(await A.evaluate(() => !document.querySelector('#srv').classList.contains('hidden')), 'the server\'s status on «Мой бот» too');
+  ok(await A.evaluate(() => document.querySelector('#srv').classList.contains('hidden')), 'the shared bot\'s server isn\'t shown on «Мой бот»');
 });
 
 // the shared journal that doesn't arrive (canvas «TradesStates»): placeholders, then «Журнал не загрузился», «Повторить» brings it

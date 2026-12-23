@@ -165,7 +165,7 @@ function btFold(on) {
   $('#btSet').innerHTML = `<span>Что проверяли</span>` + [['btStrat', 'Идея входа', $('#btSumT').textContent],
     ['btTop', 'Монеты и период', [s.custom ? 'свой список' : `Топ-${s.top}`, r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`, opt('#btTf', s.tf)].join(' · ')],
     ['btStart', 'Деньги и выход', [`$${Math.round(r.start).toLocaleString('ru')}`, `${+(s.risk * 100).toFixed(2)}%`, ...(s.strategy === 'fib' ? [] : [s.rr ? `1 : ${s.rr}` : 'к центру'])].join(' · ')]]
-    .map(([k, t, v]) => `<button data-bs="${k}"><b>${t}</b><span>${v}</span><i aria-hidden="true">›</i></button>`).join('');
+    .map(([k, t, v]) => `<button data-bs="${k}"><b>${t}</b><span>${v}</span><svg class="i go-i" aria-hidden="true"><use href="#i-next"/></svg></button>`).join('');
   sec.classList.add('bt-fold'); $('#btSumEdit').setAttribute('aria-expanded', 'false');
 }
 // one line under «Идея входа»: what the chosen idea does (as wants / modeOf in math.js)
