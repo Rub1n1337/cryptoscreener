@@ -212,7 +212,7 @@ input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-
 svg.i{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:var(--lw-icon);stroke-linecap:round;stroke-linejoin:round}   /* the boards: 1.8; a rule that makes an icon 14 px or smaller also sets --lw-icon-s (2) */
 /* the arrow after a button's words and the star of «Избранное» are drawn, not typed (the owner 23.12) */
 :root{--i-dn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
-svg.i.go-i.go-i{width:14px;height:14px;margin-left:4px;vertical-align:-.17em}:is(.hne,.nv-me,.bn-go,#btSet button)>svg.i.go-i.go-i{margin-left:0}svg.i.st-i{width:11px;height:11px;margin-right:-1px;fill:currentColor;vertical-align:-1px}
+svg.i.go-i.go-i{width:14px;height:14px;margin:-2px 0 -2px 4px;vertical-align:-.17em}.bn-go>svg.i.go-i.go-i{margin-left:0}.lnext>svg.i.go-i.go-i{margin:-2px -2px -2px 2px}:is(.hne,.nv-me,#btSet button)>svg.i.go-i.go-i{margin:0 -4px}svg.i.st-i{width:11px;height:11px;margin-right:-1px;fill:currentColor;vertical-align:-1px}
 .tp-s>.dn::after{content:"";display:inline-block;margin-left:3px;vertical-align:-2px;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
 
 /* ---------- top bar ---------- */
@@ -3563,7 +3563,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #jcards .hbal .hv{margin:0;font-size:40px;line-height:1;font-weight:400;letter-spacing:-.02em;font-variant-numeric:normal}#jcards .hv .cur{font-weight:400;color:var(--faint);opacity:1;margin:0}#jcards .hv .cents{font-size:24px;letter-spacing:inherit;color:var(--mute)}
   #jcards .hchg{display:block;font-size:var(--fs-13);line-height:17px;color:var(--mute)}#jcards .hchg .num{font-family:var(--mono);font-weight:400}#jcards .hchg .num:not(.pos){color:var(--text)}
   #jcards button.hne{display:flex;align-items:flex-start;gap:10px;width:100%;height:auto;margin:0;padding:12px 14px;border:0;border-radius:var(--r);background:var(--warn-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 22%,transparent);
-    font-size:var(--fs-13);line-height:1.45;text-align:left;white-space:normal}#jcards button.hne b{flex:1;font-size:var(--fs-13);line-height:1.45;margin:0;font-weight:500;color:var(--acc)}#jcards button.hne svg.i{display:block;margin-top:3px;color:var(--faint)}
+    font-size:var(--fs-13);line-height:1.45;text-align:left;white-space:normal}#jcards button.hne b{flex:1;font-size:var(--fs-13);line-height:1.45;margin:0;font-weight:500;color:var(--acc)}#jcards button.hne svg.i{display:block;margin:3px -4px 0;color:var(--faint)}
   #jcards .jq{height:150px;border-radius:var(--r)}#jcards .jq-ph svg{height:128px}#jcards .jq-ph .hcross{bottom:22px}
   .jq-ph .jq-w,.jq-ph .jq-ax{display:block}.jq-w{position:absolute;font:10px/13px var(--mono);color:var(--faint);white-space:nowrap;pointer-events:none}
   .jq-w:is(.lo,.no){border-radius:50%;box-sizing:border-box}.jq-w.lo{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;background:var(--up)}
