@@ -3585,7 +3585,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #journal #jopen tr.row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"coin side . pnl x" "m m m r x";gap:3px 0;padding:11px 0;border:0;border-top:1px solid var(--line);font-size:var(--fs-14)}
   #journal #jopen tr.row td{display:none;max-width:none}#journal #jopen tr.row td:nth-child(3){margin-left:4px}#journal #jopen tr.row td:is(:nth-child(9),:nth-child(10)){justify-self:end;margin-left:6px}#journal #jopen tr.row td:is(:nth-child(2),:nth-child(3),:nth-child(9),:nth-child(10),.jm2){display:block!important}
   #journal #jopen td:nth-child(3){font-size:var(--fs-14);font-weight:400}#journal #jopen td:nth-child(9){font-family:var(--mono);font-weight:400}#journal #jopen td:nth-child(10){font-family:var(--mono);font-size:var(--fs-12);color:var(--mute)}
-  #journal #jopen td.jm2{grid-area:m;font-size:var(--fs-12);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#jopen td.jm2 span:nth-child(n+4){display:none}
+  #journal #jopen td.jm2{grid-area:m;font-size:var(--fs-12);color:var(--faint);white-space:normal}#jopen td.jm2 span{white-space:nowrap}#jopen td.jm2 span:nth-child(n+4){display:none}
   #journal #jopen tr.row td.jx:has(button){display:block!important;grid-area:x;align-self:center}#jopen td.jx button{height:38px;margin-left:8px;padding:0 14px;border:0;background:var(--s2);font-size:var(--fs-13);font-weight:400}
   #journal :is(#jopen,#jclosed) .coin i{display:none}#journal :is(#jopen,#jclosed) .coin b{font-size:var(--fs-14);font-weight:500}
   #journal #jopen tr:not(.row) td{padding:12px 14px;border-radius:var(--r);background:var(--s1);font-size:var(--fs-13);line-height:1.45;color:var(--mute)}#jopen td .bh-why{display:inline;margin:0;padding:0;border:0;background:none;color:inherit}#jopen td #bwhy .bh-why{display:block;margin-top:8px}
@@ -3632,7 +3632,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #btStratL::after{content:"";position:absolute;right:9px;bottom:calc(var(--h)/2 - 1px);width:6px;height:6px;box-sizing:border-box;border:solid var(--text);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}}
 /* 320: the month's line stays one: it runs into the arrows' empty sides (above), and with thousands of dollars the last word goes */
 @media(max-width:359.98px){.tcal-sum.lg i{display:none}:is(#jcalW,#btCalW) .tcal-head{margin:0 -10px 5px}}
-@media(max-width:359.98px){#jcalW,#btCalW{margin:0 -4px}#journal #jopen td.jm2{white-space:normal}}
+@media(max-width:359.98px){#jcalW,#btCalW{margin:0 -4px}#journal #jopenP .ptitle:has(#jcloseAll:not(.hidden)){font-size:var(--fs-13)}#jcloseAll{padding:0 10px}}
 /* «По монетам» at 320: the search beside two pills has room for the word alone */
 @media(max-width:359.98px){[data-v=coins] :is(#jfilters,#btFilters) .search input{padding:0 4px 0 14px}[data-v=coins] :is(#jfilters,#btFilters) :is(.tp-res,.tp-cs){padding:0 10px}[data-v=coins] :is(#jfilters,#btFilters) .search svg.i{display:none}}
 /* the calendar at the board's measures */
