@@ -492,7 +492,12 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('focusout', e => { if (e.target.matches?.('.hchart[data-eq]') && !EQH.sticky) eqHide(e.target); });
 $('#mclose').onclick = closeModal;
-$('#mnav').onclick = e => { const b = e.target.closest('[data-mnav]'); if (b && cardNav && b.getAttribute('aria-disabled') !== 'true') cardNav.go(cardNav.ids[navAt() + +b.dataset.mnav]); };
+$('#mnav').onclick = e => { const b = e.target.closest('[data-mnav]'); if (!b || !cardNav || b.getAttribute('aria-disabled') === 'true') return;
+  // a position closed under the open card is no longer in its list: step over it; none left that way — the button is at its end
+  const nav = cardNav, d = +b.dataset.mnav; let j = navAt() + d;
+  for (; j >= 0 && j < nav.ids.length; j += d) { nav.go(nav.ids[j]); if (cardNav !== nav) return; }   // another card is open
+  { b.setAttribute('aria-disabled', 'true'); b.title = 'Дальше в этом списке сделок нет'; }
+};
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#modal'))) { e.preventDefault(); closeModal(); } });   // not under the profile or a question
 // Tab stays inside the open card instead of walking the page behind it

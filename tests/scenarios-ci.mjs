@@ -1714,6 +1714,10 @@ scenario('trade-neighbours', async () => {
   await click(A, '#jclosed tr.row'); await quiet(A); await until(A, () => !document.querySelector('#modal').getAnimations({ subtree: true }).length, null, 'the card has opened'); eq(await nav(), [false, true], 'the first one'); const t0 = await ttl(), b0 = await box(); ok(/BTC/.test(t0), t0);
   for (const [k, want] of [['1', /ETH/], ['1', /SOL/], ['-1', /ETH/]]) { await A.click(`[data-mnav="${k}"]`); await quiet(A); ok(want.test(await ttl()), 'the neighbour: ' + await ttl()); eq(await box(), b0, 'the button stays under the pointer'); }
   eq(await A.evaluate(() => document.activeElement.dataset.mnav), '-1', 'the focus stays'); await A.keyboard.press('Escape'); await quiet(A); eq(await A.evaluate(() => document.querySelector('#modal').classList.contains('hidden')), true, 'closed');
+  // a trade that has left the list under the open card is stepped over; none left — the button is at its end
+  await click(A, '#jclosed tr.row'); await quiet(A); await A.evaluate(async () => { const { SJ } = await import('/app/bot.js'); window.__closed = SJ.closed; SJ.closed = SJ.closed.filter(x => x.id !== 't1'); });
+  await A.click('[data-mnav="1"]'); await quiet(A); ok(/SOL/.test(await ttl()), 'over the one that is gone: ' + await ttl()); await A.evaluate(async () => { const { SJ } = await import('/app/bot.js'); SJ.closed = window.__closed.filter(x => x.id === 't2'); });
+  await A.click('[data-mnav="1"]'); await quiet(A); ok(/SOL/.test(await ttl()) && !(await nav())[1], 'nothing further: the button says so'); await A.evaluate(async () => { (await import('/app/bot.js')).SJ.closed = window.__closed; }); await A.keyboard.press('Escape'); await quiet(A);
   // the list as it is filtered; its last trade
   await A.fill('#jq', 'eth'); await quiet(A); await A.evaluate(() => [...document.querySelectorAll('#jclosed tr.row')][0].click()); await quiet(A); await A.click('[data-mnav="1"]'); await quiet(A); ok(/ETH/.test(await ttl()), 'only the found coins'); await A.keyboard.press('Escape');
   // the file for Excel: the filter's trades, a table a Russian Excel opens, no formulas out of texts
