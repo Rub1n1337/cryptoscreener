@@ -7,9 +7,22 @@
 // A trade is profitable as in the cards above (M.journalStats): pnl > 0, the rest are losses; in the summary the filter goes
 // by the coin's total, and an opened coin lists all its trades — the filter picks coins, it does not cut their trades. The
 // calendar shows the trades the search and the filter leave. Days are by the browser's clock, like the times in the rows (dt).
-import {$, coin, cl, usd, rr, fp, dt, dur, reasonTag, normQ, base, esc, savedSort, load, save, isPhone, plural, winOpen, winClosed, winTop} from './core.js';
+import {$, coin, cl, usd, rr, fp, dt, dur, reasonTag, normQ, base, esc, savedSort, load, save, isPhone, toast, placeWas, plural, winOpen, winClosed, winTop} from './core.js';
 
 const FIRST = 20, MORE = 50, C_FIRST = 10, C_MORE = 20;   // rows at once: a list of a thousand trades is 50 screens to get past (owner 22.12); a coin's own trades the same
+const SHOWN = {};   // rows shown by each panel (viewKey), for the place kept over a reload (app/main.js)
+// «Скачать для Excel»: a semicolon, a decimal comma and the BOM are what a Russian Excel opens as a table with Cyrillic
+const num = (v, d = 10) => v != null && isFinite(v) ? Number(v).toLocaleString('ru', {useGrouping:false, maximumFractionDigits:d}).replace('−', '-') : '';
+const when = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const CSV = [['Монета', x => base(x.sym)], ['Сторона', x => x.side], ['Открыта', x => when(x.time)], ['Закрыта', x => when(x.tclose)], ['Длительность, ч', x => num(x.hold / 36e5, 2)], ['Вход', x => num(x.entry)], ['Выход', x => num(x.exit)],
+  ['Стоп', x => num(x.sl)], ['Тейк', x => num(x.tp)], ['Монет', x => num(x.qty, 8)], ['Размер, $', x => num(x.entry * x.qty, 2)], ['PnL до комиссий, $', x => num(x.gross, 4)], ['Комиссия, $', x => num(x.fee, 4)], ['PnL, $', x => num(x.pnl, 4)],
+  ['R', x => num(x.r, 3)], ['Причина выхода', x => x.reason || ''], ['Сила', x => num(x.score ?? x.snap?.score, 0)]];
+const csvCell = v => { const s = /^[=+@\t\r]/.test(v) ? "'" + v : v; return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };   // text that Excel would take for a formula stays text
+const csvOf = list => '\ufeff' + [CSV.map(c => c[0]), ...list.map(x => CSV.map(c => c[1](x)))].map(r => r.map(csvCell).join(';')).join('\r\n');
+function csvSave(list) {
+  const a = document.createElement('a'), u = URL.createObjectURL(new Blob([csvOf(list)], {type:'text/csv;charset=utf-8'}));
+  a.href = u; a.download = `sigma-radar-trades-${when(Date.now()).slice(0, 10)}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
 const C_SORTS = {sym:['Монета', 'А → Я', 'Я → А'], n:['Сделок'], win:['Прибыльных'], loss:['Убыточных'], pnl:['PnL'], r:['R']};
 const S_NAME = {tclose:'дата', sym:'монета', side:'сторона', entry:'вход', exit:'цена выхода', size:'размер', reason:'выход', hold:'длительность', gross:'PnL до комиссий', fee:'комиссия', pnl:'PnL', r:'R'};
 const L_SORTS = [['tclose:-1', 'Новые сначала'], ['tclose:1', 'Старые сначала'], ['pnl:-1', 'PnL: больше сначала'], ['pnl:1', 'PnL: меньше сначала'], ['r:-1', 'R: больше сначала'], ['r:1', 'R: меньше сначала'], ['score:-1', 'Сила: больше сначала'], ['sym:1', 'Монета: А → Я']];
@@ -73,6 +86,7 @@ function sheetHide() {
     if (to) /** @type {HTMLElement} */ (to).focus({preventScroll:true});
   }));
 }
+const rowIds = b => [...b.parentElement.querySelectorAll('[data-id]')].map((/** @type {HTMLElement} */ x) => x.dataset.id);   // the list a row stands in
 let sheetWired = false;
 function sheetWire() {
   if (sheetWired) return; sheetWired = true;
@@ -80,8 +94,8 @@ function sheetWire() {
   $('#tcalSheet').addEventListener('click', e => {
     if (e.target.id === 'tcalSheet') return sheetHide();
     const b = e.target.closest('.tday-r'); if (!b) return;
-    const open = sheetOpen, id = b.dataset.id;
-    sheetHide(); open?.(id);   // the card opens at once and reuses the sheet's history step (winOpen): «Назад» closes the card
+    const open = sheetOpen, id = b.dataset.id, ids = rowIds(b);
+    sheetHide(); open?.(id, ids);   // the card opens at once and reuses the sheet's history step (winOpen): «Назад» closes the card
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#tcalSheet')) && $('#cmdk').classList.contains('hidden')) { e.preventDefault(); sheetHide(); } });   // also with the focus on the page, after a tap on the text
 }
@@ -98,7 +112,7 @@ function tradesPanel(cfg) {
   const cols = cfg.score ? 13 : 12;
   let [sort, dir] = cfg.sortKey ? savedSort(cfg.sortKey, cfg.el.head, ['tclose', -1]) : ['tclose', -1];
   const v0 = load('sr_tview', {})?.[cfg.viewKey];
-  const st = {res:'', view:VIEWS.includes(v0) ? v0 : 'list', cSort:'n', cDir:-1, coin:null, n:FIRST, cn:C_FIRST, mon:'', list:[], month:null, day:null};
+  const st = {res:'', view:VIEWS.includes(v0) ? v0 : 'list', cSort:'n', cDir:-1, coin:null, n:Math.max(FIRST, +placeWas?.n?.[cfg.viewKey] || 0), cn:C_FIRST, mon:'', list:[], out:() => [], month:null, day:null};
   sheetWire();
   // a phone (JournalPhone, CalJ390, CoinsOpen, BacktestTradesPhone): the result, the view and the order are chosen from quiet pills — a select under
   // the pill's own words, so its width follows the choice and the phone shows its own list
@@ -109,6 +123,13 @@ function tradesPanel(cfg) {
   if (cfg.bar) P.mon = pill('tp-mon', 'Месяц', []);
   E.filters.append(...Object.values(P)); P.cs.querySelector('select').remove(); P.cs.append(E.csort);
   const say = (p, v, txt) => { const s = p.querySelector('select'); if (v != null) s.value = v; p.firstElementChild.textContent = txt || s.selectedOptions[0]?.textContent || ''; p.firstElementChild.classList.toggle('dn', !(txt && p === P.cs)); };   // the coins' order is «PnL ↓» (CoinsOpen)
+  const dl = document.createElement('button');
+  dl.className = 'icon tp-dl hidden'; dl.type = 'button'; dl.title = 'Скачать показанные сделки файлом для Excel (CSV)'; dl.setAttribute('aria-label', 'Скачать сделки для Excel'); dl.innerHTML = '<svg class="i"><use href="#i-dl"/></svg>';
+  dl.onclick = () => { const t = st.out(); t.length ? csvSave(t) : toast('Скачивать нечего', 'По этому фильтру сделок нет.', 'info'); };
+  E.panel.querySelector('.ptitle').append(dl);
+  // the journal has no such title on a phone, and its row of filters is full: there it is a button under the list
+  const dlp = cfg.bar && document.createElement('button');
+  if (dlp) { dlp.type = 'button'; dlp.className = 'tp-dlp hidden'; dlp.innerHTML = '<svg class="i"><use href="#i-dl"/></svg>Скачать для Excel'; dlp.onclick = () => dl.click(); E.panel.append(dlp); }
   const up = cfg.bar && document.createElement('button');
   if (up) {
     up.className = 'icon tp-up'; up.type = 'button'; up.title = 'Наверх'; up.setAttribute('aria-label', 'Наверх'); up.innerHTML = '<svg class="i"><use href="#i-chev"/></svg>'; up.onclick = () => scrollTo({top:0});
@@ -219,6 +240,9 @@ function tradesPanel(cfg) {
     const list = src.filter(x => (!q || base(x.sym).includes(q)) && (!st.res || (x.pnl > 0) === (st.res === 'win')));
     E.shown.classList.toggle('hidden', !on);
     E.shown.innerHTML = on ? `<span class="mute"><span class="sh-w">Показано </span><b>${list.length.toLocaleString('ru')}</b> из ${(coins ? src : all).length.toLocaleString('ru')}${coins ? ' ' + plural(src.length, ['монеты', 'монет', 'монет']) : ''}</span><button class="chip clear" data-tclear>Сбросить</button>` : '';
+    // what is on screen as trades: the list in its order, the calendar's month, the trades of the coins left
+    dl.classList.toggle('hidden', !all.length); if (dlp) dlp.classList.toggle('hidden', !all.length); SHOWN[cfg.viewKey] = st.n;
+    st.out = () => coins ? tr.filter(x => list.some(g => g.sym === x.sym)) : cal ? list.filter(x => mIdx(x.tclose) === st.month) : list;
     if (cal) { E.calW.innerHTML = calHtml(list, all); return; }
     // nothing left: what was looked for is named, so the trades don't look lost
     const kind = st.res === 'win' ? 'прибыльных ' : st.res === 'loss' ? 'убыточных ' : '';
@@ -276,9 +300,12 @@ function tradesPanel(cfg) {
     else if (e.target.closest('[data-tdays]')) { sort = 'tclose'; dir = -1; if (cfg.sortKey) save(cfg.sortKey, [sort, dir]); if (!isPhone()) E.q.focus({preventScroll:true}); }
     else if (e.target.closest('[data-tmore]')) { focus = `tr.row[data-id="${CSS.escape(String(st.list[st.n].id))}"]`; st.n += MORE; }   // the button goes away: on to the first new row
     else if (e.target.closest('[data-csmore]')) { focus = `.csub-r:nth-child(${st.cn + 1})`; st.cn += C_MORE; }
-    else if (e.target.closest('.csub-r,.tday-r')) { cfg.open(e.target.closest('.csub-r,.tday-r').dataset.id); return; }
+    else if (e.target.closest('.csub-r,.tday-r')) {
+      const b = e.target.closest('.csub-r,.tday-r');   // a coin's own trades: all of them, not only the rows shown
+      cfg.open(b.dataset.id, b.matches('.csub-r') && st.coin ? st.out().filter(x => x.sym === st.coin).sort((a, c) => c.tclose - a.tclose).map(x => x.id) : rowIds(b)); return;
+    }
     else if (e.target.closest('tr.crow')) { const s = e.target.closest('tr.crow').dataset.coin; st.coin = st.coin === s ? null : s; st.cn = C_FIRST; focus = `tr.crow[data-coin="${CSS.escape(s)}"]`; }
-    else if (e.target.closest('tr.row[data-id]')) { cfg.open(e.target.closest('tr.row').dataset.id); return; }
+    else if (e.target.closest('tr.row[data-id]')) { cfg.open(e.target.closest('tr.row').dataset.id, st.list.map(x => x.id)); return; }
     else if (e.target.closest('[data-cal]')) { const d = +e.target.closest('[data-cal]').dataset.cal; st.month += d; st.day = null; focus = `[data-cal="${d}"]:not(:disabled)`; }
     else if (e.target.closest('[data-calgo]')) { st.month = +e.target.closest('[data-calgo]').dataset.calgo; st.day = null; focus = '[data-cal]:not(:disabled)'; }
     else if (e.target.closest('[data-calx]')) { const k = st.day; st.day = null; focus = `.tcal-d[data-day="${k}"]`; }
@@ -299,4 +326,4 @@ function tradesPanel(cfg) {
   return {render, reset, newData:() => { first(); st.coin = null; st.month = null; st.day = null; }};
 }
 
-export {tradesPanel, coinSums, sortBy, sortHead};
+export {SHOWN, csvOf, tradesPanel, coinSums, sortBy, sortHead};

@@ -536,8 +536,8 @@ function patchRows(html) {
 // the pointer over the table (a mouse): a minute's scan keeps the rows where they are, new numbers in place; the new order comes
 // when the pointer leaves (DESIGN-RULES п. 22). Sorting and filters by hand redraw at once
 let tbHover = false, tickRender = false, resortDue = false;
-// a phone scrolled down into the list: a minute's scan must not move the rows under the finger (the new order comes back at the top)
-const rowsHeld = () => isPhone() && $('#tb').getBoundingClientRect().top < innerHeight * 0.25;
+// a phone or a tablet scrolled down into the list: a minute's scan must not move the rows under the finger (the new order comes back at the top)
+const rowsHeld = () => isSheet() && $('#tb').getBoundingClientRect().top < innerHeight * 0.25;
 function renderTableNow() {
   // before the first scan: keep the skeleton; if it failed: say so and offer a retry, never an empty table
   if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b><i></i>Binance не ответил</b><span class="mute">${esc(scanErr[0].toUpperCase() + scanErr.slice(1))}. Повторим сами через минуту.</span><button data-retry>Повторить сейчас</button></div></td></tr>`; return; }
@@ -579,6 +579,7 @@ function renderTableNow() {
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
     + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px ${tickCls(r.sym, r.price)}">${pxHtml(r.price)}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
   html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
+  navSync();
 }
 
 // ---------- market chart ----------
@@ -594,7 +595,7 @@ let whyCopy = () => {};   // the full screen's panel «Разбор» (startLive
 let chx = null, chStart = null;   // the card's chart: app/chart-ch.js on the live charts' engine, once loaded (startCharts)
 async function loadChart(sym) {
   if (levelMode && sym && sym !== chartSym) setLevelMode(false);   // the level was meant for the coin that was on the chart
-  chartSym = sym || chartSym; save('sr_chart', chartSym);
+  chartSym = sym || chartSym; save('sr_chart', chartSym); navSync();
   if (hooks.page() === 'market') setHash();
   loadWalls();
   const req = ++chartReq, want = chartSym;
@@ -637,7 +638,7 @@ function chartFail(e) {
 // («загрузка…»); on a phone the table's timeframe beside the name instead (canvas «Монета на телефоне»). The star shows the favourite
 function cardTitle(sym, note, stale) {   // stale: the last refresh failed (a phone, which has no line under the name, says it there instead of the timeframe)
   const ch = `${METHOD_NAME[S.method]} ${S.N} / ${S.k}`;
-  $('#ctitle').innerHTML = coin(sym).replace(/<b>[^<]*<\/b><\/span>$/, `<span class="ct-t"><b>${pair(sym)}</b><em class="ct-tf">${TFL[S.tf] || S.tf}</em>`
+  $('#ctitle').innerHTML = coin(sym).replace(/<b>[^<]*<\/b><\/span>$/, `<span class="ct-t"><b>${pair(sym).replace('/USDT', '<span class="ct-q">/USDT</span>')}</b><em class="ct-tf">${TFL[S.tf] || S.tf}</em>`
     + `<small${stale ? ' class="st" title="Не удалось обновить: график и числа — с прошлого раза. Повторю сам через минуту"' : note ? '' : ` title="Как считается диапазон: модель «${METHOD_NAME[S.method]}», окно ${S.N} свечей, ширина ${S.k}σ. Меняется в настройках канала"`}>${note || ch}</small></span></span>`);
   cardStar(sym);
 }
@@ -930,16 +931,27 @@ function openSheet() {
 // A rotation to a wide screen (now) or reduced motion closes it at once
 function closeSheet(now) {
   if (levelMode) setLevelMode(false);
-  const done = () => { sheetOut = 0; document.body.classList.remove('sheet', 'sheet-out', 'sheet-full'); document.documentElement.style.overflow = ''; scrollTo({top:sheetY, behavior:'instant'}); betaSync(); };
+  const done = () => { sheetOut = 0; document.body.classList.remove('sheet', 'sheet-out', 'sheet-full'); document.documentElement.style.overflow = ''; scrollTo({top:sheetY, behavior:'instant'}); revealRow(chartSym); setTimeout(() => { if (!document.body.classList.contains('sheet')) revealRow(chartSym); }, 60); betaSync(); };   // twice: «Назад» puts the browser's own old scroll back after an immediate close
   if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) { clearTimeout(sheetOut); return done(); }
   if (sheetOut) return;
   document.body.classList.add('sheet-out');
   sheetOut = setTimeout(done, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-1')) || 160);
 }
+// a coin opened from elsewhere (the search, the radar, a notification) or left on with ‹ › of the card: its row comes into view.
+// A row already in sight, even in part, stays where it is — it may be the one under the pointer
+function revealRow(sym) {
+  const tr = $('#tb').querySelector(`tr.row[data-sym="${CSS.escape(sym)}"]`); if (!tr?.getClientRects().length) return;
+  const r = tr.getBoundingClientRect(), h = $('#mtable thead').getBoundingClientRect();
+  const top = Math.max(h.height ? h.bottom : 0, $('#market .tpanel>.mk-bar').getBoundingClientRect().bottom), end = innerHeight - (isPhone() ? 64 : 0);   // a phone's bottom tabs
+  if (r.bottom <= top || r.top >= end) scrollBy({top:(r.top + r.bottom) / 2 - (Math.min(top, innerHeight / 3) + end) / 2, behavior:'instant'});
+}
+// the card's ‹ › where it covers the list (a phone, a tablet): the neighbours in the table as it is sorted and filtered now
+const navTo = d => { const s = [...$('#tb').querySelectorAll('tr.row')].map(tr => tr.dataset.sym), i = s.indexOf(chartSym); return i < 0 ? (d > 0 ? s[0] : undefined) : s[i + d]; };
+function navSync() { document.querySelectorAll('[data-cnav]').forEach(b => b.setAttribute('aria-disabled', String(!navTo(+b.dataset.cnav)))); }
 function openCoin(sym) {
   if (hooks.page() !== 'market') go('market');   // staying on the market keeps the list's scroll position
   if (bexp) setExp(false, true);   // «Развернуть» hides the card: fold it, the card takes this coin (not the active chart's)
-  loadChart(sym);
+  loadChart(sym); revealRow(sym);
   if (isSheet()) openSheet();
 }
 
@@ -1391,7 +1403,7 @@ setInterval(() => { if (marketInView()) renderEvents(); }, 1000);
 // the pointer over the table holds the rows' places through a scan; leaving it lets the new order in
 $('#mtable').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tbHover = true; });
 $('#mtable').addEventListener('pointerleave', () => { tbHover = false; if (resortDue) { resortDue = false; renderTable(); } });
-addEventListener('scroll', () => { if (resortDue && isPhone() && !rowsHeld()) { resortDue = false; renderTable(); } }, {passive:true});
+addEventListener('scroll', () => { if (resortDue && isSheet() && !tbHover && !rowsHeld()) { resortDue = false; renderTable(); } }, {passive:true});
 // the phone's chips row: a fade at the side that has more chips behind it (CSS .mk-qs[data-l] / [data-r])
 const fadeQs = () => { const q = $('#mkQs'), more = q.scrollWidth - q.clientWidth;
   q.toggleAttribute('data-l', more > 2 && q.scrollLeft > 2); q.toggleAttribute('data-r', more > 2 && q.scrollLeft < more - 2); };   // 2: fractional widths
@@ -1491,6 +1503,7 @@ $('#mhead').addEventListener('focusin', e => { if (hovers.matches && e.target.ma
 $('#mhead').addEventListener('focusout', () => { if (!hTip?.matches(':hover')) headTipHide(); });   // a press on the hint takes the focus off the heading
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && hTipFor) headTipHide(); });
 for (const ev of ['scroll', 'hashchange', 'popstate']) addEventListener(ev, headTipHide, {passive:true, capture:true});
+$('#cNav').onclick = e => { const s = navTo(+e.target.closest('[data-cnav]')?.dataset.cnav); if (s) loadChart(s); };
 $('#sheetBack').onclick = () => history.state?.sheet ? history.back() : closeSheet();
 // a tablet's drawer and a phone's half sheet: a click on the veil beside it (the body's ::after) closes it like «Назад»
 document.body.addEventListener('click', e => { if (e.target === document.body && document.body.classList.contains('sheet')) $('#sheetBack').click(); });
@@ -1512,7 +1525,8 @@ document.addEventListener('keydown', e => {
 // Back closes the sheet, or folds «Развернуть» (its own history entry; on a phone it took the sheet's) when it lands on the
 // market. A link to another page (#legal in the footer) also fires popstate: the workspace waits for the return to the market
 window.addEventListener('popstate', () => {
-  if (document.body.classList.contains('sheet')) closeSheet();
+  // the step under the sheet has the coin it was opened with: the last one of ‹ › takes its place, or the first came back
+  if (document.body.classList.contains('sheet')) { if (/^#market(\/|$)/.test(location.hash)) setHash(); closeSheet(); }
   // back to the market from a section the card's «Бэктест» / «Telegram» led to: the sheet's step brings the sheet back
   // (go() closed it without leaving that step, so «Назад» landed on a step that showed nothing)
   else if (history.state?.sheet && isSheet() && !bexp) setTimeout(() => { if (hooks.page() === 'market' && history.state?.sheet && !document.body.classList.contains('sheet')) { const full = history.state.full; openSheet(); if (full) fullSheet(); } });

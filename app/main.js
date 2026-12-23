@@ -8,7 +8,7 @@ import {CHANGELOG} from './changes.js';
 // everything below, which reads the settings, starts after the profile's newer values are in storage
 import * as CORE from './core.js';
 import {$, SCAN_MS, load, save, PC, pal, fpRaw, coin, usd, cl, hm, dt, dur, base, pair, plainHtml, toast, api,
-  beep, money, plural, isPhone, isSheet, layoutFix, coinQ, normQ, ago, liveTag, tickLive} from './core.js';
+  beep, money, plural, isPhone, isSheet, placeWas, layoutFix, coinQ, normQ, ago, liveTag, tickLive} from './core.js';
 import * as ACC from './account.js';
 import {LOCKED, KEYS, openAuth} from './account.js';
 import * as BT from './backtest.js';   // wave 2
@@ -22,6 +22,7 @@ import {tgLinked, J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, P
   sharedProf, sharedIdle, openPnl, pickProfile, parseShared, showImport, importByLink, openForm, formDirty, drwLeave, syncServerBot, fetchServerBot,
   profileBot, botGone, fetchShared, loadErr, retryJournal, renderBotPanel, renderGuard, renderServer, tgName} from './bot.js';
 import * as JOURNAL from './journal.js';   // wave 5
+import {SHOWN} from './trades.js';
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
 import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
@@ -100,7 +101,7 @@ function pageEnter(t) {   // the set lives on the function: a go() during the mo
 }
 // where each section was left: its tab and «Назад» bring it back there; a press on the open section's own tab goes to the top,
 // and so does any other way in (a coin, a notification, a link) — it shows something of its own
-const PLACE = {};
+const PLACE = {...placeWas?.y};   // a reload keeps them too (placeBack below)
 function go(t, push = true, back = false) {
   if (!PAGES.includes(t)) t = 'market';
   if (LOCKED && t !== 'legal') { t = 'gate'; push = false; }   // signed out: the sign-in screen; the address keeps where a link led
@@ -157,6 +158,22 @@ function setHash(push = false) {
   if (location.hash !== h) push ? history.pushState(null, '', h) : history.replaceState(history.state, '', h);
   setTitle();
 }
+// a reload (F5, the site's own update) brings the list back to where it was: the rows come from the network, so the page waits until it
+// is long enough. A touch, the wheel or a key first — the person is already somewhere, nothing jumps; after 10 s it is too late as well
+function placeBack() {
+  const y = placeWas?.p === page ? placeWas.y?.[page] : 0, t0 = performance.now(), EV = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  let tm = 0;
+  const end = () => { clearInterval(tm); EV.forEach(e => removeEventListener(e, end, true)); placeKept = true; };
+  if (!(y > 0)) return end();
+  EV.forEach(e => addEventListener(e, end, {capture:true, passive:true}));
+  const look = () => { if (page !== placeWas.p || performance.now() - t0 > 10000) return end(); if (document.documentElement.scrollHeight - innerHeight >= y) { scrollTo({top:y, behavior:'instant'}); end(); } };
+  tm = setInterval(look, 100); look();
+}
+let placeKept = false;   // before that a second reload keeps the place it was given
+addEventListener('pagehide', () => {
+  if (!placeKept || LOCKED) return;
+  try { sessionStorage.setItem('sr_place', JSON.stringify({p:page, y:{...PLACE, ...(bexp ? {} : {[page]:Math.round(scrollY)})}, n:SHOWN})); } catch {}
+});
 // ---------- addresses of a coin (#coin/, #charts/), the sound, browser notifications ----------
 // #coin/SYM — a link to a coin's chart (Telegram's «📈 SOL»): on a phone the chart opens over the list at once. #market/SYM is
 // the address the site keeps itself on every visit, so it only selects the coin: opening the chart on it would put the chart
@@ -184,7 +201,9 @@ document.querySelectorAll('.tab[data-t]').forEach(b => b.onclick = () => {
   if (history.state?.win !== 'navSheet') return go(t, true, true);
   go(t, false, true); history.replaceState(null, '', '#' + t); setHash();   // from «Ещё»: the section takes its history step, as its rows do
 });
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', e => {
+  // the phone's card was left on another coin than it was opened with (‹ ›): closing it has put that coin into the address (market.js, popstate)
+  if (page === 'market' && e.newURL !== location.href && location.hash === '#market/' + base(chartSym)) return;
   if (LOCKED) return go(location.hash === '#legal' ? 'legal' : 'gate', false);
   if (location.hash.startsWith('#p=')) { const r = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); go('journal', false); if (r.p) showImport(r.p); else toast('Не получилось открыть профиль', r.error, 'warn'); return; }
   const prev = chartSym; const t = readHash(); go(t, false, !openCoinSheet && chartSym === prev); if (chartSym !== prev) loadChart(chartSym); coinLink(); });
@@ -673,7 +692,7 @@ if (LOCKED) {   // signed out: only the sign-in screen and the legal page; nothi
 if (location.hash.startsWith('#p=')) { sharedIn = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); }   // remembered, like openJournal
 $('#mlive').innerHTML = liveTag(0, 3 * SCAN_MS); tickLive();
 const startPage = readHash();
-syncInputs(); renderGuard(); go(startPage, false); setHash(); loadChart(); coinLink(); scan(); fetchShared();
+syncInputs(); renderGuard(); go(startPage, false); setHash(); loadChart(); coinLink(); scan(); fetchShared(); placeBack();
 if (sharedIn?.p) showImport(sharedIn.p); else if (sharedIn?.error) toast('Не получилось открыть профиль', sharedIn.error, 'warn');
 setInterval(scan, SCAN_MS);
 setInterval(() => { tickFoot(); tickLive(); }, 1000);

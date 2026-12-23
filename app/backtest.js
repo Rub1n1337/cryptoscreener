@@ -221,6 +221,51 @@ function btFit() {
   const e = $('#btPit'), s = getComputedStyle(e); fitCtx.font = `${s.fontWeight} 14px ${s.fontFamily}`;
   e.style.setProperty('--w', Math.ceil(fitCtx.measureText((e.selectedOptions[0]?.textContent || '').split(' — ')[0]).width) + 1 + 'px');
 }
+// ---------- the form and the last result stay over a reload (owner 23.12) ----------
+// the form — sr_btform, every field as it stands; a field new to the site or an option it no longer has keeps its default
+const FORM = ['btStrat', 'btFibK', 'btFibZone', 'btFibStop', 'btFibTarget', 'btObEntry', 'btObSwing', 'btFvgMin', 'btFvgLife', 'btMethod', 'btN', 'btK', 'btTop', 'btPit', 'btDays', 'btTf', 'btCustom', 'btFrom', 'btTo',
+  'btStart', 'btRisk', 'btRR', 'btMin', 'btHL', 'btW', 'btCoinER', 'btReg', 'btSrc', 'btER', 'btSide', 'btLev', 'btSlots', 'btTS', 'btComp', 'btHold'];
+let formOn = false;   // the defaults put in at the start are not the user's form
+const btFormKeep = () => { if (formOn) save('sr_btform', {...Object.fromEntries(FORM.map(id => { const e = $('#' + id); return [id, e.type === 'checkbox' ? e.checked : e.value]; })), rrAuto:!!$('#btRR').dataset.auto}); };
+function btFormBack(f) {
+  if (!f || typeof f !== 'object') return;
+  for (const id of FORM) {
+    const e = $('#' + id), v = f[id], was = e.value;
+    if (e.type === 'checkbox') { if (typeof v === 'boolean') e.checked = v; continue; }
+    if (typeof v !== 'string') continue;
+    if (BT_OWN[id] && isFinite(+v) && v !== '') btSet(id, v); else e.value = v;   // «Топ-150» of a profile is not in the list
+    if (e.tagName === 'SELECT' && e.selectedIndex < 0) e.value = was;
+  }
+  if (f.rrAuto) $('#btRR').dataset.auto = '1'; else delete $('#btRR').dataset.auto;
+  $('#btFrom').max = $('#btTo').max = new Date().toISOString().slice(0, 10);
+  hlOpts('#btHL', $('#btTf').value);
+}
+// the result — IndexedDB «sigma-backtest», one record: a year's trades with their snapshots are megabytes, more than localStorage
+// holds. Without the candles: only the comparison with random entries needs them, and its finished answer is in the record.
+// uid: another profile signed in on this computer doesn't get it. Storage may be missing or wiped: then there is no result, as before
+const RES_V = 1, resUid = () => load('sr_sync', null)?.uid || '';
+function resStore(mode, fn) {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('sigma-backtest', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('last');
+      r.onerror = r.onblocked = () => res(null);
+      r.onsuccess = () => { const d = r.result, tx = d.transaction('last', mode), q = fn(tx.objectStore('last')); tx.oncomplete = () => { d.close(); res(q.result ?? null); }; tx.onerror = tx.onabort = () => { d.close(); res(null); }; };
+    } catch { res(null); }
+  });
+}
+function btResKeep(r) {
+  if (r !== btRes) return;
+  const {H, ...rest} = r;
+  return resStore('readwrite', s => s.put({v:RES_V, uid:resUid(), at:r.at, r:{...rest, rand:r.rand && !r.rand.rank ? {done:0, runs:RAND_RUNS, stopped:true} : r.rand}}, 'r'));
+}
+async function btResBack() {
+  const x = await resStore('readonly', s => s.get('r'));
+  if (!x || x.v !== RES_V || x.uid !== resUid() || btRes || btBusy) return;
+  btRes = x.r; btRes.status = `Результат от ${dt(x.at)}. ` + x.r.status.replace(/^Готово/, 'Проверено');
+  try { btShow(); renderBacktest(); if (!btStale()) btFold(true); btEstimate(); }
+  catch (e) { console.warn('backtest: the kept result', e); btRes = null; btShow(); btEstimate(); }
+}
 // the line over the result: what to expect, how the run goes, what went wrong. The summary of a finished run goes to the notes
 // at the page's foot (#btNote): the canvas has the answer first
 function btSay(text, done = false) {
@@ -234,7 +279,7 @@ function btShow() {
   for (const id of ['#btOut', '#btTail']) $(id).classList.toggle('hidden', !btRes);
 }
 function btEstimate() {
-  btModeShow(); save('sr_btside', $('#btSide').value);
+  btModeShow(); btFormKeep();
   // the fields that depend on a select and the fading follow the form during a run too: «Свои даты…» picked while the history
   // loaded used to leave the dates hidden, and a result that came for the settings before the change looked fresh
   $('#btCustomL').classList.toggle('hidden', $('#btTop').value !== 'custom'); $('#btPitL').classList.toggle('hidden', $('#btTop').value === 'custom');
@@ -357,7 +402,7 @@ async function runBacktest() {
       ...(failed.length ? [['warn', `Не загрузилась история ${failed.length} ${coinsGen(failed.length)} (${failed.slice(0, 8).map(base).join(', ')}${failed.length > 8 ? '…' : ''}): итог неполный и может отличаться от следующего запуска — нажмите «Запустить» ещё раз, скачанное заново не качается.`]] : []),
       ...(miss.length ? [['info', `Не найдены на Binance: ${miss.map(base).join(', ')}.`]] : []),
       ...(HS.isOff() ? [['info', 'История загружена только с Binance (?history=off).']] : [])];
-    btRes.status = st.textContent; btShow(); btTradesP.newData(); renderBacktest(); ok = true; btRandom();
+    btRes.status = st.textContent; btRes.at = now; btShow(); btTradesP.newData(); renderBacktest(); ok = true; btRandom(); btResKeep(btRes);
   } catch (e) {
     st.textContent = e === STOPPED ? 'Остановлено. Загруженная история сохранилась — следующий запуск продолжит с неё.' : 'Ошибка: ' + btErr(e);
   }
@@ -508,7 +553,7 @@ function btRandom(r = btRes) {
     if (means.length < runs) { const n = $('#btRandN'); if (n && r === btRes) n.textContent = means.length; setTimeout(slice, 0); return; }
     const at = grid.map((_, i) => paths.map(p => p[i]).sort((a, b) => a - b)), q = (a, p) => a[Math.round((a.length - 1) * p)];
     r.rand = {done:runs, runs, rank:M.randomRank(X.ref, means), band:{t:grid, lo:at.map(a => q(a, 0.05)), hi:at.map(a => q(a, 0.95))}}; btRnd = null;
-    if (r === btRes) { btVerdictShow(); btChartShow(); }
+    if (r === btRes) { btVerdictShow(); btChartShow(); btResKeep(r); }
   };
   setTimeout(slice, 0);
 }
@@ -611,8 +656,6 @@ $('#btSave').onclick = async () => {
   const s = btSettings(), usesReg = s.regimeOnly !== 'any' || s.strategy === 'switch';
   // a study idea is not in M.STRATEGIES: a profile would fall back to the default strategy (cleanProfile, the bot's oneOf)
   if (M.isStudy(s)) return toast('Учебные стратегии бот не торгует', 'Сохранить можно настройки рабочей стратегии.', 'info');
-  // a profile knows only longOnly: without shortOnly it would trade both sides, not what was tested
-  if (s.shortOnly) return toast('Бот пока не умеет «только SHORT»', 'Такой профиль открывал бы сделки в обе стороны, поэтому он не сохранён. Выберите «LONG и SHORT» или «только LONG».', 'warn');
   // an empty «Свой список» would become a profile without coins (its link — a top-150 one, cleanProfile)
   if (s.custom && !s.custom.length) return toast('Список монет пуст', 'Впишите монеты через запятую, например: BTC, ETH, SOL.', 'info');
   // the profile keeps how the market regime was tested — the flat / impulse border and BTC alone or BTC+ETH+SOL — and the bot
@@ -623,7 +666,7 @@ $('#btSave').onclick = async () => {
   const {method, N, k, tf, minScore, strategy, rr, risk, lev, minWidth, maxHL, longOnly, coinErMax, regimeOnly, timeStop, maxOpen, erMax} = s;
   hooks.addProfile({id:'p' + Date.now(), name:hooks.cleanName(name), coins:s.custom ? {mode:'list', list:s.custom} : {mode:'top', top:s.top},
     set:{method, N, k, tf, minScore, strategy, rr, risk, lev, minWidth, maxHL, longOnly, coinErMax, regimeOnly, timeStop, maxOpen,
-      ...(s.fixedRisk ? {fixedRisk:true} : {}), ...(usesReg ? {erMax, ...(s.regimeSrc === 'btc' ? {regimeSrc:'btc'} : {})} : {})}});
+      ...(s.shortOnly ? {shortOnly:true} : {}), ...(s.fixedRisk ? {fixedRisk:true} : {}), ...(usesReg ? {erMax, ...(s.regimeSrc === 'btc' ? {regimeSrc:'btc'} : {})} : {})}});
   toast(`Профиль «${hooks.cleanName(name)}» добавлен`, 'Журнал → Мой бот: нажмите на него, чтобы бот торговал по этим правилам', 'ok', () => hooks.goMine());
 };
 $('#btRun').onclick = runBacktest;
@@ -639,13 +682,14 @@ matchMedia('(max-width:700px)').addEventListener('change', btTradesClose);
 $('#btSet').onclick = e => { const k = e.target.closest('[data-bs]')?.dataset.bs; if (!k) return; btFold(false); $('#' + k).closest('.btsec').scrollIntoView({block:'start'}); $('#' + k).focus({preventScroll:true}); };
 $('#btSumEdit').onclick = () => { btFold(false); $('#btStrat').focus(); };
 // the held-out share is only a view of the same trades: the result on screen is redrawn, not rerun, and stays fresh
-$('#btHold').onchange = () => { if (btRes) renderBacktest(); };
+$('#btHold').onchange = () => { btFormKeep(); if (btRes) renderBacktest(); };
 // "Проверить честно" under an inflated (today's top) result
 $('#btVerdict').addEventListener('click', e => {
   // the comparison with random entries: stop it, or count it again after a stop (the same seed — the same line)
   // «Прервать» takes the place of «Сравнить»: the second click of a double click within half a second is not a stop (as #btRun)
   if (e.target.closest('[data-rstop]')) { if (btRnd && performance.now() - btRnd.t > 500) btRnd.stop = true; return; }
-  if (e.target.closest('[data-rgo]')) { if (btRes) btRandom(btRes); return; }
+  // a result kept over a reload has no candles: the comparison comes with a new run
+  if (e.target.closest('[data-rgo]')) { if (btRes?.H) btRandom(btRes); else if (btRes && !btBusy) { if (btStale()) toast('Настройки изменены', 'Нажмите «Запустить» — сравнение посчитается вместе с новым результатом.', 'info'); else runBacktest(); } return; }
   const b = e.target.closest('[data-honest]');
   if (!b || btBusy) return;
   // from a hand-made list: the honest top of about its size (the list stays in its field, to go back to)
@@ -694,18 +738,18 @@ $('#btCustom').oninput = btEstimate;
 $('#btTop').addEventListener('change', () => { if ($('#btTop').value === 'custom') $('#btCustom').focus(); });
 // «Сделки бэктеста»: the shared trades view (app/trades.js), the same as the journal's «Закрытые сделки». The search, filter
 // and sorting stay for the next run, so runs compare in the same view; not saved
+const btOpen = (id, ids) => { const x = btRes?.trades.find(t => String(t.id) === String(id)); if (x) showTrade(x, {isOpen:false, who:'бэктест', set:btRes.settings, nav:ids && {id, ids, go:n => btOpen(n, ids)}}); };
 btTradesP = tradesPanel({
   el:{panel:'#btTradesP', filters:'#btFilters', q:'#btq', res:'#btRes', view:'#btView', csort:'#btcsort', shown:'#btShown', coinsW:'#btCoinsW', coins:'#btCoins tbody',
     chead:'#btchead', listW:'#btListW', list:'#btTrades', head:'#bthead', hintL:'#btHintL', hintC:'#btHintC', calW:'#btCalW'},
   viewKey:'bt', period:() => btRes ? [btRes.from, btRes.to] : null,   // days outside the run are drawn without a fill
   trades:() => btRes && btRes.trades.map(x => ({...M.normTrade(x), score:x.snap?.score ?? null})), score:true,
-  open:id => { const x = btRes?.trades.find(t => String(t.id) === String(id)); if (x) showTrade(x, {isOpen:false, who:'бэктест', set:btRes.settings}); },
+  open:btOpen,
   noneText:noTrades});
-// the backtest opens on the rules that held up over a year (the shared bot trades by the same), not on a setup that loses
-// the side of the trades is as it was left on this device (owner 23.12); rules put in with «Подставить» set it anew
-const side0 = load('sr_btside', '');
+// the backtest opens on the rules that held up over a year (the shared bot trades by the same), not on a setup that loses — or on
+// the form as it was left on this device, with the last result under it
 $('#btDays').value = '60'; btFromProf(hooks.firstPreset()); btShow();
-if (['long', 'short'].includes(side0)) { $('#btSide').value = side0; btEstimate(); }
+btFormBack(load('sr_btform', null)); formOn = true; btEstimate(); btResBack();
 document.fonts?.ready.then(btFit);   // measured in the site's font
 }
 

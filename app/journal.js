@@ -303,13 +303,25 @@ const px = v => fp(v).replace('$', '').replace(/^\d{4,}/, s => s.replace(/\B(?=(
 const durW = ms => dur(ms).replace(/^([\d.]+?)(?:\.0)?([а-я])$/, (_, n, u) => n + '\u00a0' + {м:'мин', ч:'ч', д:'дн'}[u]);
 let tcard = null, zmT = null, cardReq = 0; // {d, opts}; the trade chart's zoom controls; the open card's request for candles
 let cardLoad = null, cardSlow = 0;
-function openTrade(kind, id) {
+// ids — the list the trade was opened from, in its order: «Предыдущая / следующая» in the card (owner 23.12)
+function openTrade(kind, id, ids) {
   const S = hooks.S(), SJ = hooks.SJ(), jMode = hooks.jMode();
   const D = journalData();
   const raw = (kind === 'open' ? D.open : D.closed).find(x => String(x.id) === String(id));
-  if (raw) showTrade(raw, {isOpen:kind === 'open', who:jMode === 'shared' ? 'общий бот' : 'мой бот', set:jMode === 'shared' ? SJ.settings : S});
+  if (raw) showTrade(raw, {isOpen:kind === 'open', who:jMode === 'shared' ? 'общий бот' : 'мой бот', set:jMode === 'shared' ? SJ.settings : S, nav:ids && {id, ids, go:x => openTrade(kind, x, ids)}});
 }
-async function showTrade(raw, {isOpen, who, set: fallback}) {
+let cardNav = null;   // {id, ids, go}: the list under the open card
+const navAt = () => cardNav.ids.findIndex(x => String(x) === String(cardNav.id));
+function navShow(nav) {
+  cardNav = nav?.ids?.length > 1 ? nav : null; $('#mnav').classList.toggle('hidden', !cardNav);
+  if (!cardNav) return;
+  const i = navAt(), n = cardNav.ids.length;
+  // aria-disabled, not disabled: at the list's end the button keeps the focus and its place
+  document.querySelectorAll('[data-mnav]').forEach((/** @type {HTMLElement} */ b) => { const d = +b.dataset.mnav, j = i + d, end = i < 0 || j < 0 || j >= n;
+    b.setAttribute('aria-disabled', String(end)); b.title = end ? (d < 0 ? 'Это первая сделка списка' : 'Это последняя сделка списка') : `${d < 0 ? 'Предыдущая' : 'Следующая'} в списке: ${j + 1} из ${n}`; });
+}
+async function showTrade(raw, {isOpen, who, set: fallback, nav}) {
+  navShow(nav);
   const x = isOpen ? raw : M.normTrade(raw);
   const set = x.snap?.settings || fallback;
   const tf = x.snap?.settings?.tf || tfOf(x.tfms) || set.tf, tfms = TFMS[tf];
@@ -318,7 +330,7 @@ async function showTrade(raw, {isOpen, who, set: fallback}) {
   if ($('#modal').classList.contains('hidden')) { modalBack = document.activeElement; requestAnimationFrame(() => $('#mclose').focus({preventScroll:true})); }
   $('#modal').classList.remove('hidden'); winOpen($('#modal'), $('#modal .mbox'), closeModal, $('#modal .mhead'));   // the page stays still under it (html.win-open)
   // the coin's logo before the pair (canvas «Карточка сделки», wave 7); coin() gives the avatar, the pair stays the title's text
-  $('#mtitle').innerHTML = coin(x.sym).replace(/<b>[^<]*<\/b>/, `<b>${pair(x.sym)} — ${isOpen ? 'открытая позиция' : 'сделка'}</b>`);
+  $('#mtitle').innerHTML = coin(x.sym).replace(/<b>[^<]*<\/b>/, `<b>${pair(x.sym)}<span class="mt-k"> — ${isOpen ? 'открытая позиция' : 'сделка'}</span></b>`);
   const tfR = TFL[tf] || tf, st0 = x.snap?.settings || fallback;
   $('#mmeta').innerHTML = `<span class="dchip ${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span><span>${who} · ${isOpen ? 'открыта ' + dtW(x.time) : dtW(x.time) + ' → ' + dtW(x.tclose)} · ${tfR}</span>`;
   $('#tcCap').textContent = x.snap?.study ? `${tfR} · канал для сравнения: ${METHOD_NAME[set.method]} ${set.N} / ${set.k}` : `${tfR} · канал на настройках, с которыми бот входил: ${METHOD_NAME[st0.method]} ${st0.N} / ${st0.k}`;
@@ -480,6 +492,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('focusout', e => { if (e.target.matches?.('.hchart[data-eq]') && !EQH.sticky) eqHide(e.target); });
 $('#mclose').onclick = closeModal;
+$('#mnav').onclick = e => { const b = e.target.closest('[data-mnav]'); if (b && cardNav && b.getAttribute('aria-disabled') !== 'true') cardNav.go(cardNav.ids[navAt() + +b.dataset.mnav]); };
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#modal'))) { e.preventDefault(); closeModal(); } });   // not under the profile or a question
 // Tab stays inside the open card instead of walking the page behind it
@@ -498,7 +511,7 @@ zmT = attachZoom(tcv, {state:() => tcard && {n:tcard.d.c.length, minFrom:tcard.m
 closedP = tradesPanel({
   el:{panel:'#jclosedP', filters:'#jfilters', q:'#jq', res:'#jres', view:'#jview', csort:'#jcsort', shown:'#jshown', coinsW:'#jcoinsW', coins:'#jcoins tbody',
     chead:'#jchead', listW:'#jlistW', list:'#jclosed', head:'#jhead', hintL:'#jhintL', hintC:'#jhintC', calW:'#jcalW'},
-  trades:() => journalData()?.closed.map(M.normTrade) ?? null, open:id => openTrade('closed', id), sortKey:'sr_jsort', daysBack:true,
+  trades:() => journalData()?.closed.map(M.normTrade) ?? null, open:(id, ids) => openTrade('closed', id, ids), sortKey:'sr_jsort', daysBack:true,
   viewKey:'j', now:true, bar:true, period:() => [-Infinity, Date.now()],
   // canvas States. «Мой бот» — what makes it trade: the buttons press those of its card, so its rules and guards stay in one place
   noneText:() => {

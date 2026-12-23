@@ -49,6 +49,8 @@ const reasonTag = r => `<span class="tag ${r === 'тейк' ? 'tp' : r === 'ст
 const METHOD_NAME = {log:'лог-канал', classic:'классика', robust:'робастная', ewma:'EWMA'};
 // the T½ filter counts candles: show what that is in time on the chosen timeframe
 function hlOpts(sel, tf) { for (const o of $(sel).options) if (+o.value) o.textContent = `T½ ≤ ${o.value} (≈ ${dur(+o.value * TFMS[tf])})`; }
+// where this tab stood before a reload: {p:page, y:{page:scroll}, n:{list:rows shown}} (app/main.js writes it on leaving), null on a new visit
+const placeWas = (() => { try { return /** @type {any} */ (performance.getEntriesByType('navigation')[0])?.type === 'reload' ? JSON.parse(sessionStorage.getItem('sr_place') || 'null') : null; } catch { return null; } })();
 const isPhone = () => matchMedia('(max-width:700px)').matches;
 // the coin card is not beside the list but opens over it: a phone's full-screen sheet, a tablet's drawer from the right (v4)
 const SHEET_MQ = '(max-width:1099px)', isSheet = () => matchMedia(SHEET_MQ).matches;
@@ -362,4 +364,4 @@ function tickLive() {
 }
 
 export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, KST, klines, pool, esc, sleep, beep, ask, winOpen, winClosed, winTop, grab, start, startTips};

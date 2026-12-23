@@ -77,7 +77,7 @@ const KEYS = {
   sr_recent:'device', sr_chart:'device', sr_seen:'device', sr_seenv:'device', sr_events:'device', sr_evread:'device',
   // how this screen looks: a phone wants other than a computer (the number of Beta charts, hidden panels, open sections)
   // sr_nav (v4): the sections in a rail on the left or in tabs on top — a choice of this screen's width, like the theme
-  sr_theme:'device', sr_glass:'device', sr_nav:'device', sr_wide:'device', sr_more:'device', sr_bmore:'device', sr_btadv:'device', sr_btside:'device',
+  sr_theme:'device', sr_glass:'device', sr_nav:'device', sr_wide:'device', sr_more:'device', sr_bmore:'device', sr_btadv:'device', sr_btform:'device',
   sr_bprof:'device', sr_jmode:'device', sr_blay:'device', sr_bhide:'device', sr_bhides:'device', sr_bact:'device', sr_bactph:'device', sr_cmode:'device',
   // v4 waves 7 / 9: the trades' view in the journal and the backtest — list, calendar or by coin, {j, bt} (app/trades.js)
   sr_tview:'device',
@@ -93,7 +93,7 @@ const KEYS = {
 };
 const SYNC = new Set(Object.keys(KEYS).filter(k => KEYS[k] === 'profile'));
 // keys of the previous account in this browser: everything that follows the profile, plus its journals, bot secret and notes
-const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf'];
+const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf', 'sr_btform'];
 // the storage still holds another profile's data: its rows haven't been read yet (no connection), so nothing was cleared
 const foreignData = () => { const u = load('sr_sync', null)?.uid; return !!u && u !== authUid(); };
 const wipeLocal = () => { for (const k of [...SYNC, ...LOCAL_KEYS]) try { localStorage.removeItem(k); } catch { /* storage unavailable: nothing to clear */ } };

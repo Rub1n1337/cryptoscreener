@@ -91,7 +91,7 @@ const profById = id => BP.profiles.find(p => p.id === id) || BP.profiles[0];
 // The regime is read from BTC, ETH and SOL, or from BTC alone when the profile was backtested that way (regimeSrc, since 2.35)
 const profSet = p => ({...PROFILE_DEF, ...p.set, regimeSrc:p.set?.regimeSrc === 'btc' ? 'btc' : 'majors', erMax:p.set?.erMax ?? BP.erMax});
 const profSummary = p => { const s = profSet(p);
-  return `${TFL[s.tf] || s.tf} · ${METHOD_NAME[s.method]} ${s.N}/${s.k} · ${M.STRATEGIES[s.strategy]}${s.longOnly ? ', только LONG' : ''} · сила ≥ ${s.minScore} · RR ${s.rr ? '1:' + s.rr : 'к центру'} · риск ${(s.risk * 100).toFixed(1)}%${s.fixedRisk ? ' от старта' : ''} · плечо до ${s.lev}×`
+  return `${TFL[s.tf] || s.tf} · ${METHOD_NAME[s.method]} ${s.N}/${s.k} · ${M.STRATEGIES[s.strategy]}${s.longOnly ? ', только LONG' : s.shortOnly ? ', только SHORT' : ''} · сила ≥ ${s.minScore} · RR ${s.rr ? '1:' + s.rr : 'к центру'} · риск ${(s.risk * 100).toFixed(1)}%${s.fixedRisk ? ' от старта' : ''} · плечо до ${s.lev}×`
     + (s.minWidth ? ` · ширина ≥ ${s.minWidth}%` : '') + (s.maxHL ? ` · T½ ≤ ${s.maxHL}` : '') + (s.coinErMax ? ` · без трендовых монет` : '')
     + (s.regimeOnly === 'flat' ? ` · только когда ${s.regimeSrc === 'btc' ? 'BTC' : 'BTC, ETH, SOL'} во флэте` : s.regimeOnly === 'impulse' ? ' · только в импульсе' : '')
     + (s.regimeSrc === 'btc' && (s.strategy === 'switch' || s.regimeOnly === 'impulse') ? ' · режим рынка по BTC' : '')
@@ -380,6 +380,7 @@ function cleanProfile(p) {
     strategy:pick(s.strategy, Object.keys(M.STRATEGIES), D.strategy), rr:near(s.rr, [0, 1.5, 2, 3], 0), risk:near(s.risk, [0.005, 0.01, 0.02, 0.03, 0.04, 0.05], D.risk),
     lev:near(s.lev, [1, 2, 3, 5, 10], 1), minWidth:near(s.minWidth, [0, 3, 5, 8], 0), maxHL:near(s.maxHL, [0, 20, 40], 0), coinErMax:near(s.coinErMax, [0, 0.2, 0.3], 0),
     longOnly:s.longOnly === true, regimeOnly:pick(s.regimeOnly, ['any', 'flat', 'impulse'], 'any'), timeStop:near(s.timeStop ?? 48, [0, 24, 48, 96], 48), maxOpen:near(s.maxOpen ?? 3, M.SLOTS, 3),
+    ...(s.shortOnly === true && s.longOnly !== true ? {shortOnly:true} : {}),   // «только SHORT»: written only when chosen, older profiles stay as they were
     ...(s.fixedRisk === true ? {fixedRisk:true} : {}),   // risk from the starting balance, without compounding
     // the profile's own flat / impulse border travels with it; a profile without one uses the receiver's common setting
     ...(s.erMax != null && isFinite(+s.erMax) ? {erMax:near(s.erMax, [0.1, 0.15, 0.25], 0.15)} : {}),   // the values the selects offer
@@ -389,14 +390,15 @@ function cleanProfile(p) {
 }
 const b64u = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0)));
-const shareLink = p => location.origin + location.pathname + '#p=' + b64u(JSON.stringify({app:'sigma-radar', v:1, p:cleanProfile(p)}));
+// v 2 — a «только SHORT» profile: a site that doesn't know the rule asks to be reloaded instead of taking a profile that trades both sides
+const shareLink = p => { const c = cleanProfile(p); return location.origin + location.pathname + '#p=' + b64u(JSON.stringify({app:'sigma-radar', v:c.set.shortOnly ? 2 : 1, p:c})); };
 function parseShared(text) {
   const t = String(text || '').trim(), m = t.match(/#p=([A-Za-z0-9_-]+)/) || t.match(/^([A-Za-z0-9_-]{20,})$/);
   if (!m) return {error:'Это не ссылка на профиль Sigma Radar.'};
   try {
     const d = JSON.parse(unb64u(m[1]));
     if (d?.app !== 'sigma-radar' || typeof d.p !== 'object') throw 0;
-    if ((d.v || 0) > 1) return {error:'Профиль сделан в более новой версии сайта — обновите страницу.'};
+    if ((d.v || 0) > 2) return {error:'Профиль сделан в более новой версии сайта — обновите страницу.'};
     return {p:cleanProfile(d.p)};
   } catch { return {error:'Ссылка повреждена — попросите прислать её ещё раз.'}; }
 }
@@ -434,20 +436,20 @@ const TF_BY = {'5m':'5-минутным свечам', '15m':'15-минутны�
 const coinsTxt = p => { const L = p.coins.list; return L.length > 4 ? `${L.length} ${plural(L.length, ['монета', 'монеты', 'монет'])}` : 'монеты: ' + L.map(base).join(', '); };
 const profPlain = p => { const s = profSet(p);
   const idea = s.strategy === 'breakout' ? 'Идёт за сильным движением: входит, когда цена пробила границу канала'
-    : s.strategy === 'switch' ? 'Сам меняет тактику: в боковике ловит отскоки, в росте — пробои'
+    : s.strategy === 'switch' ? s.shortOnly ? 'В боковике ловит отскоки от верхней границы, в росте и падении ждёт' : 'Сам меняет тактику: в боковике ловит отскоки, в росте — пробои'
     : s.strategy === 'revert_trend' ? 'Ловит отскоки от границы, но только по направлению тренда'
     : 'Ловит отскоки: цена ушла за границу канала и возвращается к середине';
   const when = s.regimeOnly === 'flat' ? ' Торгует только в спокойном рынке.' : s.regimeOnly === 'impulse' ? ' Торгует только в сильном движении.' : '';
   const hold = s.timeStop ? '' : ' Держит сделку до тейка или стопа.';
   const tfp = TF_PLAIN[s.tf] || s.tf;
-  return `${idea}.${when}${hold} ${tfp[0].toUpperCase() + tfp.slice(1)}, ${p.coins.mode === 'list' ? coinsTxt(p) : 'топ-' + p.coins.top + ' монет'}, риск ${(s.risk * 100).toFixed(s.risk < 0.01 ? 1 : 0)}% ${s.fixedRisk ? 'от стартового баланса' : 'на сделку'}.`; };
+  return `${idea}.${s.shortOnly ? ' Только SHORT.' : ''}${when}${hold} ${tfp[0].toUpperCase() + tfp.slice(1)}, ${p.coins.mode === 'list' ? coinsTxt(p) : 'топ-' + p.coins.top + ' монет'}, риск ${(s.risk * 100).toFixed(s.risk < 0.01 ? 1 : 0)}% ${s.fixedRisk ? 'от стартового баланса' : 'на сделку'}.`; };
 const regPlain = r => r === 'flat' ? 'боковик' : r === 'up' ? 'импульс вверх' : r === 'down' ? 'импульс вниз' : '—';
 // why the bot isn't opening trades right now — in words, with the one action that changes it
 const allowsReg = (p, r) => { const x = profSet(p);
   if (!r) return true;
   if (x.regimeOnly === 'flat' && r !== 'flat') return false;
   if (x.regimeOnly === 'impulse' && r === 'flat') return false;
-  return !(x.strategy === 'switch' && r === 'down'); };
+  return !(x.strategy === 'switch' && (r === 'down' || r === 'up' && x.shortOnly)); };   // its breakouts are LONG only
 // "Рынок": what the shared bot is doing right now, in one line — in a trade, waiting for its kind of market, or waiting for a signal
 function renderBotNow() {
   const el = $('#botNow'); if (!el) return;
@@ -525,7 +527,8 @@ function idleReason(act, reg, srv) {
   if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет, когда закроется одна из текущих.</div>`;
   if (reg && !allowsReg(act, reg)) {
     const s = profSet(act), now = regPlain(reg);
-    const text = s.regimeOnly === 'flat' ? `профиль «${act.name}» торгует только в боковике, а сейчас ${now}`
+    const text = s.strategy === 'switch' && s.shortOnly && reg !== 'flat' ? `профиль «${act.name}» берёт только SHORT, а «Переключатель» открывает их лишь в боковике. Сейчас ${now}`
+      : s.regimeOnly === 'flat' ? `профиль «${act.name}» торгует только в боковике, а сейчас ${now}`
       : s.regimeOnly === 'impulse' ? `профиль «${act.name}» торгует только в импульсе, а сейчас боковик`
       : `в падающем рынке профиль «${act.name}» в сделки не входит`;
     // another profile that would trade now — judged by the regime of its own timeframe with its own border and source (known
@@ -753,9 +756,9 @@ function openForm(p) {
   pfSet('pfCoins', p?.coins.mode === 'list' ? 'list' : p?.coins.top || 150);
   $('#pfList').value = p?.coins.mode === 'list' ? p.coins.list.map(base).join(', ') : '';
   $('#pfListL').classList.toggle('hidden', $('#pfCoins').value !== 'list');
-  $('#pfN').value = s.N; $('#pfK').value = s.k; $('#pfMin').value = s.minScore; $('#pfLong').checked = !!s.longOnly; $('#pfComp').checked = !s.fixedRisk;
+  $('#pfN').value = s.N; $('#pfK').value = s.k; $('#pfMin').value = s.minScore; $('#pfComp').checked = !s.fixedRisk;
   for (const [id, v] of Object.entries({pfTf:s.tf, pfMethod:s.method, pfStrat:s.strategy, pfRR:s.rr, pfRisk:Math.round(s.risk * 1000) / 10, pfLev:s.lev, pfW:s.minWidth, pfHL:s.maxHL, pfCoinER:s.coinErMax,
-    pfReg:s.regimeOnly || 'any', pfTS:s.timeStop ?? 48, pfSlots:M.slotsOf(s)})) pfSet(id, v);
+    pfSide:s.longOnly ? 'long' : s.shortOnly ? 'short' : '', pfReg:s.regimeOnly || 'any', pfTS:s.timeStop ?? 48, pfSlots:M.slotsOf(s)})) pfSet(id, v);
   hlOpts('#pfHL', s.tf);
   formBase = formState(); baseTxt = formText(); syncSavebar();
   drwOpen($('#bform'), formClose);
@@ -770,7 +773,7 @@ function formProfile() {
     coins:listMode ? {mode:'list', list} : {mode:'top', top:+$('#pfCoins').value},
     set:{method:$('#pfMethod').value, N:clamp(+$('#pfN').value || 210, 20, 300), k:clamp(+$('#pfK').value || 3, 1, 5), tf:$('#pfTf').value,
          minScore:clamp(+$('#pfMin').value || 0, 0, 100), strategy:$('#pfStrat').value, rr:+$('#pfRR').value || 0, risk:(+$('#pfRisk').value || 2) / 100,
-         lev:+$('#pfLev').value || 1, minWidth:+$('#pfW').value || 0, maxHL:+$('#pfHL').value || 0, coinErMax:+$('#pfCoinER').value || 0, longOnly:$('#pfLong').checked,
+         lev:+$('#pfLev').value || 1, minWidth:+$('#pfW').value || 0, maxHL:+$('#pfHL').value || 0, coinErMax:+$('#pfCoinER').value || 0, longOnly:$('#pfSide').value === 'long', ...($('#pfSide').value === 'short' ? {shortOnly:true} : {}),
          regimeOnly:$('#pfReg').value, timeStop:+$('#pfTS').value, maxOpen:+$('#pfSlots').value || 3, ...($('#pfComp').checked ? {} : {fixedRisk:true})}};
   const i = BP.profiles.findIndex(x => x.id === p.id);
   // the profile's own flat / impulse border and regime source (from a preset, a link or a saved backtest) are not in the form:
@@ -781,11 +784,12 @@ function formProfile() {
 }
 // a field not touched in the form keeps what the profile has now: another tab or device may have changed it since the form opened
 const PF_KEY = {pfMethod:'method', pfN:'N', pfK:'k', pfTf:'tf', pfMin:'minScore', pfStrat:'strategy', pfRR:'rr', pfRisk:'risk', pfLev:'lev', pfW:'minWidth', pfHL:'maxHL', pfCoinER:'coinErMax',
-  pfLong:'longOnly', pfReg:'regimeOnly', pfTS:'timeStop', pfSlots:'maxOpen', pfComp:'fixedRisk'};
+  pfReg:'regimeOnly', pfTS:'timeStop', pfSlots:'maxOpen', pfComp:'fixedRisk'};
 function keepNewer(p, now) {
   const same = id => baseTxt[id]?.[0] === pfVal($('#' + id));
   if (same('pfName')) p.name = now.name;
   if (same('pfCoins') && same('pfList')) p.coins = now.coins;
+  if (same('pfSide')) { p.set.longOnly = !!now.set?.longOnly; delete p.set.shortOnly; if (now.set?.shortOnly && !now.set.longOnly) p.set.shortOnly = true; }   // one field, two keys
   for (const [id, k] of Object.entries(PF_KEY)) if (same(id)) { if (now.set?.[k] !== undefined) p.set[k] = now.set[k]; else if (k === 'fixedRisk') delete p.set[k]; }
 }
 function saveForm() {
@@ -984,7 +988,7 @@ const formState = () => [...$('#bform').querySelectorAll('input, select')].map(x
 let formBase = null, baseTxt = {};
 // what the changed fields are called in the bottom row
 const PF_NAMES = {pfName:'название', pfCoins:'монеты', pfList:'свои монеты', pfTf:'таймфрейм', pfMethod:'модель', pfN:'N', pfK:'k', pfStrat:'идея входа', pfMin:'мин. сила', pfReg:'входить',
-  pfCoinER:'тренд монеты', pfW:'мин. ширина', pfHL:'фильтр T½', pfLong:'только LONG', pfRR:'прибыль к риску', pfRisk:'риск', pfLev:'плечо', pfSlots:'позиций', pfTS:'тайм-стоп', pfComp:'сложный процент'};
+  pfCoinER:'тренд монеты', pfW:'мин. ширина', pfHL:'фильтр T½', pfSide:'сторона', pfRR:'прибыль к риску', pfRisk:'риск', pfLev:'плечо', pfSlots:'позиций', pfTS:'тайм-стоп', pfComp:'сложный процент'};
 const pfVal = x => x.type === 'checkbox' ? String(x.checked) : x.value;
 const pfText = x => x.type === 'checkbox' ? (x.checked ? 'вкл' : 'выкл') : x.tagName === 'SELECT' ? (x.selectedOptions[0]?.textContent || '—').replace(/ \(.*\)$|…$/, '')
   : x.id === 'pfName' && x.value.trim().length > 24 ? x.value.trim().slice(0, 23) + '…'   // two long names pushed the new one out of the row
@@ -995,6 +999,8 @@ function syncSavebar() {
   // the timeframe and the profit-to-risk are picked by buttons; the value itself lives in the hidden select under them
   document.querySelectorAll('#bform .dseg').forEach(g => { const v = $('#' + g.dataset.for).value;
     g.querySelectorAll('button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); });
+  // on the name's own line, so nothing under it moves
+  $('#pfSideHint').textContent = $('#pfStrat').value !== 'switch' || $('#pfSide').value !== 'short' ? '' : $('#pfReg').value === 'impulse' ? ' · в импульсе сделок не будет' : ' · сделки будут лишь в боковике';
   const d = formDirty(), ch = [];
   for (const id in PF_NAMES) {
     const x = $('#' + id), was = baseTxt[id], c = d && !!was && was[0] !== pfVal(x) && !(id === 'pfList' && $('#pfCoins').value !== 'list');
@@ -1130,7 +1136,7 @@ function startPanel() {
 $('#jcloseAll').onclick = () => closeMine(null);
 $('#jopen').onclick = e => {   // the closed trades open their card from the shared trades view (app/trades.js)
   const cb = e.target.closest('[data-close]'); if (cb) { closeMine(cb.dataset.close); return; }
-  const tr = e.target.closest('tr.row'); if (tr) openTrade(tr.dataset.kind, tr.dataset.id);
+  const tr = e.target.closest('tr.row'); if (tr) openTrade(tr.dataset.kind, tr.dataset.id, [...document.querySelectorAll('#jopen tr.row[data-id]')].map((/** @type {HTMLElement} */ x) => x.dataset.id));
 };
 $('#bhero').onclick = $('#bwhy').onclick = e => {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;

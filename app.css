@@ -2624,6 +2624,10 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
 @media(min-width:701px) and (max-width:1099px){
   #cpanel{display:none}
   #market .tpanel{padding:0;background:none;border:0;border-radius:0;box-shadow:none}#market .tpanel .tablewrap{background:none;border:0;border-radius:0}   /* flat, as on the canvas */
+  /* the page scrolls, not a box inside it (owner 23.12); the bar and the table's head stick under each other, as from 1100 */
+  #market:not(.bx) .tpanel .tablewrap{max-height:none;overflow:visible;overflow-x:clip}
+  #market:not(.bx) .tpanel>.mk-bar{position:sticky;top:var(--top-h);z-index:6;background:var(--bg)}
+  body #market:not(.bx) #mtable thead{top:calc(var(--top-h) + var(--mbar-h,57px))}#market #tb tr{scroll-margin-top:calc(var(--top-h) + 100px)}
   body.sheet #cpanel{display:block;position:fixed;top:0;right:0;bottom:0;width:min(520px,94vw);z-index:60;margin:0;overflow:auto;overscroll-behavior:contain;
     border:0;border-left:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:var(--shadow);padding:0 var(--sp4) var(--sp6);
     animation:drawerin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
@@ -3898,14 +3902,12 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 @media(pointer:coarse){#cpair .ctools.away .ct-latest{height:36px;min-width:40px}}
 .cvwrap:has(.ctools.away) .clg{visibility:hidden}
 /* ---------- the page's scrollbar (app/scroll.js; owner 23.12) ----------
-   Where the browser's own is hidden and the lists are long: over the right edge, no width of the layout, under every window (≤ 30). For a
+   On every page (the browser's own is hidden): over the right edge, no width of the layout, under every window (≤ 30). For a
    mouse and a computer's width only. The thumb is caught over the whole 14 px; it is drawn thin and gets wider under the pointer */
 #sbar{display:none}
 @media(min-width:701px) and (hover:hover) and (pointer:fine){
-  html:has(:is(#market,#journal,#backtest):not(.hidden)) #sbar{display:block;position:fixed;z-index:29;top:0;right:0;bottom:0;width:14px;touch-action:none;user-select:none}
+  #sbar{display:block;position:fixed;z-index:29;top:0;right:0;bottom:0;width:14px;touch-action:none;user-select:none}
   #sbar:not(.on){visibility:hidden}
-  /* the market's list scrolls inside its own box there, with the browser's bar at the same edge */
-  @media(max-width:1099px){html:has(#market:not(.hidden)) #sbar{display:none}}
   :is(html.win-open,body.sheet) #sbar{pointer-events:none}   /* a window holds the page still */
   #sbar i{position:absolute;top:0;left:0;right:0}
   #sbar i::before{content:"";position:absolute;inset:3px 3px 3px auto;width:6px;border-radius:var(--r-pill);background:var(--faint);opacity:.55;transition:width var(--dur-1) var(--ease),opacity var(--dur-1) var(--ease)}
@@ -3913,3 +3915,20 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 }
 @media(forced-colors:active){#sbar i::before{background:CanvasText}}
 @media print{#sbar{display:none!important}}
+
+/* ---------- the neighbours in the list and the file for Excel (owner 23.12): quiet round buttons, one place each ---------- */
+.mnav{display:inline-flex;gap:4px;margin-left:auto}.mnav.hidden{display:none}#modal .mnav+#mclose{margin-left:0}#modal .mnav.hidden+#mclose{margin-left:auto}
+#modal .mnav button{display:grid;place-items:center;width:32px;height:32px;min-height:0;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;color:var(--mute)}
+.c-nav{display:none;gap:2px}
+:is(.mnav,.c-nav) button[aria-disabled=true]{opacity:.35;cursor:default}
+@media(hover:hover){#modal .mnav button:not([aria-disabled=true]):hover{background:var(--hov);color:var(--text)}}
+@media(max-width:1099px){body.sheet .c-nav{display:inline-flex}}
+@media(max-width:700px){#modal .mnav{position:absolute;top:24px;right:54px}#modal .mnav button{width:40px;height:40px}#modal .mhead:has(.mnav:not(.hidden)) h2{padding-right:92px}
+  #cpanel .c-nav{gap:0}body.sheet #cpanel .c-nav .c-ico{width:36px;height:40px;background:transparent}
+  #modal .mhead:has(.mnav:not(.hidden)) .mt-k{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* the pair alone: one line for every coin, nothing under it moves from trade to trade */
+  .tp-dlp{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:var(--sp3) 0 0;border:0;border-radius:var(--r-pill);background:var(--s2);box-shadow:none;color:var(--mute);font-size:var(--fs-13);font-weight:400}.tp-dlp.hidden{display:none}.tp-dlp .i{width:14px;height:14px}}
+@media(min-width:701px){.tp-dlp{display:none}}
+@media(max-width:360px){#cpanel .chead :is(.ct-q,.ct-tf){display:none}.dseg[data-for=pfSide] button{font-size:var(--fs-12);padding-inline:2px}}
+.tp-dl{display:inline-grid;place-items:center;vertical-align:middle;width:28px;height:28px;min-width:0;min-height:0;margin:-4px 0 -4px 6px;padding:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:none;color:var(--mute)}
+.tp-dl.hidden{display:none}.tp-dl .i{width:14px;height:14px}@media(hover:hover){.tp-dl:hover{background:var(--hov);color:var(--text)}}
+@media(pointer:coarse){.tp-dl{width:40px;height:40px;margin-block:-10px}}

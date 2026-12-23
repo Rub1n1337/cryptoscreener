@@ -1,4 +1,4 @@
-// The page's own scrollbar on «Рынок», «Журнал» and «Бэктест» (owner 23.12: a list of 400 coins is long for the wheel alone). The
+// The page's own scrollbar (owner 23.12: a list of 400 coins is long for the wheel alone; later the same day on every page). The
 // browser's bar is hidden there: it took 15 px of the boards' width (owner 15.12). This one lies over the page's right edge and takes
 // no width. For a mouse only: a finger scrolls the page itself, the keys scroll it as before, and a screen reader does not see the
 // bar (aria-hidden, no focus). Where and how it is drawn: app.css, #sbar.

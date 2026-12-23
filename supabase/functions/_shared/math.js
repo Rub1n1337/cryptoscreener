@@ -312,7 +312,7 @@ export const closedCloses = (K, tf, now) => K.filter(k => +k[0] + TFMS[tf] <= no
 // ---------- strategies ----------
 // S.strategy: 'revert' (bounce off a band back to the centre, default), 'revert_trend' (bounce only in the direction
 // of the channel's trend), 'breakout' (trade in the direction of a fresh close beyond a band). S.longOnly skips shorts,
-// S.shortOnly — longs (the backtest's «только SHORT»; the bots' profiles do not have it). 'switch' under shortOnly trades the flat
+// S.shortOnly — longs («только SHORT» of the backtest and of a bot's profile). 'switch' under shortOnly trades the flat
 // market's bounces off the upper band only: its breakouts are LONG by the strategy itself.
 export const STRATEGIES = { revert: 'Отскок от полосы', revert_trend: 'Отскок по тренду', breakout: 'Пробой полосы', switch: 'Переключатель по режиму рынка' };
 // 'switch': BTC flat → bounce off a band; BTC trending up → breakout, LONG only; BTC trending down → stay out.
