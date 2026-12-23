@@ -1208,7 +1208,7 @@ function popClose(then, focusBtn) {
   popOpen = null; if (listNew) { listNew = false; const t = performance.now(), f = () => { listTop(); if (performance.now() - t < 300) requestAnimationFrame(f); }; if (isPhone()) f(); }
   p.pop.classList.remove('open'); p.btn.setAttribute('aria-expanded', 'false');
   $('#mkVeil')?.classList.add('hidden');
-  if (p.home) { const back = () => { if (popOpen?.pop !== p.pop) p.home.append(p.pop); }; noMotion.matches ? back() : setTimeout(back, LV_MS); }   // back beside its button, after its fade
+  if (p.home) { const back = () => { if (popOpen?.pop !== p.pop) { delete p.pop.dataset.closing; p.home.append(p.pop); } }; noMotion.matches ? back() : setTimeout(back, LV_MS); }   // back beside its button, after its fade
   if (focusBtn) p.btn.focus();
   winClosed(p.pop, then);
 }
