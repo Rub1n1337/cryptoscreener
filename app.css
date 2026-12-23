@@ -2608,10 +2608,10 @@ html:has(#backtest:not(.hidden))::-webkit-scrollbar{display:none}
 .csig-h{display:flex;align-items:center;gap:10px;min-width:0}.csig-h .tag{flex:none;font-weight:500}
 .csig-h .tag.upc:not(.weak){background:var(--up-tint);color:var(--up-t)}.csig-h .tag.loc:not(.weak){background:var(--lo-tint);color:var(--lo-t)}   /* canvas: the label on its tint, not solid */.tag.none{background:var(--s2);color:var(--mute)}
 .csig-s{font-size:var(--fs-13);color:var(--mute);min-width:0}
-/* a second line doesn't move the timeframes under it: it goes into the block's own room (−6 px above and below); between, where the
-   canvas has two lines, the block keeps their height */
-@media(min-width:1440px),(min-width:361px) and (max-width:700px){.csig-s{margin-block:-6px}}
-@media(min-width:1100px) and (max-width:1439.98px){.csig-b{min-height:108px;box-sizing:border-box}}
+/* the words' length doesn't move the timeframes under them: an extra line goes into the block's own room above and below. One line's
+   height where the canvas has one, two lines' where it has two */
+@media(min-width:1440px),(min-width:341px) and (max-width:700px){.csig-s{margin-block:-6px}}
+@media(max-width:340px),(min-width:701px) and (max-width:1439.98px){.csig-h{height:34px}}
 .csig-g{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:var(--sp2)}
 .csig-g span{display:flex;flex-direction:column;min-width:0}.csig-g i{font-style:normal;font-size:var(--fs-12);color:var(--faint);white-space:nowrap}
 .csig-g b{font-size:var(--fs-14);font-weight:400;white-space:nowrap}.csig-g b.pos{color:var(--lo)}.csig-g b.neg{color:var(--up)}.csig-g b.faint{color:var(--faint)}
