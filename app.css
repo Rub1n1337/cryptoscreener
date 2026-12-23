@@ -1040,7 +1040,7 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 .evp{position:fixed;top:64px;right:16px;z-index:45;width:min(380px,calc(100vw - 32px));background:var(--s2);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .evp:not(.open){display:none}
 /* the list under the bell on a computer and a tablet (canvas Market with the bell open): the mark's colour says the side, a gold dot what is new */
-@media(min-width:701px){#evpIn{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}body:has(#market.bx) .evp{z-index:59}}   /* over the full chart: opened from a message */
+@media(min-width:701px){#evpIn{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}html.bx:not(#_) .evp{z-index:59}}   /* over the full chart: opened from a message */
 .evh{flex:none;display:flex;align-items:center;gap:8px;padding:14px 16px 10px;font-size:var(--fs-12);line-height:18px;color:var(--faint)}.evh b{font-size:var(--fs-14);font-weight:500;color:var(--text)}
 .evp :is(.evh,.evtabs) button{position:relative;height:auto;min-height:0;border:0;background:none;box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute)}.evp :is(.evh,.evtabs) button::after{content:"";position:absolute;inset:-8px -3px}
 .evp .evh button{margin-left:auto;padding:0}.evp .evh button:disabled{opacity:1;color:var(--faint)}
