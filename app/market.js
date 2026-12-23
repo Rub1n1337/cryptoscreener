@@ -708,7 +708,7 @@ function compsHtml(x, side, noChecks = false) {
     ['Разворот', x.comps.C, 20, x.comps.C ? (pending(x) ? 'разворот виден, но свеча ещё не закрылась' : 'разворот подтверждён') : 'разворота пока нет'],
     ['Скорость возврата', x.comps.M, 15, hl != null ? `монета обычно возвращается наполовину за ${hl.toFixed(0)} свечей` : 'монета в тренде'],
   ];
-  const ck = (ok, txt) => `<span class="${ok ? 'pos' : 'faint'}">${ok ? '✓' : '✗'} ${txt}</span>`;
+  const ck = (ok, txt) => `<span class="${ok ? 'pos' : 'faint'}"><svg class="i" ${ok ? 'aria-hidden="true"' : 'role="img" aria-label="нет:"'}><use href="#i-${ok ? 'check' : 'x'}"/></svg>${txt}</span>`;   // the words are the same either way: a failed one says «нет»
   return `<div class="faint" style="font-size:12px;margin:2px 0 6px">Из чего сложилась сила сигнала — это оценка условий, не вероятность прибыли</div>`
     + list.map(([nm, v, w, tip]) => `<div class="comp" title="${tip}"><span class="cn">${nm}</span><span class="cb"><i style="width:${v*100}%"></i></span><span class="cv">${Math.round(v*w)} / ${w}</span></div>`).join('')
     + (x.checks && !noChecks ? `<div class="checks">${ck(x.checks.closed, 'свеча закрылась')}${ck(x.checks.candle, 'цена развернулась')}${ck(x.checks.inside, 'вернулась в диапазон')}${ck(x.checks.volume, 'объём выше обычного')}</div>` : '');
@@ -1561,7 +1561,7 @@ function whyHtml() {
   else if (sig) h += '<div class="bw-wn">До центра канала осталось меньше стопа — по правилам ботов входить уже поздно.</div>';
   else h += `<div class="bw-lv">${cell('Нижняя', r.lo, 'pos')}${cell('Центр', r.mid)}${cell('Верхняя', r.up, 'neg')}</div>`;
   const li = [...document.querySelectorAll('#detail ul.why>li')];
-  h += li.length ? `<ul class="bw-ul">${li.map(x => { const ok = x.classList.contains('ok'), wait = x.classList.contains('wait'); return `<li class="${ok ? 'ok' : wait ? 'wait' : 'no'}"><i>${ok ? '✓' : wait ? '<svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>' : '✕'}</i>${x.innerHTML.replace(/<svg[^]*?<\/svg>/, '')}</li>`; }).join('')}</ul>`
+  h += li.length ? `<ul class="bw-ul">${li.map(x => { const ok = x.classList.contains('ok'), wait = x.classList.contains('wait'); return `<li class="${ok ? 'ok' : wait ? 'wait' : 'no'}"><i><svg class="i" aria-hidden="true"><use href="#i-${ok ? 'check' : wait ? 'clock' : 'x'}"/></svg></i>${x.innerHTML.replace(/<svg[^]*?<\/svg>/, '')}</li>`; }).join('')}</ul>`
     : `<div class="bw-v">${$('#detail .verdict')?.innerHTML || ''}</div>`;
   h += '<div class="bw-hr"></div><div class="bw-wh"><span>Стены рядом</span><button data-bsw title="Весь стакан — во вкладке «Стакан»">Стакан</button></div>';
   if (!cw || cw.sym !== chartSym || cw.err) h += `<div class="bw-wn">${cw?.err && cw.sym === chartSym ? 'Стакан Binance не загрузился, повтор через 30 с.' : 'Стакан загружается…'}</div>`;

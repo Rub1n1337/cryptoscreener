@@ -940,12 +940,13 @@ function renderServer() {
 // In the browser it happens at once; on the server the positions are marked and the bot closes them on its next run (within a minute)
 async function closeMine(id) {
   const open = myOpen().filter(p => !p.closeReq && (id == null || p.id === id)); if (!open.length) return;
-  const what = id == null ? `все ${open.length} ${plural(open.length, ['позицию', 'позиции', 'позиций'])}` : `${open[0].side} ${pair(open[0].sym)}`;
+  const many = id == null && open.length > 1;   // «Закрыть все» with one position open asks about that one
+  const what = many ? `все ${open.length} ${plural(open.length, ['позицию', 'позиции', 'позиций'])}` : id == null ? 'позицию' : `${open[0].side} ${pair(open[0].sym)}`;
   // the receipt: what closing locks in, the same estimate as the «PnL сейчас» column
   const est = open.reduce((a, p) => { const {u, risk} = openPnl(p); return {u:a.u + u, risk:a.risk + risk}; }, {u:0, risk:0});
   const at = id == null ? '' : ` по цене ${fp(open[0].last ?? open[0].entry)}`;
-  const text = `Сейчас это ≈ ${usd(est.u)}${est.risk && id != null ? ` (${rr(est.u / est.risk)})` : ''} после комиссии${at}; итог — по цене в момент закрытия и с проскальзыванием. Бот не будет входить в ${id == null ? 'эти монеты' : 'эту монету'}, пока не пройдёт пауза после сделки.`;
-  if (!(await ask({title:`Закрыть ${what}?`, text, ok:id == null ? 'Закрыть все' : 'Закрыть', danger:true, rows:id == null ? open.map(p => ({sym:p.sym, side:p.side, v:openPnl(p).u})) : null}))) return;
+  const text = `Сейчас это ≈ ${usd(est.u)}${est.risk && id != null ? ` (${rr(est.u / est.risk)})` : ''} после комиссии${at}; итог — по цене в момент закрытия и с проскальзыванием. Бот не будет входить в ${many ? 'эти монеты' : 'эту монету'}, пока не пройдёт пауза после сделки.`;
+  if (!(await ask({title:`Закрыть ${what}?`, text, ok:many ? 'Закрыть все' : 'Закрыть', danger:true, rows:id == null ? open.map(p => ({sym:p.sym, side:p.side, v:openPnl(p).u})) : null}))) return;
   if (BP.where === 'server' && UB) {
     try { await rpc('ub_close', ubArgs({p_pos:id})); }
     catch (e) { const m = String(e.message || e); toast('Не удалось закрыть', rpcIs(e, /ub_close|PGRST202|Could not find/) ? 'Закрытие позиций на сервере ещё не включено — скоро заработает. В браузерном режиме уже работает.' : m, 'bad'); return; }

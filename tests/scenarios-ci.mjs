@@ -1444,7 +1444,10 @@ scenario('phone-sheets', async () => {
 scenario('phone-journal-backtest', async () => {
   const ctx = await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [pos('o1', 'BTCUSDT'), pos('o2', 'ETHUSDT')], closed: [], on: false }, sr_jon: false }, UID1, true), A = await tab(ctx, '#journal');
   // closing all: the question's sheet; «Назад» and «Отмена» close nothing
-  await click(A, '#jcloseAll'); await dlgOpen(A); await quiet(A); await A.goBack(); await drawer(A, '#dlg', false); eq((await ls(A, 'sr_journal')).open.length, 2, '«Назад» closes no position');
+  const words = p => p.evaluate(() => [document.querySelector('#dlgT').textContent, document.querySelector('#dlgOk').textContent]);
+  await click(A, '#jcloseAll'); await dlgOpen(A); await quiet(A); eq(await words(A), ['Закрыть все 2 позиции?', 'Закрыть все'], 'the question about two'); await A.goBack(); await drawer(A, '#dlg', false); eq((await ls(A, 'sr_journal')).open.length, 2, '«Назад» closes no position');
+  const one = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [pos('o1', 'BTCUSDT')], closed: [], on: false }, sr_jon: false }, UID1, true), '#journal');
+  await click(one, '#jcloseAll'); await dlgOpen(one); eq(await words(one), ['Закрыть позицию?', 'Закрыть'], 'the question about one'); await one.context().close();
   await click(A, '#jcloseAll'); await dlgOpen(A); await quiet(A); await A.tap('#dlgOk'); await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).open.length === 0, null, 'both are closed');
   await A.evaluate(() => { location.hash = '#backtest'; }); await A.evaluate(() => { const top = document.querySelector('#btTop'); top.value = 'custom'; top.dispatchEvent(new Event('change', { bubbles: true })); const c = document.querySelector('#btCustom'); c.value = 'BTC, ETH, SOL'; c.dispatchEvent(new Event('input')); });
   eq(await A.evaluate(() => !!document.querySelector('#btSum').offsetWidth), false, 'no bar before a result');

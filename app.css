@@ -201,7 +201,7 @@ button,a,[role=button],label,select,summary{-webkit-tap-highlight-color:transpar
 input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 .hidden{display:none!important}
 .pos{color:var(--lo)}.neg{color:var(--up)}.mute{color:var(--mute)}.faint{color:var(--faint)}
-svg.i{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.i{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:var(--lw-icon);stroke-linecap:round;stroke-linejoin:round}   /* the boards: 1.8; a rule that makes an icon 14 px or smaller also sets --lw-icon-s (2) */
 
 /* ---------- top bar ---------- */
 .top{position:sticky;top:0;z-index:40;background:var(--control-shine),var(--glow-bg),var(--topbg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border-bottom:1px solid var(--glass-top);box-shadow:var(--glass-inset),0 8px 20px -16px var(--glass-shade)}
@@ -449,7 +449,7 @@ i.wv{display:block;height:10px}
 .comp{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:12px;margin:6px 0}
 .comp .cb{height:6px;background:var(--s3);border-radius:3px;overflow:hidden}.comp .cb i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .comp .cn{color:var(--mute)}.comp .cv{text-align:right;font-variant-numeric:tabular-nums}
-.checks{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-top:10px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-top:10px}.checks>span{display:inline-flex;align-items:center;gap:3px}.checks .i{width:12px;height:12px;stroke-width:var(--lw-icon-s)}
 /* the signal breakdown: the plan (entry, take, stop, take : stop), why it is a signal, the strength's parts folded away */
 .pnote{font-size:12px;margin:6px 0 12px;text-wrap:pretty}.ptitle.sm{font-size:13px;margin:0 0 6px}
 .why{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px;font-size:12px}.why li{display:flex;gap:8px;align-items:baseline;text-wrap:pretty}
@@ -707,7 +707,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .bcv:focus{outline:none}.bcv:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}   /* keyboard focus stays visible in the one-chart layout too (the pane outline shows only in multi-chart layouts) */
 .bpop.help{width:min(380px,calc(100vw - 32px))}.hks{display:grid;gap:7px}.hk{display:grid;grid-template-columns:128px 1fr;gap:10px;font-size:12px;line-height:1.35}.hk b{font-weight:600}.hk span{color:var(--mute)}
 .ind-lbl{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin:-2px 0 10px;cursor:pointer}.ind-lbl input{accent-color:var(--blue)}
-.ind-chip{display:inline-flex;gap:6px;align-items:center}.ind-chip .i{width:14px;height:14px}.btools .tab .i,.ctools .i{width:17px;height:17px}.ctools .ct-yauto.show{width:auto;padding:0 9px;gap:5px;font-size:12px;font-weight:600}#bLay .tab .i{width:17px;height:17px}.sel-it button .i{width:15px;height:15px}
+.ind-chip{display:inline-flex;gap:6px;align-items:center}.ind-chip .i{width:14px;height:14px;stroke-width:var(--lw-icon-s)}.btools .tab .i,.ctools .i{width:17px;height:17px}.ctools .ct-yauto.show{width:auto;padding:0 9px;gap:5px;font-size:12px;font-weight:600}#bLay .tab .i{width:17px;height:17px}.sel-it button .i{width:15px;height:15px}
 @media(max-width:700px){.bchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.bchips::-webkit-scrollbar{display:none}}
 #bMktBtn.on{color:var(--acc);border-color:var(--warn-line);background:var(--accbg)}
 .bpop.fpp{width:min(380px,calc(100vw - 32px))}.fps{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-bottom:10px;font-size:12px;color:var(--mute)}.fps span{display:grid;gap:1px}.fps b{font-size:14px;color:var(--text);font-variant-numeric:tabular-nums}.fpr{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px;font-size:12px;padding:4px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.fpr span:not(:first-child){text-align:right}.fph{color:var(--faint);font-size:11px;border-top:0}
@@ -767,8 +767,8 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
   #bInd .ind-quick{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:0 22px 14px;border-bottom:1px solid var(--line)}
   #bInd .ind-quick .cmdg{padding:0;font-size:var(--fs-12);font-weight:400;letter-spacing:normal;text-transform:none;color:var(--faint)}
   #bInd .ind-chips{display:flex;flex-wrap:wrap;gap:8px}#bInd .ind-chip{display:inline-flex;align-items:center;gap:7px;height:29px;min-height:0;padding:0 12px;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-13);font-weight:400;color:var(--mute)}
-  #bInd .ind-chip .i{width:15px;height:15px}#bInd .ind-chip.on{background:color-mix(in srgb,var(--acc) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 48%,transparent);color:var(--text)}
-  #bInd .cmdin{grid-area:3/1;height:36px;box-sizing:border-box;margin:14px 22px 0;padding:0 12px;gap:8px;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2)}#bInd .cmdin .i{width:14px;height:14px;color:var(--faint)}
+  #bInd .ind-chip .i{width:15px;height:15px;stroke-width:var(--lw-icon)}#bInd .ind-chip.on{background:color-mix(in srgb,var(--acc) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 48%,transparent);color:var(--text)}
+  #bInd .cmdin{grid-area:3/1;height:36px;box-sizing:border-box;margin:14px 22px 0;padding:0 12px;gap:8px;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2)}#bInd .cmdin .i{width:14px;height:14px;stroke-width:var(--lw-icon-s);color:var(--faint)}
   #bInd .cmdin input{height:34px;padding:0;font-size:var(--fs-13)}#bInd .cmdin input::placeholder{color:var(--faint)}#bInd .cmdin:focus-within{box-shadow:inset 0 0 0 1px var(--focus)}
   #bInd .ind-cats{grid-area:4/1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:0 18px;max-height:none;padding:0 22px 14px;overflow:auto;overscroll-behavior:contain}#bInd .ind-cats .mute{padding:14px 0;font-size:var(--fs-13)}
   #bInd .ir-g{display:block;padding:14px 0 6px;font-size:var(--fs-12);line-height:16px;font-weight:500;color:var(--faint)}#bInd .ir-g span{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-weight:400}#bInd .ir-g span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lo)}
@@ -1266,6 +1266,8 @@ th{border-bottom-color:var(--glass-top)}
   @media(max-width:700px){.tpanel>.filters{background:var(--th-glass);backdrop-filter:blur(var(--glass-blur-s));-webkit-backdrop-filter:blur(var(--glass-blur-s))}}
 }
 h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
+/* only from 16 px: smaller words are not squeezed (the calendar's cells, .tcal-*, are: their numbers have to fit) */
+#bform h4,#profDlg h4,#bprof h3,#evpIn h4,#navSheet h4,#maside h4,#mwhy h4,#lgsH,#lSrcH,#bPop .cfg-h,#changelog .cl-new,#cmdk .cprice{letter-spacing:0}
 @media(max-width:700px){
   .mbox{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
   .mhead{background:var(--control-shine),var(--topbg);box-shadow:var(--glass-inset)}   /* the trade card's sticky head */
@@ -1609,7 +1611,7 @@ html.win-open{overflow:hidden}
 .mk-ev{flex:0 0 auto;margin-left:auto}
 .mk-evb{height:var(--hc-xs);padding:0 var(--sp3);border-radius:var(--r-s);background:transparent;border-color:transparent;color:var(--mute);font-size:var(--fs-12);display:inline-flex;align-items:center;gap:var(--sp2);white-space:nowrap}
 .mk-evb:hover,.mk-evb[aria-expanded=true]{background:var(--s2)}
-.mk-evb .i{width:14px;height:14px;flex:none}.mk-evb .mk-chev{width:12px;height:12px}
+.mk-evb .i{width:14px;height:14px;flex:none;stroke-width:var(--lw-icon-s)}.mk-evb .mk-chev{width:12px;height:12px}
 .mk-evb b{font-weight:500;color:var(--text)}.mk-evb i{font-style:normal;margin:0 var(--sp1);color:var(--faint)}
 .mk-evb .ev-x{display:none}
 .mk-evr{display:grid;grid-template-columns:1fr auto;gap:2px var(--sp3);padding:var(--sp2) 0;border-top:1px solid var(--line)}.mk-evr .mono{text-align:right}.mk-evr span:nth-child(4){text-align:right}
@@ -1624,7 +1626,7 @@ html.win-open{overflow:hidden}
 .mk-tabs button[aria-selected=true]{color:var(--text);font-weight:500;box-shadow:inset 0 -2px 0 var(--acc)}
 .mk-tabs button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .mk-ttf{height:32px;border-radius:var(--r-pill);padding:0 var(--sp3);font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:var(--sp1)}
-.mk-ttf b{font-weight:500}.mk-ttf .i{width:12px;height:12px}
+.mk-ttf b{font-weight:500}.mk-ttf .i{width:12px;height:12px;stroke-width:var(--lw-icon-s)}
 .mk-tfg{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp2);margin-bottom:var(--sp2)}
 .mk-tfg button,.mk-chip{height:36px;border-radius:var(--r-pill);padding:0 var(--sp4);background:var(--s2);border-color:var(--line2);font-weight:500}
 .mk-tfg button[aria-pressed=true],.mk-chip[aria-pressed=true]{background:var(--accbg);color:var(--text);border-color:var(--acc)}
@@ -1772,7 +1774,7 @@ html.win-open{overflow:hidden}
    «Таблица», quick chips, «Фильтры» at the right; no star column; the selected row on --s2; the bot's line one line ---------- */
 .mk-find{margin-left:auto;width:240px;height:var(--hc-s);padding:0 var(--sp3);border:1px solid var(--line2);border-radius:var(--r-pill);background:var(--s1);
   color:var(--mute);font-size:var(--fs-13);font-weight:400;display:inline-flex;align-items:center;gap:10px;justify-content:flex-start}
-.mk-find .i{width:14px;height:14px;flex:none}.mk-find kbd{margin-left:auto;font-size:var(--fs-12);color:var(--faint);background:none;border:0;padding:0}
+.mk-find .i{width:14px;height:14px;flex:none;stroke-width:var(--lw-icon-s)}.mk-find kbd{margin-left:auto;font-size:var(--fs-12);color:var(--faint);background:none;border:0;padding:0}
 #market .mk-head{align-items:center}
 .mk-bar{gap:var(--sp2);margin-bottom:var(--sp3)}
 .mk-tabs{gap:var(--sp3);margin-right:0}.mk-tabs button{font-size:var(--fs-13)}
@@ -1782,7 +1784,7 @@ html.win-open{overflow:hidden}
   font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:var(--sp1);white-space:nowrap}
 .mk-q:hover{background:var(--hov);color:var(--text)}
 .mk-q[aria-pressed=true],.mk-q.on{background:var(--s2);box-shadow:none;color:var(--text)}
-.mk-q .i{width:11px;height:11px;flex:none}#more .ph{display:none}.mk-qn:empty{display:none}
+.mk-q .i{width:11px;height:11px;flex:none;stroke-width:var(--lw-icon-s)}#more .ph{display:none}.mk-qn:empty{display:none}
 .mk-qdot{width:7px;height:7px;border-radius:50%;flex:none}.mk-qdot.q-sig{box-shadow:inset 0 0 0 2px var(--acc)}.mk-qdot.q-lo{background:var(--lo)}
 .mk-qs .q-p{display:none}
 .mk-more{margin-left:auto}.mk-more #more{width:var(--hc-s);height:var(--hc-s);background:transparent;border-color:transparent}
@@ -1795,7 +1797,7 @@ html.win-open{overflow:hidden}
 .coin i{background:var(--s2);color:var(--mute);font-weight:400}   /* canvas: a coin without a logo is a quiet letter, not a coloured circle */
 #mkStrip{flex-wrap:nowrap;min-height:38px;padding:0}
 #mkStrip .botnow{flex-wrap:nowrap;white-space:nowrap;align-items:center}
-#mkStrip .bn-pos{margin-left:6px}
+#mkStrip .bn-pos{margin-left:6px}#botNow :is(.pos,.neg){font-variant-numeric:tabular-nums}   /* live sums: even digits, the words after them stand still */
 #mkStrip .bn-main,#mkStrip .bn-last{flex:none}   /* neither shrinks under the other: what does not fit makes #botNow overflow, and fitStrip hides the last trade */
 #evNextT>.ev-x:nth-child(n+4){display:none}   /* the strip names three events at most, the window has them all */
 /* ≥ 1100: the first screen is the canvas (verdict, bot's line, table, card to the window's right edge; flat panes split by a line),
@@ -2024,7 +2026,7 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
   .mk-mood{gap:6px}.mk-v{line-height:normal}
   .mk-reg{margin-top:-3px;line-height:normal;gap:0 7px}.mk-reg b{font-size:var(--fs-14)}
   #market #mkStrip{padding:9px 14px;margin-bottom:10px}
-  #mkStrip .botnow{padding-left:20px}
+  #mkStrip .botnow{padding-left:20px}@media(max-width:374.98px){#mkStrip #botNow{padding-right:16px}}   /* 360: the sum's even digits (3 px wider) keep the line one */
   #mkStrip .mk-ev{margin-top:2px}
   .mk-ev .mk-evb{height:36px;margin:-10px 0 -11px;line-height:normal;font-weight:400}
   /* the dot and the arrow stand in the middle of the card, not of its first line */
@@ -2060,7 +2062,7 @@ html:has(#market:not(.hidden))::-webkit-scrollbar{display:none}
 /* ---------- «Сделки» v4 (waves 7 / 9): the journal's and the backtest's trades view is one (app/trades.js) ---------- */
 /* «По монетам»: a coin's row opens all its trades under it, each opens its card */
 :is(#jcoins,#btCoins) .cchev{width:32px;padding-left:0;padding-right:10px;text-align:right;cursor:default}
-:is(#jcoins,#btCoins) .cchev svg.i{width:14px;height:14px;color:var(--faint);vertical-align:middle;transition:transform var(--dur-1) var(--ease)}
+:is(#jcoins,#btCoins) .cchev svg.i{width:14px;height:14px;stroke-width:var(--lw-icon-s);color:var(--faint);vertical-align:middle;transition:transform var(--dur-1) var(--ease)}
 :is(#jcoins,#btCoins) tr.crow.open{background:var(--s2)}:is(#jcoins,#btCoins) tr.crow.open td{border-bottom-color:transparent}
 :is(#jcoins,#btCoins) tr.crow.open .cchev svg.i{transform:rotate(180deg)}
 :is(#jcoins,#btCoins) tr.csub>td{padding:0 12px 12px;background:var(--s2);white-space:normal;text-align:left;cursor:default}
@@ -2259,7 +2261,7 @@ html:has(#journal:not(.hidden))::-webkit-scrollbar{display:none}
   #journal :is(#jres,#jview) .tab{height:25px;min-height:0;padding:0 10px;border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:400;color:var(--mute)}
   #journal :is(#jres,#jview) .tab.on{background:var(--s3);color:var(--text);box-shadow:none}
   .tp-up{order:3;margin-left:auto;width:31px;height:31px;min-width:0;min-height:0;padding:0;border:0;border-radius:var(--r-pill);background:var(--s2);color:var(--mute);visibility:hidden;opacity:0;transition:opacity var(--dur-2) var(--ease)}
-  .tp-up.tp-up.on{visibility:visible;opacity:1;background:var(--s2);color:var(--mute)}.tp-up .i{width:14px;height:14px;transform:rotate(180deg)}@media(hover:hover){.tp-up.tp-up.on:hover{background:var(--s3);color:var(--text)}}#journal #jview{order:4}
+  .tp-up.tp-up.on{visibility:visible;opacity:1;background:var(--s2);color:var(--mute)}.tp-up .i{width:14px;height:14px;stroke-width:var(--lw-icon-s);transform:rotate(180deg)}@media(hover:hover){.tp-up.tp-up.on:hover{background:var(--s3);color:var(--text)}}#journal #jview{order:4}
   .tp-s.tp-mon{position:relative;order:2;flex:none;display:flex;align-items:center;height:31px;padding:0 14px;border-radius:var(--r-pill);background:var(--s2);color:var(--mute);font-size:var(--fs-12);white-space:nowrap;cursor:pointer}
   .tp-mon.on{background:var(--s3);color:var(--text)}.tp-mon select{position:absolute;inset:0;width:100%;height:100%;min-width:0;opacity:0;cursor:pointer}.tp-mon.hidden,[data-v=cal] .tp-mon{display:none}.tp-mon:has(:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
   @media(hover:hover){.tp-mon:hover{color:var(--text)}}
@@ -2852,7 +2854,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   #bWork #bCoinBtn,#bWork #bTypeBtn{display:inline-flex;background:none;border-color:transparent;box-shadow:none}
   #bWork #bCoinBtn{gap:6px;padding:0 10px;font-weight:500;color:var(--text)}
   #bWork #bCoinBtn .coin{gap:var(--sp2)}#bWork #bCoinBtn .coin i{width:20px;height:20px;font-size:10px}#bWork #bCoinBtn .coin b{font-weight:500}
-  #bWork #bCoinBtn .bc-ch{width:12px;height:12px;color:var(--mute)}
+  #bWork #bCoinBtn .bc-ch{width:12px;height:12px;stroke-width:var(--lw-icon-s);color:var(--mute)}
   #bWork #bTypeBtn{width:var(--hc);padding:0;justify-content:center}
   #bWork #bCoinPx{display:inline-flex;align-items:baseline;gap:var(--sp2);padding:0 var(--sp2) 0 var(--sp1);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
   #bWork #bCoinPx b{font-size:var(--fs-14);font-weight:400}#bWork #bCoinPx span{font-size:var(--fs-12);color:var(--mute)}
@@ -2901,7 +2903,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   #bWork .bbar>#bTfBtn,#bWork .bbar>#bSetBtn,#bWork .bbar>#bCoinBtn{color:var(--text)}#bWork .bbar>#bCoinBtn{font-weight:500}
   #bWork .bbar>#bTypeBtn{width:auto;padding:0 10px}
   #bWork .bbar>[aria-expanded=true]{background:var(--s2)}
-  #bWork .bbar>button>.i{width:16px;height:16px}#bWork .bbar>button>.i:last-child:not(:first-child){width:11px;height:11px}
+  #bWork .bbar>button>.i{width:16px;height:16px}#bWork .bbar>button>.i:last-child:not(:first-child){width:11px;height:11px;stroke-width:var(--lw-icon-s)}
   /* too narrow for everything (1180, 1024): the buttons give way together, as on the board — no row of its own, no cut end */
   #bWork .bbar{overflow:visible}#bWork #bHeadR{display:contents}#bWork .bh-sp{flex:1}#bWork .bbar>*,#bWork #bHeadR>*{flex-shrink:1}#bWork #bCoinPx{display:contents;white-space:normal}
   #bWork #bIndBtn .ib-s{display:none}#bWork #bIndBtn .ib-t{display:inline}
@@ -2917,7 +2919,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   #bWork .bfoot{box-sizing:border-box;flex:none}
   #bWork .bfoot .pick-btn{min-height:0;border:0;border-radius:var(--r-s);font-weight:400;color:var(--mute)}
   #bWork .bfoot #bRangeBtn{height:28px;padding:0 10px;color:var(--text)}#bWork .bfoot [data-act=date]{height:26px;padding:0 10px}
-  #bWork .bfoot #bRangeBtn .i,#bWork .bfoot [data-act=date] .i{width:14px;height:14px}#bWork .bfoot #bRangeBtn .bc-ch{width:11px;height:11px}
+  #bWork .bfoot #bRangeBtn .i,#bWork .bfoot [data-act=date] .i{width:14px;height:14px;stroke-width:var(--lw-icon-s)}#bWork .bfoot #bRangeBtn .bc-ch{width:11px;height:11px}
   #bWork .bfoot [data-sc]{height:28px;padding:0 8px;color:var(--faint)}#bWork .bfoot [data-sc].on{color:var(--text);background:none}
   #bWork #bFootLive.ok .live{display:none}
   /* the rail: groups 10 px apart (the spacer is a flex item between two gaps of 2) */
@@ -2927,7 +2929,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   #bWork .bpane>.bph{margin:8px 8px 0;padding:6px 8px 0;gap:10px;font-size:var(--fs-12);line-height:normal;flex-wrap:nowrap}
   #bWork .bpane>.bph .lg{font-family:var(--mono);color:var(--mute);flex:1}#bWork .bpane>.bph .lg i{margin-right:6px}
   #bWork .bpane>.bchips{margin:0 8px;padding:6px 8px 6px;gap:6px}
-  #bWork .bchips .lchip{box-sizing:border-box;min-height:0;gap:6px;background:var(--backdrop)}#bWork .bchips .lchip .i{width:14px;height:14px}
+  #bWork .bchips .lchip{box-sizing:border-box;min-height:0;gap:6px;background:var(--backdrop)}#bWork .bchips .lchip .i{width:14px;height:14px;stroke-width:var(--lw-icon-s)}
   #bWork .bnote,#bWork .bpane .ctools button:not(.ct-latest){display:none}
   /* 2 and 4 charts: a header of 36 px over each, the chosen one in a thin gold frame (ChartGrid4) */
   #bWork:not([data-lay="1"]) .bpane{border:solid var(--line);border-width:0 1px 1px 0;grid-template:36px minmax(0,1fr)/minmax(min-content,1fr) minmax(0,auto)}   /* a narrow chart: «фьючерсы · вживую» gives way to the indicators' names */
@@ -2959,7 +2961,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .bw-tag.lo{background:var(--lo-tint);color:var(--lo)}.bw-tag.up{background:var(--up-tint);color:var(--up)}
 .bw-lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bw-lv i{display:block;font-style:normal;font-size:var(--fs-11);color:var(--faint)}.bw-lv b{display:block;font-size:var(--fs-13);font-weight:400}
 .bw-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font-size:var(--fs-13)}.bw-ul li{display:flex;gap:8px}.bw-ul li.no{color:var(--faint)}
-.bw-ul i{width:14px;flex:none;font-style:normal}.bw-ul .ok i{color:var(--lo)}.bw-ul .wait i{display:flex;color:var(--acc)}.bw-ul .wait .i{width:14px;height:14px;margin-top:2px}.bw-v{font-size:var(--fs-13);line-height:1.45;color:var(--mute)}
+.bw-ul i{width:14px;flex:none;font-style:normal}.bw-ul .ok i{color:var(--lo)}.bw-ul .wait i{color:var(--acc)}.bw-ul .i{display:block;width:14px;height:14px;margin-top:2px;stroke-width:var(--lw-icon-s)}.bw-v{font-size:var(--fs-13);line-height:1.45;color:var(--mute)}
 .bw-hr{height:1px;flex:none;background:var(--line)}
 .bw-wh{display:flex;align-items:baseline;justify-content:space-between}.bw-wh span,.bw-mh{font-size:var(--fs-12);font-weight:500;color:var(--faint)}
 .bside .bw-wh button{all:unset;cursor:pointer;font-size:var(--fs-12);color:var(--mute);text-decoration:underline dotted;text-underline-offset:3px}
@@ -2990,7 +2992,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .bb-sum{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12)}.bb-sum p{margin:0;font-size:var(--fs-11);color:var(--faint)}.bb-sum div{display:flex;justify-content:space-between}
 @media(min-width:701px){
   /* windows: «Наборы», «Сколько времени в одной свече», «Сколько истории показать» */
-  #bWork .bpop.lay{width:max-content}#bWork .bpop h4{margin:0;font-size:var(--fs-13);font-weight:500}#bWork .bpop h4 [data-close]{display:none}
+  #bWork .bpop.lay{width:max-content}#bWork .bpop h4{margin:0;font-size:var(--fs-13);font-weight:500;letter-spacing:0}#bWork .bpop h4 [data-close]{display:none}
   #bWork .bpop:is(.sets,.setn,.tf,.rng){box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px;width:324px;line-height:normal}#bWork .bpop.sets{width:420px;max-width:calc(100vw - 16px)}
   #bWork .bpop:is(.sets,.setn,.tf,.rng).hidden{display:none}
   #bWork .bpop:is(.tf,.rng) .pgrid button{height:34px;min-height:0;padding:0;border:0;border-radius:8px;background:var(--s1);color:var(--mute);font-size:var(--fs-12);font-weight:400;box-shadow:none}
@@ -3279,18 +3281,18 @@ body>.intro.wait{visibility:hidden}
 #cmdk .cmdl{max-height:min(560px,calc(100dvh - 270px));box-sizing:border-box;padding:4px 6px 8px}
 #cmdk .cmdg{padding:12px 14px 6px;font-size:var(--fs-12);line-height:normal;font-weight:500;letter-spacing:0;text-transform:none}
 #cmdk .cmdi{gap:12px;height:42px;min-height:0;padding:0 14px;border-radius:var(--r-s);font-size:var(--fs-14);font-weight:400;color:var(--text)}
-#cmdk .cmdi:hover{background:none}#cmdk .cmdi.on{background:var(--s2)}#cmdk .cmdi>svg{flex:none;width:18px;height:18px;color:var(--mute)}
+#cmdk .cmdi:hover{background:none}#cmdk .cmdi.on{background:var(--s2)}#cmdk .cmdi>svg{flex:none;width:18px;height:18px;margin:0 2px;color:var(--mute)}   /* 22 px with the margins, as a coin's logo: one column of icons and one of words */
 #cmdk .cmdi .coin{gap:12px}#cmdk .cmdi .coin b{font-weight:500}#cmdk .cmdi .coin i{font-size:var(--fs-12);background:var(--s3)}
 #cmdk .cq{font-size:var(--fs-13);color:var(--faint)}#cmdk .cmdi .ch{margin-left:auto;font-size:var(--fs-12);color:var(--faint)}#cmdk .ch .cst{color:var(--mute)}
 #cmdk .ch .tag.loc{background:var(--lo-tint);color:var(--lo)}#cmdk .ch .tag.upc{background:var(--up-tint);color:var(--up)}#cmdk .ch .tag.weak{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
 #cmdk .ch .tag{padding:2px 8px;border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:500;line-height:normal}
-#cmdk .cprice{flex:none;width:92px;font-family:var(--mono);line-height:normal;text-align:right;white-space:nowrap}#cmdk .cprice .cur{margin:0;font-weight:400;opacity:1;color:var(--faint)}#cmdk .caa{flex:none;width:18px;text-align:center;font-weight:600;color:var(--mute)}
+#cmdk .cprice{flex:none;width:92px;font-family:var(--mono);line-height:normal;text-align:right;white-space:nowrap}#cmdk .cprice .cur{margin:0;font-weight:400;opacity:1;color:var(--faint)}#cmdk .caa{flex:none;width:18px;margin:0 2px;text-align:center;font-weight:600;color:var(--mute)}
 #cmdk .cmdi kbd{flex:none;min-width:44px;box-sizing:border-box;text-align:center;visibility:hidden}#cmdk .cmdi.on kbd{visibility:visible}#cmdk .cmdi:not(.on,:has(.cprice)) kbd{display:none}
 #cmdk .cmdf{gap:18px;padding:10px 18px}#cmdAny{margin-left:auto}
 @media(max-width:800px){#cmdk .cmdbox{width:100%}}
 @media(max-width:1100px){#cmdk{padding-top:64px}#cmdk .cmdl{max-height:min(560px,calc(100dvh - 214px))}}
 @media(max-width:767px){#cmdk{padding:10px}#cmdk .cmdl{max-height:calc(80dvh - 60px)}#cmdk .cmdi{height:auto;min-height:44px;padding:4px 10px}#cmdk .cmdi kbd{display:none!important}#cmdk .cmdi .ct{flex:1 1 50%;white-space:normal}#cmdk .cmdi .ch{flex:0 1 auto;white-space:normal;text-align:right}#cmdk .cprice{width:auto;min-width:76px}#cmdk .cmdf{display:none}}
-@media(max-width:360px){#cmdk .cq{display:none}#cmdk .cmdi{gap:8px}}   /* room for the whole price beside a signal */
+@media(max-width:360px){#cmdk .cq{display:none}#cmdk .cmdi,#cmdk .cmdi .coin{gap:8px}}   /* room for the whole price beside a signal */
 
 /* ---------- wave 11: «Что нового» (canvas «Что нового») ---------- */
 #changes{max-width:720px;margin:0 auto;padding:30px 0 var(--sp10)}
@@ -3315,7 +3317,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 }
 .dtoc{position:sticky;top:calc(var(--top-h) + 48px);align-self:start;display:flex;flex-direction:column;gap:2px;padding-top:6px}
 .dfind{display:flex;align-items:center;gap:8px;height:34px;box-sizing:border-box;margin-bottom:14px;padding:0 12px;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);color:var(--faint);cursor:text}
-.dfind .i{flex:none;width:14px;height:14px}.dfind:focus-within{box-shadow:inset 0 0 0 1px var(--acc)}
+.dfind .i{flex:none;width:14px;height:14px;stroke-width:var(--lw-icon-s)}.dfind:focus-within{box-shadow:inset 0 0 0 1px var(--acc)}
 .dfind{font-size:var(--fs-13)}.dtoc .dfind input{flex:1;min-width:0;height:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;outline:0;color:var(--text)}.dfind input::placeholder{color:var(--faint);opacity:1}
 .dtoc button{display:block;height:auto;min-height:0;padding:6px 0 6px 14px;border:0;border-left:1px solid var(--line2);border-radius:0;background:none;box-shadow:none;font-size:var(--fs-13);line-height:normal;font-weight:400;color:var(--faint);text-align:left;white-space:normal}
 .dtoc button.on{padding-left:13px;border-left:2px solid var(--acc);color:var(--text)}
@@ -3377,7 +3379,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
 /* ---------- wave 11: «Пока вас не было» (canvas Dialogs): one line over the market's verdict ---------- */
 .banner.away{display:flex;align-items:center;gap:12px;margin:0;padding:12px 16px;border:0;border-radius:var(--r);background:var(--s1);box-shadow:none;font-size:var(--fs-13);line-height:normal;color:var(--mute)}
 .banner.away.hidden{display:none}.banner.away>.i{flex:none;width:16px;height:16px;margin:0;color:var(--mute)}.banner.away>div{flex:1;min-width:0}.banner.away b{font-weight:500;color:var(--text)}.banner.away .num{font-family:var(--mono)}
-.banner.away .away-x{flex:none;width:32px;height:32px;min-height:0;margin:-8px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--faint)}.banner.away .away-x .i{width:14px;height:14px;margin:0;color:inherit}
+.banner.away .away-x{flex:none;width:32px;height:32px;min-height:0;margin:-8px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--faint)}.banner.away .away-x .i{width:14px;height:14px;margin:0;stroke-width:var(--lw-icon-s);color:inherit}
 @media(hover:hover){.banner.away .away-x:hover{background:var(--s2);color:var(--text)}}@media(pointer:coarse){.banner.away .away-x{width:44px;height:44px;margin:-14px -10px}}
 .banner.away{margin-top:12px}@media(min-width:768px){:root[data-nav=rail]:not(.locked) .banner.away{margin:14px 12px 0}}
 
@@ -3578,7 +3580,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #jclosedP[data-v=list] #jfilters:has(.tp-mon:not(.hidden)) .search:not(:focus-within):has(input:placeholder-shown){flex:0 0 40px!important}#jclosedP[data-v=list] #jfilters:has(.tp-mon:not(.hidden)) #jq:placeholder-shown:not(:focus){padding:0;color:transparent}#jclosedP[data-v=list] #jfilters:has(.tp-mon:not(.hidden)) #jq:not(:focus)::placeholder{color:transparent}
   #jfilters:has(#jq:focus) .tp-s{display:none}[data-v=cal] .tp-mon,.tp-mon.hidden{display:none!important}
   #journal #jfilters>*{order:2;margin:0}#journal #jres,#journal #jclosedP[data-v=list] #jview,#jfilters .tp-ls{display:none}
-  #jfilters .search,#btFilters .search{flex:1 1 0!important;min-width:0;max-width:none;height:40px}:is(#jfilters,#btFilters) .search svg.i{left:14px;width:14px;height:14px}
+  #jfilters .search,#btFilters .search{flex:1 1 0!important;min-width:0;max-width:none;height:40px}:is(#jfilters,#btFilters) .search svg.i{left:14px;width:14px;height:14px;stroke-width:var(--lw-icon-s)}
   :is(#jfilters,#btFilters) .search input{width:100%;height:40px;min-height:0;padding-left:36px;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:16px}:is(#jfilters,#btFilters) .search input::placeholder{font-size:var(--fs-13);color:var(--faint)}
   .tp-s{position:relative;flex:none;display:grid;place-items:center;box-sizing:border-box;height:40px;padding:0 14px;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);color:var(--mute);white-space:nowrap}
   .tp-s.on{background:var(--s3);color:var(--text)}.tp-s select{position:absolute;inset:0;width:100%;height:100%;min-width:0;opacity:0;font-size:16px}.tp-s select.hidden{display:block!important}.tp-s:has(:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
@@ -3595,6 +3597,10 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #jcoins tr.csub{display:block;margin-bottom:4px;padding:0;border:0;border-radius:0 0 var(--r) var(--r);background:var(--s1);box-shadow:-1px 0 0 var(--line2),1px 0 0 var(--line2),0 1px 0 var(--line2)}#jcoins tr.csub+tr.crow{border-top-color:transparent}
   #jcoins tr.csub>td{display:block;padding:0 12px 10px;border:0;background:none;white-space:normal}#jcoins .csub-r .tag{padding:0;background:none;box-shadow:none;font:inherit;color:var(--mute)}#jcoins .csub-r .neg:nth-child(6){color:var(--text)}#jcoins .csub-cap{padding:4px 0 8px;font-size:var(--fs-12);line-height:16px;color:var(--faint)}
 }
+/* 320: the longest idea («Переключатель по режиму рынка») whole. The field's font stays 16 px (a smaller one zooms the page on iOS),
+   so the browser's arrow with its own padding gives way to a narrow one */
+@media(max-width:359.98px){#btStratL{position:relative}#btStratL #btStrat{-webkit-appearance:none;appearance:none;background-image:none;padding:0 18px 0 8px}
+  #btStratL::after{content:"";position:absolute;right:9px;bottom:calc(var(--h)/2 - 1px);width:6px;height:6px;box-sizing:border-box;border:solid var(--text);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}}
 @media(max-width:359.98px){#jcalW,#btCalW{margin:0 -4px}#journal #jopen td.jm2{white-space:normal}}
 /* «По монетам» at 320: the search beside two pills has room for the word alone */
 @media(max-width:359.98px){[data-v=coins] :is(#jfilters,#btFilters) .search input{padding:0 4px 0 14px}[data-v=coins] :is(#jfilters,#btFilters) :is(.tp-res,.tp-cs){padding:0 10px}[data-v=coins] :is(#jfilters,#btFilters) .search svg.i{display:none}}
@@ -3755,7 +3761,7 @@ html:has(:is(#changes,#help,#legal):not(.hidden)){scrollbar-width:none;scrollbar
   #bInd :is(.ind-quick,#bIndClose,.ind-selh,#bSel){display:none}
   #bInd .ind-h{flex:none;display:flex;flex-wrap:wrap;align-items:center;padding:0 16px 10px;touch-action:none}#bInd .ind-h .grab{margin:0 0 1px}#bInd .ind-h>b{flex:1;gap:10px;font-size:17px;font-weight:500;line-height:22px}#bInd .ind-h .ind-n{min-width:0;height:auto;padding:1px 8px;background:var(--s3);font-size:var(--fs-12);font-weight:400;line-height:15px;color:var(--mute)}
   #bInd .ind-cl{display:block;height:34px;min-height:0;padding:0;border:0;background:none;box-shadow:none;font-size:var(--fs-14);font-weight:400;color:var(--mute)}
-  #bInd .cmdin{flex:none;height:44px;box-sizing:border-box;margin:0 16px 6px;padding:0 14px;gap:10px;border:0;border-radius:var(--r);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2)}#bInd .cmdin .i{width:15px;height:15px;color:var(--faint)}#bInd .cmdin input{height:42px;padding:0;font-size:var(--fs-16)}#bInd .cmdin input::placeholder{font-size:var(--fs-14);color:var(--faint)}
+  #bInd .cmdin{flex:none;height:44px;box-sizing:border-box;margin:0 16px 6px;padding:0 14px;gap:10px;border:0;border-radius:var(--r);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2)}#bInd .cmdin .i{width:15px;height:15px;stroke-width:var(--lw-icon);color:var(--faint)}#bInd .cmdin input{height:42px;padding:0;font-size:var(--fs-16)}#bInd .cmdin input::placeholder{font-size:var(--fs-14);color:var(--faint)}
   #bInd .ind-body{flex:1;min-height:0;display:block;border:0;overflow:auto;overscroll-behavior:contain}#bInd :is(.ind-cats,.ind-sel){max-height:none;padding:0;border:0;overflow:visible}
   #bInd .ind-sel{padding:10px 16px 16px}#bInd .ind-lbl{min-height:44px;margin:0;font-size:var(--fs-14);color:var(--text)}
   .ir-g{display:flex;align-items:center;gap:8px;padding:10px 16px 2px;font-size:var(--fs-12);line-height:16px;color:var(--faint)}.ir-g span{display:inline-flex;align-items:center;gap:5px}.ir-g span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lo)}

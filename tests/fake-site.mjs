@@ -136,7 +136,7 @@ const mineBot = bot => (route, req) => {
   if (fn === 'ub_mine') return json(route, { id: MINE, tg: true });
   const at = new Date(now() - 20e3).toISOString();
   return json(route, { bot: { id: MINE, name: 'Мой бот', config: {}, enabled: true, balance: 10000, start_balance: 10000, active_profile: null, regime: null, checked_at: at, last_error: null,
-    alerts: bot.alerts ?? null, tg_chat: 1, tg: true }, open: sharedBot().positions.slice(0, 1), closed: [] });
+    alerts: bot.alerts ?? null, tg_chat: 1, tg: true }, open: sharedBot().positions.slice(0, bot.open ?? 1), closed: [] });
 };
 const BLOCKED = /binance|supabase\.co|r2\.dev|railway\.app/;
 export async function open(browser, w, signedIn, theme) {
