@@ -1626,7 +1626,9 @@ scenario('trade-neighbours', async () => {
   // the list as it is filtered; its last trade
   await A.fill('#jq', 'eth'); await quiet(A); await A.evaluate(() => [...document.querySelectorAll('#jclosed tr.row')][0].click()); await quiet(A); await A.click('[data-mnav="1"]'); await quiet(A); ok(/ETH/.test(await ttl()), 'only the found coins'); await A.keyboard.press('Escape');
   // the file for Excel: the filter's trades, a table a Russian Excel opens, no formulas out of texts
-  const file = async () => { const [d] = await Promise.all([A.waitForEvent('download'), A.click('#jclosedP .tp-dl')]); const { readFileSync } = await import('node:fs'); return [d.suggestedFilename(), readFileSync(await d.path(), 'utf8')]; };
+  // (caught in the page: a real download of a blob brought Playwright down on Edge)
+  await A.evaluate(() => { const c = URL.createObjectURL; URL.createObjectURL = b => { window.__blob = b; return c.call(URL, b); }; HTMLAnchorElement.prototype.click = function () { window.__name = this.download; }; });
+  const file = async () => { await A.click('#jclosedP .tp-dl'); return A.evaluate(async () => [window.__name, new TextDecoder('utf-8', { ignoreBOM: true }).decode(await window.__blob.arrayBuffer())]); };
   let [n, t] = await file(); ok(/^sigma-radar-trades-\d{4}-\d\d-\d\d\.csv$/.test(n), n); eq([t.charCodeAt(0), t.split('\r\n').length, t.split('\r\n').slice(1).every(l => l.startsWith('ETH;'))], [0xfeff, 31, true], 'the filtered trades');
   await A.fill('#jq', ''); await quiet(A); [n, t] = await file(); const l = t.split('\r\n'); eq([l.length, l[0].split(';').slice(0, 3), l[1].includes(`"'=1+1;""x"""`), /;100,5;101;/.test(l[2])], [91, ['\ufeffМонета', 'Сторона', 'Открыта'], true, true], 'all of them, not the 20 shown');
   // a reload keeps the place and the rows shown; a press on the open section's tab still goes to the top
