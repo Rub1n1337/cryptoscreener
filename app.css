@@ -609,8 +609,9 @@ i.wv{display:block;height:10px}
 .lrow .lt{flex:1;min-width:0;text-wrap:pretty}.lm{color:var(--faint);font-size:var(--fs-12);white-space:nowrap}
 :is(.lrow,.ltoc li a)>i{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line2);font-size:10px;font-style:normal;line-height:normal;color:var(--on-acc)}
 .ltoc a[aria-current]>i{box-shadow:inset 0 0 0 1.5px var(--acc)}:is(.lrow,.ltoc li a).dn>i{background:var(--lo);box-shadow:none}
-/* a lesson: the module's list 260 px beside it from 1024, a bar over it below that */
+/* a lesson: from the left, the module's list at its right from 1024 (owner 24.12), a bar over it below that */
 .lgrid{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}.ltoc{display:none}
+.lart>.lmeta{display:flex;gap:14px}@media(max-width:1023.98px){.lart>.lmeta .lback{display:none}}
 .ltm{margin-bottom:10px;font-size:var(--fs-15);line-height:normal;font-weight:500;text-wrap:balance}.ltoc .lbar{margin-bottom:18px}
 .ltoc ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .ltoc li a{display:flex;align-items:center;gap:10px;padding:7px 0;color:var(--faint);font-size:var(--fs-13);line-height:normal;text-decoration:none;transition:color var(--dur-1) var(--ease)}
@@ -647,7 +648,7 @@ i.wv{display:block;height:10px}
 .lchk{display:grid;gap:22px;line-height:1.45}
 .lq{margin:0;padding:0;border:0;min-width:0}
 .lq legend{float:left;width:100%;padding:0 0 10px;font-size:var(--fs-14);font-weight:500;color:var(--text);text-wrap:pretty}   /* float: inside the card, not on its border */
-.lqa{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lqa{clear:both;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}   /* always three answers: one row (owner 24.12) */
 #learn .lqa button{height:auto;min-height:var(--hc-touch);padding:var(--sp3) 14px;gap:10px;justify-content:flex-start;border:0;border-radius:var(--r);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text);font-size:var(--fs-14);font-weight:400;line-height:1.3;text-align:left;white-space:normal}
 @media(hover:hover){#learn .lqa button:not(.ok,.no):hover{background:linear-gradient(var(--hov),var(--hov)),var(--s1)}}
 #learn .lqa button.ok{background:var(--lo-tint);box-shadow:inset 0 0 0 1px var(--lo)}.lqa button.ok::before{content:"✓";color:var(--lo)}
@@ -668,10 +669,9 @@ i.wv{display:block;height:10px}
 .lsrc ol{margin:0;padding-left:18px;display:grid;gap:6px}:is(.lsrc,.lsrcs) a{color:var(--text)}.lsn{color:var(--faint)}
 .lsrcs{margin:0;padding-left:var(--sp6);display:grid;gap:var(--sp4);font-size:var(--fs-14);line-height:1.5;color:var(--mute)}
 @media(min-width:1024px){
-  .lgrid{grid-template-columns:260px minmax(0,1fr)}.lph{display:none}
-  .ltoc{position:sticky;top:var(--top-h);display:block;height:calc(100dvh - var(--top-h));box-sizing:border-box;overflow-y:auto;padding:var(--sp10) var(--sp7);border-right:1px solid var(--line);scrollbar-width:thin}
-  .ltoc>.lback{display:flex}.ltoc>.lback:first-child{margin-bottom:14px}
-  .lart{padding:var(--sp12) var(--sp16)}
+  .lgrid{grid-template-columns:minmax(0,680px) 240px;gap:40px}.lph{display:none}
+  .ltoc{position:sticky;top:var(--top-h);display:block;height:calc(100dvh - var(--top-h));box-sizing:border-box;overflow-y:auto;padding:var(--sp12) 0;scrollbar-width:thin}
+  .ltoc>.lback{display:flex}.lart{padding:var(--sp12) 0}
 }
 html[data-sec=learn]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as on «Рынок» (owner 15.12) and «Журнал»: the boards have no scrollbar */
 /* beside the rail the page is the board's <main>: no gutter of .wrap */
@@ -679,6 +679,7 @@ html[data-sec=learn]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as
   :root[data-nav=rail][data-sec=learn]:not(.locked) .wrap:not(#_){max-width:none;padding:0}
   :root[data-nav=rail]:not(.locked) #learn{padding:var(--sp7) var(--sp7) var(--sp10)}
   :root[data-nav=rail]:not(.locked) #learn[data-v=lesson]{padding:0}
+  @media(min-width:1024px){:root[data-nav=rail]:not(.locked) .lgrid{padding:0 var(--sp7) 0 40px}}@media(min-width:1440px){:root[data-nav=rail]:not(.locked) .lgrid{gap:72px;padding:0 var(--sp14)}}
   :root[data-nav=rail]:not(.locked) #learn .lph{padding:0 var(--sp4)}
 }
 @media(min-width:768px) and (max-width:1023.98px){:root[data-nav=rail]:not(.locked) .lart{padding-inline:var(--sp7)}}
@@ -3283,7 +3284,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 /* a page of text: the pane goes round it, the text keeps its place */
 :root[data-glass="3"] body:not(#_#_) :is(.dpg,#changes,.lsub:not(:has(.llist)),.lart){position:relative;isolation:isolate}
 :root[data-glass="3"] body:not(#_#_) :is(.dpg,#changes,.lsub:not(:has(.llist)),.lart)::before{content:"";position:absolute;z-index:-1;inset:-24px -28px;border:1px solid var(--gl-pane-te);border-radius:14px;background:var(--gl-pane-t);box-shadow:none;pointer-events:none}
-:root[data-glass="3"] body:not(#_#_) #changes::before{inset:-14px -28px -24px}:root[data-glass="3"] body:not(#_#_) #learn .lart::before{inset:24px auto 24px 36px;width:736px;max-width:calc(100% - 48px)}
+:root[data-glass="3"] body:not(#_#_) #changes::before{inset:-14px -28px -24px}:root[data-glass="3"] body:not(#_#_) #learn .lart::before{inset:24px -12px}@media(min-width:768px){:root[data-nav=rail][data-glass="3"] body:not(#_#_) #learn .lart::before{inset:24px 12px}}@media(min-width:1024px){:root[data-nav=rail][data-glass="3"] body:not(#_#_) #learn .lart::before{inset:24px -28px}}
 :root[data-glass="3"] body:not(#_#_) :is(.step,.dask,.lkey){background:var(--s2)}
 @media(min-width:701px){
   :root[data-glass="3"] body:not(#_#_) #jcards .statrow{padding:14px 18px;border:1px solid transparent;border-radius:14px;background:var(--gl-pane-s);box-shadow:none}
