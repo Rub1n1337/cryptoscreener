@@ -64,7 +64,7 @@ function slowLine(on) {
   if (!slowT && $('#tb tr.sk')) slowT = setTimeout(() => { if ($('#tb tr.sk')) $('#mkSlow').textContent = SLOW_TXT; }, SLOW_MS);
 }
 function retryFirst() {
-  if (!rows.length) { scanErr = null; for (const id in SK) $('#' + id).innerHTML = SK[id]; renderCards(); }
+  if (!rows.length) { scanErr = null; for (const id in SK) $('#' + id).innerHTML = SK[id]; renderCards(); if (chartBad) loadChart(); }   // one button for the page: the chart asks again too
   clearTimeout(scanTimer); scan();
 }
 // the newest bars of 24 coins at once (small answers: the wait is the way to Binance and back), whole histories 10 at once: more
@@ -125,7 +125,7 @@ async function scan() {
       const kept = scanCtx === ctx ? prevRows.filter(r => failed.has(r.sym) && now - (r.staleAt || now) < 5 * 6e4).map(r => ({...r, staleAt:r.staleAt || now})) : [];
       if (kept.length) rows = res.concat(kept);
       scanCtx = ctx;
-      renderCards(); tickRender = true; renderTable(); tickRender = false; syncCh(); renderDetail();
+      renderCards(); if (chartBad) chartFail(chartBad); tickRender = true; renderTable(); tickRender = false; syncCh(); renderDetail();
       if (!$('#journal').classList.contains('hidden')) renderJournal();   // a hidden journal is redrawn when it is opened (go)
       $('#symlist').innerHTML = rows.map(r => `<option value="${base(r.sym)}">`).join('');
       footBase = `${list.length - fails} из ${list.length} пар${fails ? ` (${fails} не загрузились${kept.length ? `, ${kept.length} показаны с прошлыми данными` : ''})` : ''} · биржа Binance · ТФ ${tf} · обновлено ${new Date().toLocaleTimeString('ru')}`;
@@ -134,9 +134,8 @@ async function scan() {
       if (!performance.getEntriesByName('sr-first-data').length) performance.mark('sr-first-data');   // time to the first data (tests/motion.js)
     }
   } catch (e) {
-    footBase = 'ошибка загрузки данных: ' + netErr(e) + ' — повторю через минуту';
-    scanErr = netErr(e); slowLine(false);
-    if (!lastScan) $('#mlive').innerHTML = '<span class="live stale"><i></i><span>Binance не ответил<span class="mk-lx"> · повторим через минуту</span></span></span>';
+    scanErr = netErr(e); slowLine(false); chartFail(chartBad);
+    if (!lastScan) $('#mlive').innerHTML = `<span class="live stale"><i></i><span>${matchMedia('(max-width:700px)').matches ? 'нет связи' : 'Binance не ответил'}</span></span>`;
     // a drawing error must not leave `scanning` set: every later scan would return at once and the market would never update
     try { renderTable(); renderCards(); } catch (e2) { console.error(e2); }
   } finally {
@@ -159,8 +158,8 @@ function tickFoot() {
   if (scanning) return;
   const left = Math.max(0, Math.round((lastScan + SCAN_MS - Date.now()) / 1000));
   $('#foot').textContent = footBase + (lastScan ? ` · следующее обновление через ${left} с` : '');
-  // v4: the header says «обновлено N с назад»; the line under the page shows only when coins failed to load or the scan failed
-  $('#foot').classList.toggle('quiet', !scanErr && !/не загрузились/.test(footBase));
+  // v4: the header says «обновлено N с назад»; the line under the page shows only when coins failed to load (a failed scan is said in the list and the header)
+  $('#foot').classList.toggle('quiet', !/не загрузились/.test(footBase));
 }
 
 // the market radar (DESIGN-RULES п. 71): a dot per coin. The centre is its usual price, the dashed ring its channel's band,
@@ -331,8 +330,8 @@ function renderCards() {
   const V = $('#cards');
   if (!rows.length) {
     V.classList.toggle('wait', !scanErr); V.classList.toggle('err', !!scanErr);
-    if (scanErr) { $('#c1t').innerHTML = '<span class="mk-bad">Binance не ответил</span>'; $('#c1').textContent = 'Нет данных'; $('#creg').innerHTML = '';
-      $('#c1s').innerHTML = 'Не удалось загрузить монеты с Binance. Повторим сами через минуту — или сейчас. <button data-retry>Повторить</button>'; }
+    if (scanErr) { $('#c1t').innerHTML = ''; $('#c1').textContent = 'Нет данных'; $('#creg').innerHTML = '';
+      $('#c1s').innerHTML = `Состояние рынка появится, когда ${backWord()}.`; }
     return;
   }
   V.classList.remove('wait', 'err');
@@ -558,7 +557,7 @@ let tbHover = false, tickRender = false, resortDue = false;
 const rowsHeld = () => isSheet() && $('#tb').getBoundingClientRect().top < innerHeight * 0.25;
 function renderTableNow() {
   // before the first scan: keep the skeleton; if it failed: say so and offer a retry, never an empty table
-  if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b><i></i>Binance не ответил</b><span class="mute">${esc(scanErr[0].toUpperCase() + scanErr.slice(1))}. Повторим сами через минуту.</span><button data-retry>Повторить сейчас</button></div></td></tr>`; return; }
+  if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b><i></i>Binance не ответил</b><span class="mute">${/нет связи/.test(scanErr) ? '' : esc(scanErr[0].toUpperCase() + scanErr.slice(1)) + '. '}Повторим сами через минуту.</span><button data-retry>Повторить сейчас</button></div></td></tr>`; return; }
   [sortKey, sortDir] = sortNow();
   if (!$('#mhead').children.length) renderHead();
   const fz = $('#fz').value, fl = $('#fl').value, pass = baseFilter();
@@ -647,8 +646,13 @@ async function loadChart(sym) {
 }
 // the chart could not be loaded: the reason and «Повторить» in its place (canvas «Загрузка»); null — it is loading again or has come.
 // The numbers' candles (loadChart) and the chart's own (app/chart-ch.js) are two requests: either one that failed shows it
+let chartBad = null;
+// with nothing loaded at all the list says why and has the button (owner 24.12): the chart only says what it waits for
+const backWord = () => /нет связи/.test(scanErr) ? 'вернётся связь' : 'Binance ответит';
 function chartFail(e) {
-  if (e) $('#chartNote').textContent = /HTTP 400/.test(e.message) ? `Пары ${pair(chartSym)} нет на Binance. Нужна монета к USDT, например BTC или SOL.`
+  chartBad = e; const none = !!e && !!scanErr && !rows.length && !/HTTP 400/.test(e.message);
+  $('#chartErr').classList.toggle('quiet', none);
+  if (e) $('#chartNote').textContent = none ? `График появится, когда ${backWord()}` : /HTTP 400/.test(e.message) ? `Пары ${pair(chartSym)} нет на Binance. Нужна монета к USDT, например BTC или SOL.`
     : `${(t => t[0].toUpperCase() + t.slice(1))(netErr(e))}. Повторю сам через минуту.`;
   const w = $('#cv').parentElement; w.classList.toggle('err', !!e); if (e) { w.classList.remove('first'); delete w.dataset.wait; }
 }

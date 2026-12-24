@@ -653,7 +653,9 @@ scenario('first-load', async () => {
   set('fail'); await until(A, () => !!document.querySelector('.tbl-err') && !!document.querySelector('#chartErr').offsetWidth, null, 'the errors');
   eq(await st(), { ...none, err: true }, 'an error takes the placeholders away');
   ok(!/fetch/i.test(await A.evaluate(() => document.querySelector('#market').innerText)), 'the reason is in plain words');
-  mode = 'hold'; await click(A, '#tb [data-retry]'); await click(A, '#chartRetry'); await A.waitForTimeout(300); eq(await st(), wait, '«Повторить» — the first load again');
+  // nothing loaded: one reason and one button on the page (owner 24.12); it asks for the chart's candles too
+  eq(await A.evaluate(() => [[...document.querySelectorAll('#market button')].filter(b => /Повторить/.test(b.textContent) && b.getClientRects().length).length, document.querySelector('#foot').textContent, document.querySelector('#chartNote').textContent]), [1, '', 'График появится, когда вернётся связь'], 'one «Повторить»');
+  mode = 'hold'; await click(A, '#tb [data-retry]'); await A.waitForTimeout(300); eq(await st(), wait, '«Повторить» — the first load again');
   set('ok'); await until(A, () => document.querySelectorAll('#tb tr.row').length >= 10 && !!window.__sr.chx.panes()[0]?.geo && !document.querySelector('#market .wv'), null, 'the data'); eq(await st(), none, 'nothing shimmers');
   mode = 'hold'; await A.evaluate(() => { import('/app/market.js').then(m => { m.scan(); }); }); await A.waitForTimeout(10_700); eq(await st(), none, 'a refresh that hangs');
   set('ok');
@@ -1059,6 +1061,9 @@ scenario('backtest-heldout', async () => {
   eq(await held(-.2, .4), [false, 'подбор −0.20R — без плюса'], 'the fitting part is in the minus');
   eq(await held(.3, .3), [true, 'подбор +0.30R'], 'both parts in the plus');
   eq(await held(.4, .1), [false, 'подбор +0.40R — подгонка'], 'the held-out part is far worse');
+  // «Ещё числа» (owner 24.12): five numbers, a table without what the bars above show; the bars' rows and, on a phone, the table's say the rest
+  eq(await A.evaluate(() => { const T = [...document.querySelectorAll('#btSplit tbody tr')]; return [document.querySelectorAll('#btStats .btnums>div').length, T.slice(0, 2).map(r => r.cells[0].textContent), T.some(r => /выход|сила/.test(r.cells[0].textContent)), T.some(r => r.title), [...document.querySelectorAll('.btb-s,.btb-e')].every(e => /винрейт .+, PF .+, итог /.test(e.title))]; }), [5, ['LONG', 'SHORT'], false, false, true], '«Ещё числа»');
+  await A.setViewportSize({ width: 390, height: 844 }); await until(A, () => [...document.querySelectorAll('#btSplit tbody tr')].every(r => /винрейт .+, PF /.test(r.title)), null, 'the row says it on a phone'); await A.setViewportSize({ width: 1440, height: 900 });
 });
 
 // the independent check of wave 9 (22.12): the keyboard's place through a run, a stop and the comparison; a run without trades; the

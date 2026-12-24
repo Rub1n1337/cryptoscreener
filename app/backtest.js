@@ -426,6 +426,12 @@ function groupRow(name, list) {
   // data-l: the column's name, shown over the number when the table is a card (phone)
   return `<tr><td>${name}</td><td data-l="Сделок">${g.n}</td><td data-l="Винрейт">${g.wr == null ? '—' : g.wr.toFixed(0) + '%'}</td><td data-l="Средний R" class="${cl(g.expR)}">${rr(g.expR)}</td><td data-l="PF">${g.pf == null ? '—' : g.pf.toFixed(2)}</td><td data-l="PnL" class="${cl(g.net)}">${usd(g.net)}</td></tr>`;
 }
+// «Ещё числа и разбивки»: a phone has no room for the win rate and PF — they are the row's hint there (a tap)
+function splitRow(name, list) {
+  const g = M.journalStats(10000, list), wr = g.wr == null ? '—' : g.wr.toFixed(0) + '%', pf = g.pf == null ? '—' : g.pf.toFixed(2);
+  return `<tr data-tip="${name}: винрейт ${wr}, PF ${pf}."><td>${name}</td><td>${g.n}</td><td class="${cl(g.expR)}">${rr(g.expR)}</td><td>${wr}</td><td>${pf}</td><td class="${cl(g.net)}">${usd(g.net)}</td></tr>`;
+}
+const splitTips = () => document.querySelectorAll('#btSplit tr[data-tip]').forEach(/** @param {any} t */ t => matchMedia('(max-width:700px)').matches ? t.title = t.dataset.tip : t.removeAttribute('title'));
 const groupHead = '<thead><tr><th>Группа</th><th>Сделок</th><th>Винрейт</th><th title="Средний результат на сделку в R после комиссий">Ср. результат</th><th>PF</th><th>PnL</th></tr></thead>';
 // the held-out part (#btHold): the last share of the period by entry time, shown apart from the part the settings were picked on.
 // It took the place of the two halves the verdict compared before. Only the view: the same trades, no new run
@@ -580,7 +586,7 @@ function renderBacktest() {
   // a redraw (the theme switch calls it too) keeps the fading of a result whose settings are no longer in the form
   btShow(); btStale();
   btVerdictShow();
-  const {fit, out, name} = btParts(r), chg = r.balance / r.start - 1, days = Math.round(r.days);
+  const {fit, out, name} = btParts(r), days = Math.round(r.days);
   const num = (t, v, tip, c = '') => `<div title="${tip}"><span class="tl">${t}</span><b${c}>${v}</b></div>`;
   $('#btCards').innerHTML = `<div class="hero"><div class="htop">
       <div class="hbal"><div class="t">Итоговый баланс · ${r.period.includes('|') ? r.periodLabel : `${days} ${plural(days, ['день', 'дня', 'дней'])}`}</div><div class="hv" title="$${money(r.balance)} — после комиссий, старт $${money(r.start)}">${balH(r.balance)}</div></div>
@@ -591,32 +597,28 @@ function renderBacktest() {
   // the canvas' two short lists: the mean result by strength (bars from the middle, a full half — 0.3R or the largest) and by exit
   const mean = l => M.journalStats(10000, l).expR ?? 0, grp = {};
   for (const x of tr) if (x.snap?.score != null) (grp[Math.min(70, Math.floor(x.snap.score / 10) * 10)] ||= []).push(x);
-  const sig = Object.keys(grp).map(Number).sort((a, b) => a - b).map(k => ({l:k === 70 ? '70+' : `${k}–${k + 10}`, n:grp[k].length, r:mean(grp[k])})), full = Math.max(0.3, ...sig.map(x => Math.abs(x.r)));
+  // the row's hint (a phone: a tap): what the bars have no room for. «70+» is one bar for all strong signals: the hint splits it
+  const more = (n, l) => { const g = M.journalStats(10000, l); return `${n}: ${g.n} ${plural(g.n, ['сделка', 'сделки', 'сделок'])}, винрейт ${g.wr == null ? '—' : g.wr.toFixed(0) + '%'}, PF ${g.pf == null ? '—' : g.pf.toFixed(2)}, итог ${usd(g.net)}.`; };
+  const tens = l => { const d = {}; for (const x of l) (d[Math.min(90, Math.floor(x.snap.score / 10) * 10)] ||= []).push(x); const k = Object.keys(d); return k.length < 2 ? '' : ' ' + k.map(b => `${b}–${+b + 9}: ${d[b].length}, ${rr(mean(d[b]))}`).join('; ') + '.'; };
+  const sig = Object.keys(grp).map(Number).sort((a, b) => a - b).map(k => ({l:k === 70 ? '70+' : `${k}–${k + 10}`, n:grp[k].length, r:mean(grp[k]), t:more(`Сила ${k === 70 ? '70 и выше' : `${k}–${k + 9}`}`, grp[k]) + (k === 70 ? tens(grp[k]) : '')})), full = Math.max(0.3, ...sig.map(x => Math.abs(x.r)));
   const exits = [['тейк', 'Тейк'], ['стоп', 'Стоп'], ['тайм-стоп', 'Тайм-стоп'], ['конец теста', 'Конец теста']].map(([k, l]) => [l, tr.filter(x => x.reason === k)]).filter(([, l]) => l.length);
   $('#btBars').innerHTML = (sig.length ? `<div><div class="btb-t">По силе сигнала <span>· средний результат</span></div>${sig.map(x => { const w = Math.abs(x.r) / full * 50;
-      return `<div class="btb-s"><span>${x.l}</span><div class="btb-b"><i class="${x.r >= 0 ? 'up' : 'dn'}" style="left:${x.r >= 0 ? 50 : 50 - w}%;width:${w}%"></i></div><b${x.r > 0 ? ' class="pos"' : ''}>${rr(x.r)}</b><b class="n" title="Сделок">${x.n}</b></div>`; }).join('')}</div>` : '')
-    + (exits.length ? `<div><div class="btb-t">По причине выхода</div>${exits.map(([l, t]) => { const m = mean(t); return `<div class="btb-e"><span>${l}</span><b>${t.length}</b><b>${Math.round(t.length / tr.length * 100)}%</b><b class="${m > 0 ? 'pos' : 'r'}">${rr(m)}</b></div>`; }).join('')}<div class="btb-n">сделок · доля · средний R</div></div>` : '');
-  // «Ещё числа и разбивки»: the rest of the numbers and the full tables
-  const card = (t, val, sub, c = '', tip = '') => `<div class="card"${tip ? ` title="${tip}"` : ''}><div class="t">${t}</div><div class="v ${c}">${val}</div><div class="s">${sub}</div></div>`;
-  $('#btStats').innerHTML = st.n ? `<div class="statrow">
-       ${card('Прибыль', usd(st.net), `${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}% после комиссий`, cl(st.net), 'Итог всех сделок после комиссий')}
-       ${card('Profit factor', st.pf == null ? '—' : st.pf.toFixed(2), `ср. +${usd(st.avgWin, false)} / ${usd(st.avgLoss)}`, st.pf == null ? '' : st.pf >= 1 ? 'pos' : 'neg', 'Сумма прибылей / сумма убытков')}
-       ${card('Комиссии и заём', usd(-st.fees), `до них ${usd(st.gross)}`, 'neg', 'Комиссия биржи и проценты за заём под шорты и плечо, за все сделки')}
-       ${card('Комиссия в R', st.feeR == null ? '—' : '−' + st.feeR.toFixed(2) + 'R', 'на каждую сделку', st.feeR > 0.1 ? 'neg' : '', 'Какую долю риска сделки съедает комиссия. Чем меньше стоп и чем больше плечо, тем больше эта доля')}
-       ${card('Плечо', st.lev == null ? '—' : st.lev.toFixed(2) + '×', `средний размер позиции к балансу · до ${s.lev}×`, '', 'Размер позиции, делённый на баланс. Комиссия считается от размера позиции')}
-       ${card('Сделок в день', (st.n / r.days).toFixed(1), `в сделке в среднем ${dur(st.avgHold)}`, '', 'Как часто за период находились сигналы, на которых бот вошёл бы, и сколько в среднем длилась сделка')}
+      return `<div class="btb-s" title="${x.t}"><span>${x.l}</span><div class="btb-b"><i class="${x.r >= 0 ? 'up' : 'dn'}" style="left:${x.r >= 0 ? 50 : 50 - w}%;width:${w}%"></i></div><b${x.r > 0 ? ' class="pos"' : ''}>${rr(x.r)}</b><b class="n">${x.n}</b></div>`; }).join('')}</div>` : '')
+    + (exits.length ? `<div><div class="btb-t">По причине выхода</div>${exits.map(([l, t]) => { const m = mean(t); return `<div class="btb-e" title="${more(l, t)}"><span>${l}</span><b>${t.length}</b><b>${Math.round(t.length / tr.length * 100)}%</b><b class="${m > 0 ? 'pos' : 'r'}">${rr(m)}</b></div>`; }).join('')}<div class="btb-n">сделок · доля · средний R</div></div>` : '');
+  // «Ещё числа и разбивки» (owner 24.12): one row of numbers and one table; the profit, the strength and the exits are above
+  const card = (t, val, sub, tip) => `<div title="${tip}"><span>${t}</span><b>${val}</b><small>${sub}</small></div>`;
+  $('#btStats').innerHTML = st.n ? `<div class="btnums">
+       ${card('Profit factor', st.pf == null ? '—' : st.pf.toFixed(2), `<i>${usd(st.avgWin)} / ${usd(st.avgLoss)}</i> в среднем`, 'Сумма прибылей, делённая на сумму убытков')}
+       ${card('Комиссии и заём', usd(-st.fees), `до них ${usd(st.gross)}`, 'Комиссия биржи и проценты за заём под шорты и плечо, за все сделки')}
+       ${card('Комиссия на сделку', st.feeR == null ? '—' : '−' + st.feeR.toFixed(2) + 'R', '', 'Какую долю риска сделки съедает комиссия. Чем меньше стоп и чем больше плечо, тем больше эта доля')}
+       ${card('Плечо', st.lev == null ? '—' : st.lev.toFixed(2) + '×', `в среднем, предел ${s.lev}×`, 'Размер позиции, делённый на баланс. Комиссия считается от размера позиции')}
+       ${card('Сделок в день', (st.n / r.days).toFixed(1), `в сделке около ${dur(st.avgHold)}`, 'Как часто за период находились сигналы, на которых бот вошёл бы, и сколько в среднем длилась сделка')}
      </div>` : '';
-  // by score bucket
-  // a study idea with entries of its own has no signal strength: the table by strength would be one empty row
-  $('#btScoreP').classList.toggle('hidden', !tr.some(x => x.snap?.score != null));
-  const buckets = {};
-  for (const x of tr) { const b = Math.min(90, Math.floor((x.snap?.score ?? 0) / 10) * 10); (buckets[b] ||= []).push(x); }
-  $('#btScore').innerHTML = groupHead + '<tbody>' + (Object.keys(buckets).sort((a, b) => a - b).map(b => groupRow(`сила ${b}–${+b + 9}`, buckets[b])).join('') || '<tr><td colspan="6" class="mute">нет сделок</td></tr>') + '</tbody>';
   const by = (f, v) => tr.filter(x => f(x) === v);
-  $('#btSplit').innerHTML = groupHead + '<tbody>'
-    + groupRow('LONG', by(x => x.side, 'LONG')) + groupRow('SHORT', by(x => x.side, 'SHORT'))
-    + ['тейк', 'стоп', 'тайм-стоп', 'конец теста'].filter(z => tr.some(x => x.reason === z)).map(z => groupRow('выход: ' + z, by(x => x.reason, z))).join('')
-    + (s.regimeSrc === 'majors' ? [['flat', 'Рынок в боковике'], ['up', 'Рынок растёт'], ['down', 'Рынок падает']] : [['flat', 'BTC во флэте'], ['up', 'BTC в росте'], ['down', 'BTC в падении']]).filter(([k]) => tr.some(x => x.snap?.regime === k)).map(([k, nm]) => groupRow(nm, by(x => x.snap?.regime, k))).join('') + '</tbody>';
+  $('#btSplit').innerHTML = '<thead><tr><th>Группа</th><th>Сделок</th><th title="Средний результат на сделку в R после комиссий">Средний R</th><th>Винрейт</th><th>PF</th><th>Итог</th></tr></thead><tbody>'
+    + splitRow('LONG', by(x => x.side, 'LONG')) + splitRow('SHORT', by(x => x.side, 'SHORT'))
+    + (s.regimeSrc === 'majors' ? [['flat', 'Рынок в боковике'], ['up', 'Рынок растёт'], ['down', 'Рынок падает']] : [['flat', 'BTC во флэте'], ['up', 'BTC в росте'], ['down', 'BTC в падении']]).filter(([k]) => tr.some(x => x.snap?.regime === k)).map(([k, nm]) => splitRow(nm, by(x => x.snap?.regime, k))).join('') + '</tbody>';
+  splitTips();
   // «Можно ли верить»: the part the settings were picked on and the held-out part (#btHold), and what made the result incomplete
   $('#btPartsT').innerHTML = groupHead + '<tbody>' + groupRow(name[0] + ' периода · подбор', fit) + groupRow(name[1] + ' · проверка', out) + '</tbody>';
   $('#btWarn').innerHTML = (r.warn || []).map(([k, t]) => `<div class="banner ${k}"><svg class="i"><use href="#i-${k}"/></svg><div>${t}</div></div>`).join('');
@@ -648,6 +650,7 @@ function profToBacktest(p, who) {
 // ---------- what ran at load (the page calls start() where the form's handlers used to be) ----------
 function start(h) {
   Object.assign(hooks, h);
+  matchMedia('(max-width:700px)').addEventListener('change', splitTips);
 // «Дополнительно» in the form stays open or closed as the user left it
 $('#btAdv').open = load('sr_btadv', false) === true; $('#btAdv').addEventListener('toggle', () => save('sr_btadv', $('#btAdv').open));
 $('#btCache').onclick = async () => {

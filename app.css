@@ -711,9 +711,9 @@ html[data-sec=learn]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as
 /* «Словарь» (#learn/gloss): every term, a filter, the lessons that use it */
 .qnone{padding:var(--sp4) 0;color:var(--mute);font-size:var(--fs-14);overflow-wrap:anywhere}.qnone button{display:flex;margin-top:var(--sp3)}   /* nothing found: the query and a way back */
 .lgq{width:100%;max-width:360px;margin:6px 0 14px}
-.gdl{margin:0;display:grid;gap:2px}.gdl>div{padding:10px 12px;border-radius:var(--r-s);scroll-margin-top:90px}.gdl>div:focus{outline:none}.gdl>div:focus-visible{outline:2px solid var(--focus)}
+.gdl{margin:0;display:grid;gap:2px}.gdl>div{padding:10px 0;scroll-margin-top:90px}.gdl>div:focus{outline:none}.gdl>div:focus-visible{outline:2px solid var(--focus)}
 .gdl dt{font-weight:600;color:var(--text)}.gdl dd{margin:2px 0 0;color:var(--mute);line-height:1.5;text-wrap:pretty}
-.gu{display:block;margin-top:4px;font-size:12px;color:var(--faint)}.gu a{color:var(--mute)}
+.gu{display:block;margin-top:4px;font-size:12px;color:var(--faint)}.gu a{position:relative;color:var(--mute)}@media(pointer:coarse){.gu a::after{content:"";position:absolute;inset:-14px 0}}
 
 /* ---------- trade card ---------- */
 .modal{position:fixed;inset:0;background:var(--backdrop);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow:auto}
@@ -992,7 +992,7 @@ tr.row.stale{opacity:.55}
 .cerr{display:none}.cvwrap.err .cerr{position:absolute;inset:0;border-radius:var(--r);background:var(--s1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp2);padding:var(--sp4);text-align:center}
 .cvwrap.err :is(canvas,.clg,.ctools){visibility:hidden}
 .cvwrap .cerr b{display:inline-flex;align-items:center;gap:var(--sp2);font-size:var(--fs-13);font-weight:500}.cvwrap .cerr b i{width:8px;height:8px;border-radius:50%;background:var(--up)}
-.cvwrap .cerr span{max-width:38ch;font-size:var(--fs-12);color:var(--mute);text-wrap:pretty}
+.cvwrap .cerr.quiet :is(b,button){display:none}.cvwrap .cerr span{max-width:38ch;font-size:var(--fs-12);color:var(--mute);text-wrap:pretty}
 .cvwrap .cerr button{height:36px;margin-top:var(--sp1);padding:0 var(--sp4);border:0;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);font-weight:500}@media(hover:hover){.cvwrap .cerr button:hover{background:var(--hov)}}
 @media(pointer:coarse){.cvwrap .cerr button{height:44px}}
 /* ---------- phone: trade tables become cards (coin, side and result first; details under them) ---------- */
@@ -1001,13 +1001,13 @@ tr.row.stale{opacity:.55}
   .tablewrap:has(#jopen) thead,.tablewrap:has(#jclosed) thead,.tablewrap:has(#btTrades) thead{display:none}
   /* the backtest's summaries by group (strength, side and exit, the two parts of the period): a card per group too, the group's
      name over its five numbers, each with its name — the same as the trades under them, no sideways scroll */
-  :is(#btScore,#btSplit,#btPartsT,#jcoins,#btCoins) thead{display:none}
-  .tablewrap:has(:is(#btScore,#btSplit,#btPartsT,#jcoins,#btCoins)){overflow-x:hidden}
-  :is(#btScore,#btSplit,#btPartsT,#jcoins,#btCoins),:is(#btScore,#btSplit,#btPartsT,#jcoins,#btCoins) tbody{display:block;width:100%;min-width:0}
-  :is(#btScore,#btSplit,#btPartsT,#jcoins,#btCoins) tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
-  :is(#btScore,#btSplit,#btPartsT,#jcoins,#btCoins) td{display:block;padding:0;border:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  :is(#btScore,#btSplit,#btPartsT,#jcoins,#btCoins) td:first-child{grid-column:1/-1;font-weight:600;white-space:normal}
-  :is(#btScore,#btSplit,#btPartsT,#jcoins,#btCoins) td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--faint);font-weight:400}
+  :is(#btPartsT,#jcoins,#btCoins) thead{display:none}
+  .tablewrap:has(:is(#btPartsT,#jcoins,#btCoins)){overflow-x:hidden}
+  :is(#btPartsT,#jcoins,#btCoins),:is(#btPartsT,#jcoins,#btCoins) tbody{display:block;width:100%;min-width:0}
+  :is(#btPartsT,#jcoins,#btCoins) tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  :is(#btPartsT,#jcoins,#btCoins) td{display:block;padding:0;border:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :is(#btPartsT,#jcoins,#btCoins) td:first-child{grid-column:1/-1;font-weight:600;white-space:normal}
+  :is(#btPartsT,#jcoins,#btCoins) td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--faint);font-weight:400}
   .tablewrap:has(:is(#jopen,#jclosed,#btTrades)) :is(table,tbody){display:block;width:100%}.tablewrap:has(:is(#jopen,#jclosed,#btTrades)){overflow-x:hidden}
   .sorthint{display:none}
   :is(#jclosed,#btTrades) tr.jday,:is(#jclosed,#btTrades) tr.jday td{display:block}:is(#jclosed,#btTrades) tr.jday td{padding:14px 12px 6px}
@@ -2483,7 +2483,8 @@ html[data-sec=journal]:not(#_)::-webkit-scrollbar{display:none}
 .btwhy{font-size:var(--fs-13);line-height:1.5}.btwhy>summary{position:absolute;top:12px;right:14px;list-style:none;cursor:pointer;padding:6px;border-radius:6px;font-size:12px;line-height:normal;color:var(--mute)}
 .btwhy>summary::-webkit-details-marker{display:none}.btwhy>summary span{display:none}.btwhy>summary::after{content:"";display:inline-block;margin-left:4px;vertical-align:-2px;width:12px;height:12px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}.btwhy[open]>summary::after{transform:rotate(180deg)}@media(hover:hover){.btwhy>summary:hover{color:var(--text)}}
 #btWhy{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
-.bthold{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}.bthold .tablewrap{flex:1 1 320px;min-width:0}
+.bthold{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:12px}.bthold label{position:relative}.bthold select{-webkit-appearance:none;appearance:none;height:36px;padding:0 32px 0 12px;border:1px solid var(--line2);border-radius:var(--r-s);background:var(--s1);font-size:var(--fs-14)}.bthold label::after{content:"";position:absolute;right:12px;bottom:12px;width:12px;height:12px;background:var(--faint);pointer-events:none;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}@media(pointer:coarse){.bthold select{height:44px}.bthold label::after{bottom:16px}}
+.bthold .tablewrap{flex:1 1 320px;min-width:0}
 .btwhy:not([open]){margin-top:-12px}#btWarn{display:grid;gap:8px}#btWarn:empty{display:none}#btWarn .banner{margin:0}
 /* the result: the balance, four numbers, the chart, two short lists, the rest folded */
 #btCards .hero{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
@@ -2496,6 +2497,11 @@ html[data-sec=journal]:not(#_)::-webkit-scrollbar{display:none}
 .btb-s>span{color:var(--mute)}.btbars b{font:400 13px/normal var(--mono);font-variant-numeric:tabular-nums;text-align:right}.btb-e b:not(.pos,.r){color:var(--mute)}.btb-s b.n{font-size:12px;color:var(--faint)}
 .btb-b{position:relative;height:8px;border-radius:var(--r-pill);background:var(--s2)}.btb-b::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2)}
 .btb-b i{position:absolute;top:0;bottom:0;border-radius:var(--r-pill)}.btb-b i.up{background:var(--lo)}.btb-b i.dn{background:var(--up)}.btb-n{font-size:12px;line-height:normal;color:var(--faint)}
+/* a row of numbers and one table (owner 24.12) */
+.btnums{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:16px 20px;padding:6px 0 14px}.btnums>div{min-width:0}.btnums span,.btnums small{display:block;font-size:var(--fs-12);line-height:16px;color:var(--faint)}.btnums span{font-size:var(--fs-13);line-height:18px;color:var(--mute)}.btnums b{display:block;font:400 var(--fs-16)/24px var(--mono);font-variant-numeric:tabular-nums}
+@media(max-width:1279.98px){.btnums{grid-template-columns:repeat(3,minmax(0,1fr))}}.btnums i{font-style:normal;white-space:nowrap}
+.btmore2 .tablewrap{border:0;border-radius:0;background:none;box-shadow:none}#btSplit{width:100%}#btSplit :is(th,td){text-align:right;padding:0 0 0 12px;height:40px;font-size:var(--fs-13);font-weight:400;border-bottom:0;background:none;white-space:nowrap}#btSplit th{height:32px;font-size:var(--fs-12);color:var(--faint);text-transform:none;letter-spacing:normal}#btSplit td{border-top:1px solid var(--line);font-family:var(--mono);font-variant-numeric:tabular-nums}#btSplit :is(th,td):first-child{text-align:left;padding-left:0;font-family:var(--sans)}
+@media(max-width:700px){.btnums{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#btSplit :is(th,td):is(:nth-child(4),:nth-child(5)){display:none}#btSplit td{height:44px}#btSplit td:first-child{white-space:normal;line-height:16px}}@media(max-width:359.98px){#btSplit :is(th,td){padding-left:8px;font-size:var(--fs-12)}}
 .btmore2{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.btmore2>summary{padding:10px 0}.btmore2[open]{padding-bottom:var(--sp4)}
 .btlimits,.btcache{font-size:12px;line-height:1.5;color:var(--faint);text-wrap:pretty}#btNote:not(:empty){margin-top:8px}
 .btcache{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.btcache button{height:var(--h);font-size:13px}
@@ -2517,6 +2523,12 @@ html[data-sec=journal]:not(#_)::-webkit-scrollbar{display:none}
   .btv{padding:14px;border-radius:var(--r-l)}.btv-t{font-size:var(--fs-16);line-height:1.35}.btchecks{grid-template-columns:minmax(0,1fr)}.btsk-q{height:120px}
   #btCards .htop{margin-bottom:12px}#btCards .t{font-size:12px;font-weight:400;text-transform:none;letter-spacing:normal;color:var(--faint)}#btCards .hv{font-weight:400}#btCards .hside{flex-wrap:wrap}
   .btleg{margin-top:12px}
+  /* the form's fields as the profile's (owner 24.12): one height and corner, the site's arrow, no spinners */
+  .btform .fields :is(select,input:not([type=checkbox]),.pk-date){height:44px;min-height:0;padding:0 14px;border-radius:var(--r-s)}
+  .btform .fields select{-webkit-appearance:none;appearance:none;background-image:none;padding-right:30px;text-overflow:ellipsis}
+  .btform .fields label:has(>select){position:relative}
+  .btform .fields label:has(>select)::after{content:"";position:absolute;right:14px;bottom:16px;width:12px;height:12px;background:var(--faint);pointer-events:none;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
+  .btform input[type=number]{-moz-appearance:textfield;appearance:textfield}.btform input[type=number]::-webkit-inner-spin-button{display:none}
 }
 html[data-sec=backtest]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as «Рынок» and «Журнал»: the boards have no scrollbar */
 html[data-sec=backtest]:not(#_)::-webkit-scrollbar{display:none}
@@ -3102,6 +3114,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .bpop .pcal-h button,.bpop .pcal button{all:unset;box-sizing:border-box;display:grid;place-items:center;height:28px;border-radius:var(--r-s);cursor:pointer}.bpop .pcal-h button{width:28px;color:var(--mute)}.pcal-h .i{width:14px;height:14px;stroke-width:2}
 .pcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}.pcal.w{margin-bottom:-6px;font-size:var(--fs-11);color:var(--faint)}.bpop .pcal button,.pcal>i{height:30px;font-size:var(--fs-12)}
 .bpop .pcal button{color:var(--text)}.bpop :is(.pcal,.pcal-h) button:disabled{color:var(--faint);opacity:.45;cursor:default}
+@media(hover:hover){#bWork .bside .bstabs .tab:not(.on):hover{color:var(--text);background:var(--hov)}#bWork .bbar>#bCoinBtn:hover{background:var(--s2)}#jmine details.dis>summary:hover{background:var(--hov)}}
 @media(hover:hover){.bpop :is(.pcal,.pcal-h) button:not(:disabled,.on):hover,.bpop .plc button:hover{background:var(--s2);color:var(--text)}}
 .bpop :is(.pcal,.pcal-h,.plc) button:focus-visible{outline:2px solid var(--focus);outline-offset:-1px}
 .plc{display:flex;flex-direction:column;margin:0 -6px -4px}.bpop .plc button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border-radius:var(--r-s);font-size:var(--fs-13);color:var(--text);cursor:pointer}.plc .i{width:16px;height:16px;color:var(--mute)}.plc .off{opacity:.5}
@@ -3297,6 +3310,7 @@ html:is([data-win~=bform],[data-win~=tgDlg],[data-win~=profDlg])[data-win] #toas
 .drwh{flex:none;display:flex;align-items:center;gap:12px;padding:20px var(--dx)}
 .drwt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-12);line-height:normal;color:var(--faint)}
 .drwt h3{margin:0;font-size:var(--fs-18);line-height:normal;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:379.98px){#bform .drwh:not(#_) #pfTest{order:3;flex:1 0 100%;justify-content:flex-start;margin:0 0 -8px;text-align:left}}   /* the title whole on a narrow phone (owner 24.12) */
 .drwbox button.drwlink{flex:none;height:auto;min-height:0;padding:8px 0;margin:-8px 0;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--acc);font-size:var(--fs-13);font-weight:400}
 .drwbox button.drwx{position:relative;flex:none;width:32px;height:32px;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:var(--mute)}.drwx svg{width:16px;height:16px}.drwx::after{content:"";position:absolute;inset:-6px}
 @media(hover:hover){.drwbox button.drwlink:hover{text-decoration:underline;text-underline-offset:3px}.drwbox button.drwx:hover{background:var(--hov);color:var(--text)}}
@@ -3780,9 +3794,9 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #jcoins tr.csub>td{display:block;padding:0 12px 10px;border:0;background:none;white-space:normal}#jcoins .csub-r .tag{padding:0;background:none;box-shadow:none;font:inherit;color:var(--mute)}#jcoins .csub-r .neg:nth-child(6){color:var(--text)}#jcoins .csub-cap{padding:4px 0 8px;font-size:var(--fs-12);line-height:16px;color:var(--faint)}
 }
 /* 320: the longest idea («Переключатель по режиму рынка») whole. The field's font stays 16 px (a smaller one zooms the page on iOS),
-   so the browser's arrow with its own padding gives way to a narrow one */
-@media(max-width:359.98px){#btStratL{position:relative}#btStratL #btStrat{-webkit-appearance:none;appearance:none;background-image:none;padding:0 18px 0 8px}
-  #btStratL::after{content:"";position:absolute;right:9px;bottom:calc(var(--h)/2 - 1px);width:6px;height:6px;box-sizing:border-box;border:solid var(--text);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}}
+   so the arrow stands closer to the edge */
+@media(max-width:359.98px){#btStratL #btStrat{padding:0 18px 0 8px}.btform .fields #btStratL::after{right:4px}
+  .btform .fields>label:not(#btStratL)>select{padding:0 20px 0 10px;letter-spacing:-.02em}.btform .fields>label:not(#btStratL):has(>select)::after{right:7px}}
 /* 320: the month's line stays one: it runs into the arrows' empty sides (above), and with thousands of dollars the last word goes */
 @media(max-width:359.98px){.tcal-sum.lg i{display:none}:is(#jcalW,#btCalW) .tcal-head{margin:0 -10px 5px}}
 @media(max-width:359.98px){#jcalW,#btCalW{margin:0 -4px}#journal #jopenP .ptitle:has(#jcloseAll:not(.hidden)){font-size:var(--fs-13)}#jcloseAll{padding:0 10px}}
@@ -3909,7 +3923,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #bWork .bbar>#bSetBtn{order:6;width:calc(var(--w)*1.35);margin-left:8px}#bWork .bbar>#bRangeBtn{order:7;width:calc(var(--w)*1.25);margin:0 6px 0 8px}#bWork .bbar>:is(#bTfBtn,#bSetBtn,#bRangeBtn)[aria-expanded=true]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)}
   #bWork .bbar>:is(#bTfBtn,#bSetBtn,#bRangeBtn)>.i:first-child{display:none}#bWork .bbar :is(.bf-t,.bs-t){display:block;grid-area:1/1/2/4;font-size:11px;font-weight:400;line-height:14px;color:var(--faint)}#bWork .bbar :is(.bf-t,.bs-t) i{display:none}
   #bWork .bbar :is(#bTfL,#bSetL,#bRangeL){grid-area:2/1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bWork .bbar .bs-dot{grid-area:2/2}#bWork .bbar>:is(#bTfBtn,#bSetBtn,#bRangeBtn)>.i:last-child{display:block;grid-area:2/3;justify-self:end;width:11px;height:11px;stroke-width:2;color:var(--faint)}
-  #bWork .bphc:not(:empty){flex:none;display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}.bphc::-webkit-scrollbar{display:none}
+  #bWork .bphc:not(:empty){flex:none;display:flex;gap:6px;margin-top:-7px;padding:7px 12px 8px;overflow-x:auto;scrollbar-width:none}.bphc::-webkit-scrollbar{display:none}
   .bphc .lchip{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;min-height:0;padding:0 10px;border:0;border-radius:var(--r-pill);background:none;box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-12);font-weight:400;color:var(--mute)}.bphc .lchip::after{content:"";position:absolute;inset:-7px 0}.bphc .bc-n{background:var(--s2);color:var(--text)}.bphc .bc-n .i{width:14px;height:14px;stroke-width:2}
   /* one or two charts */
   #bWork .bpanes{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:0}#bWork .bpane{position:relative;display:flex;min-height:0;border-radius:0;outline:0}#bWork .bpane.hidden{display:none}
