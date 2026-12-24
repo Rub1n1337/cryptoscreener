@@ -57,7 +57,7 @@ BOT.start({S:() => S, cache:() => cache, cacheTag:() => cacheTag, chart:() => ch
 
 // ---------- journal, trade card: app/journal.js (wave 5); their listeners start here ----------
 POS.start({page:() => page});   // the open positions' numbers, once a second
-JOURNAL.start({onChart:(...a) => MK.onChart(...a), J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot, loadErr:() => loadErr(),
+JOURNAL.start({onChart:(...a) => MK.onChart(...a), nearSig:() => MK.nearSig(), openCoin:s => openCoin(s), J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot, loadErr:() => loadErr(),
   renderServer:() => renderServer(), profSet:p => profSet(p), activeProfile:() => activeProfile(), sharedNoEdge:() => sharedNoEdge(), sharedIdle:() => sharedIdle(),
   sharedProf:() => sharedProf(), profPlain:p => profPlain(p), profSummary:p => profSummary(p), liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(),
   openPnl:p => openPnl(p), toBacktest:() => { if (SJ) profToBacktest(sharedProf(), 'общий бот'); }, compsHtml:(...a) => compsHtml(...a), chartTop:() => chartTop()});

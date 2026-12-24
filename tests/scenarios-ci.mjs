@@ -1458,6 +1458,22 @@ scenario('trade-links', async () => {
   await A.evaluate(() => { document.querySelector('#bCollapse').click(); }); await A.waitForTimeout(300); await A.evaluate(() => { location.hash = '#journal'; document.querySelector('.jm[data-m=mine]').click(); });
   await A.waitForSelector('#jopen tr.row'); await A.evaluate(c => window.__px(c), e * 0.995); await until(A, t => ['#jopen [data-plk=u]', '.hopen [data-plk=u]'].every(s => document.querySelector(s).textContent === t), at(e * 0.995), 'the row and the top agree');
 });
+// an empty journal names the coins nearest to a signal, and each opens its card
+scenario('journal-nearest', async () => {
+  const A = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [], closed: [], on: false } }));
+  await A.waitForSelector('#tb tr.row[data-sym]'); await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jclosedP [data-near]');
+  const L = await A.evaluate(() => [...document.querySelectorAll('#jclosedP [data-near]')].map(b => b.dataset.near)); ok(L.length > 0 && L.length <= 3, 'up to three: ' + L);
+  await A.click('#jclosedP [data-near]'); await until(A, s => location.hash.includes(s.replace('USDT', '')) && !document.querySelector('#market').classList.contains('hidden'), L[0], 'its card');
+});
+// a signal found by a scan: the beam goes round once and the dot answers when it is passed; nothing new — nothing moves
+scenario('radar-signal', async () => {
+  const A = await tab(await context(fakeServer(), {})); await A.waitForSelector('#c1r .rd-dots [data-sym]');
+  const paint = sig => A.evaluate(async s => { const m = await import('/app/market.js'), r = window.__sr.rows[0]; Object.assign(r, { rev: s, score: s ? 95 : 5, pB: 0.95 }); window.__p = window.__p || []; const g = document.querySelector('#c1r .rd-dots');
+    if (!window.__o) (window.__o = new MutationObserver(L => L.forEach(x => x.addedNodes.forEach(n => n.classList?.contains('rd-ping') && window.__p.push(Math.round(performance.now() - window.__t)))))).observe(g, { childList: true });
+    document.querySelector('#c1r .rd-sweep').classList.remove('go'); window.__t = performance.now(); m.renderCards(); return document.querySelector('#c1r .rd-sweep').classList.contains('go'); }, sig);
+  eq(await paint(false), false, 'no signal: the beam rests'); eq(await paint(true), true, 'a new one: one turn'); await A.waitForTimeout(1800);
+  const p = await A.evaluate(() => window.__p); ok(p.length === 1 && p[0] < 1700, 'the dot answers once, as it is passed: ' + p); eq(await paint(true), false, 'the same signal again: still');
+});
 scenario('trade-replay', async () => {
   const p0 = PRICE('BTCUSDT'), t0 = Date.now() - 5 * 864e5, x = { id: 't1', sym: 'BTCUSDT', side: 'SHORT', entry: p0, exit: p0 * 0.98, sl: p0 * 1.02, tp: p0 * 0.98, qty: 1, risk: 10, fee: 0.1, fin: 0, gross: 12.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, tclose: t0 + 864e5, snap: null };
   const A = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10012, start: 10000, open: [], closed: [x], on: false } }));

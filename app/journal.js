@@ -740,6 +740,8 @@ const tcv = $('#tcv');
 tcv.onmousemove = e => { if (!tcard) return; tcard.opts.hoverI = hoverIndex(tcard.geo, tcv, e); tcard.opts.hoverY = e.clientY - tcv.getBoundingClientRect().top; drawCardSoon(); };
 tcv.onmouseleave = () => { if (!tcard) return; tcard.opts.hoverI = null; drawCardSoon(); };
 zmT = attachZoom(tcv, {state:() => tcard && {n:tcard.d.c.length, minFrom:tcard.minFrom, defSpan:tcard.defSpan, view:tcard.view, geo:tcard.geo}, set:v => { tcard.view = v; drawCardSoon(); }, yr:() => tcard?.yr, setY:r => { tcard.yr = r; drawCardSoon(); }, bare:true});
+// the nearest coins by the market's own table: its timeframe is said, the bot decides by its profile
+const near = () => { const {tf, L} = hooks.nearSig(); return !L.length ? '' : `<div class="nil-n"><span>Ближе всего к сигналу на «Рынке», ${tf}</span>${L.map(r => `<button data-near="${r.sym}">${coin(r.sym)}<i class="${r.low ? 'pos' : 'neg'}">${r.low ? 'снизу' : 'сверху'}</i><em>${r.t}</em><svg class="i go-i" aria-hidden="true"><use href="#i-next"/></svg></button>`).join('')}</div>`; };
 closedP = tradesPanel({
   el:{panel:'#jclosedP', filters:'#jfilters', q:'#jq', res:'#jres', view:'#jview', csort:'#jcsort', shown:'#jshown', coinsW:'#jcoinsW', coins:'#jcoins tbody',
     chead:'#jchead', listW:'#jlistW', list:'#jclosed', head:'#jhead', hintL:'#jhintL', hintC:'#jhintC', calW:'#jcalW'},
@@ -750,9 +752,9 @@ closedP = tradesPanel({
     const mine = hooks.jMode() === 'mine', srv = hooks.BP().where === 'server', on = srv ? hooks.SB_MINE()?.on : hooks.J().on;
     return `<div class="nil"><b>Сделок пока нет</b><p>${!mine ? 'Пропуск сделок — норма: бот ждёт подтверждённых сигналов.' : !on ? 'Бот на паузе и новых сделок не открывает.'
       : 'Бот торгует по вашему профилю, как только появится подходящий сигнал.' + (srv ? '' : ' Чтобы он торговал и при закрытом сайте — включите сервер.')}</p>
-      ${mine && !srv ? `<div class="nil-a">${on ? '<button data-nil="server">На сервере 24/7</button>' : ''}<button data-nil="prof">Выбрать профиль</button></div>` : ''}</div>`; }});
+      ${mine && !srv ? `<div class="nil-a">${on ? '<button data-nil="server">На сервере 24/7</button>' : ''}<button data-nil="prof">Выбрать профиль</button></div>` : ''}${near()}</div>`; }});
 $('#jcards').addEventListener('click', e => { if (e.target.closest('[data-jwhy]')) whySheet(); });
-$('#jclosedP').addEventListener('click', e => { const b = e.target.closest('[data-nil]'); if (b) $(`#bhero [data-act="${b.dataset.nil}"]`)?.click(); });
+$('#jclosedP').addEventListener('click', e => { const n = e.target.closest('[data-near]'); if (n) return hooks.openCoin(n.dataset.near); const b = e.target.closest('[data-nil]'); if (b) $(`#bhero [data-act="${b.dataset.nil}"]`)?.click(); });
 $('#tcvW').prepend(document.querySelector('.cvsk').cloneNode(true));   // the silhouette of candles, as in the coin's card
 $('#tcvRetry').onclick = () => cardLoad?.();
 }

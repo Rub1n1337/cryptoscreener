@@ -244,6 +244,8 @@ class Pane {
     const avail = this.d.c.length - this.d.N;
     // «авто» in the full screen: as many candles as on the boards (ChartFull 110 on 1440, ChartBook 90, ChartGrid4 — a candle about 11 px)
     // a phone (ChartPhone): a candle is 6 px
+    // with the clusters on, a candle is 26 px at once: at 6 they are only a line asking to zoom in
+    if (!this.range && ui.full?.() && PHONE.matches && this.on('fp')) return Math.min(avail, Math.max(8, Math.round((this.cv.clientWidth - 48 - (this.on('dom') ? 62 : this.on('imb') ? 34 : 0)) / 26)));
     if (!this.range && ui.full?.() && PHONE.matches) return Math.min(avail, Math.max(20, Math.round((this.cv.clientWidth - 48 - (this.on('dom') ? 62 : this.on('imb') ? 34 : 0)) / 6)));
     if (!this.range && ui.full?.()) return Math.min(avail, Math.max(20, Math.round(layout > 1 ? (this.cv.clientWidth - 64) / 11 : (this.on('dom') ? 90 : 110) * innerWidth / 1440)));
     return this.range ? clamp(Math.round(this.range * 864e5 / TFMS[this.tf]), 20, avail) : Math.min(avail, Math.max(60, Math.round(this.cv.clientWidth / 6)));

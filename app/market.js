@@ -181,7 +181,7 @@ function radarPaint(svg, list) {
   if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG + (svg.id === 'radSvg' ? RAD_SIG : '');
   const g = svg.querySelector('.rd-dots'), had = new Map([...g.children].map(c => [c.dataset.sym, c]));
   // a first paint, or another timeframe (every coin moves for a reason that is not the market): no fade-ins and no rings
-  const quiet = !had.size || svg._ctx !== scanCtx; svg._ctx = scanCtx;   // new settings (timeframe, top…) = another market: placed, not moved
+  const fresh = [], quiet = !had.size || svg._ctx !== scanCtx; svg._ctx = scanCtx;   // new settings (timeframe, top…) = another market: placed, not moved
   for (const r of list) {
     const pB = clamp(r.pB, -0.3, 1.3), side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * 36, a = radAng(r.sym);
     const x = (50 + side * Math.cos(a) * d).toFixed(1), y = (50 + Math.sin(a) * d).toFixed(1), edge = pB < 0.1 || pB > 0.9;
@@ -197,8 +197,10 @@ function radarPaint(svg, list) {
     // the big radar's dots are smaller than an enlarged small one's (canvas MarketRadarWin, RadarPhone): with 150 coins they stay apart
     const R = svg.id !== 'radSvg' ? [2.6, 2.1, 1.5] : isPhone() ? [1.8, 1.25, 1] : [1.25, 0.95, 0.65];
     c.setAttribute('r', R[sig ? 0 : edge ? 1 : 2]);
-    if (sig && !wasSig && !quiet) radPing(g, x, y);
+    if (sig && !wasSig && !quiet) fresh.push([x, y]);
   }
+  // a new signal: the beam goes round once more and each dot answers as it is passed. No new signal — it stays still
+  if (fresh.length && !noMotion.matches && !document.hidden) { radTurn(svg); for (const [x, y] of fresh) setTimeout(() => radPing(g, x, y), ((Math.atan2(x - 50, 50 - y) / (2 * Math.PI) + 1) % 1) * 1600); }
   had.forEach(c => c.remove());   // gone from the list (filters of the scan, a coin delisted)
 }
 function radPing(g, x, y) {
@@ -211,8 +213,15 @@ function radSweep() {
   for (const svg of [$('#c1r'), $('#radSvg')]) {
     if (!svg) continue;
     if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG + (svg.id === 'radSvg' ? RAD_SIG : '');
-    const l = svg.querySelector('.rd-sweep'); l.classList.remove('go'); void l.getBoundingClientRect(); l.classList.add('go');
+    radTurn(svg);
   }
+}
+function radTurn(svg) { const l = svg.querySelector('.rd-sweep'); l.classList.remove('go'); void l.getBoundingClientRect(); l.classList.add('go'); }
+// the coins nearest to a signal on the last scan, for an empty journal: a confirmed one first, then a touch, then the closest to a border
+export function nearSig(n = 3) {
+  const at = r => r.rev && r.score >= S.minScore ? 3 : r.rev ? 2 : r.touch ? 1 : 0, gap = r => Math.max(0, r.pB > 0.5 ? 1 - r.pB : r.pB);
+  return {tf:TFL[S.tf] || S.tf, L:rows.filter(r => isFinite(r.pB)).sort((a, b) => at(b) - at(a) || (at(a) > 1 ? b.score - a.score : gap(a) - gap(b))).slice(0, n)
+    .map(r => ({sym:r.sym, low:r.pB < 0.5, t:at(r) > 1 ? `сигнал, сила ${r.score}` : at(r) ? 'коснулась границы' : r.pB > 1 || r.pB < 0 ? 'за границей' : `до границы ${Math.round(gap(r) * 100)}% канала`}))};
 }
 // the radar big (v4 wave 4, canvas «Рынок · радар крупно», «Радар на весь экран · телефон»): the same dots in a window; a dot picks
 // its coin into the box, «Открыть карточку» opens it (a tap on an empty half did filter the table — gone, owner 21.12). The small
