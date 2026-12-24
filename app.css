@@ -1944,7 +1944,7 @@ html.win-open{overflow:hidden}
 #radSvg{touch-action:none}#radSvg [data-sym]{transform-box:fill-box;transform-origin:center;scale:calc(1 / var(--rz,1))}   /* zoomed (radView): the dots keep their size */
 /* the live radar (PLAN-V4-ALIVE п. 1): a moved coin glides to its new place, a new one fades in, a new signal sends one ring out,
    a running scan turns the sweep once. Reduced motion: the global rule drops all of it, the dots just stand in their new places */
-.radar .rd-dots circle{transition:r .3s var(--ease),fill .3s var(--ease)}   /* the way to a new place: radGlide in app/market.js */
+.radar .rd-dots circle{transition:cx .7s var(--ease),cy .7s var(--ease),r .3s var(--ease),fill .3s var(--ease)}
 .radar .rd-new{animation:rdin .5s var(--ease)}
 @keyframes rdin{from{opacity:0}}
 .radar .rd-ping{fill:none;stroke:var(--acc);stroke-width:.8;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:rdping 1.4s var(--ease) forwards}

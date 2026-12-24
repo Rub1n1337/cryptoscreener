@@ -34,7 +34,7 @@ const DESK = [
   ['section, first opening', hash('journal'), 700], ['section, again', hash('market'), 400], ['section, again', hash('journal'), 400],
   ['journal: row opens a trade', `document.querySelector('#journal tr.row').click()`, 400], ['trade closes', esc, 300],
   ['minute update (scan)', `import('/app/market.js').then(M => M.scan())`, 1200, hash('market')],
-  ['radar: every coin moves', `Promise.all([import('/app/market.js'), import('/app/core.js')]).then(([M]) => { document.querySelectorAll('#c1r .rd-dots circle').forEach((c, i) => { c.setAttribute('cx', +c.getAttribute('cx') + (i % 5) - 2); c.setAttribute('cy', +c.getAttribute('cy') + (i % 7) - 3); }); return M.scan(); })`, 900],
+  ['radar: every coin moves', `Promise.all([import('/app/market.js'), import('/app/core.js')]).then(([M]) => { const L = document.querySelectorAll('#c1r .rd-dots circle'); L.forEach((c, i) => { c.style.transition = 'none'; c.setAttribute('cx', +c.getAttribute('cx') + (i % 5) - 2); c.setAttribute('cy', +c.getAttribute('cy') + (i % 7) - 3); }); L[0].getBoundingClientRect(); L.forEach(c => { c.style.transition = ''; }); return M.scan(); })`, 900],
   ['sorting', `document.querySelector('#mtable th[data-s]:nth-child(4)').click()`, 400], ['sorting', `document.querySelector('#mtable th[data-s]:nth-child(2)').click()`, 400],
   ['pointer over rows', async p => mouse(p, 500, 600, 30, 180, 900), 0],
   ['another coin', `document.querySelectorAll('#tb tr.row')[4].click()`, 700],
