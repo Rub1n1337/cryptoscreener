@@ -47,7 +47,7 @@ export function start(api) {
     // as its full screen does: the scale is what the finger stretches (owner 24.12; the board has none). Volume and RSI only when switched on: the breakdown says both in words, the candles get the room
     const h = cv.clientHeight, low = Math.round(h * 0.1) + 16, rsi = Math.max(56, Math.round(h * 0.17));
     const walls = api.ob() ? api.walls() : [];
-    p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, tipLine:api.plain() || TOUCH.matches, top:api.top(),
+    p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, tipLine:api.plain() || TOUCH.matches, top:api.top(), noTip:p.zs.held(),
       yRange:p.yr, priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
       board:{...boardFonts(), size:10, rsiIn:true, gut:52, card:boardColors(), sig:api.price() ? sigMark(p.d, api.sig()) : null},
       // «Объём», «RSI», «Цены канала на шкале» — switches in the chart's settings (#chPop; owner 22.12)

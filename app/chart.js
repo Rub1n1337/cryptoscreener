@@ -9,7 +9,9 @@ import {clamp} from '../supabase/functions/_shared/math.js';
 function renderChart(cv, d, o = {}) {
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !d) return null;
-  cv.width = W * dpr; cv.height = H * dpr;
+  // the size only when it changed: setting it lays the whole page out again, half of a slow phone's frame (24.12)
+  const cW = Math.floor(W * dpr), cH = Math.floor(H * dpr);
+  if (cv.width !== cW || cv.height !== cH || !cv.getContext('2d').reset) { cv.width = cW; cv.height = cH; } else cv.getContext('2d').reset();
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   // the view may extend past the last candle (eView > n-1): that is empty space on the right. from / to may be fractional
   // (a view moved by a part of a candle): f is where the view starts; s…e are the bars at least partly in view,
@@ -23,7 +25,7 @@ function renderChart(cv, d, o = {}) {
   // levels; BD.sig {i, price, low, txt, bg, weak, t} — the signal's ▲ / ▼ two candles after the extreme it came from (weak: an outline; t: its words)
   // CD.op (the full screen, board ChartFull): the channel's strength there, the centre 3–5, and RSI's middle as a band between its two lines
   const BD = o.board, CD = BD?.card, AF = BD ? `${BD.size || 11}px ${BD.font}` : '11px system-ui', ax = BD ? x => fp(x).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2') : fp;
-  const tTxt = BD ? (x, day) => { const q = new Date(x); return !day ? q.toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'}) : q.getDate() + ' ' + 'янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ')[q.getMonth()]; } : dt;
+  const tTxt = BD ? (x, day) => { const q = new Date(x); return !day ? `${q.getHours()}`.padStart(2, '0') + ':' + `${q.getMinutes()}`.padStart(2, '0') : q.getDate() + ' ' + 'янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ')[q.getMonth()]; } : dt;
   const {t, h, l, c, v, B, R} = d, op = d.o, n = c.length, f = clamp(o.from ?? 0, 0, n - 1);
   const eView = Math.max(f + 1, o.to ?? n - 1), s = Math.floor(f + 1e-6), e = Math.min(Math.ceil(eView - 1e-6), n - 1), s0 = Math.max(0, s - 1), e0 = Math.min(n - 1, e + 1);
   // the right gutter is as wide as the longest price tag, so tags are never cut and no space is wasted
@@ -67,9 +69,16 @@ function renderChart(cv, d, o = {}) {
   for (const L of o.levels || []) acc(L.v);
   for (const x of o.fitY || []) acc(x);   // the trade card: its take and stop stay in view
   // o.yRange: a price range the user stretched / moved on the price scale; otherwise fit what is visible
-  if (o.yRange) { mn = o.yRange.mn; mx = o.yRange.mx; } else { const pad = (mx - mn) * 0.06 || mx * 0.01; mn -= pad; mx += pad; }
+  const seen = {lo:mn, hi:mx}, pad = (mx - mn) * 0.06 || mx * 0.01, auto = {mn:mn - pad, mx:mx + pad};
+  ({mn, mx} = o.yRange || auto);
   // the price pane starts below the toolbar (top-left corner) where there is one over the canvas
-  const T0 = o.top ?? 8, ph = pH - T0 - 8;
+  let T0 = o.top ?? 8, ph = pH - T0 - 8;
+  const ph0 = ph;   // the height o.yRange is laid over
+  // a manual range on the cards' charts: the candles go on up to the chart's very edge, not to a line under the names of the lines
+  if (o.yRange && CD && !CD.op) {
+    if (o.scale === 'log') mx = mn * (mx / mn) ** ((pH - 8) / ph); else mx = mn + (mx - mn) * (pH - 8) / ph;
+    T0 = 0; ph = pH - 8;
+  }
   // v4 Г4, o.scale: 'log' — the axis runs by the logarithm of the price (equal moves in % take equal heights); 'pct' — the same
   // axis as the plain one, its grid and crosshair read in % from the first visible candle's close. Without o.scale the plain one
   // (the trade card, the backtest and «Разбор» draw exactly as before). Y: price → px, P: px → price
@@ -91,6 +100,7 @@ function renderChart(cv, d, o = {}) {
       const v = m * 10 ** k; if (v < mn || v > mx) continue; const y = Y(v); if (last - y >= 24) { gridV.push(v); last = y; }
     }
   }
+  if (!base && mn < 0) gridV = gridV.filter(v => v > stepP / 2);   // squashed far enough, the scale runs below zero: no prices there
   g.strokeStyle = PC.grid; g.lineWidth = 1; g.globalAlpha = 0.5; g.setLineDash([2, 4]);
   if (BD?.grid) { g.strokeStyle = BD.line; g.globalAlpha = 0.6; g.setLineDash([]); }   // 2 and 4 charts (ChartGrid4): faint solid lines
   if (!BD || BD.grid) for (const v of gridV) { g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke(); }
@@ -99,7 +109,7 @@ function renderChart(cv, d, o = {}) {
   g.font = '11px system-ui'; g.textBaseline = 'middle';
   clip();
   // o.fitPrice: the scale follows the candles only; the channel may run off the plot, so the price pane is clipped
-  if (o.fitPrice || o.yRange) { g.save(); g.beginPath(); g.rect(0, T0 - 4, W - padR, pH - T0 + 4); g.clip(); }
+  if (o.fitPrice || o.yRange) { g.save(); g.beginPath(); g.rect(0, Math.max(0, T0 - 4), W - padR, pH - Math.max(0, T0 - 4)); g.clip(); }
   // channel
   let f0 = s0; while (f0 <= e0 && !isFinite(B.mid[f0])) f0++;
   if (f0 <= e0 && !o.fitPrice) {   // with the scale fitted to the candles the band usually overflows the plot: lines only
@@ -296,8 +306,10 @@ function renderChart(cv, d, o = {}) {
         g.setLineDash([]);
       }
       clip();
-      if (bars) for (let i = s; i <= e; i++) {
+      if (bars) for (let i = s, top = -1; i <= e; i++) {
         if (!isFinite(sv[i])) continue;
+        // several candles on one pixel: the largest of them stands for all
+        if (bw < 0.5) { if (top < 0 || Math.abs(sv[i]) > Math.abs(sv[top])) top = i; if (i < e && Math.floor(X(i + 1)) === Math.floor(X(i))) continue; const y0 = SY(0), y1 = SY(sv[top]); g.fillStyle = (p.kind === 'vol' ? c[top] >= op[top] : sv[top] >= 0) ? PC.volup : PC.voldn; g.fillRect(Math.floor(X(i)), Math.min(y0, y1), 1, Math.abs(y1 - y0) || 1); top = -1; continue; }
         const z = SY(0), y1 = SY(sv[i]); g.fillStyle = (p.kind === 'vol' ? c[i] >= op[i] : sv[i] >= 0) ? PC.volup : PC.voldn;
         g.fillRect(X(i) - Math.max(0.5, bw * 0.35), Math.min(z, y1), Math.max(1, bw * 0.7), Math.abs(y1 - z) || 1);
       } else {
@@ -348,7 +360,7 @@ function renderChart(cv, d, o = {}) {
     const D = new Date(t[hi]), tl = FS ? `${D.toLocaleDateString('ru', {day:'numeric', month:'short', ...(D.getFullYear() !== new Date().getFullYear() && {year:'numeric'})}).replace('.', '').replace(' г.', '')} · ${hm(t[hi])}` : D.toLocaleDateString('ru', {weekday:'short'}) + ' ' + dt(t[hi]), tw = g.measureText(tl).width + (FS ? 12 : 10), tx = clamp(x - tw / 2, padL, W - padR - tw);
     if (FS) plate(tl, tx, axY, tw); else { g.fillStyle = PC.cross; g.fillRect(tx, axY - 8, tw, 17); g.fillStyle = PC.canvas; g.fillText(tl, tx + 5, axY); }
   }
-  return {s, e, f, padL, padR, pw, bw, mn, mx, pH, W, T0, ph, Y, P, lg};   // enough to turn a pointer position back into a bar and a price
+  return {s, e, f, padL, padR, pw, bw, mn, mx, pH, H, W, T0, ph, ph0, Y, P, lg, seen, auto};   // enough to turn a pointer position back into a bar and a price
 }
 const hoverIndex = (geo, cv, ev) => geo ? Math.floor((ev.clientX - cv.getBoundingClientRect().left - geo.padL) / geo.bw + geo.f) : null;
 // the price under a pointer, or null outside the price pane
@@ -384,13 +396,34 @@ const perFrame = f => { let id = 0; return () => { if (!id) id = requestAnimatio
 // api.state() → {n, minFrom, defSpan, view, geo}; api.set(view) stores the view and redraws; api.yr() → the manual price range
 // {mn, mx} or null, api.setY(range | null) stores it and redraws; api.rc?.() — a column between the plot and the price scale
 function attachZoom(cv, api) {
-  let drag = null;
+  let drag = null, held = false;   // held: the mouse is dragging the chart or its scale
   // the price scale: a drag up / down or the wheel over it stretches and squashes the candles; with a manual range a drag of the
   // chart moves it up and down too. «A», «авто» or a double click on the scale — back to the automatic one
   let yDrag = null;   // {y0, mn, mx, scale}
   const inScale = e => { const g = api.state()?.geo; if (!g) return false; const x = e.clientX - cv.getBoundingClientRect().left; return x > g.W - g.padR + (api.rc?.() || 0) && x < g.W; };
   const sc = g => g.lg ? [Math.log, Math.exp] : [x => x, x => x];   // on a log scale by the logarithm of the price
-  const setY = r => { if (r && !(r.mx > r.mn)) return; api.setY(r); sync(); };
+  const putY = r => { api.setY(r); sync(); };
+  // a manual range never loses the candles: a tenth of them (or of the chart) stays in sight, 1/20 … 20 times their own height
+  const setY = r => {
+    ay = null; if (!r) { putY(null); return; }
+    const g = api.state()?.geo; if (!(r.mx > r.mn) || !g) return;
+    const [to] = sc(g), lo = to(g.seen.lo), hi = to(g.seen.hi), own = hi - lo || 1, was = yNow(g);
+    const inn = q => (Math.min(to(q.mx), hi) - Math.max(to(q.mn), lo)) / Math.min(own, to(q.mx) - to(q.mn)), k = (to(r.mx) - to(r.mn)) / own, k0 = (to(was.mx) - to(was.mn)) / own;
+    if (inn(r) < .1 && inn(r) < inn(was) || k > 20 && k > k0 || k < .05 && k < k0) return;
+    putY(r);
+  };
+  // back to the automatic range in ~160 ms: a jump lost the eye's place
+  let ay = null;   // {a: from, t}
+  const autoY = () => {
+    const g = api.state()?.geo; if (!api.yr() || !g || noMotion.matches) { setY(null); return; }
+    const me = ay = {a:yNow(g), t:performance.now()};
+    const step = now => {
+      if (ay !== me || !api.yr()) return; const q = api.state()?.geo, k = clamp((now - me.t) / 160, 0, 1); if (!q || k >= 1) { setY(null); return; }
+      const [to, from] = sc(q), m = 1 - (1 - k) ** 3, mix = f => from(to(me.a[f]) + (to(q.auto[f]) - to(me.a[f])) * m);
+      putY({mn:mix('mn'), mx:mix('mx')}); requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
   const yNow = g => { const r = api.yr() || g; return {mn:r.mn, mx:r.mx}; };
   const zoomY = (f, e) => {   // around the price under the pointer
     const g = api.state().geo, r = yNow(g), [to, from] = sc(g), a = to(r.mn), b = to(r.mx), p = clamp(to(g.P(e.clientY - cv.getBoundingClientRect().top)), a, b);
@@ -399,7 +432,7 @@ function attachZoom(cv, api) {
   const yMove = y => {
     const g = api.state()?.geo; if (!g) return; const [to, from] = sc(g), a = to(yDrag.mn), b = to(yDrag.mx), dy = y - yDrag.y0;
     if (yDrag.scale) { const c = (a + b) / 2, h = (b - a) / 2 * Math.exp(dy / 160); setY({mn:from(c - h), mx:from(c + h)}); }
-    else { const sh = dy / g.ph * (b - a); setY({mn:from(a + sh), mx:from(b + sh)}); }
+    else { const sh = dy / g.ph0 * (b - a); setY({mn:from(a + sh), mx:from(b + sh)}); }
   };
   const range = st => viewRange(st.n, st.minFrom, st.view, st.defSpan, st.flush);
   // positions in bars: bar i spans i − ½ … i + ½, the view's left edge is from − ½. Several events can arrive before the
@@ -441,15 +474,15 @@ function attachZoom(cv, api) {
   // api.pick(e) gets the first say on a press (e.g. placing a level); when it takes it, there is no drag
   // → 'scale' — the price scale took it, true — a drag of the chart
   const press = e => {
-    const g = api.state()?.geo; yDrag = null;
+    const g = api.state()?.geo; yDrag = ay = null;
     if (g && inScale(e)) { yDrag = {y0:e.clientY, ...yNow(g), scale:true}; return 'scale'; }
     if (api.pick?.(e)) return false;
     if (g && api.yr()) yDrag = {y0:e.clientY, ...yNow(g)};
     down(e.clientX); return true;
   };
   cv.addEventListener('mousedown', e => { if (e.button === 0 && press(e) === true) cv.style.cursor = 'grabbing'; });
-  window.addEventListener('mousemove', e => { if (yDrag) yMove(e.clientY); if (move(e.clientX) || yDrag) e.preventDefault(); });
-  window.addEventListener('mouseup', () => { if (drag) cv.style.cursor = ''; drag = yDrag = null; });
+  window.addEventListener('mousemove', e => { if (yDrag) yMove(e.clientY); if (move(e.clientX) || yDrag) { held = true; e.preventDefault(); } });
+  window.addEventListener('mouseup', () => { if (drag) cv.style.cursor = ''; drag = yDrag = null; if (held) { held = false; api.setY(api.yr()); } });   // drawn once more: the candle's prices come back
   cv.addEventListener('mousemove', e => { if (e.buttons || api.tool?.()) return; if (inScale(e)) cv.style.cursor = 'ns-resize'; else if (cv.style.cursor === 'ns-resize') cv.style.cursor = ''; });
   // touch: one finger pans, two fingers pinch-zoom (the canvas allows only vertical page scroll, so the browser doesn't zoom the page)
   // around the point between the fingers: the bar under it at the start stays under it, also when both fingers move
@@ -482,7 +515,7 @@ function attachZoom(cv, api) {
     if (tapped && tap.t - tapped.t < 350 && Math.hypot(tap.x - tapped.x, tap.y - tapped.y) < 30) { whole(tap.scale); tapped = null; } else tapped = tap;
   });
   cv.addEventListener('touchcancel', () => { drag = yDrag = pinch = tap = null; });
-  const whole = scale => { setY(null); if (!scale) api.set(null); };
+  const whole = scale => { if (scale) autoY(); else { setY(null); api.set(null); } };
   cv.addEventListener('dblclick', e => whole(inScale(e)));
   // the same actions as buttons (for people who don't know about the wheel) and keys
   const ctl = {
@@ -495,16 +528,21 @@ function attachZoom(cv, api) {
   // api.bare: the coin card's charts (canvas: no buttons on them) — the wheel, the fingers and the keys; only the way back to the latest candle
   bar.innerHTML = (api.bare ? '' : `<button data-z="out" title="Отдалить (−)" aria-label="Отдалить">−</button><button data-z="in" title="Приблизить (+)" aria-label="Приблизить">+</button>`
     + `<button data-z="reset" title="Обычный вид (0 или двойной клик)" aria-label="Обычный вид">⟲</button>` + (api.tools || ''))
-    + '<button data-z="yauto" class="ct-yauto" title="Вернуть автомасштаб цены (A, двойной клик по шкале)" aria-label="Автомасштаб цены"><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg><span>авто</span></button>'
-    + `<button data-z="latest" class="ct-latest" title="К последней свече (End)" aria-label="К последней свече"><span class="ctl-t">к последней свече </span><svg class="i go-i" aria-hidden="true"><use href="#i-${api.tools ? 'last' : 'go'}"/></svg></button>`;   // the full screen: a round button; a phone's charts keep the arrow only
+    + '<button data-z="yauto" class="ct-yauto" title="Вернуть автомасштаб цены (A, двойной клик по шкале)" aria-label="Автомасштаб цены">авто</button>'
+    + `<button data-z="latest" class="ct-latest" title="К последней свече (End)" aria-label="К последней свече"><svg class="i" aria-hidden="true"><use href="#i-last"/></svg></button>`;   // both stand by the scale: css, with --sc (the column's width) and --pb (what is under the price pane)
   cv.parentElement.appendChild(bar);
   // "to the latest candle" shows up only when the view has been scrolled into the past
   // and «авто» — only while the price scale is manual
-  const sync = () => { const st = api.state(); bar.classList.toggle('away', !!st?.geo && range(st).endOff > 2); bar.querySelector('.ct-yauto').classList.toggle('show', !!api.yr()); };
+  let at = '';
+  const sync = () => {
+    const st = api.state(), g = st?.geo, q = g && `${Math.round(g.padR)}|${Math.round(g.H - g.pH)}|${Math.round(g.padR - (api.rc?.() || 0))}`;
+    if (q && q !== at) { at = q; const [a, b, c] = q.split('|'), css = cv.parentElement.style; css.setProperty('--sc', a + 'px'); css.setProperty('--pb', b + 'px'); css.setProperty('--sw', c + 'px'); }
+    bar.classList.toggle('away', !!st?.geo && range(st).endOff > 2); bar.querySelector('.ct-yauto').classList.toggle('show', !!api.yr());
+  };
   const set0 = api.set; api.set = v => { set0(v); sync(); };
   bar.onclick = e => {
     const z = e.target.closest('[data-z]')?.dataset.z;
-    if (z === 'in') ctl.zoom(1 / 1.4); if (z === 'out') ctl.zoom(1.4); if (z === 'latest') ctl.latest(); if (z === 'reset') ctl.reset(); if (z === 'yauto') setY(null);
+    if (z === 'in') ctl.zoom(1 / 1.4); if (z === 'out') ctl.zoom(1.4); if (z === 'latest') ctl.latest(); if (z === 'reset') ctl.reset(); if (z === 'yauto') autoY();
     if (z && !['in', 'out', 'latest', 'reset', 'yauto'].includes(z) && api.onTool) api.onTool(z, e.target.closest('[data-z]'));
   };
   cv.addEventListener('mousedown', () => cv.focus({preventScroll:true, focusVisible:false}));
@@ -513,12 +551,12 @@ function attachZoom(cv, api) {
     if (k === 'ArrowLeft') ctl.pan(0.15); else if (k === 'ArrowRight') ctl.pan(-0.15);
     else if (k === '+' || k === '=') ctl.zoom(1 / 1.4); else if (k === '-' || k === '_') ctl.zoom(1.4);
     else if (k === 'End') ctl.latest(); else if (k === '0') ctl.reset();
-    else if ('aAфФ'.includes(k)) setY(null);
+    else if ('aAфФ'.includes(k)) autoY();
     else if ((k === 'f' || k === 'F' || k === 'а' || k === 'А') && api.expand) api.expand();
     else if (!api.key?.(k.toLowerCase())) return;
     e.preventDefault();
   });
-  return {sync};
+  return {sync, held:() => held};
 }
 const barAt = (t, time) => { let i = 0; while (i + 1 < t.length && t[i + 1] <= time) i++; return i; };
 

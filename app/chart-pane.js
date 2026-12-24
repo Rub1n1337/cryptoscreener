@@ -484,7 +484,7 @@ class Pane {
     this.disconnect(); this.book = null; this.wc = null; this.liqs = []; this.fund = null; this.fpLive = this.fpMin = null; this.view = null; this.setY(null); this.d = null; this.trades = []; this.tradeUsd = []; this.tape = []; this.thr = 0; this.label();
     if (ruler?.pane === this) ruler = null;
     const key = this.mkt + this.sym + this.tf; if (this.heatKey !== key) { this.heat = new Map(); this.heatKey = key; this.heatMs = 0; this.base = 0; }
-    if (this === act()) { $('#bNote').innerHTML = '<span>Загружаю…</span>'; }
+    if (this === act()) { putNote('<span>Загружаю…</span>'); }
     this.dirty = true;
     const lv = this.liveOn() ? loadLive().catch(() => {}) : null;   // the live part loads while the candles do
     const req = this.req + 1;
@@ -616,15 +616,14 @@ class Pane {
         if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);
-        const cw = this.el.querySelector('.cvwrap'), at = `${Math.round(G.padR)}|${Math.round(this.cv.clientHeight - G.pH)}`;   // «к последней свече» stands in the price pane's corner, by the scale
-        if (cw && this.atW !== at) { this.atW = at; cw.style.setProperty('--sc', Math.round(G.padR) + 'px'); cw.style.setProperty('--pb', Math.round(this.cv.clientHeight - G.pH) + 'px'); }
         // the heatmap only has what was collected while the tab was open: said on the left, off the signal's label; a wide full screen says it in the footer
         if (labels && this.on('heat') && this.heatMs < 15 * 6e4 && !(full && !PHONE.matches && !LOW.matches && this.state() === 'live')) {
           const m = Math.floor(this.heatMs / 6e4), st = this.state(), t = st === 'live' ? `карта копится · ${m} мин` : STATE_SHORT[st];
           g.font = '11px system-ui'; g.textBaseline = 'middle'; g.fillStyle = PC.mute; g.fillText(t, G.padL + 8, G.T0 + 8);
         }
       }});
-    this.el.querySelector('.bpx').textContent = K.fp(d.c[n - 1]);
+    this.zs?.sync();
+    const last = K.fp(d.c[n - 1]); if (last !== this.lastTx) { this.lastTx = last; this.el.querySelector('.bpx').textContent = last; }
     if (this.scShown !== prefs.scale) {   // the scale's buttons under this chart show the scale in use
       this.scShown = prefs.scale; this.el.querySelectorAll('.ct-sc').forEach(b => { const on = b.dataset.z === prefs.scale; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     }
@@ -849,19 +848,23 @@ class Pane {
   }
   // one line of plain words under the charts (active one): walls near the price, who is stronger in the book, the channel
   note(W) {
-    const d = this.d, m = this.mid(); if (!d || !m) { $('#bNote').innerHTML = ''; return; }
+    const d = this.d, m = this.mid(); if (!d || !m) { putNote(''); return; }
     const parts = layout > 1 ? [`<b>${K.base(this.sym)} · ${TFL[this.tf]}</b>`] : [], i = d.c.length - 1, up = d.B.up[i], lo = d.B.lo[i];
     // without a live stream the walls and the balance below would describe a frozen book: say what is going on instead
-    const st = this.state(); if (st !== 'live') { $('#bNote').innerHTML = [...parts, STATE_NOTE[st]].map(p => `<span>${p}</span>`).join(''); return; }
+    const st = this.state(); if (st !== 'live') { putNote([...parts, STATE_NOTE[st]].map(p => `<span>${p}</span>`).join('')); return; }
     const near = side => W.filter(w => w.side === side).sort((a, b) => Math.abs(a.price - m) - Math.abs(b.price - m))[0];
     const a = near('ask'), b = near('bid');
     if (a) parts.push(`стена продаж <b>${K.fp(a.price)}</b> (+${((a.price / m - 1) * 100).toFixed(2)}%, ${fmtUsd(a.usd)})${isFinite(up) && Math.abs(a.price - up) < (up - lo) * 0.1 ? ' — <b>у верхней границы канала</b>' : ''}`);
     if (b) parts.push(`стена покупок <b>${K.fp(b.price)}</b> (−${((1 - b.price / m) * 100).toFixed(2)}%, ${fmtUsd(b.usd)})${isFinite(lo) && Math.abs(b.price - lo) < (up - lo) * 0.1 ? ' — <b>у нижней границы канала</b>' : ''}`);
-    if (!this.nd?.book) { $('#bNote').innerHTML = parts.map(p => `<span>${p}</span>`).join(''); return; }   // no book indicators: nothing about the book
+    if (!this.nd?.book) { putNote(parts.map(p => `<span>${p}</span>`).join('')); return; }   // no book indicators: nothing about the book
     const im = this.imbalance(); if (im) parts.push(`в стакане ±${C('imbRange')}% ${im.share >= 0.5 ? 'перевес покупателей' : 'перевес продавцов'} <b>${Math.round(Math.max(im.share, 1 - im.share) * 100)}%</b>`);
-    $('#bNote').innerHTML = parts.length > (layout > 1 ? 1 : 0) ? parts.map(p => `<span>${p}</span>`).join('') : '<span>Стакан загружается…</span>';
+    putNote(parts.length > (layout > 1 ? 1 : 0) ? parts.map(p => `<span>${p}</span>`).join('') : '<span>Стакан загружается…</span>');
   }
 }
+
+// the line under the charts; written only when it says something new: the same words again on every frame laid the page out again
+let noteTx = null;
+const putNote = h => { if (h !== noteTx) { noteTx = h; $('#bNote').innerHTML = h; } };
 
 // indicators that only need candles: channel, RSI, delta, CVD, VWAP
 // p: the chart; the «Канал» (p.ch) keeps the old chart's number of candles (the oldest go as new ones come: the EWMA channel

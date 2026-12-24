@@ -1408,8 +1408,11 @@ for (const w of ['card', 'full', 'trade']) scenario('one-chart-' + w, async () =
   eq(await st(), [false, false], 'as it opens');
   await A.mouse.move(...at(0.2, 0.4)); await A.mouse.wheel(0, -400); await A.waitForTimeout(500); eq(await st(), [true, false], 'the wheel zooms without a click first');
   await A.mouse.dblclick(...at(0.3, 0.4)); await A.waitForTimeout(250); eq(await st(), [false, false], 'a double click — the usual view');
-  await drag(sc(0.3), sc(0.45)); eq(await st(), [false, true], 'the scale is dragged'); await A.mouse.move(2, 2); await A.waitForTimeout(200); const was = await pic();
-  await drag(at(0.4, 0.3), at(0.4, 0.45)); await A.mouse.move(2, 2); await A.waitForTimeout(200); ok(await pic() !== was, 'then the chart goes up and down'); await key('a'); eq(await st(), [false, false], 'A — automatic again');
+  await drag(sc(0.3), sc(0.45)); eq(await st(), [false, true], 'the scale is dragged');
+  if (w !== 'full') ok(await A.evaluate(s => { const c = document.querySelector(s), r = c.getBoundingClientRect(), q = c.parentElement.querySelector('.ct-yauto').getBoundingClientRect(), sw = parseFloat(c.parentElement.style.getPropertyValue('--sw')); return Math.abs(q.right - r.right) < 2 && Math.abs(q.bottom - r.bottom) < 2 && q.width <= sw + 1 && q.height <= 25; }, cv), '«авто» stands in the scale\'s corner, off the candles'); await A.mouse.move(2, 2); await A.waitForTimeout(200); const was = await pic();
+  await drag(at(0.4, 0.3), at(0.4, 0.45)); await A.mouse.move(2, 2); await A.waitForTimeout(200); ok(await pic() !== was, 'then the chart goes up and down'); for (let i = 0; i < 6; i++) await drag(at(0.4, 0.1), at(0.4, 0.95));
+  ok(await A.evaluate(async w => { const g = w === 'trade' ? null : w === 'card' ? window.__sr.chx.panes()[0].geo : (await import('/app/chart-pane.js')).act().geo; return !g || Math.min(g.mx, g.seen.hi) > Math.max(g.mn, g.seen.lo); }, w), 'the candles can\'t be dragged out of sight');
+  await key('a'); eq(await st(), [false, false], 'A — automatic again');
   await A.mouse.move(...sc(0.4)); await A.mouse.wheel(0, -200); await A.waitForTimeout(250); eq(await st(), [false, true], 'the wheel over the scale');
   await A.mouse.dblclick(...sc(0.4)); await A.waitForTimeout(250); eq(await st(), [false, false], 'a double click on the scale');
   if (w === 'trade') { for (let i = 0; i < 12 && !older.length; i++) await drag(at(0.1, 0.4), at(0.8, 0.4)); ok(older.length > 0, 'older candles are asked for'); ok((await st())[0], '«к последней свече»'); await key('0'); eq(await st(), [false, false], '0 — back at the trade'); }

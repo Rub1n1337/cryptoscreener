@@ -473,7 +473,7 @@ function drawCard() {
   // the scale and the dates as on the card and the full screen (owner 24.12; the board TradeDetail has none): the trade's prices stand
   // on the scale, over the plot they hid its last candles. A phone has no room for the words: their colours are named under the chart
   const ph = isPhone(), T = tcard.T, C = boardColors(), tag = (v, w, col) => ({v, text:(ph ? '' : w + ' ') + px(v), col});
-  Object.assign(tcard.opts, {noPrice:true, yRange:tcard.yr, tipLine:ph || matchMedia('(pointer:coarse)').matches, tags:[tag(T.tp, 'тейк', PC.lo), tag(T.entry, 'вход', C.text), tag(T.sl, 'стоп', PC.up), ...T.lines.filter(L => L.tag).map(L => tag(L.v, L.tag, C.mute))],
+  Object.assign(tcard.opts, {noPrice:true, noTip:zmT.held(), yRange:tcard.yr, tipLine:ph || matchMedia('(pointer:coarse)').matches, tags:[tag(T.tp, 'тейк', PC.lo), tag(T.entry, 'вход', C.text), tag(T.sl, 'стоп', PC.up), ...T.lines.filter(L => L.tag).map(L => tag(L.v, L.tag, C.mute))],
     board:{...boardFonts(), size:ph ? 10 : 11, gut:52, card:{...C, mid:true}}});
   tcard.geo = renderChart($('#tcv'), tcard.d, tcard.opts);
   if (tcard.view && r.from - tcard.N < r.span * 0.25) tcard.old();

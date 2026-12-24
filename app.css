@@ -401,14 +401,13 @@ canvas:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .legend i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
 /* the coin card's charts (canvas, owner 15.12): no buttons on them; the lines' names small over the candles, none on a phone. Only
    «к последней свече →» while the view is in the past — over the chart at every width, so it moves nothing */
-#cpair .ctools{position:absolute;top:5px;left:auto;right:64px;margin:0}
 .clg{position:absolute;left:10px;top:8px;z-index:1;display:flex;gap:var(--sp3);font-size:var(--fs-11);line-height:14px;color:var(--faint);white-space:nowrap;pointer-events:none}   /* 14px, not normal: «┈» comes from another font and pushed its word a pixel down */
 /* own level being placed: what to do, where the names of the lines are */
 .cvh{position:absolute;left:var(--sp2);right:var(--sp2);top:6px;z-index:3;display:flex;align-items:center;gap:var(--sp2);padding:3px 3px 3px var(--sp3);border-radius:var(--r-l);background:var(--s2);color:var(--text);font-size:var(--fs-12);line-height:1.3}
 .cvh.hidden{display:none}.cvh button{margin-left:auto;flex:none;height:28px;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:var(--s3);font-size:var(--fs-12)}.cvwrap:has(.cvh:not(.hidden)) .clg{visibility:hidden}
 @media(pointer:coarse){.cvh button{height:36px}}
 .clg i{font-style:normal}.clg .u{color:var(--up)}.clg .l{color:var(--lo)}
-@media(max-width:700px){#cpair .ctools{top:8px;right:8px}.clg{display:none}}
+@media(max-width:700px){.clg{display:none}}
 .zoomhint{font-size:12px;color:var(--faint);margin-top:6px}
 .hint-touch{display:none}@media (pointer:coarse){.hint-mouse{display:none}.hint-touch{display:inline}}
 
@@ -3071,7 +3070,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   #bWork .bpane>.bchips{margin:0 8px;padding:6px 8px 6px;gap:6px}
   #bWork .bchips .lchip{box-sizing:border-box;min-height:0;gap:6px;background:var(--backdrop)}#bWork .bchips .lchip .i{width:14px;height:14px;stroke-width:var(--lw-icon-s)}
   #bWork .bnote,#bWork .bpane .ctools button:not(.ct-latest){display:none}
-  #bWork .bpane .cvwrap>.ctools{position:absolute;inset:auto;right:calc(var(--sc,64px) + 12px);bottom:calc(var(--pb,28px) + 12px);margin:0;opacity:1}#bWork .bpane .ctools.away .ct-latest{display:grid;place-items:center;width:36px;height:36px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text);box-shadow:0 0 0 1px var(--line2)}#bWork .bpane .ct-latest .ctl-t{display:none}#bWork .bpane .ct-latest .i{width:16px;height:16px}
+  #bWork .bpane .cvwrap>.ctools{position:static;margin:0;opacity:1}#bWork .bpane .ctools.away .ct-latest{position:absolute;right:calc(var(--sc,64px) + 12px);bottom:calc(var(--pb,28px) + 12px);display:grid;place-items:center;width:36px;height:36px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text);box-shadow:0 0 0 1px var(--line2)}#bWork .bpane .ct-latest .ctl-t{display:none}#bWork .bpane .ct-latest .i{width:16px;height:16px}
   @media(pointer:coarse){#bWork .bpane .ctools.away .ct-latest{width:40px;height:40px}}
   #bWork .bchips .lchip{flex:none}#bWork .bchips .lchip[hidden]{display:none}#bWork .bchips .lc-more{color:var(--text)}#bWork .bchips .lc-more .i{width:11px;height:11px}
   /* 2 and 4 charts: a header of 36 px over each, the chosen one in a thin gold frame (ChartGrid4) */
@@ -3980,8 +3979,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #bWork .bpanes{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:0}#bWork .bpane{position:relative;display:flex;min-height:0;border-radius:0;outline:0}#bWork .bpane.hidden{display:none}
   #bWork .bpane>.cvwrap{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}#bWork .bpanes .bcv{flex:1;width:100%;min-height:0;height:auto;border:0;border-radius:0;background:none}
   #bWork .bpane>:is(.bph,.bchips),#bWork .bpane .ctools button:not(.ct-latest,.ct-yauto.show){display:none}
-  #bWork .bpane .ctools .ct-yauto.show{display:inline-flex;height:40px;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s3);color:var(--text);font-weight:400;box-shadow:0 0 0 1px var(--line2)}
-  #bWork .bpane .cvwrap>.ctools{position:absolute;inset:auto;right:calc(var(--sc,64px) + 12px);bottom:calc(var(--pb,28px) + 12px);margin:0;opacity:1}#bWork .bpane .ctools.away .ct-latest{display:grid;place-items:center;width:40px;height:40px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text);box-shadow:0 0 0 1px var(--line2)}#bWork .bpane .ct-latest .ctl-t{display:none}#bWork .bpane .ct-latest .i{width:16px;height:16px}
+  #bWork .bpane .cvwrap>.ctools{position:static;margin:0;opacity:1}#bWork .bpane .ctools.away .ct-latest{position:absolute;right:calc(var(--sc,64px) + 12px);bottom:calc(var(--pb,28px) + 12px);display:grid;place-items:center;width:40px;height:40px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text);box-shadow:0 0 0 1px var(--line2)}#bWork .bpane .ct-latest .ctl-t{display:none}#bWork .bpane .ct-latest .i{width:16px;height:16px}
   #bWork:not([data-lay="1"]) .bpane>.bph{display:block;position:absolute;left:8px;top:8px;z-index:3;padding:0;pointer-events:none}#bWork .bpane>.bph>*{display:none}
   #bWork:not([data-lay="1"]) .bpane>.bph>.tfl{display:block;padding:2px 8px;border-radius:6px;background:var(--s3);font-size:11px;line-height:14px;font-weight:400;color:var(--mute)}#bWork:not([data-lay="1"]) .bpane.on>.bph>.tfl{background:var(--acc);font-weight:500;color:var(--on-acc)}
   #bWork:not([data-lay="1"]) .bpane.on .bring{display:block;position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
@@ -4043,7 +4041,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #bWork #bCoinPx{display:inline-flex;flex:1;gap:12px;padding:0}#bWork #bCoinPx b{padding:0}#bWork #bCoinPx i{display:none}
   #bWork .bbar>:is(#bTfBtn,#bSetBtn,#bRangeBtn){display:inline-flex;align-items:center;flex:none;height:34px;padding:0 12px;gap:6px;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);color:var(--text);white-space:nowrap}#bWork .bbar>:is(#bTfBtn,#bSetBtn,#bRangeBtn)>.i:first-child{display:none}#bWork .bbar :is(.bf-t,.bs-t){display:inline;margin-right:-2px}#bWork #bSetL{display:inline}#bWork .bbar>#bSetBtn{order:5}#bWork .bbar>#bRangeBtn{order:6}
   #bWork .bbar>#bHeadLive{order:7;display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--faint);white-space:nowrap}
-  #bWork .bpane .ctools .ct-yauto.show{display:inline-flex;height:40px;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s3);color:var(--text);font-weight:400;box-shadow:0 0 0 1px var(--line2)}   /* no footer here to hold «авто» */
+  #bWork .bpane .ctools .ct-yauto.show{display:grid}   /* no footer here to hold «авто» */
   #bWork .bmain .bbody,#bWork[data-side=on] .bmain .bbody{margin-right:0}#bWork[data-side=on] .bmain .bbody{margin-right:300px}#bWork .bside{top:45px;bottom:0}
   .bpop{max-height:calc(100dvh - 12px);overflow-y:auto}#bWork .bpop.pm{width:320px}#bWork .bpop.pm:is(:not(.hidden),[data-closing]){display:flex;flex-direction:column;gap:10px}
 }
@@ -4105,13 +4103,16 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 @media(max-width:700px){#jmine .btg,#jmine .prof,#jmine .bpr-f{padding-left:14px;padding-right:14px}#jmine details.dis>.dbody{padding:0 14px 14px}#jmine :is(.prof,.bpr-f){margin-left:-14px;margin-right:-14px}#jmine details.dis>summary{padding-left:14px}
   #jmine .prof{flex-wrap:wrap;gap:var(--sp2) var(--sp3);align-items:flex-start}#jmine .prof .radio{margin-top:2px}#jmine .prof .pa{width:100%;flex-wrap:nowrap}#jmine .prof.pick .pa{padding-left:16px}#jmine .prof .pa button{flex:none;height:40px}#jmine .prof .pa .bpr-i{width:40px}#jmine .prof .pa [data-ps]{margin-left:auto}
   #jmine #bmode{display:flex}#jmine #bmode .tab{flex:1 1 auto;height:36px;padding:0 8px}}
-/* the card's and the trade's way back to the latest candle, and to the automatic price scale: quiet pills in the row of the lines' names, which give them their place */
-#tcvW .ctools{position:absolute;top:5px;left:8px;margin:0}
-:is(#cpair,#tcvW) :is(.ctools.away .ct-latest,.ct-yauto.show){width:auto;height:24px;min-height:0;min-height:0;padding:0 10px;border:0;border-radius:var(--r-pill);background:var(--s3);color:var(--text);font-size:var(--fs-12);font-weight:400;box-shadow:none}
-@media(pointer:coarse){:is(#cpair,#tcvW) :is(.ctools.away .ct-latest,.ct-yauto.show){height:36px;min-width:40px}}
-/* a touch screen: where a phone's full screen has them, over the dates by the scale (owner 24.12: one chart everywhere) */
-@media(max-width:700px),(pointer:coarse){:is(#cpair,#tcvW) .ctools{inset:auto 64px 36px auto;margin:0}:is(#cpair,#tcvW) :is(.ctools.away .ct-latest,.ct-yauto.show){height:40px;padding:0 14px;box-shadow:0 0 0 1px var(--line2)}:is(#cpair,#tcvW) .ctools.away .ct-latest{display:grid;place-items:center;width:40px;min-width:0;padding:0;border-radius:50%}:is(#cpair,#tcvW) .ct-latest .ctl-t{display:none}}
-.cvwrap:has(.ctools.away,.ct-yauto.show) .clg{visibility:hidden}
+/* ---------- the two buttons on a chart, the same on every one (owner 24.12) ----------
+   both by the price scale: «к последней свече» — a round one in the corner of the candles; «авто» — in the empty corner where the scale
+   meets the dates, off the candles; a finger's place reaches up over it. --sc, --sw, --pb: app/chart.js, sync */
+:is(#cpair,#tcvW) .ctools{position:static;opacity:1;margin:0}
+.cvwrap>.ctools .ct-yauto.show{position:absolute;right:0;bottom:0;isolation:isolate;display:grid;place-items:center;box-sizing:border-box;width:var(--sw,60px);height:24px;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--text);font:500 11px/1 var(--sans)}
+.cvwrap>.ctools .ct-yauto.show::before{content:"";position:absolute;inset:3px 6px;z-index:-1;border-radius:var(--r-pill);background:var(--s3);transition:box-shadow var(--dur-1) var(--ease)}
+.cvwrap>.ctools .ct-yauto.show:hover::before{box-shadow:inset 0 0 0 100px var(--hov)}
+:is(#cpair,#tcvW) .ctools.away .ct-latest{position:absolute;right:calc(var(--sc,64px) + 10px);bottom:calc(var(--pb,28px) + 10px);display:grid;place-items:center;width:32px;height:32px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text);box-shadow:0 0 0 1px var(--line2);backdrop-filter:none;-webkit-backdrop-filter:none}
+:is(#cpair,#tcvW) .ct-latest .i{width:16px;height:16px}
+@media(pointer:coarse){:is(#cpair,#tcvW) .ctools.away .ct-latest{width:40px;height:40px}.cvwrap>.ctools .ct-yauto.show::after{content:"";position:absolute;inset:-18px 0 0}}
 /* ---------- the page's scrollbar (app/scroll.js; owner 23.12) ----------
    On every page (the browser's own is hidden): over the right edge, no width of the layout, under every window (≤ 30). For a
    mouse and a computer's width only. The thumb is caught over the whole 14 px; it is drawn thin and gets wider under the pointer */
