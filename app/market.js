@@ -135,6 +135,7 @@ async function scan() {
     }
   } catch (e) {
     scanErr = netErr(e); slowLine(false); chartFail(chartBad);
+    footBase = rows.length ? 'ошибка загрузки данных: ' + scanErr + ' — повторю через минуту' : '';   // nothing loaded: the list says it
     if (!lastScan) $('#mlive').innerHTML = `<span class="live stale"><i></i><span>${matchMedia('(max-width:700px)').matches ? 'нет связи' : 'Binance не ответил'}</span></span>`;
     // a drawing error must not leave `scanning` set: every later scan would return at once and the market would never update
     try { renderTable(); renderCards(); } catch (e2) { console.error(e2); }
@@ -158,8 +159,8 @@ function tickFoot() {
   if (scanning) return;
   const left = Math.max(0, Math.round((lastScan + SCAN_MS - Date.now()) / 1000));
   $('#foot').textContent = footBase + (lastScan ? ` · следующее обновление через ${left} с` : '');
-  // v4: the header says «обновлено N с назад»; the line under the page shows only when coins failed to load (a failed scan is said in the list and the header)
-  $('#foot').classList.toggle('quiet', !/не загрузились/.test(footBase));
+  // v4: the header says «обновлено N с назад»; the line under the page shows only when coins failed to load or the scan failed over a loaded table
+  $('#foot').classList.toggle('quiet', !footBase || !scanErr && !/не загрузились/.test(footBase));
 }
 
 // the market radar (DESIGN-RULES п. 71): a dot per coin. The centre is its usual price, the dashed ring its channel's band,
