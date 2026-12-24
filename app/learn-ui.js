@@ -193,16 +193,15 @@ function learnPage(x) {
     return `<li><a href="#learn/${k}"${d ? ' class="dn"' : ''}${j === i ? ' aria-current="page"' : ''}><i aria-hidden="true">${d ? '✓' : ''}</i><span>${y.title}${d ? '<span class="sr"> (пройдено)</span>' : ''}</span></a></li>`; }).join('');
   // the words before the button's name differ by width (canvas LessonDesk / LearnPhone); a name with its own colon takes a dash
   const tries = (l.try || []).map((t, j) => `<div><button data-ltry="${j}">${j ? '' : `<span class="lw">Проверьте сами — </span><span class="lp">Проверить${t.label.includes(':') ? ' —' : ':'} </span>`}${t.label}</button>${t.note ? `<span class="ltn">${t.note}</span>` : ''}</div>`).join('');
-  // from 1024 the module's list stands beside the lesson; narrower, a bar over it leads back to the module (canvas LearnPhone)
-  return `<div class="lgrid"><nav class="ltoc" aria-label="Уроки модуля">${LBACK}<div class="ltm">${m.title}</div>${lbar(pct)}<ol>${toc}</ol><a class="lback" href="#learn/gloss">Словарь</a></nav>`
-    + `<nav class="lph" aria-label="Модуль"><a href="#learn/${m.id}" aria-label="К модулю «${m.title}»"><svg class="i"><use href="#i-back"/></svg></a><div class="lpt"><span>${m.title}</span><span> · ${i + 1} из ${N}</span></div>${lbar(pct)}</nav>`
-    + `<article class="doc lart"><div class="lmeta">Урок ${i + 1} из ${N}</div><h2 id="lTitle" tabindex="-1">${l.title}</h2>`
+  // from 1024 the module's list stands at the right of the lesson (owner 24.12: the text begins at the left, as in «Справка»); narrower, a bar over it leads back to the module (canvas LearnPhone)
+  return `<div class="lgrid"><nav class="lph" aria-label="Модуль"><a href="#learn/${m.id}" aria-label="К модулю «${m.title}»"><svg class="i"><use href="#i-back"/></svg></a><div class="lpt"><span>${m.title}</span><span> · ${i + 1} из ${N}</span></div>${lbar(pct)}</nav>`
+    + `<article class="doc lart"><div class="lmeta">${LBACK}<span>Урок ${i + 1} из ${N}</span></div><h2 id="lTitle" tabindex="-1">${l.title}</h2>`
     + (l.key?.length ? `<aside class="lkey" aria-label="Главное"><b>Главное<span class="lw">.</span></b> <span class="lkt">${nbPct(l.key.join(' '))}</span></aside>` : '') + l.body
     + learnCheck(l, key)
     + `<div class="lend">${tries ? `<div class="ltry">${tries}${l.tryLead ? `<p class="ltn">${l.tryLead}</p>` : ''}</div>` : ''}<div class="lon">`
     + (nx ? `<a class="lnext" href="#learn/${m.id}/${nx.id}" title="${nx.title}">Следующий урок<svg class="i go-i" aria-hidden="true"><use href="#i-go"/></svg></a>` : `<a class="lnext" href="#learn">Все модули</a>`)
     + `<button id="lDone" aria-pressed="${!!done}" title="${done ? `Отмечено ${fmtDay(Date.parse(done))}. Нажмите, чтобы снять отметку` : 'Отметка сохраняется в профиле'}">${done ? '<svg class="i"><use href="#i-check"/></svg>Пройдено' : 'Отметить пройденным'}</button></div></div>`
-    + learnSrc(l.src) + '</article></div>';
+    + learnSrc(l.src) + `</article><nav class="ltoc" aria-label="Уроки модуля"><div class="ltm">${m.title}</div>${lbar(pct)}<ol>${toc}</ol><a class="lback" href="#learn/gloss">Словарь</a></nav></div>`;
 }
 // the canvas puts «Проверить» before the questions on a phone and in the last line beside «Следующий урок» wider: the block itself
 // moves, so Tab goes the way the eye does and an answered question stays answered when the width changes
