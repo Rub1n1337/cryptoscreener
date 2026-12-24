@@ -1,6 +1,6 @@
 -- The owner's alerts in words, without emoji (24.12, with the bot's messages: docs/V4-OLD-PARTS.md, Т2). Only the texts of
 -- bot_watchdog() change; plain text on purpose: _watch_flip sends no parse_mode, and an error text may hold < and >.
--- NOT applied yet: apply with the release of 4.0 (merge of v4 into main), when the functions with the new messages go out.
+-- Applied 24.12.2026 (migration monitor_words), a minute before the release of 4.0.
 create or replace function public.bot_watchdog() returns void language plpgsql security definer set search_path = public, extensions as $function$
 declare last_ok timestamptz; last_any record; idle int; total int; bad int; scan_bad boolean; health_bad boolean; last_err text;
   site_bad boolean;

@@ -393,6 +393,7 @@
 
 ## Окружение разработки
 
+- **Выпуск 4.0 сорвался в 0:00: `release.sh` начал rebase и встал на конфликте** — ветка `v4` со слияниями `main` внутри, `git pull --rebase` перекладывал её коммиты заново → rebase только когда в целевой ветке есть свои коммиты; выпуск ветки заранее пробовать до шага пуша.
 **Инструменты на компьютере**
 - **После rebase в коммит попали метки `<<<<<<<`** — конфликт был в двух файлах, а виден в списке один (вывод обрезан), и `git add -A` принял второй как решённый → перед `rebase --continue`: `git diff --name-only --diff-filter=U` и поиск `^<<<<<<<` по изменённым файлам (21.12).
 - Node.js есть (с 14.12; в bash `export PATH="/c/Program Files/nodejs:$PATH"`), Deno нет (функции собирает CI, `scripts/check-functions.sh`); `gh` вошёл (`/c/Program Files/GitHub CLI/gh.exe`). Python 3.11 — только для `research/kronos/` (`research/kronos/.ext/venv/Scripts/python.exe -I …`, не в PATH; скачанное — в `.ext/`, веса safetensors).

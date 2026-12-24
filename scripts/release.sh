@@ -24,7 +24,9 @@ br=$(git rev-parse --abbrev-ref HEAD)
 target=${2:-}; [ -z "$target" ] && case "$br" in main|v4) target=$br;; esac
 [ -n "$target" ] || { echo "release $v: which branch? a session's worktree branch ($br) pushes elsewhere — bash scripts/release.sh $v v4"; exit 2; }
 echo "release $v: pushing $(git rev-parse --short HEAD) to $target…"
-git pull -q --rebase origin "$target" || { echo "release $v: rebase on origin/$target failed — resolve, then run again"; exit 1; }
+git fetch -q origin "$target" || { echo "release $v: fetch failed"; exit 1; }
+# a rebase only when the target has commits of its own: it would replay a merged history (v4 → main, 4.0) and stop on old conflicts
+git merge-base --is-ancestor "origin/$target" HEAD || git pull -q --rebase origin "$target" || { echo "release $v: rebase on origin/$target failed — resolve, then run again"; exit 1; }
 git push -q origin "HEAD:$target" || { echo "release $v: push refused (pre-push hook or remote) — see above"; exit 1; }
 
 ok=1
