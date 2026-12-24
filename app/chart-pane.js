@@ -446,7 +446,9 @@ class Pane {
   connect() {
     if (this.liveOn() && !live) {   // the live part first: the chart isn't drawn without it (draw), so nothing flickers
       this.disconnect();
-      loadLive().then(() => { if ((this.ch ? this.ch.shown(this) : loopOn) && !this.dead && !this.el.classList.contains('hidden') && !this.ws) this.connect(); }, () => {});
+      loadLive().then(() => { if ((this.ch ? this.ch.shown(this) : loopOn) && !this.dead && !this.el.classList.contains('hidden') && !this.ws) this.connect(); },
+        // it didn't load: asked again as after a closed connection, or the chart would stay without a stream
+        () => { if (!this.ws && !this.waitRe && !this.el.classList.contains('hidden')) this.reconnect(); });
       return;
     }
     this.disconnect();
@@ -516,7 +518,7 @@ class Pane {
     this.dirty = true;
     const lv = this.liveOn() ? loadLive().catch(() => {}) : null;   // the live part loads while the candles do
     const req = this.req + 1;
-    try { if (!await this.load()) return; await lv; }
+    try { if (!await this.load()) return; await lv; if (this.req !== req) return; }   // another coin was chosen while the live part loaded
     catch (e) {
       if (this.req !== req) return;   // a newer load superseded this one
       if (this.ch) { this.ch.failed(this, e); return; }   // the «Канал»: its banner with «Повторить» (chart-ch.js)
