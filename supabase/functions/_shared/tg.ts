@@ -227,7 +227,7 @@ async function loginPrompt(db: any, nonce: string, say: (t: string, kb?: any[][]
   const opts = [q.code];
   while (opts.length < 3) { const p = pair(); if (!opts.includes(p)) opts.push(p); }
   for (let i = opts.length - 1; i > 0; i--) { const j = rnd(i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; }
-  return say("<b>Вход на сайт Sigma Radar</b>\nНажмите код, который показан на сайте.\n\nЕсли вход начинали не вы — нажмите «Это не я», и никто не войдёт.",
+  return say("<b>Вход на сайт Sigma Radar</b>\nНажмите код, который показан на сайте.\n\nЕсли вход начинали не вы или код вам кто-то прислал — нажмите «Это не я», и никто не войдёт.",
     [opts.map((c) => btn(c, `L:${nonce}:${c}`)), [btn("Это не я", `L:${nonce}:-`)]]);
 }
 async function onLogin(db: any, q: any, call: Call, raw: string) {

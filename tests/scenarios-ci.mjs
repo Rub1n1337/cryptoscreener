@@ -264,7 +264,14 @@ scenario('bot-browser-buttons', async () => {
   await click(A, '#bhero [data-act=off]');
   await until(A, () => localStorage.getItem('sr_jon') === 'false' && !!document.querySelector('#bhero [data-act=on]'), null, 'paused');
   await until(B, () => !!document.querySelector('#bhero [data-act=on]'), null, 'tab B shows the pause');
-  await click(A, '#jreset'); await confirm(A, '5 000');
+  // a wrong sum: the window stays with the words under the field, nothing is reset and nothing moves; typing takes the words off
+  await click(A, '#jreset'); await dlgOpen(A);
+  const q = () => A.evaluate(() => { const i = document.querySelector('#dlgIn'), e = document.querySelector('#dlgE'); return [!document.querySelector('#dlg').classList.contains('hidden'), e.classList.contains('bad'), i.getAttribute('aria-invalid'), document.activeElement === i, document.querySelector('#dlgOk').getBoundingClientRect().top]; });
+  await quiet(A); const top = (await q())[4];
+  for (const bad of ['50', '', 'abc', '10000001']) { await A.fill('#dlgIn', bad); await click(A, '#dlgOk'); eq(await q(), [true, true, 'true', true, top], `«${bad}»`); }
+  await A.keyboard.type('7'); eq((await q()).slice(1, 3), [false, null], 'typing takes the words off'); await A.keyboard.press('Enter'); eq((await q())[1], true, 'Enter is checked too');
+  eq((await ls(A, 'sr_journal')).start, 10000, 'nothing is reset');
+  await confirm(A, '5 000');
   await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).start === 5000, null, 'reset');
   const j = await ls(A, 'sr_journal');
   eq([j.balance, j.start, j.open.length, j.closed.length, j.on], [5000, 5000, 0, 0, false], 'the journal after «Сбросить журнал» 5 000');
@@ -2003,6 +2010,14 @@ scenario('own-lists', async () => {
   const t = await A.evaluate(() => document.querySelector('#cmdbtn').title); await A.locator('#cmdbtn').hover(); await A.waitForSelector('#tt:not([hidden])');
   eq(await A.evaluate(() => [document.querySelector('#cmdbtn').title, document.querySelector('#tt kbd').textContent]), ['', 'Ctrl K'], 'the site\'s hint and not the browser\'s');
   await A.mouse.move(900, 700); eq(await A.evaluate(() => [document.querySelector('#cmdbtn').title, document.querySelector('#tt').hidden]), [t, true], 'the words are back');
+  // from one hint straight to the next the words are there at once; the first one, and one after a pause, waits
+  const over = k => A.locator(`.top .tab[data-t=${k}]`).hover(), hint = () => A.evaluate(() => { const t = document.querySelector('#tt'); return t.hidden ? '' : t.textContent; });
+  await A.waitForTimeout(400); await over('help'); eq(await hint(), '', 'the first hint waits'); await A.locator('#cmdbtn').hover(); await A.waitForSelector('#tt:not([hidden])');
+  await A.evaluate(() => { window.__tt = []; const t = document.querySelector('#tt'); new MutationObserver(() => window.__tt.push([t.hidden, t.textContent])).observe(t, { attributes: true, attributeFilter: ['hidden'] }); });
+  await over('learn'); await A.waitForTimeout(600); const seq = await A.evaluate(() => window.__tt);   // hidden and shown in one step of the page: the observer never sees it hidden
+  ok(seq.length && seq.every(x => !x[0]) && /проверить идею/.test(seq.at(-1)[1]), 'the next hint at once: ' + JSON.stringify(seq));
+  // the rail: no strip between two sections where a press does nothing
+  eq(await A.evaluate(() => { const b = [...document.querySelectorAll('.top .tab')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect()); return b.slice(1).filter((r, i) => r.top - b[i].bottom < 10 && !document.elementFromPoint(r.left + r.width / 2, (r.top + b[i].bottom) / 2)?.closest('.tab')).length; }), 0, 'the gaps of the rail');
   // in the profile's drawer Esc closes the list, not the drawer
   await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); await click(A, '.jm[data-m=mine]'); await A.evaluate(() => { document.querySelector('#bprof').open = true; }); await click(A, '#blist [data-pe]'); await quiet(A);
   await A.locator('#pfStrat').click(); ok(await shown(), 'the list over the drawer'); await A.keyboard.press('Escape'); eq([await shown(), await A.locator('#pfStrat').isVisible()], [false, true], 'the drawer stays');

@@ -1222,11 +1222,12 @@ $('#jreset').onclick = async () => {
   // the dialog of an irreversible step names what goes (DESIGN-RULES п. 63); the server sends at most 1000 closed trades
   const jj = srv ? SB_MINE : J, nC = jj?.closed?.length, nO = jj?.open?.length || 0;
   const what = jj ? `${srv && nC >= 1000 ? 'больше 1 000' : nC} ${plural(nC, ['закрытая сделка', 'закрытые сделки', 'закрытых сделок'])}${nO ? ` и ${nO} ${plural(nO, ['открытая позиция', 'открытые позиции', 'открытых позиций'])}` : ''}` : 'все сделки';
-  const v = await ask({title:'Начать заново', ok:'Сбросить', danger:true, input:{value:String(Math.round(cur)), inputmode:'numeric'},
-    text:`У ${srv ? 'серверного' : 'вашего'} бота удалятся ${what}, профили останутся. Отменить это нельзя. С какой суммы начать, $ (от 100 до 10 000 000):`});
+  const sum = v => Math.round(+String(v).replace(/[\s,]/g, ''));   // «25 000» and «25,000» are 25000
+  const v = await ask({title:'Начать заново', ok:'Сбросить', danger:true,
+    input:{value:String(Math.round(cur)), inputmode:'numeric', note:'От $100 до $10 000 000', check:v => sum(v) >= 100 && sum(v) <= 1e7 ? '' : 'Нужна сумма от $100 до $10 000 000'},
+    text:`У ${srv ? 'серверного' : 'вашего'} бота удалятся ${what}, профили останутся. Отменить это нельзя. С какой суммы начать?`});
   if (v == null) return;
-  const start = Math.round(+String(v).replace(/[\s,]/g, ''));   // «25 000» and «25,000» are 25000
-  if (!(start >= 100 && start <= 1e7)) { toast('Сумма — от $100 до $10 000 000', `введено: «${String(v).slice(0, 20)}»`, 'warn'); return; }
+  const start = sum(v);
   if (srv) {
     try { await rpc('ub_reset', ubArgs({p_start:start})); toast(`Журнал начат заново с $${start.toLocaleString('ru')}`, '', 'ok'); }
     catch (e) { toast('Не удалось сбросить', errText(e), 'bad'); }

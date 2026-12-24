@@ -394,6 +394,8 @@ function winStart() {
 // The cancel label is noText: a parameter named `no` was shadowed by the `const no` below and every dialog threw (2.64–2.74)
 // dismiss: what closing without a choice (Esc, a tap beside the window) returns, when it must differ from the «no» button
 // rows: what the question is about, line by line — [{sym, side, v}] (a phone's sheet, ConfirmSheetPhone; wider the words say it)
+// input.check(text) → what is wrong with it, or '': the window then stays open with those words under the field, in the line where
+// input.note stood, so nothing moves under the pointer
 let asked = Promise.resolve();   // the last question's answer
 // a question over an open one waits for its answer: both share #dlg, and the first one's caller was left waiting for ever
 function ask(q) { const w = $('#dlg').classList.contains('hidden') ? askNow(q) : asked.then(() => askNow(q)); asked = w; return w; }
@@ -404,24 +406,34 @@ function askNow({title, text = '', rows = null, ok = 'Готово', no:noText =
     $('#dlgR').classList.toggle('hidden', !rows); $('#dlgR').innerHTML = rows?.map(r => `<div><span><b>${esc(base(r.sym))}</b> <span class="${r.side === 'LONG' ? 'pos' : 'neg'}">${r.side}</span></span><span class="num ${cl(r.v)}">${usd(r.v)}</span></div>`).join('') ?? '';
     $('#dlgOk').textContent = ok; $('#dlgOk').className = danger ? 'danger' : 'primary'; $('#dlgNo').textContent = noText;
     inp.classList.toggle('hidden', !withInput); inp.value = input?.value ?? ''; inp.placeholder = input?.placeholder ?? ''; inp.inputMode = input?.inputmode ?? '';
+    const say = bad => {
+      const e = $('#dlgE'), t = bad || input?.note || ''; e.textContent = t; e.classList.toggle('hidden', !t); e.classList.toggle('bad', !!bad);
+      if (bad) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid');
+      if (t) inp.setAttribute('aria-describedby', 'dlgE'); else inp.removeAttribute('aria-describedby');
+    };
+    say(''); inp.oninput = () => { if (inp.hasAttribute('aria-invalid')) say(''); };
     $('#dlg').classList.remove('hidden');
     winOpen($('#dlg'), $('#dlg .dlgbox'), () => away());
     if (withInput) { inp.focus(); inp.select(); } else (danger ? $('#dlgNo') : $('#dlgOk')).focus();
     const done = v => {
       $('#dlg').classList.add('hidden'); winClosed($('#dlg')); document.removeEventListener('keydown', onPage);
-      $('#dlg').onkeydown = $('#dlg').onclick = $('#dlgOk').onclick = $('#dlgNo').onclick = null;
+      $('#dlg').onkeydown = $('#dlg').onclick = $('#dlgOk').onclick = $('#dlgNo').onclick = inp.oninput = null;
       /** @type {HTMLElement} */ (back)?.focus?.({preventScroll:true}); res(v);
     };
     const no = () => done(withInput ? null : false), away = () => dismiss === undefined ? no() : done(dismiss);
     // a press on the question's text leaves the focus on the page itself: the keys still belong to the question
     const onPage = e => { if (e.target === document.body) $('#dlg').onkeydown?.(e); };
     document.addEventListener('keydown', onPage);
-    $('#dlgOk').onclick = () => done(withInput ? inp.value : true);
+    const yes = () => {
+      const bad = withInput && input.check?.(inp.value);
+      if (bad) { say(bad); inp.focus(); inp.select(); } else done(withInput ? inp.value : true);
+    };
+    $('#dlgOk').onclick = yes;
     $('#dlgNo').onclick = no;
     $('#dlg').onclick = e => { if (e.target.id === 'dlg') away(); };
     $('#dlg').onkeydown = e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); away(); }
-      if (e.key === 'Enter' && e.target === inp) { e.preventDefault(); done(inp.value); }
+      if (e.key === 'Enter' && e.target === inp) { e.preventDefault(); yes(); }
       if (e.key === 'Tab') {   // keep focus inside the dialog
         const f = [inp, $('#dlgNo'), $('#dlgOk')].filter(x => !x.classList.contains('hidden'));
         e.preventDefault(); f[(f.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
@@ -455,7 +467,7 @@ function startTips() {
 // a mouse: half a second over the thing, and the hint stands beside it, never on it. The browser draws its own from the same title, so
 // the words are taken off the element while the pointer is there (title="" also stops the parent's) and put back when it leaves
 function hoverTips(tip) {
-  let el = null, words = '', t = 0, done = false, named = false, x = 0, y = 0;
+  let el = null, words = '', t = 0, done = false, named = false, x = 0, y = 0, seen = -1e9;   // seen: when the pointer left a thing with its hint open
   const hide = () => { clearTimeout(t); t = 0; if (!tip.hidden) { tip.hidden = true; el?.removeAttribute('aria-describedby'); } };
   const show = () => {
     if (!el?.isConnected || !words || el.getAttribute('aria-expanded') === 'true' || !tipFill(tip, el, words)) return hide();
@@ -467,7 +479,7 @@ function hoverTips(tip) {
     if (r.width <= 48 && r.left < 60 && r.right + 8 + w < W) { tip.style.left = r.right + 8 + 'px'; tip.style.top = Math.max(8, Math.min(r.top + (r.height - h) / 2, innerHeight - 8 - h)) + 'px'; }   // an icon of an upright bar: beside it, its neighbours stay open
   };
   const obs = new MutationObserver(() => { const now = el.getAttribute('title'); words = now || ''; if (now) { el.title = ''; obs.takeRecords(); } if (!tip.hidden) show(); });   // the page wrote other words meanwhile
-  const leave = () => { hide(); if (!el) return; obs.disconnect(); if (words && el.getAttribute('title') === '') el.title = words; if (named) el.removeAttribute('aria-label'); el = null; };
+  const leave = () => { if (!tip.hidden) seen = performance.now(); hide(); if (!el) return; obs.disconnect(); if (words && el.getAttribute('title') === '') el.title = words; if (named) el.removeAttribute('aria-label'); el = null; };
   // a move and not only an entry: after a scroll the pointer is on the same thing, and its hint comes back with the first move
   document.addEventListener('mousemove', /** @param {any} e */ e => {
     x = e.clientX; y = e.clientY;
@@ -480,7 +492,8 @@ function hoverTips(tip) {
     }
     // a field's own box asks for a press, not for words: the hint is on the field's name. A canvas has its own numbers under the pointer
     if (!el || done || e.target.closest('canvas') || (el.matches('label') && e.target.closest('select, input:not([type=checkbox]), textarea, button'))) return hide();
-    if (tip.hidden && !t) t = window.setTimeout(show, 450);
+    // only the first hint waits: straight from one with its hint open to the next, the words are there at once
+    if (tip.hidden && !t) { if (performance.now() - seen < 300) show(); else t = window.setTimeout(show, 450); }
   });
   document.documentElement.addEventListener('mouseleave', leave);
   for (const ev of ['mousedown', 'keydown']) document.addEventListener(ev, () => { done = true; hide(); }, true);
