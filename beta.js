@@ -354,7 +354,7 @@ function useSet(id) {
   const s = setOf(id), p = act(); closePop(); if (!s || !p) return;
   putSet(p, s); p.set = s.id; if (SMALL.matches && s.id === 'ob') ['act', 'tape'].forEach(x => p.hid.add(x));   // no room in a phone's column (ChartPhoneBook); ticked in the list, they show
   const mkt = s.mkt === 'fut' ? 'fut' : 'spot', re = p.tf !== s.tf || p.mkt !== mkt;
-  p.autoSpot = false; if (p.mkt !== mkt) { p.prevMkt = p.mkt; p.mkt = mkt; } p.tf = s.tf; if (p.range > maxDays(p.tf)) p.range = 0;
+  p.autoSpot = false; if (p.mkt !== mkt) { p.prevMkt = p.mkt; p.mkt = mkt; } p.tf = s.tf; keepTf(s.tf); if (p.range > maxDays(p.tf)) p.range = 0;
   savePanes(); if (re) { if (loopOn) p.restart(); else { p.d = null; p.label(); } }   // before saveInd: the old streams are closed, so they aren't reopened for nothing
   saveInd(); syncBar(); document.querySelector(`#bSideTabs [data-bs="${['why', 'book', 'coins'].includes(s.tab) ? s.tab : 'why'}"]`)?.click();
 }
@@ -870,7 +870,8 @@ function wire() {
   window.addEventListener('storage', e => { if (e.key === 'sr_bdraw') { put({drawings:K.load('sr_bdraw', {}) || {}, undoS:[], redoS:[]}); syncSteps(); redrawAll(); } if (e.key === 'sr_bsets') syncSet(); if (e.key === 'sr_lv') setTimeout(redrawAll); });   // sr_lv: after market.js has taken them
   wirePop();
 }
-function pickTf(tf) { const p = act(); if (!p || p.tf === tf) return; p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; savePanes(); syncBar(); p.restart(); }
+const keepTf = tf => K.save('sr_btf', {tf, card:K.cardTf});   // the next opening from the card keeps it (expandOb, app/market.js)
+function pickTf(tf) { const p = act(); if (!p) return; keepTf(tf); if (p.tf === tf) return; p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; savePanes(); syncBar(); p.restart(); }
 function pickMkt(m) { const p = act(); if (!p || p.mkt === m) return; p.autoSpot = false; p.prevMkt = p.mkt; p.mkt = m; savePanes(); syncBar(); p.restart(); }
 function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoSpot = false; p.prevSym = p.sym; p.sym = sym; savePanes(); p.restart(); renderList(); renderBook(); coinPx(); }
 // a coin sent from outside (the market's coin card, a #charts/SYM link) goes on the active chart, as if typed there.
@@ -878,7 +879,7 @@ function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoS
 // tf — its timeframe too (the full screen opens with the card's)
 function want(sym, tf) {
   const p = act(); if (!p) return;
-  if (tf && tf !== p.tf) { p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; if (p.sym === sym) { p.d = null; savePanes(); syncBar(); p.label(); if (loopOn) p.restart(); } }
+  if (TFMS[tf] && tf !== p.tf) { p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; if (p.sym === sym) { p.d = null; savePanes(); syncBar(); p.label(); if (loopOn) p.restart(); } }
   if (p.sym === sym) return;
   if (p.autoSpot && p.mkt === 'spot') { p.mkt = 'fut'; syncBar(); }   // the previous coin was on spot only for want of futures
   p.autoSpot = false;

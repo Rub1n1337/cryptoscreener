@@ -728,6 +728,8 @@ function fitCandles(d, r) {
   }
   return isFinite(bh) && hi > lo && (Math.max(bh, hi) - Math.min(bl, lo)) > 3 * (hi - lo);
 }
+// …on one coin, for the live charts (window.__sr.kit.positions — app/chart-pane.js)
+export const positionsOf = sym => botPositions().filter(x => x.p.sym === sym);
 // the bots' positions on the card's coin as the chart's layers: entry, TP and SL lines from the entry candle, with their zones
 function posLayers(t) {
   const levels = [], zones = [];
@@ -1187,7 +1189,9 @@ function setExp(on, own) {
 let bexpTok = 0, folding = false, fullPage = false;
 function expandOb() {
   if (bexp) return;
-  fullCh = {sym:chartSym, tf:S.tf}; if (levelMode) setLevelMode(false);
+  // the timeframe chosen in the full screen last is its own (sr_btf) until the card's is changed after it: the card has no 1m
+  const own = load('sr_btf', null);
+  fullCh = {sym:chartSym, tf:own?.card === S.tf ? own.tf : S.tf}; if (levelMode) setLevelMode(false);
   fullPage = document.body.classList.contains('sheet-full');
   bexpTok = Date.now();
   if (document.body.classList.contains('sheet')) history.replaceState({bexp:bexpTok}, ''); else history.pushState({bexp:bexpTok}, '');

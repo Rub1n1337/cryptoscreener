@@ -7,6 +7,7 @@ import {$, noMotion, dataIn, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone,
 import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {tradesPanel, sheetShow, sheetHide} from './trades.js';
+import {livePx} from './live-px.js';
 import {boardFonts, boardColors} from './chart-pane.js';
 const { TFMS, clamp, bands, rsi, parse } = M;
 
@@ -327,14 +328,17 @@ function renderJournalNow() {
   const recR = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : null;
   const lately = recR != null && st.n >= 25 ? `Последние 20 сделок: ${rr(recR)}. ` : '';
   const trend = st.n >= 25 && recR != null && st.expR != null ? deltaChip(recR - st.expR, 'R', `последние 20 сделок: ${rr(recR)}`) : '';
+  // the balance counts closed trades only: with positions open, what it would be if they closed now stands under it
+  const openU = D.open.reduce((a, p) => a + openPnl(p).u, 0);
+  const withOpen = !D.open.length ? '' : `<div class="hopen" title="Баланс, если закрыть открытые позиции по последней цене, после комиссий">С открытыми <b class="num">$${money(D.balance + openU)}</b><span class="num ${cl(openU)}">${usd(openU)}</span></div>`;
   if ($('#jcards .jwait .wv')) dataIn($('#jcards'), $('#jopen'), $('#jclosed'));
   $('#jcards').innerHTML =
     `<div class="hero">
        <div class="htop${noEdge ? ' ne' : ''}">
          <div class="hbal"><div class="t">Баланс · бумажные деньги</div>
            <div class="hv">${balH(D.balance)}</div>
-           <div class="hchg">${ph ? `<span><span class="num">${usd(allNet)}</span> за всё время${wk.length && wk.length < D.closed.length ? ` · <span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней` : ''}</span></div></div>` : `<span><span class="num">${usd(allNet)} · ${Math.abs(chg) < 5e-5 ? '' : chg > 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}%</span> за всё время, после комиссий</span>
-             ${wk.length && wk.length < D.closed.length ? `<span><span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней · ${wk.length} ${plural(wk.length, ['сделка', 'сделки', 'сделок'])}</span>` : ''}</div></div>`}
+           <div class="hchg">${ph ? `<span><span class="num">${usd(allNet)}</span> за всё время${wk.length && wk.length < D.closed.length ? ` · <span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней` : ''}</span></div>${withOpen}</div>` : `<span><span class="num">${usd(allNet)} · ${Math.abs(chg) < 5e-5 ? '' : chg > 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(2)}%</span> за всё время, после комиссий</span>
+             ${wk.length && wk.length < D.closed.length ? `<span><span class="num${wkNet > 0 ? ' pos' : ''}">${usd(wkNet)}</span> за 7 дней · ${wk.length} ${plural(wk.length, ['сделка', 'сделки', 'сделок'])}</span>` : ''}</div>${withOpen}</div>`}
          <div class="hside">
            <div>Старт<b>${curH('$' + money(D.start))}</b></div>
            <div>Пик<b>${curH('$' + money(peakOf(D)))}</b></div>
@@ -389,7 +393,9 @@ function openTrade(kind, id, ids) {
   const S = hooks.S(), SJ = hooks.SJ(), jMode = hooks.jMode();
   const D = journalData();
   const raw = (kind === 'open' ? D.open : D.closed).find(x => String(x.id) === String(id));
-  if (raw) showTrade(raw, {isOpen:kind === 'open', who:jMode === 'shared' ? 'общий бот' : 'мой бот', set:jMode === 'shared' ? SJ.settings : S, nav:ids && {id, ids, go:x => openTrade(kind, x, ids)}});
+  // find: where this position is now — still open, closed by the bot, or in neither list; null — the journal isn't here to say
+  const at = L => L.find(x => String(x.id) === String(id)), find = () => { const N = hooks.jMode() === jMode && journalData(); return N ? {open:at(N.open), closed:at(N.closed)} : null; };
+  if (raw) showTrade(raw, {isOpen:kind === 'open', find, who:jMode === 'shared' ? 'общий бот' : 'мой бот', set:jMode === 'shared' ? SJ.settings : S, nav:ids && {id, ids, go:x => openTrade(kind, x, ids)}});
 }
 let cardNav = null;   // {id, ids, go}: the list under the open card
 const navAt = () => cardNav.ids.findIndex(x => String(x) === String(cardNav.id));
@@ -401,8 +407,10 @@ function navShow(nav) {
   document.querySelectorAll('[data-mnav]').forEach((/** @type {HTMLElement} */ b) => { const d = +b.dataset.mnav, j = i + d, end = i < 0 || j < 0 || j >= n;
     b.setAttribute('aria-disabled', String(end)); b.title = end ? (d < 0 ? 'Это первая сделка списка' : 'Это последняя сделка списка') : `${d < 0 ? 'Предыдущая' : 'Следующая'} в списке: ${j + 1} из ${n}`; });
 }
-async function showTrade(raw, {isOpen, who, set: fallback, nav}) {
-  navShow(nav);
+// find — for an open position: follow it while the card is open (liveTrade); was {card, net} — the same card a moment ago, when the
+// position was open: its chart stays in place and the result counts on from what it showed
+async function showTrade(raw, {isOpen, who, set: fallback, nav, find, was}) {
+  liveStop(); navShow(nav);
   const x = isOpen ? raw : M.normTrade(raw);
   const set = x.snap?.settings || fallback;
   const tf = x.snap?.settings?.tf || tfOf(x.tfms) || set.tf, tfms = TFMS[tf];
@@ -421,30 +429,34 @@ async function showTrade(raw, {isOpen, who, set: fallback, nav}) {
   // a closed trade shows what was recorded (normTrade fills old records): its fee holds the interest on the loan (fin) too.
   // Counted here anew, the card of a short or a leveraged long left the loan out — its PnL and R were above the table's row
   // while the line under them said «комиссия и заём»
-  const gross = isOpen ? sg * (last - x.entry) * x.qty : x.gross, fee = isOpen ? (x.entry + last) * x.qty * M.FEE : x.fee, net = isOpen ? gross - fee : x.pnl;
+  const openAt = p => { const gross = sg * (p - x.entry) * x.qty, fee = (x.entry + p) * x.qty * M.FEE; return {gross, fee, net:gross - fee}; };
+  const {gross, fee, net} = isOpen ? openAt(last) : {gross:x.gross, fee:x.fee, net:x.pnl};
   const pct = v => { const p = (v / x.entry - 1) * 100; return (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toFixed(2) + '%'; };
-  const tile = (k, v, c = '', sub = '') => `<div><span>${k}</span><b class="${c}">${v}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
+  // key: data-v, the numbers an open position's card keeps moving (paint below)
+  const tile = (k, v, c = '', sub = '', key = '') => `<div><span>${k}</span><b class="${c}"${key && ` data-v="${key}"`}>${v}</b>${sub ? `<i${key && ` data-v="${key}Sub"`}>${sub}</i>` : ''}</div>`;
   const group = (h, tiles) => `<h4>${h}</h4><div class="ttiles">${tiles}</div>`;
   // the stop is 0 and the take 1 for either side, so the bar always reads «risk on the left, reward on the right»
   const at = p => (clamp((p - x.sl) / (x.tp - x.sl), 0, 1) * 100).toFixed(1), pe = at(x.entry), pc = at(last), mv = sg * (last - x.entry);
   const nowW = isOpen ? 'сейчас' : 'выход';
+  const pathTxt = p => `Цена между стопом и тейком: вход ${fp(x.entry)}, ${nowW} ${fp(p)} (${pct(p)}), стоп ${fp(x.sl)}, тейк ${fp(x.tp)}`;
   $('#tcOut').className = 'dot ' + (cl(isOpen ? net : x.pnl) || '');
   $('#mhero').innerHTML = `<div class="thero">
-    <div class="thero-k">${isOpen ? 'PnL сейчас' : 'PnL после комиссий'}</div>
-    <div class="thero-v"><b class="${cl(net)}">${usd(net)}</b><span class="${cl(net)}">${rr(!isOpen && x.r != null ? x.r : risk ? net / risk : null)}</span></div>
-    <div class="thero-s">до комиссий <b>${usd(gross)}</b> · ${x.fin ? 'комиссия и заём' : 'комиссия'} <b>${usd(-fee)}</b>${x.fin ? ` (заём ${usd(-x.fin)})` : ''}</div>
-    <div class="tpath" role="img" aria-label="Цена между стопом и тейком: вход ${fp(x.entry)}, ${nowW} ${fp(last)} (${pct(last)}), стоп ${fp(x.sl)}, тейк ${fp(x.tp)}">
-      <div class="tpath-bar"><i class="${cl(mv)}" style="left:${Math.min(pe, pc)}%;width:${Math.abs(pc - pe).toFixed(1)}%"></i><b class="te" style="left:${pe}%"></b><b class="tc ${cl(mv)}" style="left:${pc}%"></b></div>
-      <div class="tpath-l"><span>стоп <b class="neg">${pct(x.sl)}</b></span><span>${nowW} <b class="${cl(mv)}">${pct(last)}</b></span><span>тейк <b class="pos">${pct(x.tp)}</b></span></div>
+    <div class="thero-k">${isOpen ? 'PnL сейчас<span data-v="st"></span>' : 'PnL после комиссий'}</div>
+    <div class="thero-v"><b class="${cl(net)}" data-v="net">${usd(net)}</b><span class="${cl(net)}" data-v="r">${rr(!isOpen && x.r != null ? x.r : risk ? net / risk : null)}</span></div>
+    <div class="thero-s">до комиссий <b data-v="gross">${usd(gross)}</b> · ${x.fin ? 'комиссия и заём' : 'комиссия'} <b data-v="fee">${usd(-fee)}</b>${x.fin ? ` (заём ${usd(-x.fin)})` : ''}</div>
+    <div class="tpath" role="img" data-v="path" aria-label="${pathTxt(last)}">
+      <div class="tpath-bar"><i class="${cl(mv)}" data-v="bar" style="left:${Math.min(pe, pc)}%;width:${Math.abs(pc - pe).toFixed(1)}%"></i><b class="te" style="left:${pe}%"></b><b class="tc ${cl(mv)}" data-v="dot" style="left:${pc}%"></b></div>
+      <div class="tpath-l"><span>стоп <b class="neg">${pct(x.sl)}</b></span><span>${nowW} <b class="${cl(mv)}" data-v="pct">${pct(last)}</b></span><span>тейк <b class="pos">${pct(x.tp)}</b></span></div>
     </div>
   </div>`;
-  let html = group('Цены', tile('Вход', px(x.entry)) + tile(isOpen ? 'Сейчас' : 'Выход', px(last), cl(mv), pct(last))
+  if (was) countUp($('#mhero [data-v=net]'), was.net, net, usd);
+  let html = group('Цены', tile('Вход', px(x.entry)) + tile(isOpen ? 'Сейчас' : 'Выход', px(last), cl(mv), pct(last), 'now')
     + tile('Тейк', px(x.tp), 'pos', pct(x.tp)) + tile('Стоп', px(x.sl), 'neg', pct(x.sl)));
   html += group('Сделка', tile('Открыта', dtW(x.time))
-    + (isOpen ? tile('В сделке', durW(Date.now() - x.time)) : tile('Закрыта', dtW(x.tclose)) + tile('Длительность', durW(x.hold)) + tile('Причина выхода', x.reason || '—', x.reason === 'тейк' ? 'pos' : x.reason === 'стоп' ? 'neg' : '')));
+    + (isOpen ? tile('В сделке', durW(Date.now() - x.time), '', '', 'hold') : tile('Закрыта', dtW(x.tclose)) + tile('Длительность', durW(x.hold)) + tile('Причина выхода', x.reason || '—', x.reason === 'тейк' ? 'pos' : x.reason === 'стоп' ? 'neg' : '')));
   html += group('Размер и риск', tile('Позиция', usd(x.entry * x.qty, false)) + tile('Монет', (+x.qty).toLocaleString('ru', {maximumFractionDigits: x.qty >= 100 ? 0 : x.qty >= 1 ? 2 : 6}).replace(',', '.'))
     + tile('Риск (1R)', usd(risk, false), '', x.snap?.riskPct ? `${x.snap.riskPct.toFixed(2)}% баланса` : '') + (x.snap?.lev ? tile('Плечо', x.snap.lev.toFixed(2) + '×') : '')
-    + tile(x.fin ? 'Комиссия и заём' : 'Комиссия', usd(-fee)) + tile('Комиссия в R', risk ? '−' + (fee / risk).toFixed(2) + 'R' : '—'));
+    + tile(x.fin ? 'Комиссия и заём' : 'Комиссия', usd(-fee), '', '', 'fee2') + tile('Комиссия в R', risk ? '−' + (fee / risk).toFixed(2) + 'R' : '—', '', '', 'feeR'));
   // «why the bot entered» goes under the chart on a wide screen (it was empty there, and the numbers above it now fit the
   // screen) and after the numbers on a narrow one (#mwhy's grid area): the signal's parts on the left, the reading on the right
   let why = `<h4>Почему бот вошёл</h4>`;
@@ -471,11 +483,13 @@ async function showTrade(raw, {isOpen, who, set: fallback, nav}) {
   $('#maside').innerHTML = html; $('#mwhy').innerHTML = why;
   // chart; candles that come after the card was closed or another opened are dropped (they were drawn over the next card)
   const req = ++cardReq;
-  tcard = null; renderChart($('#tcv'), null);
+  tcard = was?.card || null;
+  if (tcard) { Object.assign(tcard.T, {i1:barAt(tcard.d.t, x.tclose), out:x.exit, win:x.pnl > 0}); tcard.opts.live = false; drawCard(); } else renderChart($('#tcv'), null);
   // canvas «Загрузка»: a silhouette of candles with what is awaited under it; a failure — the reason and «Повторить» in its place
   const W = $('#tcvW');
-  cardLoad = async () => {
-  W.classList.remove('err'); W.classList.add('first'); W.dataset.wait = 'Загружаю свечи…'; clearTimeout(cardSlow); cardSlow = setTimeout(() => { if (W.dataset.wait) W.dataset.wait = SLOW_TXT; }, SLOW_MS);
+  // quiet: the chart is on screen and only takes newer candles (a gap in the stream, the position closed): no silhouette, its view stays
+  cardLoad = async quiet => {
+  if (!quiet) { W.classList.remove('err'); W.classList.add('first'); W.dataset.wait = 'Загружаю свечи…'; clearTimeout(cardSlow); cardSlow = setTimeout(() => { if (W.dataset.wait) W.dataset.wait = SLOW_TXT; }, SLOW_MS); }
   const ready = () => { clearTimeout(cardSlow); W.classList.remove('first'); delete W.dataset.wait; };
   try {
     const start = Math.floor(x.time / tfms) * tfms - (set.N + 120) * tfms, end = isOpen ? Date.now() : x.tclose + clamp(Math.round(x.hold / tfms / 2), 8, 40) * tfms;
@@ -489,10 +503,10 @@ async function showTrade(raw, {isOpen, who, set: fallback, nav}) {
     if (sd) { const ki = barAt(d.t, sd.knownT); for (const [v, tag] of sd.kind === 'fib' ? [[sd.from, 'начало импульса'], [sd.to, 'вершина']] : [[sd.top, sd.kind === 'ob' ? 'блок' : 'FVG'], [sd.bot, '']]) lines.push({v, tag, i0:ki}); }
     // the way to the entry takes two thirds, as on the board: at least 40 candles, a long trade more
     const from0 = Math.max(set.N - 1, ei - Math.max(40, Math.round((xi - ei) * 0.8)));
-    const T = {i0:ei, i1:xi, entry:x.entry, out:last, tp:x.tp, sl:x.sl, win:(isOpen ? net : x.pnl) > 0, lines};
-    tcard = {d, minFrom:0, N:set.N, defSpan:d.c.length - from0, view:null, opts:{levels:[], fitY:[x.tp, x.sl, x.entry, ...lines.map(L => L.v)], vol:false, lower:false, live:isOpen, hoverI:null,
+    const T = {i0:ei, i1:xi, entry:x.entry, out:last, tp:x.tp, sl:x.sl, win:net > 0, lines}, kept = quiet && tcard;
+    tcard = {d, tfms, method:set.method, k:set.k, minFrom:0, N:set.N, defSpan:d.c.length - from0, view:kept ? kept.view : null, opts:{levels:[], fitY:[x.tp, x.sl, x.entry, ...lines.map(L => L.v)], vol:false, lower:false, live:isOpen, hoverI:null,
       under:(g, G) => tradeZone(g, G, T), over:(g, G) => tradeTags(g, G, T)}};
-    Object.assign(tcard, {yr:null, T, old:async () => {   // the view near the first candle: up to 1000 older ones, as on the other charts
+    Object.assign(tcard, {yr:kept ? kept.yr : null, T, old:async () => {   // the view near the first candle: up to 1000 older ones, as on the other charts
       const me = tcard; if (me.busy || me.end || Date.now() < (me.wait || 0) || me.d.c.length >= 4000) return; me.busy = true;
       try {
         const q = await api(`/api/v3/klines?symbol=${x.sym}&interval=${tf}&limit=1000&endTime=${me.d.t[0] - 1}`);
@@ -506,13 +520,79 @@ async function showTrade(raw, {isOpen, who, set: fallback, nav}) {
         d2.R = rsi(d2.c); me.d = d2; T.i0 += k; T.i1 += k; for (const L of lines) L.i0 += k; me.opts.hoverI = null; drawCardSoon();
       } catch { me.wait = Date.now() + 10e3; } finally { me.busy = false; }
     }});
-    ready(); drawCard();
+    ready(); drawCard(); live?.go(d.c[d.c.length - 1]);   // the candles are newer than the bot's last price
   } catch (e) {
-    if (req !== cardReq) return;
+    if (req !== cardReq || quiet) return;   // quiet: what is on screen stays
     ready(); W.classList.add('err'); const m = netErr(e); $('#tcvNote').textContent = m[0].toUpperCase() + m.slice(1) + '.';
   }
   };
-  cardLoad();
+  cardLoad(!!tcard);
+  if (!isOpen || !find) return;
+  // an open position: every number that depends on the price, at the price p
+  const q = k => /** @type {HTMLElement} */ (document.querySelector(`#modal [data-v="${k}"]`));
+  const put = (k, t, c = null) => { const e = q(k); if (e.textContent !== t) e.textContent = t; if (c !== null && e.className !== c) e.className = c; };
+  const paint = p => {
+    const v = openAt(p), c = cl(v.net), m = cl(sg * (p - x.entry)), a = at(p), B = q('bar').style;
+    put('net', usd(v.net), c); put('r', rr(risk ? v.net / risk : null), c); put('gross', usd(v.gross)); put('fee', usd(-v.fee)); put('fee2', usd(-v.fee));
+    put('feeR', risk ? '−' + (v.fee / risk).toFixed(2) + 'R' : '—'); put('pct', pct(p), m); put('now', px(p), m); put('nowSub', pct(p));
+    q('bar').className = m; B.left = Math.min(+pe, +a) + '%'; B.width = Math.abs(+a - +pe).toFixed(1) + '%'; q('dot').className = 'tc ' + m; q('dot').style.left = a + '%';
+    $('#tcOut').className = 'dot ' + c;
+    return v.net;
+  };
+  liveTrade({x, tf, sg, from:last, find, paint, rest:p => { put('hold', durW(Date.now() - x.time)); q('path').setAttribute('aria-label', pathTxt(p)); }, note:t => put('st', t),
+    closed:(c, shown) => showTrade(c, {isOpen:false, who, set:fallback, nav, was:{card:tcard, net:openAt(shown).net}})});
+}
+// The card of an open position is live: the price of its coin as it trades moves the result, the bar between the stop and the take and
+// the chart's last candle together, one glide of --dur-2 per price; without a stream they follow the bot's price, once a minute. When
+// the bot closes the position under the open card, the card becomes that of the closed trade
+let live = null;   // {go, stop}
+const liveStop = () => { live?.stop(); live = null; };
+function liveTrade({x, tf, sg, from, find, paint, rest, note, closed}) {
+  let shown = from, to = from, raf = 0, hit = '', gapAt = 0;
+  // the chart follows only on the candle of now: a trade longer than the loaded candles ends before it
+  const bar = () => { const n = tcard ? tcard.d.t.length - 1 : -1; return n >= 0 && Date.now() < tcard.d.t[n] + tcard.tfms ? n : -1; };
+  const show = p => {
+    shown = p; const net = paint(p), i = bar();
+    if (i < 0) return;
+    const d = tcard.d; d.c[i] = p; d.h[i] = Math.max(d.h[i], p); d.l[i] = Math.min(d.l[i], p); tcard.T.out = p; tcard.T.win = net > 0; drawCard();
+  };
+  const go = p => {
+    if (!isFinite(p) || p === to) return;
+    to = p; cancelAnimationFrame(raf);
+    if (sg * (p - x.tp) >= 0) hit = 'тейк'; else if (sg * (p - x.sl) <= 0) hit = 'стоп';
+    if (noMotion.matches || document.hidden) return show(p);
+    const a = shown, t0 = performance.now(), step = t => { const k = clamp((t - t0) / 240, 0, 1); show(k < 1 ? a + (p - a) * (1 - (1 - k) ** 3) : p); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+  };
+  const feed = livePx(x.sym, tf, k => {
+    const C = tcard, d = C?.d, n = d ? d.t.length - 1 : -1;
+    if (d && k.t > d.t[n]) {
+      if (C.fin !== d.t[n] || k.t > d.t[n] + C.tfms) { if (Date.now() - gapAt > 60e3) { gapAt = Date.now(); cardLoad(true); } }   // the last candle's end or whole candles were missed
+      else {   // the next candle: the view looking at the past stays where it is
+        for (const [f, v] of [['t', k.t], ['o', k.o], ['h', Math.max(k.o, shown)], ['l', Math.min(k.o, shown)], ['c', shown], ['v', k.v]]) d[f].push(v);
+        for (const f in d.B) d.B[f].push(NaN);
+        d.R.push(NaN); C.defSpan++; C.T.i1++; if (C.view?.endOff > 0.5) C.view = {...C.view, endOff:C.view.endOff + 1};
+      }
+    }
+    const i = d ? d.t.length - 1 : -1;
+    if (d && d.t[i] === k.t) {
+      d.o[i] = k.o; d.h[i] = Math.max(k.h, shown); d.l[i] = Math.min(k.l, shown); d.v[i] = k.v; if (k.x) C.fin = k.t;
+      // the channel at the last candle: from the closes its value depends on (EWMA — all of them)
+      const cs = C.method === 'ewma' ? d.c.slice() : d.c.slice(-C.N - 1); cs[cs.length - 1] = k.c;
+      const B = bands(cs, C.N, C.k, C.method); for (const f in B) d.B[f][i] = B[f][cs.length - 1];
+    }
+    go(k.c);
+  });
+  const look = () => {
+    const f = find();
+    if (f?.closed) return closed(f.closed, shown);
+    const gone = f && !f.open;
+    if (gone) feed.close(); else if (f && !feed.live()) go(f.open.last ?? x.entry);
+    rest(shown);
+    note(gone ? 'позиции уже нет в журнале' : hit ? `${hit} задет, бот закрывает` : feed.live() ? 'вживую' : 'обновляется раз в минуту');
+  };
+  const timer = setInterval(look, 1000);
+  live = {go, stop() { cancelAnimationFrame(raf); clearInterval(timer); feed.close(); }};
 }
 // the trade on the chart: under the candles — what it could win and lose from the entry to the exit, and the three lines…
 function tradeZone(g, G, T) {
@@ -551,7 +631,7 @@ const drawCardSoon = perFrame(() => drawCard());
 let modalBack = null;
 function closeModal() {
   if ($('#modal').classList.contains('hidden')) return;
-  $('#modal').classList.add('hidden'); winClosed($('#modal')); tcard = null; cardReq++;
+  $('#modal').classList.add('hidden'); winClosed($('#modal')); liveStop(); tcard = null; cardReq++;
   if (modalBack?.isConnected) modalBack.focus({preventScroll:true});
   modalBack = null;
 }

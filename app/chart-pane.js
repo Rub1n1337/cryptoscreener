@@ -572,8 +572,8 @@ class Pane {
     else if (hoverT && hoverT.src !== this && link) { hI = hoverT.t >= d.t[0] && hoverT.t < d.t[n - 1] + TFMS[this.tf] ? K.barAt(d.t, hoverT.t) : null; hY = null; mirror = true; }
     // VWAP lines get their value as a tag on the price scale (a text label next to the line collided with the price tags)
     const e = r.e, vv = this.on('vwapv') ? avwap(d, d.t[r.s]) : null, dr = prefs.hide ? [] : drw(this.sym), av = dr.filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
-    const lv = lvOf(this.sym);
-    const tags = [...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.vwap, pin:true}] : []),
+    const lv = lvOf(this.sym), pos = K.positions?.(this.sym) || [];
+    const tags = [...pos.flatMap(({p}) => [[p.tp, 'тейк ', PC.lo], [p.entry, 'вход ', boardColors().text], [p.sl, 'стоп ', PC.up]].map(([v, w, col]) => ({v, text:(labels && !narrow ? w : '') + K.fp(v).replace('$', ''), col, pin:v !== p.entry}))), ...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + K.fp(a.arr[e]), col:PC.vwap, pin:true})),
       ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + K.fp(vv[e]), col:PC.vwap, pin:true}] : []),
       ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + K.fp(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
@@ -589,7 +589,7 @@ class Pane {
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
       under:(g, G) => { const bg = [...this.sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && this.on(x));
-        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp') || this.on('poc')) this.drawProfile(g, G); },
+        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp') || this.on('poc')) this.drawProfile(g, G); for (const x of pos) this.drawPosZone(g, G, x.p); },
       over:(g, G) => {
         if (this.on('vwap')) {
           // v4 (IndicatorRules): the average price in its own colour, told apart by the pattern — the session's solid and thicker,
@@ -608,6 +608,7 @@ class Pane {
         if (this.rc > this.tw) this.drawBook(g, G);
         if (this.on('tape') && !aside) this.drawTape(g, G);
         this.drawLevels(g, G, lv);
+        for (const x of pos) this.drawPosLabel(g, G, x, pos.length > 1);
         if (this.on('heat') && !mirror) this.drawHeatHover(g, G, hI, hY);
         const nums = this.on('fp') && this.drawFootprint(g, G);
         // while the clusters' numbers are readable, the markers and the bubbles go out: the same trades twice (IndicatorRules)
@@ -652,6 +653,36 @@ class Pane {
     const sum = P.reduce((a, p) => a + p.h, 0), k = Math.min(1, this.cv.clientHeight * 0.45 / (sum || 1));
     for (const p of P) p.h = Math.max(34, Math.round(p.h * k));
     return P;
+  }
+  // a bot's open position on this coin, as on the trade's card: from the entry to the candle of now what it could win and lose, and
+  // the three lines, on to the scale fainter; the prices stand on the scale as tags
+  drawPosZone(g, G, p) {
+    const d = this.d, PC = K.PC, x0 = Math.max(G.padL, G.X(K.barAt(d.t, p.time))), x1 = G.X(d.t.length - 1), end = G.W - G.padR, y = v => G.Y(v);
+    g.save(); g.beginPath(); g.rect(G.padL, G.T0, end - G.padL, G.pH - G.T0); g.clip();
+    if (x1 > x0) { g.globalAlpha = 0.07; for (const [v, c] of [[p.tp, PC.lo], [p.sl, PC.up]]) { g.fillStyle = c; g.fillRect(x0, Math.min(y(p.entry), y(v)), x1 - x0, Math.abs(y(v) - y(p.entry))); } }
+    g.lineWidth = 1;
+    for (const [v, c, dash, a] of [[p.tp, PC.lo, [4, 4], 1], [p.entry, boardColors().text, [], 0.6], [p.sl, PC.up, [4, 4], 1]]) {
+      g.strokeStyle = c; g.setLineDash(dash);
+      for (const [a0, a1, k] of [[x0, x1, 1], [Math.max(x0, x1), end, 0.4]]) if (a1 > a0) { g.globalAlpha = a * k; g.beginPath(); g.moveTo(a0, y(v)); g.lineTo(a1, y(v)); g.stroke(); }
+    }
+    g.restore();
+  }
+  // …and its result now at the entry's line: «SHORT −$3.12 −0.18R». Off the visible prices it stays at the edge with an arrow.
+  // The bot trades spot: on a futures chart the result is by the bot's own last price
+  drawPosLabel(g, G, {p, who}, many) {
+    const d = this.d, PC = K.PC, BC = boardColors(), F = boardFonts(), sg = p.side === 'LONG' ? 1 : -1, px = this.mkt === 'fut' ? p.last ?? p.entry : d.c[d.c.length - 1];
+    const net = sg * (px - p.entry) * p.qty - (p.entry + px) * p.qty * M.FEE, risk = p.risk || Math.abs(p.entry - p.sl) * p.qty, sgn = v => v > 0 ? '+' : v < 0 ? '−' : '';
+    const y0 = G.Y(p.entry), up = y0 < G.T0, dn = y0 > G.pH, col = net > 0 ? PC.lo : PC.up, small = this.cv.clientWidth < 520;
+    const parts = [[(up ? '↑ ' : dn ? '↓ ' : '') + (many ? who + ' ' : '') + p.side, sg > 0 ? PC.lo : PC.up, F.sans], [K.usd(net), col, F.font], ...(small || !risk ? [] : [[sgn(net) + Math.abs(net / risk).toFixed(2) + 'R', col, F.font]])];
+    g.save(); g.setLineDash([]); g.textBaseline = 'middle'; g.textAlign = 'left';
+    const ws = parts.map(([t, , f]) => { g.font = '500 11px ' + f; return g.measureText(t).width; }), w = ws.reduce((a, b) => a + b, 0) + (parts.length - 1) * 8 + 16, h = 20;
+    // right of the entry; a fresh position has no room there — left of it, the zone and the last candles stay in sight
+    const xe = G.X(K.barAt(d.t, p.time)), xm = Math.max(G.padL + 6, G.W - G.padR - w - 6), x = clamp(xe + 12 > xm && xe - 12 - w > G.padL ? xe - 12 - w : xe + 12, G.padL + 6, xm);
+    const y = this.place(G, x, clamp(y0, G.T0 + h / 2 + 2, G.pH - h / 2 - 2), w, h);
+    if (!up && !dn && xe >= G.padL && xe <= G.W - G.padR) { g.fillStyle = PC.canvas; g.beginPath(); g.arc(xe, y0, 6, 0, 7); g.fill(); g.fillStyle = BC.text; g.beginPath(); g.arc(xe, y0, 4, 0, 7); g.fill(); }
+    g.beginPath(); g.roundRect(x, y - h / 2, w, h, 6); g.fillStyle = PC.canvas; g.fill(); g.fillStyle = col + '1f'; g.fill(); g.strokeStyle = col + '66'; g.lineWidth = 1; g.stroke();
+    let tx = x + 8; parts.forEach(([t, c, f], i) => { g.font = '500 11px ' + f; g.fillStyle = c; g.fillText(t, tx, y + 0.5); tx += ws[i] + 8; });
+    g.restore();
   }
   // the user's own levels: the line and the tag are renderChart's; here the label at the line, which is also the place to press (not the
   // whole line: it crosses the chart, and a drag that starts on it must pan)
