@@ -1,0 +1,32 @@
+# temporary (24.12): which part of the phone's additions crashes Playwright's WebKit in the visual pass at «Журнал»; removed after the answer
+name: WebKit bisect
+on:
+  push:
+    paths: ['.github/workflows/webkit-bisect.yml']
+jobs:
+  part:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [control, no-order, no-dd, no-insight, no-has, old-css]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 60}
+      - uses: ./.github/actions/playwright
+        with:
+          engine: webkit
+      - name: Apply the variant and take the screens
+        run: |
+          case '${{ matrix.v }}' in
+            no-order) echo '#jfilters .tp-ls{display:none!important}' >> app.css;;
+            no-dd) echo '#jcards .jq-dd{display:none!important}' >> app.css;;
+            no-insight) echo '#jcards>.insight{display:none!important}' >> app.css;;
+            no-has) sed -i 's/body:has(#radWin:not(.hidden))>/.nothing>/g' app.css;;
+            old-css) git show 06fe3f4:app.css > app.css;;
+          esac
+          git diff --stat
+          node tests/smoke-ci.mjs --visual --browser=webkit http://localhost:8000/index.html 2>&1 | tee out.txt || true
+          if grep -q crashed out.txt; then echo "::error::${{ matrix.v }}: crashed"; else echo "::notice::${{ matrix.v }}: no crash"; fi
+          ! grep -q crashed out.txt
