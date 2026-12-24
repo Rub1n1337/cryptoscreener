@@ -1359,7 +1359,7 @@ scenario('search-actions', async () => {
 scenario('help-search', async () => {
   const ctx = await context(fakeServer()), A = await tab(ctx);
   await A.evaluate(() => { location.hash = '#help'; }); await quiet(A);
-  const seen = () => A.evaluate(() => ({secs: [...document.querySelectorAll('#help .hs')].filter(x => x.getClientRects().length).length, toc: document.querySelectorAll('#helpToc button:not(.hidden)').length,
+  const seen = () => A.evaluate(() => ({secs: [...document.querySelectorAll('#help .hs')].filter(x => x.getClientRects().length).length, toc: document.querySelectorAll('#helpToc button:not(.hidden, .dtoc-b)').length,
     open: document.querySelectorAll('#help details[open]').length, hid: document.querySelectorAll('#help .dpg .hidden:not(#helpNone)').length, none: !!document.querySelector('#helpNone').getClientRects().length}));
   const all = {secs:12, toc:12, open:0, hid:0, none:false};
   eq(await seen(), all, 'opened: every section');

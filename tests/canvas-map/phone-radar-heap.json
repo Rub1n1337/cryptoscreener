@@ -45,5 +45,13 @@
     {"id":"h8","what":"метка","board":":is(.v4d,.v4l)>div:last-of-type>a:nth-of-type(1)>span:nth-of-type(4)","site":"#radCoin .rad-hl2 button:nth-of-type(1)>span:nth-of-type(3)","rel":[null,"h4"],"glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"h9","what":"место в канале","board":":is(.v4d,.v4l)>div:last-of-type>a:nth-of-type(1)>span:nth-of-type(5)","site":"#radCoin .rad-hl2 button:nth-of-type(1)>span:nth-of-type(4)","rel":[null,"h4"],"glyphs":true,"props":["y","fs","fw"]},
     {"id":"h10","what":"другие точки","board":":is(.v4d,.v4l) div[style*=\"opacity: 0.35\"] >> nth=0","site":"#radSvg [data-dim] >> nth=0","props":["opacity"]}
+  ],
+  "known": [
+    {"row":"a6","prop":"y","owner":"2026-12-24","why":"владелец 24.12 «Да, все 16» (V4-PHONE-PARITY П4): внизу окна кнопка «Как считается настроение рынка» — остальное выше на её высоту"},
+    {"row":"a7","prop":"y","owner":"2026-12-24","why":"владелец 24.12 «Да, все 16» (V4-PHONE-PARITY П4): внизу окна кнопка «Как считается настроение рынка» — остальное выше на её высоту"},
+    {"row":"a8","prop":"y","owner":"2026-12-24","why":"владелец 24.12 «Да, все 16» (V4-PHONE-PARITY П4): внизу окна кнопка «Как считается настроение рынка» — остальное выше на её высоту"},
+    {"row":"h1","prop":"b","owner":"2026-12-24","why":"владелец 24.12 «Да, все 16» (V4-PHONE-PARITY П4): внизу окна кнопка «Как считается настроение рынка» — остальное выше на её высоту"},
+    {"row":"h2","prop":"y","owner":"2026-12-24","why":"владелец 24.12 «Да, все 16» (V4-PHONE-PARITY П4): внизу окна кнопка «Как считается настроение рынка» — остальное выше на её высоту"},
+    {"row":"h3","prop":"y","owner":"2026-12-24","why":"владелец 24.12 «Да, все 16» (V4-PHONE-PARITY П4): внизу окна кнопка «Как считается настроение рынка» — остальное выше на её высоту"}
   ]
 }
