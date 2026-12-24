@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, glide, dataIn, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, glide, dataIn, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, fieldBad, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
@@ -434,10 +434,10 @@ async function shareProfile(p) {
   catch { await ask({title:'Ссылка на профиль', text:'Браузер не дал скопировать автоматически — выделите ссылку и скопируйте её сами.', ok:'Готово', input:{value:url}}); }
 }
 async function importByLink() {
-  const t = await ask({title:'Добавить профиль по ссылке', text:'Вставьте ссылку, которой с вами поделились.', ok:'Продолжить', input:{placeholder:'https://…#p=…'}});
-  if (!t?.trim()) return;
-  const r = parseShared(t);
-  if (r.error) toast('Не получилось добавить профиль', r.error, 'warn'); else { showImport(r.p); $('#pimp').scrollIntoView({block:'nearest', behavior:glide()}); }
+  const t = await ask({title:'Добавить профиль по ссылке', ok:'Продолжить',
+    input:{placeholder:'https://…#p=…', note:'Вставьте ссылку, которой с вами поделились.', check:t => parseShared(t).error || ''}});
+  if (t == null) return;
+  showImport(parseShared(t).p); $('#pimp').scrollIntoView({block:'nearest', behavior:glide()});
 }
 // ---------- my bot: panel ----------
 let editId = null;
@@ -767,7 +767,7 @@ function openForm(p) {
   $('#pfName').value = p?.name || 'Мой профиль';
   pfSet('pfCoins', p?.coins.mode === 'list' ? 'list' : p?.coins.top || 150);
   $('#pfList').value = p?.coins.mode === 'list' ? p.coins.list.map(base).join(', ') : '';
-  $('#pfListL').classList.toggle('hidden', $('#pfCoins').value !== 'list');
+  $('#pfListL').classList.toggle('hidden', $('#pfCoins').value !== 'list'); fieldBad($('#pfList'));
   $('#pfN').value = s.N; $('#pfK').value = s.k; $('#pfMin').value = s.minScore; $('#pfComp').checked = !s.fixedRisk;
   for (const [id, v] of Object.entries({pfTf:s.tf, pfMethod:s.method, pfStrat:s.strategy, pfRR:s.rr, pfRisk:Math.round(s.risk * 1000) / 10, pfLev:s.lev, pfW:s.minWidth, pfHL:s.maxHL, pfCoinER:s.coinErMax,
     pfSide:s.longOnly ? 'long' : s.shortOnly ? 'short' : '', pfReg:s.regimeOnly || 'any', pfTS:s.timeStop ?? 48, pfSlots:M.slotsOf(s)})) pfSet(id, v);
@@ -777,10 +777,10 @@ function openForm(p) {
   if (!isPhone()) setTimeout(() => { $('#pfName').focus({preventScroll:true}); $('#pfName').select(); }, 0);
   else $('#pfClose').focus({preventScroll:true});   // on a phone the keyboard would cover the form
 }
-// the form's values as a profile, or null when the own list is empty (said in a message)
+// the form's values as a profile, or null when the own list is empty (said on the field's own line)
 function formProfile() {
   const listMode = $('#pfCoins').value === 'list', list = parseCoins($('#pfList').value);
-  if (listMode && !list.length) { toast('Впишите монеты', 'например: BTC, ETH, SOL', 'warn'); $('#pfList').focus(); return null; }
+  if (listMode && !list.length) { fieldBad($('#pfList'), 'впишите хотя бы одну'); return null; }
   const p = {id:editId || 'p' + Date.now(), name:cleanName($('#pfName').value),
     coins:listMode ? {mode:'list', list} : {mode:'top', top:+$('#pfCoins').value},
     set:{method:$('#pfMethod').value, N:clamp(+$('#pfN').value || 210, 20, 300), k:clamp(+$('#pfK').value || 3, 1, 5), tf:$('#pfTf').value,

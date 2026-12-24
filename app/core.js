@@ -441,6 +441,16 @@ function askNow({title, text = '', rows = null, ok = 'Готово', no:noText =
     };
   });
 }
+// what is wrong with a field of an open form: in red after the field's name, on its line, so nothing under it moves; typing takes it
+// off. The name is the first <span> of the field's label. fieldBad(inp) without words clears
+function fieldBad(inp, why = '') {
+  const name = inp.closest('label').querySelector('span'), had = name.querySelector('.fbad');
+  had?.remove(); inp.removeAttribute('aria-invalid'); inp.removeEventListener('input', fieldOk);
+  if (!why) return;
+  name.append(Object.assign(document.createElement('span'), {className:'fbad', textContent:' — ' + why, role:'alert'}));
+  inp.setAttribute('aria-invalid', 'true'); inp.addEventListener('input', fieldOk); inp.focus(); inp.select();
+}
+const fieldOk = e => fieldBad(e.target);
 // ---------- the hints of title="…" ----------
 // ~440 explanations live in title="…" (what PF or R is, why a strength is grey, what the borrowing is). One look for all of them, that of
 // a table heading's hint (owner 24.12, docs/V4-OLD-PARTS.md О2). tipFill(tip, el, t): the name in bold, then the words; a short one
@@ -589,4 +599,4 @@ function tickLive() {
 }
 
 export {$, glide, dataIn, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, PAIRS, KST, klines, pool, slots, esc, sleep, beep, ask, winOpen, winClosed, winTop, fadeWin, LV_MS, noMotion, grab, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, PAIRS, KST, klines, pool, slots, esc, sleep, beep, ask, fieldBad, winOpen, winClosed, winTop, fadeWin, LV_MS, noMotion, grab, start, startTips};

@@ -267,7 +267,7 @@ scenario('bot-browser-buttons', async () => {
   // a wrong sum: the window stays with the words under the field, nothing is reset and nothing moves; typing takes the words off
   await click(A, '#jreset'); await dlgOpen(A);
   const q = () => A.evaluate(() => { const i = document.querySelector('#dlgIn'), e = document.querySelector('#dlgE'); return [!document.querySelector('#dlg').classList.contains('hidden'), e.classList.contains('bad'), i.getAttribute('aria-invalid'), document.activeElement === i, document.querySelector('#dlgOk').getBoundingClientRect().top]; });
-  await quiet(A); const top = (await q())[4];
+  await A.evaluate(() => Promise.all(document.querySelector('#dlg').getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})))); await quiet(A); const top = (await q())[4];   // the window has come up
   for (const bad of ['50', '', 'abc', '10000001']) { await A.fill('#dlgIn', bad); await click(A, '#dlgOk'); eq(await q(), [true, true, 'true', true, top], `«${bad}»`); }
   await A.keyboard.type('7'); eq((await q()).slice(1, 3), [false, null], 'typing takes the words off'); await A.keyboard.press('Enter'); eq((await q())[1], true, 'Enter is checked too');
   eq((await ls(A, 'sr_journal')).start, 10000, 'nothing is reset');
@@ -574,7 +574,7 @@ scenario('full-sets', async () => {
   await click(A, '#bSetBtn'); ok(/добавлены «Стены»/.test(await A.textContent('#bPop .pschg')), 'what was added'); await click(A, '#bPop [data-setback]');
   eq([(await ls(A, 'sr_binds'))[0].ind, await dot(A)], [['bb', 'vol', 'rsi'], false], '«Вернуть»');
   await toggle(); await click(A, '#bSetBtn'); await click(A, '#bPop [data-setsave]'); await A.fill('#bSetN', 'Канал'); await click(A, '#bPop [data-setname]');
-  eq((await ls(A, 'sr_bsets'))?.length ?? 0, 0, 'a built-in name is refused');
+  eq((await ls(A, 'sr_bsets'))?.length ?? 0, 0, 'a built-in name is refused'); eq(await A.evaluate(() => [document.querySelector('#bSetN').getAttribute('aria-invalid'), document.querySelector('#bSetN').closest('label').querySelectorAll('.fbad').length, document.querySelectorAll('#toasts .toast.warn').length]), ['true', 1, 0], 'said at the field');
   await A.fill('#bSetN', 'Мой'); await A.keyboard.press('Enter'); await A.waitForTimeout(200);
   let own = await ls(A, 'sr_bsets'); eq([own.length, own[0].n, own[0].ind, own[0].tf, await name(A), await dot(A)], [1, 'Мой', ['bb', 'vol', 'rsi', 'walls'], '4h', 'Мой', false], 'saved and in use');
   await click(A, '#bSetBtn'); await click(A, '#bPop [data-setmenu]'); await A.fill('#bSetN', 'Утро'); await click(A, '#bPop [data-setname]'); eq([(await ls(A, 'sr_bsets'))[0].n, await name(A)], ['Утро', 'Утро'], 'renamed');
@@ -1276,9 +1276,19 @@ scenario('bot-drawers', async () => {
   await A.click('#bform .drws h4'); await A.keyboard.press('Escape'); await drawer(A, '#bform', false);
   // a message over the drawer can be seen and pressed (it lay under it)
   const over = () => A.evaluate(() => { const r = document.querySelector('#toasts .toast:not(.out)').getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.toast'); });
-  await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); await setF(A, 'pfCoins', 'list'); await setF(A, 'pfList', ''); await click(A, '#pfSave');
-  await until(A, () => !!document.querySelector('#toasts .toast.warn'), null, '«Впишите монеты»'); await A.waitForTimeout(400); eq(await over(), true, '«Впишите монеты» over the form');
+  await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); await setF(A, 'pfCoins', 'list'); await setF(A, 'pfList', ''); const under = () => A.evaluate(() => document.querySelector('#pfTf').parentElement.getBoundingClientRect().top), y0 = await under(); await click(A, '#pfSave');
+  // an own list without coins: said on the field's own line, nothing under it moves; typing takes the words off, and so does opening the form anew
+  const listBad = () => A.evaluate(() => { const i = document.querySelector('#pfList'); return [document.querySelector('#pfListL span').textContent, i.getAttribute('aria-invalid'), document.activeElement === i]; });
+  eq(await listBad(), ['Свои монеты — впишите хотя бы одну', 'true', true], 'no coins'); eq(await under(), y0, 'nothing moves'); await click(A, '#pfSave'); eq((await listBad())[0], 'Свои монеты — впишите хотя бы одну', 'said once');
+  await A.keyboard.type('b'); eq((await listBad()).slice(0, 2), ['Свои монеты', null], 'typing takes it off'); await setF(A, 'pfList', ''); await click(A, '#pfSave');
+  await A.evaluate(() => { window.__sr.kit.toast('Проверка', '', 'warn'); }); await until(A, () => !!document.querySelector('#toasts .toast.warn'), null, 'a message'); await A.waitForTimeout(400); eq(await over(), true, 'a message over the form');
   await click(A, '#pfClose'); await confirm(A); await drawer(A, '#bform', false);
+  await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); eq((await listBad())[1], null, 'a form opened anew'); await click(A, '#pfClose'); await drawer(A, '#bform', false);
+  // a wrong link of a profile: the window stays with the reason under the field
+  await click(A, '#bimport'); await dlgOpen(A); const link = () => A.evaluate(() => [!document.querySelector('#dlg').classList.contains('hidden'), document.querySelector('#dlgE').textContent, document.querySelector('#dlgE').classList.contains('bad')]);
+  for (const [t, why] of [['', /не ссылка/], ['https://example.com/x', /не ссылка/], ['https://x/#p=AAAA', /повреждена/]]) { await A.fill('#dlgIn', t); await click(A, '#dlgOk'); const [o, w, b] = await link(); ok(o && b && why.test(w), `«${t}»: ${w}`); }
+  const good = await A.evaluate(() => '#p=' + btoa(JSON.stringify({ app: 'sigma-radar', v: 1, p: { name: 'Gift', coins: { mode: 'top', top: 50 }, set: {} } })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+  await A.fill('#dlgIn', good); await A.keyboard.press('Enter'); await until(A, () => /Gift/.test(document.querySelector('#pimp').textContent) && document.querySelector('#dlg').classList.contains('hidden'), null, 'the good link'); await click(A, '#pimp [data-imp=no]');
   // two different saves fail in a row: one «Повторить» sends both
   await click(A, '#btg [data-tg=set]'); await drawer(A, '#tgDlg'); srv.failAlerts = 2;
   await click(A, '#tgBody [data-al=top][data-v="100"]'); await until(A, () => !!document.querySelector('#toasts .t-act'), null, 'the first failure'); await click(A, '#tgBody [data-al=when][data-v=touch]');
@@ -2016,8 +2026,9 @@ scenario('own-lists', async () => {
   await A.evaluate(() => { window.__tt = []; const t = document.querySelector('#tt'); new MutationObserver(() => window.__tt.push([t.hidden, t.textContent])).observe(t, { attributes: true, attributeFilter: ['hidden'] }); });
   await over('learn'); await A.waitForTimeout(600); const seq = await A.evaluate(() => window.__tt);   // hidden and shown in one step of the page: the observer never sees it hidden
   ok(seq.length && seq.every(x => !x[0]) && /проверить идею/.test(seq.at(-1)[1]), 'the next hint at once: ' + JSON.stringify(seq));
-  // the rail: no strip between two sections where a press does nothing
+  // no strip between two sections where a press does nothing: the rail, then the sections on top
   eq(await A.evaluate(() => { const b = [...document.querySelectorAll('.top .tab')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect()); return b.slice(1).filter((r, i) => r.top - b[i].bottom < 10 && !document.elementFromPoint(r.left + r.width / 2, (r.top + b[i].bottom) / 2)?.closest('.tab')).length; }), 0, 'the gaps of the rail');
+  eq(await A.evaluate(() => { const h = document.documentElement, was = h.dataset.nav; h.dataset.nav = 'top'; const b = ['market', 'journal', 'backtest', 'learn'].map(t => document.querySelector(`.top .tab[data-t=${t}]`).getBoundingClientRect()), out = b.slice(1).map((r, i) => [r.left > b[i].right, document.elementFromPoint((r.left + b[i].right) / 2, r.top + r.height / 2)?.closest('.tab')?.dataset.t]); h.dataset.nav = was; return out; }), [[true, 'journal'], [true, 'backtest'], [true, 'learn']], 'the gaps of the top row');
   // in the profile's drawer Esc closes the list, not the drawer
   await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); await click(A, '.jm[data-m=mine]'); await A.evaluate(() => { document.querySelector('#bprof').open = true; }); await click(A, '#blist [data-pe]'); await quiet(A);
   await A.locator('#pfStrat').click(); ok(await shown(), 'the list over the drawer'); await A.keyboard.press('Escape'); eq([await shown(), await A.locator('#pfStrat').isVisible()], [false, true], 'the drawer stays');

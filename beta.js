@@ -370,7 +370,7 @@ function setNamePop(id) {
 function saveSet(id) {
   const n = $('#bSetN').value.trim().replace(/\s+/g, ' '), p = act(); if (!n || !p) { $('#bSetN').focus(); return; }
   const L = ownSets(), same = x => x.n.toLowerCase() === n.toLowerCase();
-  if (SETS.some(same) || id && L.some(x => x.id !== id && same(x))) { K.toast('Такое название уже есть', 'Выберите другое.', 'warn'); return; }
+  if (SETS.some(same) || id && L.some(x => x.id !== id && same(x))) { K.fieldBad($('#bSetN'), 'такое уже есть'); return; }
   if (id) { const s = L.find(x => x.id === id); if (!s) { closePop(); return; } s.n = n; }   // deleted in another tab meanwhile
   else {
     const old = L.find(same); if (!old && L.length >= SETS_MAX) { K.toast(`Не больше ${SETS_MAX} своих наборов`, 'Удалите ненужный в окошке «Наборы».', 'warn'); return; }
