@@ -3707,7 +3707,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 .rad-how{display:none}
 @media(max-width:700px){
   #radWin .rad-how{flex:none;display:flex;align-items:center;justify-content:space-between;height:48px;margin:0 16px 16px;padding:0 16px;border:0;border-radius:var(--r-l);background:var(--s1);box-shadow:none;color:var(--text);font-size:var(--fs-14);font-weight:400;text-align:left}.rad-how .i{color:var(--faint)}
-  body:has(#radWin:not(.hidden))>.mk-veil{z-index:91}body:has(#radWin:not(.hidden))>.mkp{z-index:92}   /* its sheet lies over the radar */
+  html[data-win~=radWin] body>.mk-veil{z-index:91}html[data-win~=radWin] body>.mkp{z-index:92}   /* its sheet lies over the radar */
   #radWin .radbox{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-y:auto}
   :root[data-theme=light] #radWin .radbox{--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3}
   .rad-h{flex:none;align-items:center;height:56px;padding:0 8px 0 16px;gap:8px}.rad-h h3{font-size:17px;line-height:21px}.rad-sub{margin:0;line-height:15px}
@@ -3811,7 +3811,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #jfilters:has(#jq:focus) .tp-s{display:none}[data-v=cal] .tp-mon,.tp-mon.hidden{display:none!important}
   #journal #jfilters>*{order:2;margin:0}#journal #jres,#journal #jclosedP[data-v=list] #jview,#jclosedP:not([data-v=list]) .tp-ls{display:none}
   /* the order of the trades: a round button in the row (owner 24.12, П14); a narrow phone gives it the pills' side room */
-  .tp-s>svg.i{display:none}#jfilters .tp-ls{order:3;width:40px;padding:0;margin-left:auto}#jfilters .tp-ls>svg.i{display:block;width:16px;height:16px}#jfilters .tp-ls>span{display:none}#jfilters .tp-ls select{appearance:none;padding:0}
+  .tp-s>svg.i{display:none}#jfilters .tp-ls{order:3;width:40px;padding:0;margin-left:auto}#jfilters .tp-ls>svg.i{display:block;width:16px;height:16px}#jfilters .tp-ls>span{display:none}#jfilters .tp-ls{overflow:hidden}#jfilters .tp-ls select{left:auto;right:0;width:240px;appearance:none;padding:0}   /* wider than its button and cut by it: Playwright's WebKit crashes on a 40 px <select> with touch */
   @media(max-width:360px){#jclosedP[data-v=list] #jfilters .tp-s:not(.tp-ls){padding:0 6px;font-size:var(--fs-12)}}
   #jfilters .search,#btFilters .search{flex:1 1 0!important;min-width:0;max-width:none;height:40px}:is(#jfilters,#btFilters) .search svg.i{left:14px;width:14px;height:14px;stroke-width:var(--lw-icon-s)}
   :is(#jfilters,#btFilters) .search input{width:100%;height:40px;min-height:0;padding-left:36px;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:16px}:is(#jfilters,#btFilters) .search input::placeholder{font-size:var(--fs-13);color:var(--faint)}
