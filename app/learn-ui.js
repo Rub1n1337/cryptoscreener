@@ -291,8 +291,9 @@ function renderChangelog() {
   $('#ver').textContent = 'v' + CHANGELOG[0].v;
   $('#ver').classList.toggle('fresh', load('sr_seenv', null) !== CHANGELOG[0].v);   // a dot until the latest version is seen
   $('#clVer').textContent = 'версия ' + CHANGELOG[0].v;
+  const ul = l => `<ul>${l.map(i => `<li>${i}</li>`).join('')}</ul>`;   // a big release has groups by section: [[name, [items]], …]
   const item = c => `<article class="cl-item"><div class="cl-v"><span class="mono">${c.v}</span><span>${c.date}</span></div>
-     <div><h3>${c.title}${c === CHANGELOG[0] ? '<span class="cl-new">новое</span>' : ''}</h3><ul>${c.items.map(i => `<li>${i}</li>`).join('')}</ul></div></article>`;
+     <div><h3>${c.title}${c === CHANGELOG[0] ? '<span class="cl-new">новое</span>' : ''}</h3>${c.groups ? `<div class="cl-g">${c.groups.map(([t, l]) => `<section><h4>${t}</h4>${ul(l)}</section>`).join('')}</div>` : ul(c.items)}</div></article>`;
   // the latest four are open; older ones fold away so the page doesn't run for screens. Versions before 2.40 live in
   // changelog.js and come when the page is opened (loadOldChangelog), so the site's first load doesn't carry them
   const old = [...CHANGELOG.slice(4), ...CHANGELOG_OLD];
