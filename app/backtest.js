@@ -3,7 +3,7 @@
 // tests/backtest-audit.js. What ran at load in the page is start(), called by the page at the same place as before.
 import * as M from '../supabase/functions/_shared/math.js';
 import * as HS from '../history.js';
-import {$, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, heldFor, tickers, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
+import {$, dataIn, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, heldFor, tickers, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
 import {showTrade, equityChart, balH, eqRestore} from './journal.js';
 import {tradesPanel} from './trades.js';
 import {pickDates} from './pick.js';
@@ -279,6 +279,7 @@ function btSay(text, done = false) {
 // previous result (a rerun), the result
 function btShow() {
   $('#btSt').classList.toggle('run', btBusy);
+  if (btRes && !$('#btSk').classList.contains('hidden')) dataIn($('#btOut'), $('#btTail'));
   $('#btSk').classList.toggle('hidden', !btBusy || !!btRes); $('#btEmpty').classList.toggle('hidden', btBusy || !!btRes);
   for (const id of ['#btOut', '#btTail']) $(id).classList.toggle('hidden', !btRes);
 }

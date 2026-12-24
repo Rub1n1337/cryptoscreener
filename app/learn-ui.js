@@ -1,7 +1,7 @@
 // «Учёба» and «Что нового» (docs/PLAN-UNTANGLE-modules.md, wave 3): the list of modules, a lesson, the dictionary, the terms' hints,
 // «Проверьте сами», the help page's glossary; the changelog page. The texts are learn.js and changelog.js, loaded on the first open.
 // What ran at load in the page is start(), called by the page at the same place as before.
-import {$, load, save, toast, plural} from './core.js';
+import {$, load, save, toast, plural, dataIn} from './core.js';
 import {fits} from './account.js';
 import {sheetShow, sheetHide} from './trades.js';
 import {CHANGELOG} from './changes.js';
@@ -27,7 +27,7 @@ function fillHelpGloss(now) {   // now === true — asked by the search, the blo
   const box = $('#hGloss');
   if (now !== true && !$('#hGlossD').open || !box.hasAttribute('aria-busy') || glBusy) return;
   box.innerHTML = GL_SK; glBusy = true; glErr = false;
-  loadLearn().then(() => { box.removeAttribute('aria-busy'); box.innerHTML = GLOSS.filter(g => g.help).map(g => `<b>${g.t}</b><span>${g.d}</span>`).join(''); },
+  loadLearn().then(() => { box.removeAttribute('aria-busy'); dataIn(box); box.innerHTML = GLOSS.filter(g => g.help).map(g => `<b>${g.t}</b><span>${g.d}</span>`).join(''); },
     () => { box.innerHTML = '<span class="mute">Не удалось загрузить словарь. Проверьте интернет.</span><span><button id="hGlossR">Повторить</button></span>'; $('#hGlossR').onclick = fillHelpGloss; glErr = true; })
     .then(() => { glBusy = false; helpRun(); });
 }
@@ -228,6 +228,7 @@ function renderLearn() {
   tipHide();
   const gl = /^gloss(\/|$)/.test(learnPath), src = learnPath === 'src', x = gl || src ? null : learnLesson(), mod = !x && LEARN.find(m => m.id === learnPath && m.lessons.length);
   if (learnPath && !x && !mod && !gl && !src) { learnPath = ''; hooks.setHash(); }  // a lesson that isn't (or no longer is) there: the list
+  if (box.querySelector('.lsk')) dataIn(box);
   box.innerHTML = gl ? learnGloss() : src ? learnSources() : x ? learnPage(x) : mod ? learnModule(mod) : learnList();
   $('#learn').dataset.v = document.documentElement.dataset.lv = x ? 'lesson' : learnPath ? 'sub' : 'list';   // the page's own head is the overview's; a phone's lesson takes the whole screen
   learnTerms(box); learnPlace();

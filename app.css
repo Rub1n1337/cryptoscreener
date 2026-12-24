@@ -914,7 +914,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .wrap>section:not(.hidden){animation:pagein var(--dur-2) var(--ease)}
 /* a section's first opening: its blocks one after another (DESIGN-RULES п. 70); the reduced-motion rule below stops it too */
 .wrap>section.enter:not(.hidden){animation:none}
-.wrap>section.enter>*{animation:pagein var(--dur-2) var(--ease) backwards;animation-delay:calc(var(--i,0) * 60ms)}
+.wrap>section.enter>*{animation:pagein var(--dur-2) var(--ease) backwards;animation-delay:calc(var(--i,0) * 30ms)}
 .modal:not(.hidden),.cmdk:not(.hidden){animation:fadein var(--dur-1) var(--ease)}
 .modal:not(.hidden) .mbox,.cmdk:not(.hidden) .cmdbox,.cmdk:not(.hidden) .dlgbox{animation:popin var(--dur-2) var(--ease)}
 .evp.open,.guard.open{animation:popin var(--dur-2) var(--ease)}
@@ -923,6 +923,8 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 @keyframes fadeout{to{opacity:0}}
 [data-closing]{animation:fadeout var(--dur-1) var(--ease) forwards!important;pointer-events:none!important}
 details.dis[open]>.dbody{animation:pagein var(--dur-2) var(--ease)}
+/* the other folds: only when a press opened them (data-un, core.js) — «Подробнее» is drawn anew with every scan, the backtest's come open */
+details[data-un]:not(.dis)>:not(summary){animation:pagein var(--dur-2) var(--ease)}
 .card,.prof,.btn,.botnow,button{transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease),transform var(--dur-1) var(--ease),box-shadow var(--dur-1) var(--ease)}
 @media (hover:hover){.prof.pick:hover{transform:translateY(-1px)}}
 /* a press no longer sinks (v4, DESIGN-RULES п. 57): the fill gets a step darker or lighter (--prs, with the button rules) */
@@ -949,7 +951,17 @@ tr.row.newsig td{animation:rowflash 2.4s var(--ease)}
 @keyframes eqdot{from{opacity:0}}
 [data-first] .er-bar i{transform-origin:left;animation:erfill var(--dur-3) var(--ease)}
 @media(max-width:700px){body.sheet #cpanel{animation:sheetin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
-  body.sheet-out #cpanel{opacity:0;transform:translateY(24px);pointer-events:none}}   /* closeSheet: leaves quicker than it came */
+  body.sheet-out #cpanel{opacity:0;transform:translateY(24px);pointer-events:none}   /* closeSheet: leaves quicker than it came */
+  /* the half sheet leaves down, from where the finger let it go (its inline transform, hence !important); a transition, so a coin tapped meanwhile turns it back */
+  body.sheet-out:not(.sheet-full) #cpanel{opacity:1;transform:translateY(100%)!important}
+  body.sheet::after{transition:opacity var(--dur-1) var(--ease);animation:fadein var(--dur-2) var(--ease)}body.sheet-out::after{opacity:0}
+  /* the other sheets the same way: the box goes down, only the dim around it fades. No `from`: it starts at the finger's place */
+  :is(#dlg,#authDlg,#tcalSheet,#modal,#bInd,.drw)[data-closing]{animation-name:veilout!important}
+  :is(#dlg,#authDlg,#tcalSheet)[data-closing] .dlgbox,#modal[data-closing] .mbox,#bInd[data-closing] .indbox,.drw[data-closing] .drwbox{animation:sheetdown var(--dur-1) var(--ease) forwards!important}
+  :is(.mkp,.bpop,.bside)[data-closing]{animation-name:sheetdown!important}
+  :is(.mk-veil,.bveil){animation:fadein var(--dur-2) var(--ease)}}
+@keyframes sheetdown{to{transform:translateY(100%)}}
+@keyframes veilout{to{background-color:transparent}}
 /* line breaks: headings and short titles balanced, short descriptions and list items without a lonely last word;
    not tables, numbers, code or long text */
 h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
@@ -3982,7 +3994,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #bWork .bnav{order:9;flex:none;display:flex;justify-content:space-between;box-sizing:border-box;height:calc(56px + max(20px,env(safe-area-inset-bottom)));padding:0 10px max(0px,env(safe-area-inset-bottom) - 20px);border-top:1px solid var(--line);background:var(--bg)}
   .bnav button{min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:400;line-height:14px}.bnav button .i{width:20px;height:20px}.bnav [data-nav=x]{display:none}.bnav [aria-expanded=true]{color:var(--acc)}
   /* sheets */
-  #bWork:has([data-closing]) .bveil{animation:fadeout var(--dur-1) var(--ease) forwards}
+  #bWork:has([data-closing]):not(:has(.bpop:not(.hidden),.bside.open)) .bveil{animation:fadeout var(--dur-1) var(--ease) forwards}
   #bWork:has(.bpop:is(:not(.hidden),[data-closing])) .bveil,#bWork:has(.bside:is(.open,[data-closing])) .bveil{display:block;position:fixed;inset:0;z-index:59;background:var(--dim)}#bInd{background:var(--dim)}
   :root[data-theme=light] #bWork :is(.bpop,.bside),:root[data-theme=light] #bInd .indbox{--s1:#F1F1EE;--s2:#F1F1EE;--s3:#E7E7E3}
   #bWork .bpop,#bWork .bpop:is(.sets,.setn,.tf,.rng){box-sizing:border-box;width:auto;max-width:none;max-height:calc(100dvh - 60px);padding:0 16px calc(28px + env(safe-area-inset-bottom));gap:0;border-radius:var(--r-sheet) var(--r-sheet) 0 0}

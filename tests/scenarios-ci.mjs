@@ -1963,6 +1963,41 @@ scenario('own-lists', async () => {
   const P = await tab(await context(fakeServer(), {}, UID1, true), '#backtest'); await quiet(P); await P.locator('#btStrat').tap(); ok(await P.evaluate(() => document.querySelector('#pk').classList.contains('hidden')), 'a phone keeps its own list');
 });
 
+// owner 24.12: a phone's sheet goes down and off the screen, from where the finger let it go; a mouse's notch of the wheel gets to its
+// target without a jump and without inertia; data comes up in the shimmer's place once, not with every scan
+scenario('soft-motion', async () => {
+  const P = await tab(await context(fakeServer(), {}, UID1, true)); await quiet(P);
+  await P.locator('#tb tr.row').first().tap(); await P.waitForTimeout(500);
+  const top = await P.evaluate(() => Math.round(document.querySelector('#cpanel').getBoundingClientRect().top));
+  const way = await P.evaluate(async () => {
+    const box = document.querySelector('#cpanel'), g = box.querySelector('.grab'), r = g.getBoundingClientRect(), head = g.parentElement, out = [];
+    head.setPointerCapture = () => {};
+    const ev = (t, y) => g.dispatchEvent(new PointerEvent(t, {pointerId:1, isPrimary:true, bubbles:true, cancelable:true, clientX:r.x + 100, clientY:r.y + 8 + y, pointerType:'touch'}));
+    const frame = () => new Promise(requestAnimationFrame); ev('pointerdown', 0); await frame(); ev('pointermove', 260); await frame(); await frame(); ev('pointerup', 260);
+    for (const t0 = performance.now(); performance.now() - t0 < 600;) { await new Promise(requestAnimationFrame); const b = box.getBoundingClientRect(); if (b.height) out.push(Math.round(b.top)); }
+    return out;
+  });
+  ok(way.length > 2 && way[0] >= top + 255 && way.every((y, i) => !i || y >= way[i - 1] - 1), 'down from the finger, never back up: ' + way.join(' '));
+  ok(way.at(-1) > top + 500, 'off the screen'); ok(!await P.evaluate(() => document.querySelector('#cpanel').style.transform), 'nothing left on the sheet');
+  const A = await tab(await context(fakeServer(), {}, UID1)); await quiet(A);
+  const z = await A.evaluate(async () => {
+    const C = await import('/app/chart.js'), box = document.createElement('div'), cv = document.createElement('canvas'); box.append(cv); document.body.append(box);
+    let view = null; const spans = [];
+    C.attachZoom(cv, {state:() => ({n:1000, minFrom:0, defSpan:100, view, geo:{padL:0, pw:300}}), set:v => { view = v; if (v) spans.push(v.span); }});
+    const w = dy => cv.dispatchEvent(new WheelEvent('wheel', {deltaY:dy, clientX:100, bubbles:true, cancelable:true})), rest = () => new Promise(r => setTimeout(r, 500));
+    w(-120); w(-120); await rest(); const mouse = [...spans]; spans.length = 0; await rest(); const later = spans.length; view = null;
+    w(-10); await rest(); const pad = [...spans]; box.remove(); return {mouse, later, pad};
+  });
+  const want = 100 * Math.exp(-.0018 * 240);
+  ok(z.mouse.length > 3 && Math.abs(z.mouse.at(-1) - want) < .01 && z.mouse.every((s, i) => s >= want - .01 && (!i || s <= z.mouse[i - 1])), 'a mouse: small steps to the target, not past it');
+  eq([z.later, z.pad.length], [0, 1], 'no inertia; a touchpad goes straight');
+  const fades = await A.evaluate(async () => {
+    const a = Element.prototype.animate, out = []; Element.prototype.animate = function (k, o) { if (o?.id === 'datain') out.push(this.id); return a.call(this, k, o); };
+    document.querySelectorAll('#tb tr.row')[3].click(); await new Promise(r => setTimeout(r, 900)); const n = out.length; await (await import('/app/market.js')).scan(); await new Promise(r => setTimeout(r, 300)); return [n > 0, out.length - n];
+  });
+  eq(fades, [true, 0], 'another coin comes up once, the minute\'s numbers do not');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();

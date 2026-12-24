@@ -4,7 +4,7 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, glide, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
+import {$, glide, dataIn, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
@@ -335,6 +335,7 @@ function renderCards() {
       $('#c1s').innerHTML = `Состояние рынка появится, когда ${backWord()}.`; }
     return;
   }
+  if (V.classList.contains('wait')) dataIn(V);
   V.classList.remove('wait', 'err');
   const stale = !!scanErr, N = rows.length;
   const med = median(rows.map(r => clamp(r.pB, 0, 1))) * 100, mood = med < 35 ? 'Распродажа' : med > 65 ? 'Разогрет' : 'Спокойный';
@@ -596,6 +597,7 @@ function renderTableNow() {
   const html = list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
     + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px ${tickCls(r.sym, r.price)}">${pxHtml(r.price)}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
+  if ($('#tb tr.sk')) dataIn($('#tb'));
   html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
   navSync();
 }
@@ -706,6 +708,7 @@ function computeChart() {
   cardTitle(chartSym);
   // the price large, as on the canvas: a faint «$», thousands apart, the cents smaller; the change with its base («за 24ч»)
   const px = fp(d.c[i]).replace(/^\$/, ''), dot = px.indexOf('.'), whole = dot < 0 ? px : px.slice(0, dot), big = d.c[i] >= 1 && dot > 0;
+  if ($('#cpx .wv')) dataIn($('#cpx'));
   $('#cpx').innerHTML = `<span class="cpx-v ${tickCls('c:' + chartSym, d.c[i])}"><span class="cur">$</span>${(big ? whole : px).replace(/^\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, ' '))}${big ? `<small>${px.slice(dot)}</small>` : ''}</span>`
     + (isFinite(ch) ? `<span class="cpx-c"><span class="cpx-ch mono">${chTxt(ch)}</span><span class="cpx-b">за 24ч</span></span>` : '');
   drawChart(); renderDetail();
@@ -799,6 +802,8 @@ function renderDetail() {
   const el = $('#detail'), more = $('#dmore'); detR = null;
   // the first load: the placeholder rows of the markup stay until the candles (or an error, loadChart); another coin or timeframe — the shimmer
   if (!chartK || chartOf !== chartId()) return;
+  if ($('#csig .wv')) dataIn($('#csig'));
+  if (el.classList.contains('dwait') || el.querySelector('.dsk')) dataIn(el, more);
   detailWait(false);
   const KA = forAnalysis(chartK), r = M.analyze(chartSym, KA, S);   // the chart shows more; the verdict reads what the bots read
   if (!r) { el.innerHTML = '<div class="mute">Мало истории для расчёта канала — уменьшите N.</div>'; more.innerHTML = $('#csig').innerHTML = ''; return; }

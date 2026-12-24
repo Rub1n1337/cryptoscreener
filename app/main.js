@@ -89,7 +89,7 @@ LEARN_UI.start({page:() => page, go:t => go(t), setHash:() => setHash(), setTitl
 const PAGES = ['market', 'journal', 'backtest', 'learn', 'help', 'changes', 'legal', 'gate'];   // legal has no tab: «Ещё», the help page, the sign-in screen and Ctrl K lead to it
 let page = 'market';
 // one orchestrated entrance (DESIGN-RULES п. 70): the first time a section opens in this tab, its top blocks come in one after
-// another, 60 ms apart (at most 6 steps); later visits keep the plain fade. prefers-reduced-motion stops it in CSS
+// another, 30 ms apart (at most 6 steps); later visits keep the plain fade. prefers-reduced-motion stops it in CSS
 function pageEnter(t) {   // the set lives on the function: a go() during the module's top-level await must not hit a TDZ
   const done = pageEnter.done ||= new Set(), s = $('#' + t); if (!s || done.has(t)) return;
   done.add(t);

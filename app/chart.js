@@ -1,7 +1,7 @@
 // The chart renderer and the zoom & pan (docs/PLAN-UNTANGLE-modules.md, wave 4). Used by the market chart, the second timeframe and
 // the trade card in the page, and by beta.js through window.__sr.kit. Only declarations: nothing runs at load, the storage is not read.
 // Colours come from PC (core.js: pal()).
-import {PC, fpRaw as fp, dt, hm} from './core.js';
+import {PC, fpRaw as fp, dt, hm, noMotion} from './core.js';
 import {clamp} from '../supabase/functions/_shared/math.js';
 
 // ---------- chart renderer (market chart and trade card) ----------
@@ -398,6 +398,22 @@ function attachZoom(cv, api) {
   const setLeft = (st, left, span) => api.set({span, endOff:st.n - 0.5 - left - span});
   // zoom by m keeping the point at pos (in bars) where it is
   const zoomAt = (st, r, m, pos) => { const span = clamp(r.span * m, MIN_SPAN, maxSpan(st)); setLeft(st, pos - (pos - (r.from - 0.5)) * span / r.span, span); };
+  // a mouse's notch is a jump of ×1.2: the view gets there in ~120 ms (owner 24.12). No inertia — the target is exactly what the notches
+  // asked for. The first part of the way at once, in the event itself. A touchpad's small steps, fingers and keys go straight
+  let ez = null;   // {want: bars to show, x: the pointer, span: what the last step set, t}
+  const ezStep = now => {
+    if (!ez) return;
+    const st = api.state(), r = st?.geo && range(st);
+    if (!r || Math.abs(r.span - ez.span) > 1e-6) { ez = null; return; }   // another hand changed the view (a key, a button, another coin)
+    const left = Math.log(ez.want / r.span), last = Math.abs(left) < .002, m = last ? ez.want / r.span : Math.exp(left * (1 - Math.exp(-Math.max(4, now - ez.t) / 32)));
+    ez.t = now; zoomAt(st, r, m, clamp(posAt(st, r, ez.x), r.from - 0.5, r.to + 0.5));
+    if (last) ez = null; else { ez.span = range(api.state()).span; requestAnimationFrame(ezStep); }
+  };
+  const zoomTo = (st, r, m, x) => {
+    const on = ez && Math.abs(r.span - ez.span) <= 1e-6, want = clamp((on ? ez.want : r.span) * m, Math.min(MIN_SPAN, maxSpan(st)), maxSpan(st));
+    if (on) { ez.want = want; ez.x = x; return; }
+    const now = performance.now(); ez = {want, x, span:r.span, t:now - 8}; ezStep(now);
+  };
   cv.addEventListener('wheel', e => {
     // vertical: zoom; sideways (touchpad swipe, Shift + wheel): through history. The sideways swipe needs no click on a
     // page chart: the page doesn't scroll sideways anyway
@@ -408,9 +424,10 @@ function attachZoom(cv, api) {
     e.preventDefault();
     const r = range(st);
     if (side) api.set({span:r.span, endOff:r.endOff - dx / st.geo.pw * r.span});
+    else if (Math.abs(dy) >= 40 && !noMotion.matches) zoomTo(st, r, wheelZoom(dy, e), e.clientX);
     else zoomAt(st, r, wheelZoom(dy, e), clamp(posAt(st, r, e.clientX), r.from - 0.5, r.to + 0.5));   // the bar under the cursor stays
   }, {passive:false});
-  const down = x => { const st = api.state(); if (!st?.geo) return; const r = range(st); drag = {x, endOff:r.endOff, span:r.span, bw:st.geo.pw / r.span}; };
+  const down = x => { ez = null; const st = api.state(); if (!st?.geo) return; const r = range(st); drag = {x, endOff:r.endOff, span:r.span, bw:st.geo.pw / r.span}; };
   const move = x => { if (!drag) return false; api.set({span:drag.span, endOff:drag.endOff + (x - drag.x) / drag.bw}); return true; };
   // api.pick(e) gets the first say on a press (e.g. placing a level); when it takes it, there is no drag
   cv.addEventListener('mousedown', e => { if (e.button !== 0 || api.pick?.(e)) return; down(e.clientX); cv.style.cursor = 'grabbing'; });

@@ -331,8 +331,10 @@ function grab(box, head, close, when = () => true) {
     const fast = dy > 24 && dy / (performance.now() - t0) > .6;
     box.style.transition = '';
     if (dy <= Math.min(140, box.offsetHeight / 3) && !fast) { box.style.transform = ''; return; }
-    // closed by the finger: the sheet fades where it was let go. Put back at once, it ran up again while it was leaving
-    close(); setTimeout(() => { box.style.transform = ''; }, LV_MS + 100);
+    // closed by the finger: the sheet goes on down from where it was let go (app.css sheetdown). Put back at once, it ran up again while
+    // it was leaving; opened again sooner, it starts clean
+    const clean = e => { if (e && !(e.target === box && e.animationName === 'sheetup')) return; clearTimeout(t); box.removeEventListener('animationstart', clean); box.style.transform = ''; };
+    const t = setTimeout(clean, LV_MS * 3); box.addEventListener('animationstart', clean); close();
   };
   head.addEventListener('pointerdown', down);
   head.addEventListener('pointermove', move);
@@ -353,7 +355,22 @@ function fadeWin(el) {
     if (!on && !noMotion.matches) { el.dataset.closing = ''; t = setTimeout(() => { delete el.dataset.closing; }, LV_MS); }
   }).observe(el, {attributes:true, attributeFilter:['class']});
 }
+// ---------- data in the place of its shimmer: it comes up in --dur-1, nothing moves (owner 24.12) ----------
+// Called at the swap, once per wait: an update of numbers already there never fades. Not a CSS class: on a section's own blocks it would
+// share the `animation` property with the entrance, and taking it off would play the entrance again
+function dataIn(...els) {
+  if (!noMotion.matches) for (const el of els) el?.animate({opacity:[0, 1]}, {id:'datain', duration:LV_MS, easing:'cubic-bezier(.2,.8,.2,1)'});
+}
+// a fold opened by a press (a key's press is a click too): its content comes in (app.css details[data-un]); the mark is gone before
+// the block can be hidden and shown again, which would play it anew
+function foldStart() {
+  document.addEventListener('click', e => {
+    const d = e.target instanceof Element && e.target.closest('summary')?.parentElement; if (!(d instanceof HTMLDetailsElement) || d.open || e.defaultPrevented) return;
+    d.dataset.un = ''; setTimeout(() => { delete d.dataset.un; }, 400);
+  });
+}
 function winStart() {
+  foldStart();
   document.querySelectorAll('.modal, .cmdk, .evp, .guard, .bpop, .mkp, .bside').forEach(fadeWin);
   // before the market's own listener (core's start() runs first): «Назад» meant for a window doesn't also close the coin's sheet
   addEventListener('popstate', e => {
@@ -558,5 +575,5 @@ function tickLive() {
   });
 }
 
-export {$, glide, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
+export {$, glide, dataIn, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
   money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, PAIRS, KST, klines, pool, slots, esc, sleep, beep, ask, winOpen, winClosed, winTop, fadeWin, LV_MS, noMotion, grab, start, startTips};

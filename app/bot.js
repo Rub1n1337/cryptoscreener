@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, glide, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, glide, dataIn, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
@@ -465,6 +465,7 @@ const allowsReg = (p, r) => { const x = profSet(p);
 // "Рынок": what the shared bot is doing right now, in one line — in a trade, waiting for its kind of market, or waiting for a signal
 function renderBotNow() {
   const el = $('#botNow'); if (!el) return;
+  if (el.classList.contains('sk-bot')) dataIn(el);
   el.classList.remove('sk-bot');   // the first answer (or its failure) replaces the shimmer that kept the line's place
   if (!SJ?.checked) { el.classList.add('hidden'); return; }
   const s = {...SJ.settings, regimeSrc:SJ.settings.regimeSrc || 'majors'}, open = SJ.open || [];
