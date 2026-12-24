@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [control, no-order, no-dd, no-insight, no-has, old-css]
+        v: [text-pill, wide-select, few-options, no-view, no-svg, native-look]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 60}
@@ -20,11 +20,12 @@ jobs:
       - name: Apply the variant and take the screens
         run: |
           case '${{ matrix.v }}' in
-            no-order) echo '#jfilters .tp-ls{display:none!important}' >> app.css;;
-            no-dd) echo '#jcards .jq-dd{display:none!important}' >> app.css;;
-            no-insight) echo '#jcards>.insight{display:none!important}' >> app.css;;
-            no-has) sed -i 's/body:has(#radWin:not(.hidden))>/.nothing>/g' app.css;;
-            old-css) git show 06fe3f4:app.css > app.css;;
+            text-pill) echo '#jfilters .tp-ls{width:auto!important;padding:0 14px!important}#jfilters .tp-ls>span{display:block!important}#jfilters .tp-ls>svg.i{display:none!important}' >> app.css;;
+            wide-select) echo '#jfilters .tp-ls{overflow:hidden}#jfilters .tp-ls select{left:auto!important;right:0!important;width:240px!important}' >> app.css;;
+            few-options) sed -i "s/^  \['side:-1'.*$/  ];/" app/trades.js;;
+            no-view) echo '#jfilters .tp-view{display:none!important}' >> app.css;;
+            no-svg) echo '#jfilters .tp-ls>svg.i{display:none!important}' >> app.css;;
+            native-look) sed -i 's/#jfilters .tp-ls select{appearance:none;padding:0}//' app.css;;
           esac
           git diff --stat
           node tests/smoke-ci.mjs --visual --browser=webkit http://localhost:8000/index.html 2>&1 | tee out.txt || true
