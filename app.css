@@ -866,7 +866,7 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 @media(min-width:701px) and (max-width:899px) and (min-height:501px){
   #bInd .indbox{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr)}#bInd .ind-sel{grid-area:4/1;max-height:38dvh;border-left:0;border-top:1px solid var(--line)}
 }
-.ind-lbl input{appearance:none;flex:none;display:grid;place-items:center;width:16px;height:16px;margin:0;border:0;border-radius:4px;background:none;box-shadow:inset 0 0 0 1.5px var(--line2);cursor:pointer}.ind-lbl input:checked{background:var(--acc);box-shadow:none}
+.ind-lbl input{appearance:none;flex:none;display:grid;place-items:center;width:16px;height:16px;margin:0;border:0;border-radius:4px;background:none;box-shadow:inset 0 0 0 1.5px var(--ctl,var(--line2));cursor:pointer}.ind-lbl input:checked{background:var(--acc);box-shadow:none}
 .ind-lbl input:checked::before{content:"";width:9px;height:5px;margin-top:-2px;border:solid var(--on-acc);border-width:0 0 1.6px 1.6px;transform:rotate(-45deg)}.ind-lbl input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* the window of one indicator (boards IndicatorSettings, IndicatorAll); a phone — the same in a sheet */
 #bWork .bpop.cfg{box-sizing:border-box;width:min(380px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:16px 18px 14px;border-radius:14px;overflow-y:auto;line-height:normal}
@@ -875,8 +875,8 @@ div.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .bpop .cf{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.cf-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--fs-13);line-height:1.35;color:var(--mute)}.cf-h b{font:500 13px var(--mono);color:var(--text);white-space:nowrap}.cf-h b.w,.cf-e i.w{font-family:var(--sans)}
 .cf-e{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--faint)}.cf-e i{font-style:normal}
 .cf input[type=range]{appearance:none;width:100%;height:16px;margin:-6px 0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}
-.cf input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(var(--acc),var(--acc)) 0/calc(8px + (100% - 16px)*var(--k)) 100% no-repeat,var(--s1)}
-.cf input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(var(--acc),var(--acc)) 0/calc(8px + (100% - 16px)*var(--k)) 100% no-repeat,var(--s1)}
+.cf input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(var(--acc),var(--acc)) 0/calc(8px + (100% - 16px)*var(--k)) 100% no-repeat,var(--ctl,var(--s1))}
+.cf input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(var(--acc),var(--acc)) 0/calc(8px + (100% - 16px)*var(--k)) 100% no-repeat,var(--ctl,var(--s1))}
 .cf input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-6px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(10,11,13,.22),0 1px 4px rgba(0,0,0,.35)}
 .cf input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(10,11,13,.22),0 1px 4px rgba(0,0,0,.35)}
 .cf input[type=range]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-pill)}
@@ -1785,7 +1785,7 @@ html.win-open{overflow:hidden}
 @media(hover:hover){.ch-m button:hover{background:var(--hov);color:var(--text)}}
 /* a number and its slider under it over the whole width (owner 23.12; the board has the two fields side by side), the indicators' slider (.cf) */
 .ch-n{display:grid;gap:6px}.ch-n .cf{display:flex;flex-direction:column;gap:8px}.ch-n label{display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap}
-.ch-pop .ch-n input[type=number]{width:84px;text-align:right;min-width:0;height:34px;min-height:0;box-sizing:border-box;padding:0 10px;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);color:var(--text);font:400 var(--fs-14)/normal var(--mono);-moz-appearance:textfield;appearance:textfield}
+.ch-pop .ch-n input[type=number]{width:84px;text-align:right;min-width:0;height:34px;min-height:0;box-sizing:border-box;padding:0 10px;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--ctl,var(--line2));color:var(--text);font:400 var(--fs-14)/normal var(--mono);-moz-appearance:textfield;appearance:textfield}
 .ch-n input::-webkit-inner-spin-button{display:none}
 .ch-sw{display:flex;flex-wrap:wrap;gap:10px 20px;padding-top:12px;border-top:1px solid var(--line)}.ch-sw label{display:inline-flex;align-items:center;gap:8px;color:var(--mute);cursor:pointer}
 .ch-pop .mkp-f{display:flex;justify-content:space-between;margin-top:12px}.ch-pop .mkp-f button{width:auto;height:34px;min-height:0;padding:0 14px;border:0;font-size:var(--fs-13);font-weight:500}.ch-pop .mkp-f button:not(.mk-quiet){background:var(--s2)}
@@ -3323,7 +3323,7 @@ html:is([data-win~=bform],[data-win~=tgDlg],[data-win~=profDlg])[data-win] #toas
 @media(hover:hover){.drwbox .dseg button:not(.on,:disabled):hover{background:var(--hov);color:var(--text)}}
 .drwtg{display:flex;align-items:center;gap:12px;font-size:var(--fs-14);line-height:22px;color:var(--mute);cursor:pointer}.drwtg span{flex:1;min-width:0}.drwtg small{font-size:var(--fs-12);color:var(--faint)}
 /* a switch: a real checkbox drawn as one */
-input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);cursor:pointer;transition:background var(--dur-1) var(--ease)}
+input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--ctl,var(--line2));cursor:pointer;transition:background var(--dur-1) var(--ease)}
 .tog::before{content:"";position:absolute;top:4px;left:4px;width:14px;height:14px;border-radius:50%;background:var(--faint);transition:transform var(--dur-1) var(--ease)}.tog::after{content:"";position:absolute;inset:-11px -6px}
 .tog:checked{background:var(--acc)!important;box-shadow:none!important}.tog:checked::before{transform:translateX(16px);background:var(--on-acc)}
 :root[data-theme=light] .tog::before{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35)}
@@ -3367,7 +3367,7 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
 @media(min-width:701px){
   #dlg .dlgbox{display:flex;flex-direction:column;gap:12px;width:min(400px,100%);box-sizing:border-box;padding:20px 22px;border-radius:14px}
   #dlg h3{margin:0;font-size:var(--fs-16);line-height:normal}#dlg p{font-size:var(--fs-13)}
-  #dlg #dlgIn{height:38px;margin:0;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-13)}
+  #dlg #dlgIn{height:38px;margin:0;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--ctl,var(--line2));font-size:var(--fs-13)}
   #dlg .dlga{margin-top:4px}#dlg .dlga button{padding:0 16px;border:0;font-size:var(--fs-13);font-weight:500}
 }
 /* ---------- wave 11: the sign-in, the first visit, the person's profile (canvas «Вход через Telegram», «Первый визит», «Профиль», «Вид», «Состояния») ---------- */
@@ -4067,3 +4067,19 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 .tp-dl.hidden{display:none}.tp-dl .i{width:14px;height:14px}@media(hover:hover){.tp-dl:hover{background:var(--hov);color:var(--text)}}
 @media(pointer:coarse){.tp-dl{position:relative}.tp-dl::after{content:"";position:absolute;inset:-6px}}   /* 40 for a finger, the title's line as it was */
 @media(max-width:700px){#jclosedP .tp-dl{display:none}}   /* there the button is under the list (.tp-dlp) */
+
+/* ---- «Мягко» (data-glass 2): what must be seen on the glass of the chart's windows, «Канал», the question and the toasts. The glass itself
+   (--gl-win, blur) is the owner's reference and stays; «Таймфрейм таблицы», «Ближайшие события», «Фильтры», «События» are not touched.
+   --gl-t1…t3: fills inside a window as films — the page's solid greys have the glass's own colour over a dark chart and disappeared;
+   --ctl (--gl-ctl): the frame of a box, a switch, a field and the rest of a slider, 3 : 1; --gl-ring: a window's edge over the chart;
+   --gl-toast: a toast lies over the card's gold button, its small text fell to 2.5 : 1 there */
+:root:not([data-glass="0"],[data-glass="3"]){--gl-t1:rgba(255,255,255,.08);--gl-t2:rgba(255,255,255,.13);--gl-t3:rgba(255,255,255,.18);--gl-ctl:rgba(255,255,255,.4);--gl-ring:rgba(255,255,255,.22);--gl-toast:rgba(22,23,28,.8)}
+:root[data-theme=light]:not([data-glass="0"],[data-glass="3"]){--gl-t1:rgba(10,11,13,.06);--gl-t2:rgba(10,11,13,.1);--gl-t3:#FFFFFF;--gl-ctl:rgba(10,11,13,.5);--gl-ring:var(--line2);--gl-toast:rgba(250,250,248,.72)}
+@media(max-width:700px){:root[data-theme=light]:not([data-glass="0"],[data-glass="3"]){--gl-t3:rgba(10,11,13,.13)}}
+:root:not([data-glass="0"],[data-glass="3"]) :is(.bpop,.ch-pop,#dlg .dlgbox){--ctl:var(--gl-ctl)}
+:root:not([data-glass="0"],[data-glass="3"]) :is(#bWork .bpop,#chPop){--s1:var(--gl-t1);--s2:var(--gl-t2);--s3:var(--gl-t3)}
+:root:not([data-glass="0"],[data-glass="3"]) .bpop :is(textarea,input:not([type=checkbox],[type=range])){border-color:var(--ctl)}
+:root:not([data-glass="0"],[data-glass="3"]) :is(.bpop,.toast){box-shadow:var(--gl-rim),0 0 0 1px var(--gl-ring),0 24px 60px -16px var(--shd)}
+:root:not([data-glass="0"],[data-glass="3"]) #toasts .toast{background:var(--gl-toast);--faint:var(--mute)}
+:root[data-theme=light]:not([data-glass="0"],[data-glass="3"]) #bWork .bpop :is(.pgrid button.on,.pcal button.on,.pset.on,.psown.on){box-shadow:inset 0 0 0 1px var(--acc)!important}   /* as in «Таймфрейм таблицы»: the half-gold ring was 2.5 : 1 */
+:root:not([data-glass="0"],[data-glass="3"]) :is(.bpop,.dlgbox,.cmdbox) :is(input,textarea)::placeholder{color:var(--faint);opacity:1}   /* Firefox paints a placeholder at 54 %: 3 : 1 on the glass */
