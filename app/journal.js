@@ -125,7 +125,8 @@ function eqShow(el, i, say = false) {
   const ln = el.querySelector('.hcross'), dot = el.querySelector('.hdot'), tip = el.querySelector('.htip');
   Object.assign(EQH, {key:el.dataset.eq, t:p.t});
   ln.hidden = dot.hidden = tip.hidden = false;
-  ln.style.left = dot.style.left = x + 'px'; dot.style.top = y + 'px';
+  ln.style.left = x + 'px'; dot.style.left = clamp(x, 8, Math.max(8, W - 8)) + 'px';   // whole at both edges
+  dot.style.top = y + 'px';
   // a tactile chart (DESIGN-RULES п. 69): only the line pales after the point, the drawdown and the start stay (canvas «Журнал»),
   // and the large balance above shows the point's value
   const top = el.querySelector('.jq-top');
@@ -138,12 +139,16 @@ function eqShow(el, i, say = false) {
   tip.innerHTML = `<div>${i === 0 ? 'старт' : p.end ? (E.live ? 'сейчас' : 'конец периода') : day} · $${money(p.b)}</div><div class="faint">${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(1)}% от старта${i && p.dd >= 0.0005 ? ` · −${(p.dd * 100).toFixed(1)}% от пика` : ''}</div>`
     + (tr ? `<div class="faint">${pair(tr.sym)} ${tr.side} · ${tr.reason || '—'} · <span class="${cl(tr.pnl)}">${usd(tr.pnl)}</span></div>` : '');
   tip.style.left = clamp(x - tip.offsetWidth / 2, 0, Math.max(0, W - tip.offsetWidth)) + 'px';
+  // the note stands at the foot; where the point is that low, it goes to the top, and stays there until the point gets close to it
+  const Hh = el.clientHeight, th = tip.offsetHeight, gap = 14, foot = y + gap < Hh - 8 - th, head = y - gap > 8 + th;
+  if (foot !== head) tip.classList.toggle('up', head); else if (!foot) tip.classList.toggle('up', y > Hh / 2);
   if (say) el.querySelector('.sr').textContent = tip.textContent;
 }
 function eqHide(el) {
   for (const s of ['.hcross', '.hdot', '.htip']) { const n = el?.querySelector(s); if (n) n.hidden = true; }
   const top = el?.querySelector('.jq-top'); if (top) { top.style.clipPath = ''; el.classList.remove('peek'); }
   const hv = el?.closest('.hero')?.querySelector('.hv');
+  el?.querySelector('.htip')?.classList.remove('up');
   if (hv?.dataset.orig != null) { hv.innerHTML = hv.dataset.orig; delete hv.dataset.orig; hv.classList.remove('peek'); }
   if (!el || EQH.key === el.dataset.eq) Object.assign(EQH, {key:null, t:null, sticky:false});
 }

@@ -43,5 +43,7 @@
     {"id":"u2","what":"список","board":"main ul >> nth=1","site":"#legal .hs >> nth=2 >> ul","rel":"h2","props":["x","y","w","pad","gap"]},
     {"id":"b2","what":"выделенное","board":"main ul >> nth=1 >> b >> nth=0","site":"#legal .hs >> nth=2 >> li >> nth=0 >> b","rel":"h2","props":["x","y","fw","color","text"]}
   ],
-  "known": []
+  "known": [
+    {"row":"sub","prop":"text","owner":"2026-12-24","why":"дата новой редакции к выпуску 4.0 — владелец 24.12: «да готовь»"}
+  ]
 }

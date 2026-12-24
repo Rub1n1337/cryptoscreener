@@ -2303,6 +2303,7 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .jq .hcross{background:var(--text);opacity:.16}
 .jq .hdot{background:var(--acc);box-shadow:0 0 0 3px var(--s1),0 0 16px 4px color-mix(in srgb,var(--acc) 45%,transparent)}
 .jq .htip{top:auto;bottom:8px;padding:2px 8px;border:0;border-radius:6px;background:var(--s3);box-shadow:none;font:11px/1.5 var(--mono);color:var(--mute);text-align:center}
+.jq .htip.up{top:8px;bottom:auto}
 .jq .htip .faint{color:var(--mute)}
 /* no journal yet: the labels stand, the rest shimmers in its place; a failed load (canvas «TradesStates») */
 .jwait .hv .wv,.jwait .hchg .wv{display:block;max-width:100%}.jw-q{height:190px!important;border-radius:var(--r)}
