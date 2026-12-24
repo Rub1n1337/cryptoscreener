@@ -27,3 +27,24 @@ export function livePx(sym, tf, on) {
     close() { dead = true; drop(); document.removeEventListener('visibilitychange', seen); },
   };
 }
+
+// ---------- one price of a coin for the whole page ----------
+// The journal's rows, the balance with open positions, the coin's card, the line on «Рынок» and the trade's card show the same position:
+// they read its price here, so they never disagree. Without a fresh price — the bot's own last one (once a minute)
+const PX = new Map();   // sym → {p, at}
+// weak: a price that came with loaded candles — only while there is none from a stream
+export const pxSay = (sym, p, weak) => { if (p > 0 && !(weak && Date.now() - PX.get(sym)?.at < QUIET)) PX.set(sym, {p, at:Date.now()}); };
+export const pxNow = p => { const x = PX.get(p.sym); return x && Date.now() - x.at < QUIET ? x.p : p.last ?? p.entry; };
+
+// the coins of the open positions in sight: one connection, about a price a second for each
+let fSyms = '', fWs = null, fAt = 0, fWait = 3000;
+export function pxFollow(syms) {
+  const key = [...new Set(syms)].sort().join(), alive = fWs && fWs.readyState < 2;
+  if (key === fSyms && (!key || alive || Date.now() < fAt)) return;
+  if (fWs) { fWs.onmessage = null; fWs.close(); fWs = null; }
+  if (key === fSyms) fWait = Math.min(60e3, fWait * 2); else fWait = 3000;
+  fSyms = key; fAt = Date.now() + fWait;
+  if (!key) return;
+  fWs = new WebSocket(WS + key.toLowerCase().split(',').map(s => s + '@miniTicker').join('/'));
+  fWs.onmessage = e => { const d = JSON.parse(e.data).data; if (d?.c) { pxSay(d.s, +d.c); fWait = 3000; } };
+}

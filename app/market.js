@@ -4,13 +4,15 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, glide, dataIn, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
+import {$, glide, dataIn, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, usd, rr, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
 import {priceAt, perFrame, barAt} from './chart.js';
-import {renderJournal, drawCardSoon} from './journal.js';
-import {SJ, BP, activeProfile, myOpen, runBot, mktReg} from './bot.js';
+import {renderJournal, drawCardSoon, openTrade, closeModal} from './journal.js';
+import {SJ, BP, activeProfile, myOpen, myClosed, openPnl, runBot, mktReg} from './bot.js';
+import {pxNow} from './live-px.js';
+import {boardColors} from './chart-pane.js';
 const { TFMS, clamp, median, bands, rsi, parse } = M;
 
 // the page's own functions and values this code needs, given by start(); page and sound are assigned anew there, so they are
@@ -729,14 +731,24 @@ function fitCandles(d, r) {
   return isFinite(bh) && hi > lo && (Math.max(bh, hi) - Math.min(bl, lo)) > 3 * (hi - lo);
 }
 // …on one coin, for the live charts (window.__sr.kit.positions — app/chart-pane.js)
-export const positionsOf = sym => botPositions().filter(x => x.p.sym === sym);
+// — the open ones, those closed in the last minutes (how it ended is seen where it was watched) and the trade opened from its card
+let shownTrade = null, justC = {at:0, L:[]};
+const justClosed = () => { const now = Date.now(); if (now - justC.at > 1000) justC = {at:now, L:[...(SJ?.closed || []).map(p => ({p, who:'общий', closed:true})), ...myClosed().map(p => ({p, who:'мой', closed:true}))].filter(x => now - x.p.tclose < 5 * 60e3)}; return justC.L; };
+export const positionsOf = sym => { const L = [...botPositions(), ...justClosed()].filter(x => x.p.sym === sym); return shownTrade?.p.sym === sym && !L.some(x => String(x.p.id) === String(shownTrade.p.id)) ? [...L, shownTrade] : L; };
+// a trade on the full screen, its entry and exit in view: «На графике» of the trade's card
+export function onChart(x, who, tf) {
+  const closed = x.tclose != null, at = {t0:x.time, t1:closed ? x.tclose : 0};
+  shownTrade = closed ? {p:x, who:who.replace(' бот', ''), closed} : null;
+  if (bexp && betaMod) { closeModal(); return betaMod.open(window.__sr.kit, x.sym, tf, at); }
+  go('market'); loadChart(x.sym); fullCh = {sym:x.sym, tf, at}; expandGo();
+}
 // the bots' positions on the card's coin as the chart's layers: entry, TP and SL lines from the entry candle, with their zones
 function posLayers(t) {
-  const levels = [], zones = [];
-  for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym)) {
+  const levels = [], zones = [], L = botPositions().filter(x => x.p.sym === chartSym), both = L.length > 1;
+  for (const {p, who} of L) {
     const i0 = barAt(t, p.time);
-    levels.push({v:p.entry, col:PC.trade, tag:who === 'общий' ? 'общ.' : 'мой', i0},
-                {v:p.tp, col:PC.lo, tag:'TP', i0}, {v:p.sl, col:PC.up, tag:'SL', i0});
+    levels.push({v:p.entry, col:boardColors().text, tag:both ? (who === 'общий' ? 'вход общ.' : 'вход мой') : 'вход', i0},
+                {v:p.tp, col:PC.lo, tag:'тейк', i0}, {v:p.sl, col:PC.up, tag:'стоп', i0});
     zones.push({i0, entry:p.entry, tp:p.tp, sl:p.sl});
   }
   return {levels, zones};
@@ -781,6 +793,15 @@ function csigBlock(r) {
   const cell = (t, v, cls = '', tip = '') => `<span${tip ? ` title="${tip}"` : ''}><i>${t}</i><b class="mono ${cls}">${v}</b></span>`;
   // long prices ($0.000005077): two rows where one line is too narrow for them (app.css .long)
   const grid = (...px) => { const n = Math.max(...px.map(v => fp(v).length)); return `<div class="csig-g${n > 9 ? ' long' : n > 8 ? ' l9' : ''}">`; };
+  // a position is open on the coin: it goes first, with its own levels, and the signal under it is one quiet line — two sets of
+  // «Вход / Тейк / Стоп» for one coin read as one
+  const own = botPositions().find(x => x.p.sym === r.sym);
+  if (own) {
+    const {p, who} = own, {u, risk} = openPnl(p), long = p.side === 'LONG', pl = k => ` data-pl="${p.id}" data-plk="${k}"`;
+    return {html:`<div class="csig-b"><button class="csig-p" data-postrade="${p.id}" data-who="${who}" title="Открыть карточку сделки"><span class="tag ${long ? 'loc' : 'upc'}">${p.side}</span><span class="csig-s">${who} бот<span class="cs-d"> в сделке</span></span><b class="mono ${u > 0 ? 'pos' : 'neg'}"${pl('u')}>${usd(u)}</b><span class="mono ${u > 0 ? 'pos' : 'neg'}"${pl('r')}>${rr(risk ? u / risk : null)}</span><svg class="i go-i" aria-hidden="true"><use href="#i-next"/></svg></button>`
+      + `${grid(p.entry, p.tp, p.sl)}${cell('Вход', fpS(p.entry))}${cell('Тейк', fpS(p.tp), 'pos')}${cell('Стоп', fpS(p.sl), 'neg')}<span><i>Сейчас</i><b class="mono"${pl('last')}>${fpS(pxNow(p))}</b></span></div>`
+      + `<div class="csig-h csig-q">${pill}<span class="csig-s">${say}</span></div></div>`, lvNote:''};
+  }
   let box = '', lvNote = '';
   if (sig) {
     // the levels the bots' rules give a bounce now (math.js levels: stop 1.5 ATR within 0.8–2.5 %, take at the centre, at most
@@ -886,12 +907,13 @@ function renderDetail() {
   if (sig) html += life + (r.squeeze ? `<p class="faint pnote">${SQZ}</p>` : '') + lvNote + (r.comps ? `<div class="scomp">${compsHtml(r, r.side, true)}</div>` : '');
   // in sight: what the bot does with this signal and the open positions; the rest repeats or explains, so it is folded away
   let top = sig ? `<div class="verdict">${bot}</div>` : '';
-  for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym))
+  for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym).slice(1))   // the first one is the block above
     top += `<div class="cpos">Открыта позиция (${who} бот): ${p.side} от ${fp(p.entry)}, тейк ${fp(p.tp)}, стоп ${fp(p.sl)}.</div>`;
   more.innerHTML = top + `<details class="dfold"${dfoldOpen ? ' open' : ''}><summary>Подробнее<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>${html}</details>`;
 }
 // «Подробнее» stays as the person left it: the block is drawn anew with every scan and coin (toggle doesn't bubble, hence the capture)
 let dfoldOpen = false;
+document.addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target)?.closest?.('[data-postrade]'); if (b) openTrade('open', b.dataset.postrade, null, b.dataset.who === 'общий' ? 'shared' : 'mine'); });
 $('#dmore').addEventListener('toggle', e => { if (e.target.isConnected) dfoldOpen = e.target.open; }, true);
 
 // ---------- walls in the coin card: big resting orders near the price ----------
@@ -1175,7 +1197,7 @@ function setExp(on, own) {
       const a = !own && betaMod?.activeSym();   // a spot coin, or one the market scans, can be the card's coin; a futures-only one can't
       if (a && a.sym !== chartSym && (a.mkt === 'spot' || rows.some(r => r.sym === a.sym))) loadChart(a.sym);
       if (isSheet() && !own) { openSheet(); if (fullPage) fullSheet(); }
-      fullPage = false;
+      fullPage = false; shownTrade = null;
     }
   } finally { betaHold = false; }
   betaSync();
@@ -1191,7 +1213,10 @@ function expandOb() {
   if (bexp) return;
   // the timeframe chosen in the full screen last is its own (sr_btf) until the card's is changed after it: the card has no 1m
   const own = load('sr_btf', null);
-  fullCh = {sym:chartSym, tf:own?.card === S.tf ? own.tf : S.tf}; if (levelMode) setLevelMode(false);
+  fullCh = {sym:chartSym, tf:own?.card === S.tf ? own.tf : S.tf}; expandGo();
+}
+function expandGo() {
+  if (levelMode) setLevelMode(false);
   fullPage = document.body.classList.contains('sheet-full');
   bexpTok = Date.now();
   if (document.body.classList.contains('sheet')) history.replaceState({bexp:bexpTok}, ''); else history.pushState({bexp:bexpTok}, '');
@@ -1203,7 +1228,7 @@ async function betaOpen() {
     betaMod = await betaLoad(); betaPause = betaMod.pause;
     if (!betaWhere() || betaBgPaused) return;   // left while beta.js was loading: start no streams out of sight
     const f = fullCh; fullCh = null;   // once: later calls must not undo a coin or timeframe picked there
-    betaMod.open(window.__sr.kit, f?.sym, f?.tf);
+    betaMod.open(window.__sr.kit, f?.sym, f?.tf, f?.at);
   } catch (e) { console.warn(e); toast('Графики не загрузились', 'Проверьте интернет и попробуйте ещё раз', 'bad'); setExp(false); }
 }
 // a forgotten background tab must not keep the live streams (10 book updates a second per chart) busy:

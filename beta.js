@@ -265,6 +265,20 @@ function snapshot() {
 async function goDay(ts) {
   const p = act(); if (!p?.d) return;
   closePop();
+  if (!await pageTo(p, ts)) return;
+  const d = p.d, n = d.t.length, i = K.barAt(d.t, ts), day = 864e5 / TFMS[p.tf], cur = K.viewRange(n, d.N - 1, p.view, p.defSpan()).span;
+  const span = day <= 300 ? Math.max(cur, day * 1.15) : cur, left = day <= 300 ? i + day / 2 - span / 2 : i - span * 0.03;
+  p.day = ts; p.setView({span, endOff:Math.max(-span * 0.08, n - 1 - left - span)}, true); p.zs.sync(); syncRange();
+  if (ts < d.t[0]) K.toast('Так далеко истории нет', `${p.oldEnd ? 'Первая свеча монеты' : 'Загружено с'} — ${K.dt(d.t[0])}.`, 'info');
+}
+// a trade in view from before its entry to after its exit (t1: 0 — it is open), once the chart has its candles
+async function goTrade(p, sym, tf, {t0, t1}) {
+  for (let i = 0; i < 150 && !(p.d && p.d.t.length > 20); i++) { await new Promise(r => setTimeout(r, 100)); if (p.dead || p.sym !== sym || p.tf !== tf) return; }
+  if (!p.d || !await pageTo(p, t0 - 60 * TFMS[tf])) return;
+  const d = p.d, n = d.t.length, i0 = K.barAt(d.t, t0), i1 = t1 ? K.barAt(d.t, t1) : n - 1, len = Math.max(1, i1 - i0), left = i0 - Math.max(24, len * 0.6), right = t1 ? Math.min(n + 2, i1 + Math.max(14, len * 0.35)) : n + 2;
+  const span = right - left; p.setView({span, endOff:Math.max(-span * 0.08, n - 1 - right)}, true); p.zs.sync(); syncRange();
+}
+async function pageTo(p, ts) {
   const n0 = () => p.d.t.length;
   // page back while the date is older than the first candle and there is more (each step: up to 1000 candles). A page-back the
   // chart started itself is waited out (loadOlder returns at once while it runs); another coin or timeframe meanwhile (restart
@@ -273,14 +287,10 @@ async function goDay(ts) {
   // the view starts no earlier than the channel does (candle N), so the day needs that many candles before it too
   const need = () => ts < d0.t[Math.min(n0() - 1, d0.N - 1 + Math.ceil(Math.max(p.view?.span || 0, p.defSpan()) / 2))];
   for (let k = 0; k < 20 && need() && !p.oldEnd && n0() < MAXOLD; k++) {
-    while (p.oldBusy) { await new Promise(r => setTimeout(r, 100)); if (gone()) return; }
-    const was = n0(); p.oldWait = 0; await p.loadOlder(); if (gone()) return; if (n0() === was) break;
+    while (p.oldBusy) { await new Promise(r => setTimeout(r, 100)); if (gone()) return false; }
+    const was = n0(); p.oldWait = 0; await p.loadOlder(); if (gone()) return false; if (n0() === was) break;
   }
-  if (gone()) return;
-  const d = p.d, n = d.t.length, i = K.barAt(d.t, ts), day = 864e5 / TFMS[p.tf], cur = K.viewRange(n, d.N - 1, p.view, p.defSpan()).span;
-  const span = day <= 300 ? Math.max(cur, day * 1.15) : cur, left = day <= 300 ? i + day / 2 - span / 2 : i - span * 0.03;
-  p.day = ts; p.setView({span, endOff:Math.max(-span * 0.08, n - 1 - left - span)}, true); p.zs.sync(); syncRange();
-  if (ts < d.t[0]) K.toast('Так далеко истории нет', `${p.oldEnd ? 'Первая свеча монеты' : 'Загружено с'} — ${K.dt(d.t[0])}.`, 'info');
+  return !gone();
 }
 
 // ---------- popovers (timeframe, history, indicator settings, note): small panels next to their button, the chart stays visible ----------
@@ -916,7 +926,8 @@ function loop() {
 // ---------- public: called by app/market.js when the charts come into view / leave it ----------
 // sym, tf — a coin and timeframe for the active chart (the card's), or nothing: as they were left
 let wired = false, sampler = null;
-export function open(kit, sym, tf = null) {
+// at — {t0, t1}: a trade to show (goTrade); the bots trade spot, so its chart is the spot one, and the next coin goes back to futures by itself
+export function open(kit, sym, tf = null, at = null) {
   put({K:kit});
   if (!wired) {
     wired = true;
@@ -947,6 +958,7 @@ export function open(kit, sym, tf = null) {
   }
   if (!pool.length) { closePop(); applyLayout(); shell(); }
   if (sym) want(sym, tf);
+  if (at) { const p = act(); if (p.mkt === 'fut') { p.mkt = 'spot'; p.autoSpot = true; p.d = null; savePanes(); syncBar(); p.label(); if (loopOn) p.restart(); } setTimeout(() => goTrade(p, sym, p.tf, at)); }
   pendInd.splice(0).forEach(f => f());   // a lesson's indicators asked for before the first open
   if (loopOn) { bookOn(); return; }
   put({loopOn:true}); bookOn(); renderList();

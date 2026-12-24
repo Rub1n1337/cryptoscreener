@@ -7,7 +7,7 @@ import {clamp} from '../supabase/functions/_shared/math.js';
 // ---------- chart renderer (market chart and trade card) ----------
 // d: {t,o,h,l,c,v,B,R}; o: {from, levels:[{v,col,label,i0,i1}], marks:[{i,price,col,label}], live, hoverI}
 function renderChart(cv, d, o = {}) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  const dpr = o.dpr || window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !d) return null;
   // the size only when it changed: setting it lays the whole page out again, half of a slow phone's frame (24.12)
   const cW = Math.floor(W * dpr), cH = Math.floor(H * dpr);
@@ -149,7 +149,7 @@ function renderChart(cv, d, o = {}) {
       g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
       g.beginPath(); g.moveTo(X(i), Y(h[i])); g.lineTo(X(i), Y(l[i])); g.stroke();
       const y1 = Y(Math.max(op[i], c[i])), y2 = Y(Math.min(op[i], c[i]));
-      if (CD) { g.beginPath(); g.roundRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1), Math.min(1, (y2 - y1) / 2)); g.fill(); } else g.fillRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1));
+      if (CD) { g.beginPath(); g.roundRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1), clamp((y2 - y1) / 2, 0, 1)); g.fill(); } else g.fillRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1));
     }
   } else {
     line(c, PC.price, 1.2);

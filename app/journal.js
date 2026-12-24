@@ -3,11 +3,12 @@
 // called by the page at the same place as before. The journals themselves (J, SJ, SB_MINE), closing by hand and the reset are with
 // the bot, app/bot.js; the page hands them over in start(): an import here would close a circle (bot.js imports this module).
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, noMotion, dataIn, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop} from './core.js';
+import {$, noMotion, dataIn, SLOW_MS, SLOW_TXT, netErr, lazy, toast, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop} from './core.js';
 import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {tradesPanel, sheetShow, sheetHide} from './trades.js';
-import {livePx} from './live-px.js';
+import {livePx, pxNow, pxSay} from './live-px.js';
+import {replayOf} from './replay.js';
 import {boardFonts, boardColors} from './chart-pane.js';
 const { TFMS, clamp, bands, rsi, parse } = M;
 
@@ -231,7 +232,7 @@ let eqMove = null, eqTap = null;
 const eqMoveSoon = perFrame(() => { if (eqMove?.el.isConnected) { const t = eqT(eqMove.el, eqMove.x); eqShow(eqMove.el, eqNear(EQ.get(eqMove.el.dataset.eq), t), false, t); } });
 const eqOf = e => { const el = e.target.closest?.('.hchart[data-eq]'); return el && EQ.has(el.dataset.eq) ? el : null; };
 const scoreOf = p => p.snap?.score ?? (String(p.note || '').match(/(?:оценка|сила) (\d+)/)?.[1] ?? '—');
-const journalData = () => hooks.jMode() === 'shared' ? hooks.SJ() : (hooks.BP().where === 'server' ? hooks.SB_MINE() : hooks.J());
+const journalData = (mode = hooks.jMode()) => mode === 'shared' ? hooks.SJ() : (hooks.BP().where === 'server' ? hooks.SB_MINE() : hooks.J());
 // ▲/▼ chip for a change: sign and arrow carry the meaning, colour only reinforces it
 const deltaChip = (d, unit, tip) => !isFinite(d) || Math.abs(d) < 0.005 ? '' :
   `<span class="dchip ${d > 0 ? 'pos' : 'neg'}" title="${tip}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)}${unit}</span>`;
@@ -329,8 +330,8 @@ function renderJournalNow() {
   const lately = recR != null && st.n >= 25 ? `Последние 20 сделок: ${rr(recR)}. ` : '';
   const trend = st.n >= 25 && recR != null && st.expR != null ? deltaChip(recR - st.expR, 'R', `последние 20 сделок: ${rr(recR)}`) : '';
   // the balance counts closed trades only: with positions open, what it would be if they closed now stands under it
-  const openU = D.open.reduce((a, p) => a + openPnl(p).u, 0);
-  const withOpen = !D.open.length ? '' : `<div class="hopen" title="Баланс, если закрыть открытые позиции по последней цене, после комиссий">С открытыми <b class="num">$${money(D.balance + openU)}</b><span class="num ${cl(openU)}">${usd(openU)}</span></div>`;
+  const openU = D.open.reduce((a, p) => a + openPnl(p).u, 0), openIds = D.open.map(p => p.id).join();
+  const withOpen = !D.open.length ? '' : `<div class="hopen" title="Баланс, если закрыть открытые позиции по последней цене, после комиссий">С открытыми <b class="num" data-pl="${openIds}" data-plk="bal" data-b="${D.balance}">$${money(D.balance + openU)}</b><span class="num ${cl(openU)}" data-pl="${openIds}" data-plk="u">${usd(openU)}</span></div>`;
   if ($('#jcards .jwait .wv')) dataIn($('#jcards'), $('#jopen'), $('#jclosed'));
   $('#jcards').innerHTML =
     `<div class="hero">
@@ -350,9 +351,10 @@ function renderJournalNow() {
      </div>
      ${st.n ? `<div class="statrow">
        ${card('Сделок', st.n.toLocaleString('ru') + (more ? '+' : ''), `открыто ${D.open.length} из ${slots}`, '', (cutN ? `Всего закрыто ${st.n + cutN}, в браузере хранятся последние ${JMAX}. ` : more ? `Показаны последние ${st.n}: числа ниже графика — по ним, баланс и итог — по всем. ` : '') + 'Сколько сделок закрыто за всё время и сколько позиций открыто сейчас из возможных')}
-       ${card('Винрейт', st.wr == null ? '—' : st.wr.toFixed(0) + '%', `${st.win} в плюс · ${st.loss} в минус`, '', 'Доля прибыльных сделок')}
+       ${st.n < 10 ? card('Винрейт', `${st.win} из ${st.n}`, 'для процента мало сделок', '', 'Сколько сделок закрылось в плюс. Доля в процентах появится с десятой сделки: по нескольким она ничего не говорит')
+         : card('Винрейт', st.wr.toFixed(0) + '%', `${st.win} в плюс · ${st.loss} в минус`, '', 'Доля прибыльных сделок')}
        ${card(ph ? 'Средний' : 'Средний результат', rr(st.expR) + trend, other ? `у общего бота ${rr(other.expR)}` : 'на сделку', cl(st.expR), lately + 'Средний итог сделки в R после комиссий. R — риск одной сделки: сумма, которую она теряет, если сработал стоп; +1R — заработали столько же. Больше 0 — у стратегии есть преимущество. Главная цифра журнала')}
-       ${card('Profit factor', st.pf == null ? '—' : st.pf.toFixed(2), 'прибыли / убытки', '', 'Сумма прибылей, делённая на сумму убытков. Больше 1 — в плюсе')}
+       ${card('Profit factor', st.pf == null || st.n < 10 ? '—' : st.pf.toFixed(2), st.n < 10 ? 'мало сделок' : 'прибыли / убытки', '', 'Сумма прибылей, делённая на сумму убытков. Больше 1 — в плюсе')}
        ${card(ph ? 'Комиссии' : 'Комиссии и заём', usd(-st.fees), `до них ${usd(st.gross)}`, '', 'Сколько забрала биржа: комиссия и проценты за заём под шорты и плечо. Если это больше прибыли до них — стратегия работает на биржу')}
        ${card('Просадка', st.maxDD.toFixed(1) + '%', 'максимальная', '', `Наибольший баланс — $${money(peakOf(D))}. ` + 'Самое большое падение баланса от предыдущего пика, а не от старта. На графике баланса оно подсвечено')}
      </div>` : ''}`;
@@ -365,10 +367,10 @@ function renderJournalNow() {
   $('#jopenN').textContent = `· ${D.open.length} из ${slots}`;
   const now = Date.now();
   $('#jopen').innerHTML = D.open.map(p => {
-    const last = p.last ?? p.entry, {u, risk} = openPnl(p);
+    const last = pxNow(p), {u, risk} = openPnl(p), pl = k => ` data-pl="${p.id}" data-plk="${k}"`;
     return `<tr tabindex="0" class="row" data-kind="open" data-id="${p.id}" title="Открыть карточку позиции"><td>${dt(p.time)} <span class="faint">${dur(now - p.time)}</span></td><td>${coin(p.sym)}</td>
-      <td class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</td><td>${fp(p.entry)}</td><td>${fp(last)}</td><td class="hm">$${(p.qty * p.entry).toFixed(0)}</td><td class="hm">${fp(p.tp)}</td><td class="hm">${fp(p.sl)}</td>
-      <td class="${cl(u)}">${usd(u)}</td><td class="${cl(u)}">${rr(risk ? u / risk : null)}</td><td>${scoreOf(p)}</td>
+      <td class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</td><td>${fp(p.entry)}</td><td${pl('last')}>${fp(last)}</td><td class="hm">$${(p.qty * p.entry).toFixed(0)}</td><td class="hm">${fp(p.tp)}</td><td class="hm">${fp(p.sl)}</td>
+      <td class="${cl(u)}"${pl('u')}>${usd(u)}</td><td class="${cl(u)}"${pl('r')}>${rr(risk ? u / risk : null)}</td><td>${scoreOf(p)}</td>
       <td class="jx">${jMode === 'mine' ? `<button data-close="${p.id}"${p.closeReq ? ' disabled' : ''} title="Закрыть позицию по рынку">${p.closeReq ? 'закрывается…' : 'Закрыть'}</button>` : ''}</td>
       <td class="jm2" title="Открыта ${dt(p.time)}"><span>вход ${fp(p.entry)}</span> <span>тейк ${fp(p.tp)}</span> <span>стоп ${fp(p.sl)}</span> <span>$${Math.round(p.qty * p.entry).toLocaleString('ru')}</span> <span>сила ${scoreOf(p)}</span> <span>${dur(now - p.time)}</span></td></tr>`;
   }).join('') || `<tr><td colspan="13" class="mute">Позиций нет${shared || D.on !== false ? '<span class="jw-w"> — бот ждёт подтверждённого сигнала</span>' : ''}. ${idleIn ? idle : ''}</td></tr>`;
@@ -389,12 +391,13 @@ const durW = ms => dur(ms).replace(/^([\d.]+?)(?:\.0)?([а-я])$/, (_, n, u) => 
 let tcard = null, zmT = null, cardReq = 0; // {d, opts}; the trade chart's zoom controls; the open card's request for candles
 let cardLoad = null, cardSlow = 0;
 // ids — the list the trade was opened from, in its order: «Предыдущая / следующая» in the card (owner 23.12)
-function openTrade(kind, id, ids) {
-  const S = hooks.S(), SJ = hooks.SJ(), jMode = hooks.jMode();
-  const D = journalData();
+// mode — whose journal, when the trade is opened outside it (the coin's card, the full screen)
+function openTrade(kind, id, ids, mode) {
+  const S = hooks.S(), SJ = hooks.SJ(), jMode = mode || hooks.jMode();
+  const D = journalData(jMode); if (!D) return;
   const raw = (kind === 'open' ? D.open : D.closed).find(x => String(x.id) === String(id));
   // find: where this position is now — still open, closed by the bot, or in neither list; null — the journal isn't here to say
-  const at = L => L.find(x => String(x.id) === String(id)), find = () => { const N = hooks.jMode() === jMode && journalData(); return N ? {open:at(N.open), closed:at(N.closed)} : null; };
+  const at = L => L.find(x => String(x.id) === String(id)), find = () => { const N = (mode || hooks.jMode() === jMode) && journalData(jMode); return N ? {open:at(N.open), closed:at(N.closed)} : null; };
   if (raw) showTrade(raw, {isOpen:kind === 'open', find, who:jMode === 'shared' ? 'общий бот' : 'мой бот', set:jMode === 'shared' ? SJ.settings : S, nav:ids && {id, ids, go:x => openTrade(kind, x, ids)}});
 }
 let cardNav = null;   // {id, ids, go}: the list under the open card
@@ -410,7 +413,7 @@ function navShow(nav) {
 // find — for an open position: follow it while the card is open (liveTrade); was {card, net} — the same card a moment ago, when the
 // position was open: its chart stays in place and the result counts on from what it showed
 async function showTrade(raw, {isOpen, who, set: fallback, nav, find, was}) {
-  liveStop(); navShow(nav);
+  liveStop(); rpStop(true); navShow(nav);
   const x = isOpen ? raw : M.normTrade(raw);
   const set = x.snap?.settings || fallback;
   const tf = x.snap?.settings?.tf || tfOf(x.tfms) || set.tf, tfms = TFMS[tf];
@@ -425,38 +428,43 @@ async function showTrade(raw, {isOpen, who, set: fallback, nav, find, was}) {
   $('#tcCap').textContent = x.snap?.study ? `${tfR} · канал для сравнения: ${METHOD_NAME[set.method]} ${set.N} / ${set.k}` : `${tfR} · канал на настройках, с которыми бот входил: ${METHOD_NAME[st0.method]} ${st0.N} / ${st0.k}`;
   $('#tcOutT').textContent = isOpen ? 'сейчас' : 'выход';
   // aside: the result first (PnL and R), where the price stands between the stop and the take, then the numbers in groups
-  const last = isOpen ? (x.last ?? x.entry) : x.exit, risk = x.risk || Math.abs(x.entry - x.sl) * x.qty;
+  const last = isOpen ? pxNow(x) : x.exit, risk = x.risk || Math.abs(x.entry - x.sl) * x.qty;
   // a closed trade shows what was recorded (normTrade fills old records): its fee holds the interest on the loan (fin) too.
   // Counted here anew, the card of a short or a leveraged long left the loan out — its PnL and R were above the table's row
   // while the line under them said «комиссия и заём»
   const openAt = p => { const gross = sg * (p - x.entry) * x.qty, fee = (x.entry + p) * x.qty * M.FEE; return {gross, fee, net:gross - fee}; };
   const {gross, fee, net} = isOpen ? openAt(last) : {gross:x.gross, fee:x.fee, net:x.pnl};
-  const pct = v => { const p = (v / x.entry - 1) * 100; return (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toFixed(2) + '%'; };
+  // in the trade's own direction: a take is always «+», a stop «−», for a SHORT too — as their colours say
+  const pct = v => { const p = sg * (v / x.entry - 1) * 100; return (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p).toFixed(2) + '%'; };
   // key: data-v, the numbers an open position's card keeps moving (paint below)
   const tile = (k, v, c = '', sub = '', key = '') => `<div><span>${k}</span><b class="${c}"${key && ` data-v="${key}"`}>${v}</b>${sub ? `<i${key && ` data-v="${key}Sub"`}>${sub}</i>` : ''}</div>`;
   const group = (h, tiles) => `<h4>${h}</h4><div class="ttiles">${tiles}</div>`;
   // the stop is 0 and the take 1 for either side, so the bar always reads «risk on the left, reward on the right»
   const at = p => (clamp((p - x.sl) / (x.tp - x.sl), 0, 1) * 100).toFixed(1), pe = at(x.entry), pc = at(last), mv = sg * (last - x.entry);
   const nowW = isOpen ? 'сейчас' : 'выход';
+  const far = (v, p) => Math.max(0, (v === x.tp ? sg : -sg) * (v / p - 1) * 100).toFixed(2) + '%';   // an open position: how far the price has to go
   const pathTxt = p => `Цена между стопом и тейком: вход ${fp(x.entry)}, ${nowW} ${fp(p)} (${pct(p)}), стоп ${fp(x.sl)}, тейк ${fp(x.tp)}`;
   $('#tcOut').className = 'dot ' + (cl(isOpen ? net : x.pnl) || '');
   $('#mhero').innerHTML = `<div class="thero">
-    <div class="thero-k">${isOpen ? 'PnL сейчас<span data-v="st"></span>' : 'PnL после комиссий'}</div>
+    <div class="thero-k">${isOpen ? 'PnL сейчас<span data-v="st"></span>' : 'PnL после комиссий<span data-v="st"></span>'}</div>
     <div class="thero-v"><b class="${cl(net)}" data-v="net">${usd(net)}</b><span class="${cl(net)}" data-v="r">${rr(!isOpen && x.r != null ? x.r : risk ? net / risk : null)}</span></div>
     <div class="thero-s">до комиссий <b data-v="gross">${usd(gross)}</b> · ${x.fin ? 'комиссия и заём' : 'комиссия'} <b data-v="fee">${usd(-fee)}</b>${x.fin ? ` (заём ${usd(-x.fin)})` : ''}</div>
     <div class="tpath" role="img" data-v="path" aria-label="${pathTxt(last)}">
       <div class="tpath-bar"><i class="${cl(mv)}" data-v="bar" style="left:${Math.min(pe, pc)}%;width:${Math.abs(pc - pe).toFixed(1)}%"></i><b class="te" style="left:${pe}%"></b><b class="tc ${cl(mv)}" data-v="dot" style="left:${pc}%"></b></div>
-      <div class="tpath-l"><span>стоп <b class="neg">${pct(x.sl)}</b></span><span>${nowW} <b class="${cl(mv)}" data-v="pct">${pct(last)}</b></span><span>тейк <b class="pos">${pct(x.tp)}</b></span></div>
+      <div class="tpath-l"><span>${isOpen ? 'до стопа' : 'стоп'} <b class="neg" data-v="toSl">${isOpen ? far(x.sl, last) : pct(x.sl)}</b></span><span><span data-v="nowW">${nowW}</span> <b class="${cl(mv)}" data-v="pct">${pct(last)}</b></span><span>${isOpen ? 'до тейка' : 'тейк'} <b class="pos" data-v="toTp">${isOpen ? far(x.tp, last) : pct(x.tp)}</b></span></div>
     </div>
   </div>`;
   if (was) countUp($('#mhero [data-v=net]'), was.net, net, usd);
-  let html = group('Цены', tile('Вход', px(x.entry)) + tile(isOpen ? 'Сейчас' : 'Выход', px(last), cl(mv), pct(last), 'now')
+  let html = group('Цены', tile('Вход', px(x.entry)) + tile(isOpen ? 'Сейчас' : 'Выход', px(last), cl(mv), pct(last), isOpen ? 'now' : '')
     + tile('Тейк', px(x.tp), 'pos', pct(x.tp)) + tile('Стоп', px(x.sl), 'neg', pct(x.sl)));
   html += group('Сделка', tile('Открыта', dtW(x.time))
     + (isOpen ? tile('В сделке', durW(Date.now() - x.time), '', '', 'hold') : tile('Закрыта', dtW(x.tclose)) + tile('Длительность', durW(x.hold)) + tile('Причина выхода', x.reason || '—', x.reason === 'тейк' ? 'pos' : x.reason === 'стоп' ? 'neg' : '')));
+  // the stop's risk below the profile's: the position met the balance's share a slot may take (math.js planEntry), said in words
+  const want = (st0.risk ?? 0) * 100, rp0 = x.snap?.riskPct, capped = !st0.fixedRisk && want > 0 && rp0 > 0 && rp0 < want * 0.95;
   html += group('Размер и риск', tile('Позиция', usd(x.entry * x.qty, false)) + tile('Монет', (+x.qty).toLocaleString('ru', {maximumFractionDigits: x.qty >= 100 ? 0 : x.qty >= 1 ? 2 : 6}).replace(',', '.'))
     + tile('Риск (1R)', usd(risk, false), '', x.snap?.riskPct ? `${x.snap.riskPct.toFixed(2)}% баланса` : '') + (x.snap?.lev ? tile('Плечо', x.snap.lev.toFixed(2) + '×') : '')
-    + tile(x.fin ? 'Комиссия и заём' : 'Комиссия', usd(-fee), '', '', 'fee2') + tile('Комиссия в R', risk ? '−' + (fee / risk).toFixed(2) + 'R' : '—', '', '', 'feeR'));
+    + tile(x.fin ? 'Комиссия и заём' : 'Комиссия', usd(-fee), '', '', isOpen ? 'fee2' : '') + tile('Комиссия в R', risk ? '−' + (fee / risk).toFixed(2) + 'R' : '—', '', '', isOpen ? 'feeR' : ''))
+    + (capped ? `<p class="tc-cap1">В профиле риск ${+want.toFixed(2)}%, а вышло ${rp0.toFixed(2)}%: стоп близко, и позиция упёрлась в свой предел — ${(x.snap.lev * 100).toFixed(0)}% баланса на одну сделку.</p>` : '');
   // «why the bot entered» goes under the chart on a wide screen (it was empty there, and the numbers above it now fit the
   // screen) and after the numbers on a narrow one (#mwhy's grid area): the signal's parts on the left, the reading on the right
   let why = `<h4>Почему бот вошёл</h4>`;
@@ -520,27 +528,69 @@ async function showTrade(raw, {isOpen, who, set: fallback, nav, find, was}) {
         d2.R = rsi(d2.c); me.d = d2; T.i0 += k; T.i1 += k; for (const L of lines) L.i0 += k; me.opts.hoverI = null; drawCardSoon();
       } catch { me.wait = Date.now() + 10e3; } finally { me.busy = false; }
     }});
-    ready(); drawCard(); live?.go(d.c[d.c.length - 1]);   // the candles are newer than the bot's last price
+    ready(); drawCard(); if (live) { pxSay(x.sym, d.c[d.c.length - 1], true); live.go(pxNow(x)); }   // the candles are newer than the bot's last price
   } catch (e) {
     if (req !== cardReq || quiet) return;   // quiet: what is on screen stays
     ready(); W.classList.add('err'); const m = netErr(e); $('#tcvNote').textContent = m[0].toUpperCase() + m.slice(1) + '.';
   }
   };
   cardLoad(!!tcard);
-  if (!isOpen || !find) return;
   // an open position: every number that depends on the price, at the price p
   const q = k => /** @type {HTMLElement} */ (document.querySelector(`#modal [data-v="${k}"]`));
-  const put = (k, t, c = null) => { const e = q(k); if (e.textContent !== t) e.textContent = t; if (c !== null && e.className !== c) e.className = c; };
+  const put = (k, t, c = null) => { const e = q(k); if (!e) return; if (e.textContent !== t) e.textContent = t; if (c !== null && e.className !== c) e.className = c; };
   const paint = p => {
     const v = openAt(p), c = cl(v.net), m = cl(sg * (p - x.entry)), a = at(p), B = q('bar').style;
     put('net', usd(v.net), c); put('r', rr(risk ? v.net / risk : null), c); put('gross', usd(v.gross)); put('fee', usd(-v.fee)); put('fee2', usd(-v.fee));
-    put('feeR', risk ? '−' + (v.fee / risk).toFixed(2) + 'R' : '—'); put('pct', pct(p), m); put('now', px(p), m); put('nowSub', pct(p));
+    put('feeR', risk ? '−' + (v.fee / risk).toFixed(2) + 'R' : '—'); put('pct', pct(p), m); put('now', px(p), m); put('nowSub', pct(p)); if (isOpen) { put('toSl', far(x.sl, p)); put('toTp', far(x.tp, p)); }
     q('bar').className = m; B.left = Math.min(+pe, +a) + '%'; B.width = Math.abs(+a - +pe).toFixed(1) + '%'; q('dot').className = 'tc ' + m; q('dot').style.left = a + '%';
     $('#tcOut').className = 'dot ' + c;
     return v.net;
   };
+  acts({x, sg, tf, who, isOpen, paint, put, st0});
+  if (!isOpen || !find) return;
   liveTrade({x, tf, sg, from:last, find, paint, rest:p => { put('hold', durW(Date.now() - x.time)); q('path').setAttribute('aria-label', pathTxt(p)); }, note:t => put('st', t),
     closed:(c, shown) => showTrade(c, {isOpen:false, who, set:fallback, nav, was:{card:tcard, net:openAt(shown).net}})});
+}
+// ---------- what a trade's card can do: show the trade on the big chart, play it again, share it ----------
+let ACT = null, rp = null;   // the open card's trade; the replay that runs: {raf, end}
+function acts(a) {
+  ACT = a; $('#tcPlay').classList.toggle('hidden', a.isOpen); $('#tcShare').classList.toggle('hidden', a.isOpen);
+  $('#tcBig').classList.toggle('hidden', !hooks.onChart); playBtn(false);
+}
+const playBtn = on => { const b = $('#tcPlay'); b.setAttribute('aria-pressed', String(on)); b.querySelector('use').setAttribute('href', on ? '#i-x' : '#i-play'); b.querySelector('span').textContent = on ? 'Стоп' : 'Повтор'; };
+const ready = () => { if (tcard) return true; toast('Свечи ещё загружаются', 'Попробуйте через пару секунд.', 'info'); return false; };
+// «Повтор»: the card's own chart, bar and result go through the trade from the entry to the exit; the recorded result comes back at the end
+function rpStop(quiet) {
+  if (!rp) return;
+  const r = rp; rp = null; cancelAnimationFrame(r.raf); playBtn(false);
+  if (tcard) tcard.rp = null;
+  if (quiet) return;
+  $('#mhero').innerHTML = r.hero; $('#tcOut').className = r.dot; drawCard();
+}
+function rpPlay() {
+  if (rp) return rpStop();
+  if (!ready()) return;
+  const {x, sg, paint, put} = ACT, me = tcard, T = me.T, R = replayOf(me.d, x, T.i0, T.i1), seen = me.geo?.seen;
+  rp = {raf:0, hero:$('#mhero').innerHTML, dot:$('#tcOut').className}; playBtn(true); put('nowW', 'сейчас');
+  if (isPhone()) $('#tcvW').scrollIntoView({block:'nearest', behavior:'smooth'});
+  let t0 = 0, drawn = null;
+  const step = t => {
+    if (tcard !== me) return rpStop(true);   // older candles moved the bars: the card's own numbers are re-read at the next play
+    t0 ||= t; const e = t - t0; if (e >= R.total) return rpStop();
+    const f = R.play(e);
+    if (f.p !== drawn) { drawn = f.p; paint(f.p); }
+    put('st', dtW(f.t));
+    me.rp = {...f, seen, T:{...T, i1:f.i, out:f.p, win:sg * (f.p - x.entry) > 0, grow:f.grow, flash:f.flash}}; drawCard();
+    rp.raf = requestAnimationFrame(step);
+  };
+  rp.raf = requestAnimationFrame(step);
+}
+const shareLoad = lazy(q => import('./share.js' + q));
+async function shareTrade() {
+  if (!ready()) return;
+  rpStop(); const a = ACT, card = tcard;
+  try { (await shareLoad()).openShare({...a, card:{...card, fee:M.FEE}, zone:tradeZone, tags:tradeTags}); }
+  catch (e) { console.warn(e); toast('Окно не открылось', 'Проверьте интернет и попробуйте ещё раз.', 'bad'); }
 }
 // The card of an open position is live: the price of its coin as it trades moves the result, the bar between the stop and the take and
 // the chart's last candle together, one glide of --dur-2 per price; without a stream they follow the bot's price, once a minute. When
@@ -565,6 +615,7 @@ function liveTrade({x, tf, sg, from, find, paint, rest, note, closed}) {
     raf = requestAnimationFrame(step);
   };
   const feed = livePx(x.sym, tf, k => {
+    pxSay(x.sym, k.c);   // the rows and the balance under the card follow the same price
     const C = tcard, d = C?.d, n = d ? d.t.length - 1 : -1;
     if (d && k.t > d.t[n]) {
       if (C.fin !== d.t[n] || k.t > d.t[n] + C.tfms) { if (Date.now() - gapAt > 60e3) { gapAt = Date.now(); cardLoad(true); } }   // the last candle's end or whole candles were missed
@@ -587,7 +638,7 @@ function liveTrade({x, tf, sg, from, find, paint, rest, note, closed}) {
     const f = find();
     if (f?.closed) return closed(f.closed, shown);
     const gone = f && !f.open;
-    if (gone) feed.close(); else if (f && !feed.live()) go(f.open.last ?? x.entry);
+    if (gone) feed.close(); else if (f && !feed.live()) go(pxNow(f.open));
     rest(shown);
     note(gone ? 'позиции уже нет в журнале' : hit ? `${hit} задет, бот закрывает` : feed.live() ? 'вживую' : 'обновляется раз в минуту');
   };
@@ -596,11 +647,12 @@ function liveTrade({x, tf, sg, from, find, paint, rest, note, closed}) {
 }
 // the trade on the chart: under the candles — what it could win and lose from the entry to the exit, and the three lines…
 function tradeZone(g, G, T) {
-  const x0 = G.X(T.i0), x1 = G.X(T.i1), y = v => G.Y(v);
+  const x0 = G.X(T.i0), x1 = G.X(T.i1), y = v => G.Y(v), lx = T.grow == null ? x1 : x0 + (G.W - G.padR - x0) * T.grow;   // a replay: the lines are drawn first, the zone follows the candles
   g.save(); g.beginPath(); g.rect(G.padL, 0, G.W - G.padL - G.padR, G.H); g.clip();
   g.globalAlpha = 0.08; for (const [v, c] of [[T.tp, PC.lo], [T.sl, PC.up]]) { g.fillStyle = c; g.fillRect(x0, Math.min(y(T.entry), y(v)), Math.max(1, x1 - x0), Math.abs(y(v) - y(T.entry))); }
-  const line = (v, c, dash, a, a0 = x0, a1 = x1) => { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = 1; g.setLineDash(dash); g.beginPath(); g.moveTo(a0, y(v)); g.lineTo(a1, y(v)); g.stroke(); };
+  const line = (v, c, dash, a, a0 = x0, a1 = lx) => { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = 1; g.setLineDash(dash); g.beginPath(); g.moveTo(a0, y(v)); g.lineTo(a1, y(v)); g.stroke(); };
   line(T.tp, PC.lo, [4, 4], 1); line(T.entry, boardColors().text, [], 0.6); line(T.sl, PC.up, [4, 4], 1);
+  if (T.flash) { g.lineWidth = 2; g.shadowColor = PC.acc; g.shadowBlur = 10 * T.flash; line(T.tp, PC.acc, [], T.flash); g.shadowBlur = 0; }   // the take reached: one short gold flash
   for (const L of T.lines) line(L.v, boardColors().mute, [2, 4], 1, G.X(L.i0));
   g.restore();
 }
@@ -623,7 +675,8 @@ function drawCard() {
   const ph = isPhone(), T = tcard.T, C = boardColors(), tag = (v, w, col) => ({v, text:(ph ? '' : w + ' ') + px(v), col});
   Object.assign(tcard.opts, {noPrice:true, noTip:zmT.held(), yRange:tcard.yr, tipLine:ph || matchMedia('(pointer:coarse)').matches, tags:[tag(T.tp, 'тейк', PC.lo), tag(T.entry, 'вход', C.text), tag(T.sl, 'стоп', PC.up), ...T.lines.filter(L => L.tag).map(L => tag(L.v, L.tag, C.mute))],
     board:{...boardFonts(), size:ph ? 10 : 11, gut:52, card:{...C, mid:true}}});
-  tcard.geo = renderChart($('#tcv'), tcard.d, tcard.opts);
+  const R = tcard.rp;
+  tcard.geo = renderChart($('#tcv'), R ? R.d : tcard.d, !R ? tcard.opts : {...tcard.opts, hoverI:null, fitY:[...tcard.opts.fitY, ...(R.seen ? [R.seen.lo, R.seen.hi] : [])], under:(g, G) => tradeZone(g, G, R.T), over:(g, G) => tradeTags(g, G, R.T)});
   if (tcard.view && r.from - tcard.N < r.span * 0.25) tcard.old();
   zmT?.sync();   // a new trade opens at its default view: "к последней свече" from the previous one's scrolling must go
 }
@@ -631,7 +684,7 @@ const drawCardSoon = perFrame(() => drawCard());
 let modalBack = null;
 function closeModal() {
   if ($('#modal').classList.contains('hidden')) return;
-  $('#modal').classList.add('hidden'); winClosed($('#modal')); liveStop(); tcard = null; cardReq++;
+  $('#modal').classList.add('hidden'); winClosed($('#modal')); liveStop(); rpStop(true); ACT = null; tcard = null; cardReq++;
   if (modalBack?.isConnected) modalBack.focus({preventScroll:true});
   modalBack = null;
 }
@@ -664,6 +717,8 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('focusout', e => { if (e.target.matches?.('.hchart[data-eq]') && !EQH.sticky) eqHide(e.target); });
 $('#mclose').onclick = closeModal;
+$('#tcPlay').onclick = rpPlay; $('#tcShare').onclick = shareTrade;
+$('#tcBig').onclick = () => { const a = ACT; if (a) hooks.onChart(a.x, a.who, a.tf); };
 $('#mnav').onclick = e => { const b = e.target.closest('[data-mnav]'); if (!b || !cardNav || b.getAttribute('aria-disabled') === 'true') return;
   // a position closed under the open card is no longer in its list: step over it; none left that way — the button is at its end
   const nav = cardNav, d = +b.dataset.mnav; let j = navAt() + d;
@@ -671,10 +726,10 @@ $('#mnav').onclick = e => { const b = e.target.closest('[data-mnav]'); if (!b ||
   b.setAttribute('aria-disabled', 'true'); b.title = 'Дальше в этом списке сделок нет';
 };
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#modal'))) { e.preventDefault(); closeModal(); } });   // not under the profile or a question
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && winTop($('#modal'))) { e.preventDefault(); rp ? rpStop() : closeModal(); } });   // not under the profile or a question
 // Tab stays inside the open card instead of walking the page behind it
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Tab' || $('#modal').classList.contains('hidden')) return;
+  if (e.key !== 'Tab' || !winTop($('#modal'))) return;
   const f = [...$('#modal').querySelectorAll('button, [href], input, select, textarea, canvas, [tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent);
   if (!f.length) return;
   const first = f[0], last = f[f.length - 1], inside = $('#modal').contains(document.activeElement);

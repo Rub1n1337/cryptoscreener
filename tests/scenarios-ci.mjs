@@ -1437,6 +1437,44 @@ scenario('live-trade', async () => {
   ok(await A.evaluate(() => !document.querySelector('#tcvW').matches('.err,.first')), 'the chart stays'); eq(await socks(), 0, 'its stream ended');
   await A.keyboard.press('Escape');
 });
+// one position in every place it is shown: the same price, and a way from each to the others
+scenario('trade-links', async () => {
+  const p = pos('p-1', 'BTCUSDT'), e = p.entry; Object.assign(p, { tp: e * 1.02, sl: e * 0.99, risk: 1, tfms: 144e5, snap: null });
+  const ctx = await context(fakeServer(), { sr_chart: 'BTCUSDT', sr_jmode: 'shared', sr_journal: { balance: 10000, start: 10000, open: [p], closed: [], on: false } });
+  await ctx.addInitScript(() => {
+    window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 1; (window.__ws ||= []).push(this); } send() {} close() { this.readyState = 3; this.onclose?.(); } };
+    window.__px = c => { for (const w of window.__ws) if (w.readyState === 1 && /btcusdt@miniTicker/.test(w.url)) w.onmessage?.({ data: JSON.stringify({ data: { s: 'BTCUSDT', c: String(c) } }) }); };
+  });
+  const A = await tab(ctx), usd = x => (x > 0 ? '+$' : '−$') + Math.abs(x).toFixed(2);
+  await A.waitForSelector('#csig [data-postrade]'); await until(A, () => window.__ws.some(w => w.readyState === 1 && /miniTicker/.test(w.url)), null, 'the prices are followed');
+  const fee = await A.evaluate(() => window.__sr.M.FEE), at = c => usd((c - e) * p.qty - (c + e) * p.qty * fee);
+  await A.evaluate(c => window.__px(c), e * 1.01); await until(A, t => document.querySelector('#csig [data-plk=u]').textContent === t, at(e * 1.01), 'the coin card follows the price');
+  await A.click('#csig [data-postrade]'); await until(A, () => /открытая/.test(document.querySelector('#mtitle').textContent), null, 'the position opens its card, not the shared journal\'s');
+  eq(await A.textContent('#modal [data-v=net]'), at(e * 1.01), 'the same result'); ok(/до тейка/.test(await A.textContent('.tpath-l')), 'the way left');
+  await A.click('#tcBig'); await until(A, () => document.querySelector('#market').classList.contains('bx') && document.querySelector('#modal').classList.contains('hidden'), null, 'the big chart');
+  eq((await ls(A, 'sr_bpanes'))[0].sym, 'BTCUSDT', 'its coin'); await A.waitForTimeout(500);
+  await A.evaluate(id => window.__sr.kit.openPos({ p: { id }, who: 'мой' }), p.id); await until(A, () => !document.querySelector('#modal').classList.contains('hidden'), null, 'the card over the chart');
+  await A.keyboard.press('Escape'); eq(await A.evaluate(() => [document.querySelector('#modal').classList.contains('hidden'), document.querySelector('#market').classList.contains('bx')]), [true, true], 'Escape closes the card alone');
+  await A.evaluate(() => { document.querySelector('#bCollapse').click(); }); await A.waitForTimeout(300); await A.evaluate(() => { location.hash = '#journal'; document.querySelector('.jm[data-m=mine]').click(); });
+  await A.waitForSelector('#jopen tr.row'); await A.evaluate(c => window.__px(c), e * 0.995); await until(A, t => ['#jopen [data-plk=u]', '.hopen [data-plk=u]'].every(s => document.querySelector(s).textContent === t), at(e * 0.995), 'the row and the top agree');
+});
+scenario('trade-replay', async () => {
+  const p0 = PRICE('BTCUSDT'), t0 = Date.now() - 5 * 864e5, x = { id: 't1', sym: 'BTCUSDT', side: 'SHORT', entry: p0, exit: p0 * 0.98, sl: p0 * 1.02, tp: p0 * 0.98, qty: 1, risk: 10, fee: 0.1, fin: 0, gross: 12.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, tclose: t0 + 864e5, snap: null };
+  const A = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10012, start: 10000, open: [], closed: [x], on: false } }));
+  await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jclosed tr.row'); ok(/1 из 1/.test(await A.textContent('.statrow')), 'one trade: no percentage');
+  await A.click('#jclosed tr.row'); await until(A, () => !document.querySelector('#tcvW').matches('.err,.first'), null, 'the chart');
+  const net = () => A.textContent('#modal [data-v=net]'), on = () => A.getAttribute('#tcPlay', 'aria-pressed'); eq(await net(), '+$12.00', 'the recorded result');
+  await A.click('#tcPlay'); await A.waitForTimeout(900); eq(await on(), 'true', 'it plays'); ok(await net() !== '+$12.00', 'the result runs from the entry');
+  await A.keyboard.press('Escape'); eq([await on(), await net(), await A.evaluate(() => document.querySelector('#modal').classList.contains('hidden'))], ['false', '+$12.00', false], 'Escape stops it, the card stays');
+  await A.click('#tcPlay'); await until(A, () => document.querySelector('#tcPlay').getAttribute('aria-pressed') === 'false', null, 'it ends', 20000); eq(await net(), '+$12.00', 'with the recorded result');
+  await A.click('#tcShare'); await until(A, () => !document.querySelector('#shw').classList.contains('hidden'), null, 'the share window');
+  // the files are caught at the link: a real download opens the browser's own window
+  await A.evaluate(() => { window.__f = []; const c = HTMLAnchorElement.prototype.click, u = URL.createObjectURL; let b = null; URL.createObjectURL = x => u.call(URL, b = x); HTMLAnchorElement.prototype.click = function () { this.download ? window.__f.push([this.download, b.type, b.size]) : c.call(this); }; });
+  const got = async (n, ms) => { await until(A, k => window.__f.length === k, n, 'file ' + n, ms); return A.evaluate(() => window.__f.at(-1)); };
+  await A.click('#shwPic'); const pic = await got(1, 5000); ok(/^sigma-radar-BTC-.*\.png$/.test(pic[0]) && pic[2] > 2e4, 'a picture: ' + pic);
+  await A.click('#shwVid'); const vid = await got(2, 40000); ok(/\.(mp4|webm)$/.test(vid[0]) && /^video/.test(vid[1]) && vid[2] > 1e5, 'a video: ' + vid);
+  await A.keyboard.press('Escape'); eq(await A.evaluate(() => ['#shw', '#modal'].map(s => document.querySelector(s).classList.contains('hidden'))), [true, false], 'Escape closes the window alone');
+});
 scenario('full-timeframe', async () => {
   const A = await tab(await context(fakeServer(), { sr_chart: 'BTCUSDT' })), open = async () => { await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#bPanes .bcv'), null, 'the full screen'); await A.waitForTimeout(300); };
   const tf = async () => (await ls(A, 'sr_bpanes'))[0].tf, fold = async () => { await click(A, '#bCollapse'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'folded'); await A.waitForTimeout(300); };

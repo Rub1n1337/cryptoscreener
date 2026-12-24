@@ -48,8 +48,10 @@
 <link rel="modulepreload" href="app/pick.js">
 <link rel="modulepreload" href="app/trades.js">
 <link rel="modulepreload" href="app/live-px.js">
+<link rel="modulepreload" href="app/replay.js">
 <link rel="modulepreload" href="app/journal.js">
 <link rel="modulepreload" href="app/bot.js">
+<link rel="modulepreload" href="app/pos-live.js">
 <link rel="modulepreload" href="app/events.js">
 <link rel="modulepreload" href="app/market.js">
 <link rel="modulepreload" href="app/chart-ch.js">
@@ -944,13 +946,25 @@
   <div class="mbox">
     <div class="mhead"><h2 id="mtitle">—</h2><span class="mute" id="mmeta"></span><span class="mnav hidden" id="mnav" role="group" aria-label="Другие сделки списка"><button data-mnav="-1" aria-label="Предыдущая сделка"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button><button data-mnav="1" aria-label="Следующая сделка"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button></span><button id="mclose" title="Закрыть (Esc)" aria-label="Закрыть карточку"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div class="mgrid">
-      <div class="tc-main"><div class="tc-cap" id="tcCap"></div><div class="cvwrap" id="tcvW"><canvas id="tcv" tabindex="0" aria-label="График сделки. Стрелки — листать, плюс и минус — масштаб"></canvas>
+      <div class="tc-main"><div class="tc-top"><div class="tc-cap" id="tcCap"></div><div class="tc-acts"><button id="tcPlay" aria-pressed="false" title="Сделка ещё раз, свеча за свечой: от входа до выхода. Свечи настоящие, путь внутри свечи — условный"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Повтор</span></button><button id="tcShare" title="Картинка или видео сделки"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg><span>Поделиться</span></button><button id="tcBig" title="Открыть сделку на графике во весь экран"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg><span>На графике</span></button></div></div><div class="cvwrap" id="tcvW"><canvas id="tcv" tabindex="0" aria-label="График сделки. Стрелки — листать, плюс и минус — масштаб"></canvas>
         <div class="cerr" role="status"><b><i></i>Не загрузилось</b><span id="tcvNote"></span><button id="tcvRetry">Повторить</button></div></div>
         <div class="tc-lg"><span><i class="dot"></i>вход</span><span><i class="dot" id="tcOut"></i><span id="tcOutT">выход</span></span><span class="pos"><i class="dsh"></i>тейк</span><span class="neg"><i class="dsh"></i>стоп</span><em class="hint-mouse">колёсико — масштаб · двойной клик — сброс</em><em class="hint-touch">два пальца — масштаб</em></div>
         <div id="mwhy"></div>
       </div>
       <aside class="tc-side"><div id="mhero"></div><div id="maside"></div></aside>
     </div>
+  </div>
+</div>
+
+<!-- a trade as a picture or a video (app/share.js) -->
+<div class="modal hidden" id="shw" role="dialog" aria-modal="true" aria-labelledby="shwT">
+  <div class="mbox shw">
+    <div class="mhead"><h2 id="shwT">Поделиться сделкой</h2><button id="shwX" title="Закрыть (Esc)" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="shw-b"><canvas id="shwC" width="1080" height="1920" role="img" aria-label="Сделка в вертикальном кадре"></canvas>
+      <div class="shw-s"><label class="shw-l"><input type="checkbox" id="shwSum" checked><span>Показывать суммы в долларах</span></label>
+        <button id="shwPic"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg><span>Картинка</span></button>
+        <button class="primary" id="shwVid"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Видео</span></button>
+        <p class="faint" id="shwN" role="status"></p></div></div>
   </div>
 </div>
 
