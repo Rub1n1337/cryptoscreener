@@ -7,7 +7,7 @@ import {CHANGELOG} from './changes.js';
 // shared helpers and the account (wave 1 of docs/PLAN-UNTANGLE-modules.md): account.js awaits the profile at its top level, so
 // everything below, which reads the settings, starts after the profile's newer values are in storage
 import * as CORE from './core.js';
-import {$, SCAN_MS, load, save, PC, pal, fpRaw, coin, usd, cl, hm, dt, dur, base, pair, plainHtml, moneyHtml, toast, api,
+import {$, glide, SCAN_MS, load, save, PC, pal, fpRaw, coin, usd, cl, hm, dt, dur, base, pair, plainHtml, moneyHtml, toast, api,
   beep, money, plural, isPhone, isSheet, placeWas, layoutFix, coinQ, normQ, ago, liveTag, tickLive} from './core.js';
 import * as ACC from './account.js';
 import {LOCKED, KEYS, openAuth} from './account.js';
@@ -390,7 +390,7 @@ function navFill() {
 // «Ещё» is a page like the four beside it (owner 24.12): it comes as a section does, its own tab pressed again goes to its top, and the
 // profile or the bots' window opened from it closes back to it, with the rows read anew
 function navOpen() {
-  if (navOn()) { closeGuard(); return $('#navSheet .navbox').scrollTo({top:0, behavior:'smooth'}); }
+  if (navOn()) { closeGuard(); return $('#navSheet .navbox').scrollTo({top:0, behavior:glide()}); }
   evClose(); closeGuard(); navBack = document.activeElement; navFill();
   $('#navSheet').classList.remove('hidden'); $('#navMore').setAttribute('aria-expanded', 'true');
   CORE.winOpen($('#navSheet'), $('#navSheet .navbox'), navClose, null);
@@ -468,6 +468,8 @@ function applyTheme(t) {
   $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   pal();
   try { drawChart(); drawCard(); if (page === 'journal') renderJournal(); if (btRes) renderBacktest(); } catch {}
+  // the buttons' own soft colour change ran inside the spreading circle: a second motion, and the page's picture drawn anew on each of its frames
+  for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
 }
 const themeNow = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 function setTheme(t, e) {
@@ -559,7 +561,7 @@ window.addEventListener('storage', e => { if (e.key === 'sr_intro' && load('sr_i
 // Keywords are in both languages; a query typed in the wrong keyboard layout ("ыщд" for "sol", layoutFix) is tried as well.
 const focusEl = sel => setTimeout(() => {
   const el = $(sel); if (!el) return;
-  el.scrollIntoView({block:'center', behavior:'smooth'}); el.focus?.({preventScroll:true});
+  el.scrollIntoView({block:'center', behavior:glide()}); el.focus?.({preventScroll:true});
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }, 150);
 // an open drawer of «Мой бот» closes first; unsaved edits in the profile form are asked about, and «Отмена» stays there (false)

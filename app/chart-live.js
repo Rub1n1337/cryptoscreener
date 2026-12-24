@@ -3,6 +3,7 @@
 // markers, liquidations. Loaded by loadLive() in app/chart-pane.js with the first indicator that needs it; install() puts these
 // methods on Pane. Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
+import {glide} from './core.js';
 import {K, C, act, panes, labels, loopOn, clamp, fl, fmtUsd, fmtQty, niceNum, niceStep, rest, TFMS, TFL, BOOK_STEPS, DOM_STEPS, QUIET_SHOW, STATE_SHORT,
   WS, WSF_PUB, WSF_MKT, setActive, openPop, head} from './chart-pane.js';
 
@@ -145,7 +146,7 @@ class Live {
       seen.set(kk, now);
       const pct = (price / m - 1) * 100;
       K.toast(`${K.base(this.sym)}: новая стена ${side === 'ask' ? 'на продажу' : 'на покупку'} $${fmtUsd(grew)}`,
-        `у ${K.fp(price)} (${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% от цены)${v > grew * 1.2 ? `, на уровне теперь $${fmtUsd(v)}` : ''}`, 'warn', () => { setActive(panes.indexOf(this)); this.el.scrollIntoView({behavior:'smooth', block:'center'}); }, 5000, 'Показать');
+        `у ${K.fp(price)} (${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% от цены)${v > grew * 1.2 ? `, на уровне теперь $${fmtUsd(v)}` : ''}`, 'warn', () => { setActive(panes.indexOf(this)); this.el.scrollIntoView({behavior:glide(), block:'center'}); }, 5000, 'Показать');
     }
     for (const [kk, t] of seen) if (now - t > 10 * 6e4) seen.delete(kk);   // one notice per place in 10 minutes, even if the wall flickers
   }

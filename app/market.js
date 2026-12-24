@@ -4,7 +4,7 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
+import {$, glide, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
@@ -167,7 +167,7 @@ function tickFoot() {
 // beyond it «за границей»; left half cheaper than usual, right half dearer. Colour only at the edges (п. 65); a gold ring —
 // a signal the bot would take. The angle comes from the ticker, so a coin keeps its place between scans. A click opens it
 // Live (PLAN-V4-ALIVE п. 1, 08.12): the dots are kept by ticker between scans and only their place, size and colour change, so a
-// moved coin glides to its new place (CSS transition on cx / cy); a coin new to the list fades in; a signal the bot would take that
+// moved coin glides to its new place (radGlide); a coin new to the list fades in; a signal the bot would take that
 // was not there on the last scan sends one ring out. Nothing changed — nothing moves. A scan running turns the sweep once (radSweep)
 const NS = 'http://www.w3.org/2000/svg';
 const RAD_BG = '<circle class="rd-ring" cx="50" cy="50" r="48"/><circle class="rd-band" cx="50" cy="50" r="36"/><circle class="rd-ring" cx="50" cy="50" r="18"/>'
@@ -179,7 +179,7 @@ function radarPaint(svg, list) {
   if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG + (svg.id === 'radSvg' ? RAD_SIG : '');
   const g = svg.querySelector('.rd-dots'), had = new Map([...g.children].map(c => [c.dataset.sym, c]));
   // a first paint, or another timeframe (every coin moves for a reason that is not the market): no fade-ins and no rings
-  const quiet = !had.size || svg._ctx !== scanCtx; svg._ctx = scanCtx;   // new settings (timeframe, top…) = another market: placed, not moved
+  const quiet = !had.size || svg._ctx !== scanCtx; svg._ctx = scanCtx; const glides = !quiet && !noMotion.matches && !document.hidden && svg.getClientRects().length > 0;   // new settings (timeframe, top…) = another market: placed, not moved
   for (const r of list) {
     const pB = clamp(r.pB, -0.3, 1.3), side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * 36, a = radAng(r.sym);
     const x = (50 + side * Math.cos(a) * d).toFixed(1), y = (50 + Math.sin(a) * d).toFixed(1), edge = pB < 0.1 || pB > 0.9;
@@ -190,8 +190,10 @@ function radarPaint(svg, list) {
     else { c = document.createElementNS(NS, 'circle'); c.dataset.sym = r.sym; g.append(c); }   // the hint is #radTip (a native title would show a second one)
     const cls = (pB < 0.1 ? 'rd-lo' : pB > 0.9 ? 'rd-hi' : 'rd-mid') + (sig ? ' rd-sig' : ''), isNew = !c.hasAttribute('cx');
     if ((c.getAttribute('class') || '').replace(' rd-new', '') !== cls) c.setAttribute('class', cls + (isNew && !quiet ? ' rd-new' : ''));
-    if (c.getAttribute('cx') !== x) c.setAttribute('cx', x);
-    if (c.getAttribute('cy') !== y) c.setAttribute('cy', y);
+    const x0 = c.getAttribute('cx'), y0 = c.getAttribute('cy');
+    if (x0 !== x) c.setAttribute('cx', x);
+    if (y0 !== y) c.setAttribute('cy', y);
+    if (glides && !isNew && (x0 !== x || y0 !== y)) radGlide(c, x0 - x, y0 - y);
     // the big radar's dots are smaller than an enlarged small one's (canvas MarketRadarWin, RadarPhone): with 150 coins they stay apart
     const R = svg.id !== 'radSvg' ? [2.6, 2.1, 1.5] : isPhone() ? [1.8, 1.25, 1] : [1.25, 0.95, 0.65];
     c.setAttribute('r', R[sig ? 0 : edge ? 1 : 2]);
@@ -199,6 +201,9 @@ function radarPaint(svg, list) {
   }
   had.forEach(c => c.remove());   // gone from the list (filters of the scan, a coin delisted)
 }
+// from its old place to the new one by `translate`: as a change of cx / cy the whole radar was drawn anew on every frame (150 coins:
+// 400 ms of the page's work a time, 60 this way). `translate`, not `transform`: it stands outside the big radar's `scale`
+function radGlide(c, dx, dy) { c.animate({translate:[`${dx}px ${dy}px`, '0px 0px']}, {duration:700, easing:'cubic-bezier(.2,.8,.2,1)'}); }
 function radPing(g, x, y) {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;   // the ring is motion only: with «reduce motion» it would stand still for 2 s
   const p = document.createElementNS(NS, 'circle'); p.setAttribute('class', 'rd-ping'); p.setAttribute('cx', x); p.setAttribute('cy', y); p.setAttribute('r', '2.6');
@@ -1149,8 +1154,8 @@ function cardSrc(st) {
 function showOb() {
   if (bexp) setExp(false, true);
   if (cmode !== 'ob') setCmode('ob');
-  if (document.body.classList.contains('sheet')) $('#cpanel').scrollTo({top:0, behavior:'smooth'});
-  else scrollTo({top:Math.max(0, $('#cpanel').getBoundingClientRect().top + scrollY - 72), behavior:'smooth'});
+  if (document.body.classList.contains('sheet')) $('#cpanel').scrollTo({top:0, behavior:glide()});
+  else scrollTo({top:Math.max(0, $('#cpanel').getBoundingClientRect().top + scrollY - 72), behavior:glide()});
 }
 // «Развернуть»: the market at full width is the live charts' workspace — 1 / 2 / 4 charts (a phone: up to 2) and their coin
 // list; the card's chart is its active chart. It has its own history entry (on a phone it takes the sheet's), so Back folds it.
@@ -1324,7 +1329,7 @@ const marketInView = () => hooks.page() === 'market' && !document.hidden;
 export function tgSettings() {
   if (hooks.page() !== 'journal') go('journal');
   $('.jm[data-m="mine"]')?.click();
-  requestAnimationFrame(() => { const t = $('#btg'); if (t?.getClientRects().length) { t.scrollIntoView({block:'center', behavior:'smooth'}); t.querySelector('button')?.focus({preventScroll:true}); } });
+  requestAnimationFrame(() => { const t = $('#btg'); if (t?.getClientRects().length) { t.scrollIntoView({block:'center', behavior:glide()}); t.querySelector('button')?.focus({preventScroll:true}); } });
 }
 export function start(h) {
 hooks = h;
@@ -1554,7 +1559,7 @@ document.querySelectorAll('.card[data-cf]').forEach(c => {
     const k = c.dataset.cf, on = c.classList.contains('on');
     $('#fz').value = !on && (k === 'lo' || k === 'hi') ? k : '';
     document.querySelector(`#flseg [data-fl="${!on && (k === 'sig' || k === 'sq') ? k : ''}"]`).click();
-    if (!on && isPhone()) $('.tpanel').scrollIntoView({block:'start', behavior:'smooth'});
+    if (!on && isPhone()) $('.tpanel').scrollIntoView({block:'start', behavior:glide()});
   };
   c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } };
 });

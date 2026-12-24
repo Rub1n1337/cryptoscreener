@@ -329,8 +329,10 @@ function grab(box, head, close, when = () => true) {
   const up = e => {
     if (e.pointerId !== id) return; id = null;
     const fast = dy > 24 && dy / (performance.now() - t0) > .6;
-    box.style.transition = ''; box.style.transform = '';
-    if (dy > Math.min(140, box.offsetHeight / 3) || fast) close();
+    box.style.transition = '';
+    if (dy <= Math.min(140, box.offsetHeight / 3) && !fast) { box.style.transform = ''; return; }
+    // closed by the finger: the sheet fades where it was let go. Put back at once, it ran up again while it was leaving
+    close(); setTimeout(() => { box.style.transform = ''; }, LV_MS + 100);
   };
   head.addEventListener('pointerdown', down);
   head.addEventListener('pointermove', move);
@@ -341,6 +343,7 @@ function grab(box, head, close, when = () => true) {
 // and not by a transition of `display`: Firefox has none, and every window vanished there in one frame (24.12). fadeWin(el): once
 // per window. An observer runs before the next paint, so nothing blinks between
 const LV_MS = 160, noMotion = matchMedia('(prefers-reduced-motion:reduce)');
+const glide = () => noMotion.matches ? 'instant' : 'smooth';   // a scroll asked for by the code: app.css can't stop it for «reduce motion»
 function fadeWin(el) {
   const byOpen = el.matches('.evp, .guard, .mkp, .bside'), shown = () => byOpen ? el.classList.contains('open') : !el.classList.contains('hidden');
   let was = shown(), t = 0;
@@ -555,5 +558,5 @@ function tickLive() {
   });
 }
 
-export {$, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
+export {$, glide, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
   money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, PAIRS, KST, klines, pool, slots, esc, sleep, beep, ask, winOpen, winClosed, winTop, fadeWin, LV_MS, noMotion, grab, start, startTips};

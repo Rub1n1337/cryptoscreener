@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, glide, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
@@ -437,7 +437,7 @@ async function importByLink() {
   const t = await ask({title:'Добавить профиль по ссылке', text:'Вставьте ссылку, которой с вами поделились.', ok:'Продолжить', input:{placeholder:'https://…#p=…'}});
   if (!t?.trim()) return;
   const r = parseShared(t);
-  if (r.error) toast('Не получилось добавить профиль', r.error, 'warn'); else { showImport(r.p); $('#pimp').scrollIntoView({block:'nearest', behavior:'smooth'}); }
+  if (r.error) toast('Не получилось добавить профиль', r.error, 'warn'); else { showImport(r.p); $('#pimp').scrollIntoView({block:'nearest', behavior:glide()}); }
 }
 // ---------- my bot: panel ----------
 let editId = null;
@@ -1153,7 +1153,7 @@ $('#bhero').onclick = $('#bwhy').onclick = e => {
   if (k === 'on') setOn(true);
   if (k === 'off') setOn(false);
   if (k === 'server') setWhere('server');
-  if (k === 'prof') { $('#bprof').open = true; save('sr_bprof', true); $('#bprof').scrollIntoView({block:'start', behavior:'smooth'}); }
+  if (k === 'prof') { $('#bprof').open = true; save('sr_bprof', true); $('#bprof').scrollIntoView({block:'start', behavior:glide()}); }
   if (k === 'mkt') {   // the market tab switches to the profile's timeframe and channel, so its signals are the ones the bot weighs
     const S = hooks.S(), ps = profSet(profById(x));
     Object.assign(S, {tf:ps.tf, method:ps.method, N:ps.N, k:ps.k}); save('sr_settings', S); syncInputs();
