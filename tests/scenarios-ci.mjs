@@ -1563,7 +1563,12 @@ scenario('phone-sheets', async () => {
   for (const y of [420, 480, 540]) await tapAt(A, 195, y);
   eq([await coinOpen(), await A.evaluate(() => location.hash.slice(0, 7))], [false, '#market'], 'nothing under the events is pressed');
   await A.goBack(); await until(A, () => !document.querySelector('#evp').classList.contains('open'), null, '«Назад» closes the events'); eq(await A.evaluate(() => location.hash.slice(0, 7)), '#market', 'still the market');
-  // «Ещё»: beside its rows — nothing; the current section's tab closes it; a row takes the sheet's own step of the history
+  // «Ещё» is a page: its tab pressed again leaves it open, the profile opened from it closes back to it; a section takes its step of the history
+  const more = () => A.evaluate(() => !document.querySelector('#navSheet').classList.contains('hidden'));
+  await A.tap('#navMore'); await drawer(A, '#navSheet'); await quiet(A); eq(await A.evaluate(() => getComputedStyle(document.querySelector('#navSheet .navbox')).animationName), 'pagein', 'it comes as a section does');
+  await A.tap('#navMore'); await quiet(A); eq(await more(), true, 'its own tab again: still open');
+  await A.tap('#navSheet [data-nm=acct]'); await drawer(A, '#profDlg'); await quiet(A); await A.goBack(); await drawer(A, '#profDlg', false); eq(await more(), true, '«Назад» from the profile returns to «Ещё»');
+  await A.goBack(); await drawer(A, '#navSheet', false);
   await A.tap('#navMore'); await drawer(A, '#navSheet'); await quiet(A); await A.goBack(); await drawer(A, '#navSheet', false); eq(await coinOpen(), false, 'the list is not pressed');
   await A.tap('#navMore'); await drawer(A, '#navSheet'); await quiet(A); await A.tap('#navSheet [data-nm=help]'); await until(A, () => location.hash === '#help', null, 'the help'); await quiet(A);
   await A.goBack(); await until(A, () => /^#market/.test(location.hash) && document.querySelector('#navSheet').classList.contains('hidden'), null, '«Назад» returns to the market');

@@ -3574,7 +3574,8 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #navSheet{inset:0 0 calc(65px + env(safe-area-inset-bottom)) 0;z-index:42}
   html[data-win~=navSheet]:not(#_) .top .tabs .tab.tab:not(#navMore){color:var(--mute)}html[data-win~=navSheet]:not(#_) .top .tabs .tab:not(#navMore) svg{stroke:currentColor}:root[data-glass="0"][data-win~=navSheet]:not(#_) .top .tabs .tab.tab:not(#navMore){color:var(--faint)}
   .top .tabs #navMore[aria-expanded=true]{color:var(--acc);background:transparent;box-shadow:none}
-  #navSheet .navbox{height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 16px 0;border-radius:0;color:var(--text)}
+  html[data-win~=navSheet] :is(.wrap>section,#foot){visibility:hidden}   /* «Ещё» is a page: the section left does not show through the bar */
+  #navSheet .navbox{animation:pagein var(--dur-2) var(--ease);transition:none;box-shadow:none;height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 16px 0;border-radius:0;color:var(--text)}
   #navSheet h3{display:flex;align-items:center;height:56px;margin:0;font-size:17px;line-height:1.2;font-weight:500}
   #navSheet h4{margin:0;padding:18px 16px 8px;font-size:var(--fs-12);line-height:16px;font-weight:400;color:var(--faint)}
   #navSheet button{box-sizing:border-box;width:100%;border:0;box-shadow:none;background:transparent;color:var(--text);font-weight:400;text-align:left;justify-content:flex-start}

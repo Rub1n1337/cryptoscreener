@@ -1285,7 +1285,7 @@ function renderFilters() {
   const t = tabNow(), def = TABS[t].def[0], keys = [def, ...TABS[t].cols.filter(k => k !== def), 'sym', 'price'];
   const sName = k => k === 'ext' ? 'Сначала сигналы' : k === 'sym' ? 'Монета' : k === 'price' ? 'Цена' : COLS[k].h;
   const sortG = `<div class="mk-fg" role="group" aria-label="Порядок"><div class="mk-fh">Порядок</div><div class="mk-chips">`
-    + keys.map(k => { const on = k === sortKey, arr = on && k !== 'ext' ? ` <span aria-hidden="true">${sortDir > 0 ? '↑' : '↓'}</span>` : '';
+    + keys.map(k => { const on = k === sortKey, arr = k === 'ext' ? '' : ` <span aria-hidden="true"${on ? '' : ' style="visibility:hidden"'}>${on && sortDir > 0 ? '↑' : '↓'}</span>`;   // the arrow's place is kept: nothing moves when the order changes (owner 24.12)
       return `<button class="mk-chip" data-sort="${k}" aria-pressed="${on}"${on && k !== 'ext' ? ` aria-label="${sName(k)}: ${sortDir > 0 ? 'по возрастанию' : 'по убыванию'}, нажмите — наоборот"` : ''}>${sName(k)}${arr}</button>`; }).join('') + '</div></div>';
   // a phone: the canvas's four groups first (FiltersSheetPhone), then what only the site has — «Показать», «Порядок», «Сколько монет»
   const own = ([s]) => s === '#fl' || s === '#top', G = [...FGROUPS.filter(g => !own(g)), ...FGROUPS.filter(own)];

@@ -371,14 +371,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#guard'
 // a phone's market has no bots' pill: the line under the header says the trouble, a tap opens the same window (canvas MarketAlertPhone)
 $('#botAlert').onclick = e => { e.stopPropagation(); evClose(); $('#guard').classList.add('open'); $('#guardPill').setAttribute('aria-expanded', 'true'); };
 // ---------- «Ещё» (a phone's bottom bar, v4 wave 3): the profile, the bots' status, help, what's new, the legal page ----------
-// a page over the section, the bottom bar stays (canvas MorePhone), on the window layer (app/core.js): «Назад», Esc, «Ещё» again and any
-// tab close it. A row closes it first; the window it opens (the profile) reuses its history step
+// a page over the section, the bottom bar stays (canvas MorePhone), on the window layer (app/core.js): «Назад», Esc and any tab close it
 const GLASS_N = {0:'выключено', 2:'мягко', 3:'полное'};
 let navBack = null;
-function navOpen() {
-  if (!$('#navSheet').classList.contains('hidden')) return navClose();
-  evClose(); closeGuard();
-  navBack = document.activeElement;
+const navOn = () => !$('#navSheet').classList.contains('hidden');
+function navFill() {
   const g = $('#guardPill'), me = $('#acct').dataset.l, ok = g.classList.contains('ok');
   $('#navBot').textContent = ok ? 'всё в порядке' : g.classList.contains('load') ? 'загрузка' : $('#guardTxt').textContent.toLowerCase();
   $('#navBotDot').className = 'dot ' + ['ok', 'bad', 'idle'].filter(c => g.classList.contains(c)).join(' ');
@@ -389,30 +386,38 @@ function navOpen() {
   $('#navAv').innerHTML = me ? `<b>${plainHtml(me)}</b>` : '<svg class="i"><use href="#i-user"/></svg>';
   const fresh = $('#ver').classList.contains('fresh');
   $('#navVer').textContent = CHANGELOG[0].v + (fresh ? ' ●' : ''); $('#navVer').classList.toggle('on', fresh);
+}
+// «Ещё» is a page like the four beside it (owner 24.12): it comes as a section does, its own tab pressed again goes to its top, and the
+// profile or the bots' window opened from it closes back to it, with the rows read anew
+function navOpen() {
+  if (navOn()) { closeGuard(); return $('#navSheet .navbox').scrollTo({top:0, behavior:'smooth'}); }
+  evClose(); closeGuard(); navBack = document.activeElement; navFill();
   $('#navSheet').classList.remove('hidden'); $('#navMore').setAttribute('aria-expanded', 'true');
   CORE.winOpen($('#navSheet'), $('#navSheet .navbox'), navClose, null);
   $('#navSheet .navbox').scrollTop = 0; $('#navSheet .nv-me').focus({preventScroll:true});
 }
 function navClose() {
+  closeGuard();   // the bots' window opened from the page goes with it
   $('#navSheet').classList.add('hidden'); $('#navMore').setAttribute('aria-expanded', 'false'); CORE.winClosed($('#navSheet'));
   if (matchMedia('(hover:hover)').matches) navBack?.focus?.({preventScroll:true});
 }
 $('#navMore').onclick = e => { e.stopPropagation(); navOpen(); };
 $('#navSheet').onclick = e => {
   e.stopPropagation();   // the document's listeners would close at once the bots' popover a row opens
-  if (e.target.id === 'navSheet') return navClose();
+  if ($('#guard').classList.contains('open')) return closeGuard();
   const m = e.target.closest('[data-nm]')?.dataset.nm; if (!m) return;
+  if (m === 'acct') return openAuth();
+  if (m === 'view' || m === 'ntf') { openAuth(); return $(m === 'view' ? '#profileViewT' : '#profileNtfT').scrollIntoView({block:'start'}); }
+  if (m === 'guard') { $('#guard').classList.add('open'); return $('#guardPill').setAttribute('aria-expanded', 'true'); }
   const held = history.state?.win === 'navSheet';   // the sheet's history step is on top (a phone)
   navClose();
-  if (m === 'acct') openAuth();
-  else if (m === 'view' || m === 'ntf') { openAuth(); $(m === 'view' ? '#profileViewT' : '#profileNtfT').scrollIntoView({block:'start'}); }
-  else if (m === 'tg') { if (held) { go('journal', false); history.replaceState(null, '', '#journal'); } tgSettings(); }
-  else if (m === 'guard') { $('#guard').classList.add('open'); $('#guardPill').setAttribute('aria-expanded', 'true'); }
+  if (m === 'tg') { if (held) { go('journal', false); history.replaceState(null, '', '#journal'); } tgSettings(); }
   // a section takes the sheet's step instead of adding one: «Назад» from it returns to where the sheet was opened (a pushed step
   // would stay with the sheet's under it, and one «Назад» would then do nothing visible)
   else if (held) { go(m, false); history.replaceState(null, '', '#' + m); setTitle(); }
   else go(m);
 };
+new MutationObserver(() => { if (navOn()) navFill(); }).observe(document.documentElement, {attributes:true, attributeFilter:['data-win']});   // a window over «Ещё» closed: the theme, the glass, the sound may be others
 $('#navSheet').onkeydown = e => {
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); navClose(); }
   // focus stays in the sheet: Tab walks its rows and the close button
