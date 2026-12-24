@@ -410,7 +410,7 @@ function askNow({title, text = '', rows = null, ok = 'Готово', no:noText =
     const done = v => {
       $('#dlg').classList.add('hidden'); winClosed($('#dlg')); document.removeEventListener('keydown', onPage);
       $('#dlg').onkeydown = $('#dlg').onclick = $('#dlgOk').onclick = $('#dlgNo').onclick = null;
-      back?.focus?.({preventScroll:true}); res(v);
+      /** @type {HTMLElement} */ (back)?.focus?.({preventScroll:true}); res(v);
     };
     const no = () => done(withInput ? null : false), away = () => dismiss === undefined ? no() : done(dismiss);
     // a press on the question's text leaves the focus on the page itself: the keys still belong to the question
@@ -512,7 +512,7 @@ function tapTips(tip) {
   }, true);
   document.addEventListener('touchstart', /** @param {any} e */ e => {
     lpShown = false; clearTimeout(lp);
-    const el = e.target.closest('[title]'); if (!el || e.target.closest('canvas')) return;
+    const el = /** @type {Element} */ (e.target).closest('[title]'); if (!el || /** @type {Element} */ (e.target).closest('canvas')) return;
     lp = setTimeout(() => { lpShown = show(el); }, 500);
   }, {passive:true});
   document.addEventListener('touchmove', () => clearTimeout(lp), {passive:true});
