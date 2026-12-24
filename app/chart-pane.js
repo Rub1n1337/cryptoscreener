@@ -26,7 +26,7 @@ const WS = 'wss://stream.binance.com:9443/stream?streams=', WSF_PUB = 'wss://fst
 async function fapi(path) { const r = await fetch('https://fapi.binance.com' + path, {signal:AbortSignal.timeout(10000)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 const rest = (p, path) => p.mkt === 'fut' ? fapi(path.replace('/api/v3/', '/fapi/v1/')) : K.api(path);
 // on phones the chart buttons sit above the canvas, so the plot needs no room for them at the top
-const PHONE = matchMedia('(max-width:700px)'), LOW = matchMedia('(pointer:coarse) and (max-height:500px)');   // LOW: a phone on its side
+const COARSE = matchMedia('(pointer:coarse)'), PHONE = matchMedia('(max-width:700px)'), LOW = matchMedia('(pointer:coarse) and (max-height:500px)');   // LOW: a phone on its side
 // stream watchdog: after QUIET_SHOW ms without a message the chart says "no data", after QUIET_MS it reconnects
 const QUIET_SHOW = 5000, QUIET_MS = 10000;
 // the stream state (Pane.state) in words: the note under the charts, the chart's own labels (the status line's: beta.js)
@@ -298,7 +298,11 @@ class Pane {
     const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     // a line (trend, ray, a rectangle's side) is hit within 6 px of it
     const near = ([x0, y0, x1, y1]) => { const dx = x1 - x0, dy = y1 - y0, k = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - x0 - k * dx, y - y0 - k * dy) <= 6; };
-    return (this.hits || []).find(h => h.segs ? h.segs.some(near) : x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1);
+    const hit = (this.hits || []).find(h => h.segs ? h.segs.some(near) : x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1);
+    if (hit || !COARSE.matches) return hit;
+    // a finger: an own level's label is taken within 44 px, the nearest one of several (owner 24.12, П10)
+    const far = h => Math.abs(y - (h.y0 + h.y1) / 2);
+    return (this.hits || []).filter(h => h.obj?.type === 'level' && x >= h.x0 && x <= Math.max(h.x1, h.x0 + 44) && far(h) <= 22).sort((a, b) => far(a) - far(b))[0];
   }
   // the bar and price under a pointer. A line's point may go into the empty space right of the last candle (wide: the tools
   // trend / ray / rect); the magnet puts the price on the nearest of the bar's open, high, low, close
@@ -660,6 +664,7 @@ class Pane {
       + (full ? '' : ' ' + it('об.', '$' + fmtUsd(d.qv[li])) + ' ' + it('Δ', `<span class="${d.delta[li] >= 0 ? 'pos' : 'neg'}">${d.delta[li] >= 0 ? '+' : ''}${fmtUsd(d.delta[li])}</span>`));
     const fu = this.mkt === 'fut' && this.fund, left = fu ? Math.max(0, this.fund.next - Date.now()) : 0;   // futures: funding rate and time to the next payment
     const lgAll = lg + (fu ? ' ' + it('фанд.', `<span class="${this.fund.rate >= 0 ? 'pos' : 'neg'}">${this.fund.rate >= 0 ? '+' : '−'}${Math.abs(this.fund.rate * 100).toFixed(4)}%</span>`) + ' ' + it('через', `${Math.floor(left / 36e5)}:${String(Math.floor(left % 36e5 / 6e4)).padStart(2, '0')}`) : '');
+    this.el.classList.toggle('hov', hI != null);   // a phone shows the line only while the cross stands (owner 24.12, П7)
     if (lgAll !== this.lgHtml) { this.lgHtml = lgAll; this.el.querySelector('.lg').innerHTML = lgAll; }
     if (this === act()) this.note(W);
   }

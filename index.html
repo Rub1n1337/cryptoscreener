@@ -151,7 +151,7 @@
   <symbol id="i-clock" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM12 7.2V12l3.2 2"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-level" viewBox="0 0 24 24"><path d="M3 12h6.3M14.7 12H21M14.7 12a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z"/></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-last" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol><symbol id="i-chup" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol><symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-last" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol><symbol id="i-chup" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol><symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4 15l4 4 4-4M16 19V5M12 9l4-4 4 4"/></symbol><symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
@@ -284,6 +284,7 @@
     <span class="rad-l">← дешевле обычного</span><span class="rad-r">дороже →</span><span class="rad-pin hidden" id="radPin" aria-hidden="true"><i></i><b class="mono"></b></span></div>
   <p class="rad-hint"><span class="rad-hl">Пунктир — граница канала. Нажмите на точку — монета появится здесь. Колесо или два пальца — увеличить место, где монеты слиплись; нажатие мимо точек — снова весь радар.</span><span class="rad-hs">Пунктир — граница канала. Нажмите на точку — откроется монета, двумя пальцами — увеличить край.</span></p>
   <div class="rad-coin" id="radCoin"></div>
+  <button class="rad-how" id="radHow" aria-haspopup="dialog" aria-expanded="false" aria-controls="howPop">Как считается настроение рынка<svg class="i"><use href="#i-next"/></svg></button>
 </div></div>
 <!-- the phone's page «Ещё» (canvas MorePhone): between the top of the screen and the bottom bar -->
 <div id="navSheet" class="cmdk hidden"><div class="navbox" role="dialog" aria-labelledby="navSheetT">
@@ -391,7 +392,9 @@
           <button class="c-ico" id="cset" title="Настройки графика: канал, цены канала, объём, RSI" aria-label="Настройки графика" aria-haspopup="dialog" aria-expanded="false" aria-controls="chPop"><svg class="i"><use href="#i-tune"/></svg></button>
           <button class="c-ico" id="cExp" aria-label="График во весь экран" title="График во весь экран (F)"><svg class="i"><use href="#i-full"/></svg></button>
           <!-- «Канал» (canvas Popovers): one setting for the chart, the table and the signals; while open it stands in <body> (popShow) -->
-          <div class="mkp ch-pop" id="chPop" role="dialog" aria-label="Настройки канала"><div class="mkp-h"><b>Канал</b></div><div class="mkp-b">
+          <div class="mkp ch-pop" id="chPop" role="dialog" aria-label="Настройки канала"><div class="mkp-h"><b id="chPopT">Канал</b></div><div class="mkp-b">
+            <div class="ch-ph"><button class="ch-lv" id="chLv"><svg class="i"><use href="#i-level"/></svg><span>Провести свой уровень</span><svg class="i"><use href="#i-next"/></svg></button>
+              <div class="ch-key"><span><i></i>верхняя</span><span class="m"><i></i>обычная цена</span><span class="l"><i></i>нижняя</span></div></div>
             <select id="tf" class="hidden"><option>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1d</option><option>1w</option></select>
             <select id="method" class="hidden"><option value="log"></option><option value="classic"></option><option value="robust"></option><option value="ewma"></option></select>
             <div class="ch-l" id="chMT">Модель канала</div>
@@ -729,6 +732,7 @@
   <section id="help" class="hidden dgrid">
     <nav class="dtoc" id="helpToc" aria-label="Разделы справки">
       <label class="dfind"><svg class="i"><use href="#i-search"/></svg><input type="search" id="helpQ" placeholder="Найти в справке" aria-label="Найти в справке" autocomplete="off" spellcheck="false"></label>
+      <button type="button" class="dtoc-b" aria-haspopup="dialog">Содержание<svg class="i"><use href="#i-chev"/></svg></button>
     </nav>
     <div class="dpg">
       <div class="hs">

@@ -34,7 +34,7 @@
   ],
   "rows": [
     {"id":"a1","what":"«Рисование»","board":".sheet>div:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>h4:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
-    {"id":"a2","what":"«Отменить»","board":".sheet>div:nth-of-type(2)>button:nth-of-type(1)","site":"#bPop>h4:nth-of-type(1)>button[data-act=\"undo\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
+    {"id":"a2","what":"«Отменить»","board":".sheet>div:nth-of-type(2)>button:nth-of-type(1)","site":"#bPop>h4:nth-of-type(1)>span>button[data-act=\"undo\"]","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a3","what":"«Свой уровень»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"level\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
     {"id":"a3b","what":"плашка «Свой уровень»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"level\"]","props":["x","y","w","h","radius","bg"]},
     {"id":"a4","what":"«Трендовая линия»","board":".sheet>div:nth-of-type(3)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#bPop>div:nth-of-type(1)>button[data-tool=\"trend\"]>span:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]},
@@ -62,6 +62,7 @@
     {"id":"a15","what":"«Выбрали — лист закроется, на графике поя»","board":".sheet>div:nth-of-type(4)","site":"#bPop>p:nth-of-type(1)","glyphs":true,"props":["x","y","fs","fw","color"]}
   ],
   "known": [
+    {"row":"a2","prop":"x","owner":"2026-12-24","why":"владелец 24.12 «Да, все 16» (V4-PHONE-PARITY П8): справа от «Отменить» встало «Повторить»"},
     {"row":"a5","prop":"shown","owner":"2026-12-23","why":"владелец «Да, все семь»: «Луч» убран, «Профиль участка» — среди инструментов"},
     {"row":"a5b","prop":"shown","owner":"2026-12-23","why":"владелец «Да, все семь»: «Луч» убран, «Профиль участка» — среди инструментов"},
     {"row":"a6","prop":"x","owner":"2026-12-23","why":"владелец «Да, все семь»: «Луч» убран, «Профиль участка» — среди инструментов"},

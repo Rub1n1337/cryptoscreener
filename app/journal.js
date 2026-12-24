@@ -6,7 +6,7 @@ import * as M from '../supabase/functions/_shared/math.js';
 import {$, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop} from './core.js';
 import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
-import {tradesPanel} from './trades.js';
+import {tradesPanel, sheetShow, sheetHide} from './trades.js';
 import {boardFonts, boardColors} from './chart-pane.js';
 const { TFMS, clamp, bands, rsi, parse } = M;
 
@@ -166,6 +166,14 @@ const journalData = () => hooks.jMode() === 'shared' ? hooks.SJ() : (hooks.BP().
 // ▲/▼ chip for a change: sign and arrow carry the meaning, colour only reinforces it
 const deltaChip = (d, unit, tip) => !isFinite(d) || Math.abs(d) < 0.005 ? '' :
   `<span class="dchip ${d > 0 ? 'pos' : 'neg'}" title="${tip}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)}${unit}</span>`;
+// a phone's warning (owner 24.12, П13): a tap opens the numbers behind it, the backtest is a button there
+const HONEST = ['−0.42R', '−0.40R', '−0.30R'];   // the shared bot's rules by year, docs/RESEARCH-2026-10.md
+function whySheet() {
+  sheetShow('Почему «нет преимущества»', `<p class="jwh-t">Честная проверка: топ-50 на каждый момент, вместе со снятыми с биржи. В минусе каждый из трёх лет, в среднем на сделку:</p>
+    <div class="jwh-y">${HONEST.map((v, i) => `<div>${i + 1}-й год<b>${v}</b></div>`).join('')}</div><p class="jwh-n">R — риск одной сделки: сколько она теряет, если сработал стоп.</p>
+    <button class="primary jwh-go" id="jwhGo">Проверить в бэктесте</button>`);
+  $('#jwhGo').onclick = () => sheetHide(() => hooks.toBacktest());
+}
 // one plain-language takeaway from the closed trades — the reading of the numbers, next to the numbers
 function journalInsight(D, st) {
   const cl2 = D.closed.map(M.normTrade).filter(x => x.r != null && isFinite(x.r));
@@ -230,7 +238,7 @@ function renderJournalNow() {
   const st = M.journalStats(baseOf(D), D.closed);
   // v4 (wave 7): the answer first — the balance, and beside it, at the same level and weight, that the shared bot's rules have no
   // edge; not a banner above the answer, not hidden under it. A phone stacks them: the balance, then the warning
-  const noEdge = !(shared && sharedNoEdge()) ? '' : ph ? `<button class="hne" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории"><b>У правил этого бота нет преимущества: три года в минусе на честной проверке.</b><svg class="i go-i" aria-hidden="true"><use href="#i-next"/></svg></button>` : `<div class="banner warn noedge hne"><svg class="i"><use href="#i-warn"/></svg><div class="hne-b"><b>У правил этого бота не найдено преимущества</b>
+  const noEdge = !(shared && sharedNoEdge()) ? '' : ph ? `<button class="hne" data-jwhy aria-haspopup="dialog"><b>У правил этого бота нет преимущества: три года в минусе на честной проверке.</b><svg class="i go-i" aria-hidden="true"><use href="#i-next"/></svg></button>` : `<div class="banner warn noedge hne"><svg class="i"><use href="#i-warn"/></svg><div class="hne-b"><b>У правил этого бота не найдено преимущества</b>
         <p>На честной проверке (топ-50 на каждый момент, со снятыми с биржи) — в минусе каждый из трёх лет: <span class="term num" title="R — риск одной сделки: сумма, которую она теряет, если сработал стоп. −0.42R на сделку — в среднем каждая сделка теряла почти половину этой суммы">−0.42R, −0.40R, −0.30R</span> на сделку. Бот показывает, как работает бот, а не по чему торговать.</p>
         <button class="hne-go" data-jbt title="Перенести правила общего бота в бэктест и проверить их на истории">Проверить в бэктесте<svg class="i go-i" aria-hidden="true"><use href="#i-go"/></svg></button></div></div>`;
   // nothing open: why the bot waits is said in the same block as «Позиций нет» (canvas «Журнал»); with positions — under them
@@ -273,14 +281,14 @@ function renderJournalNow() {
        ${card(ph ? 'Средний' : 'Средний результат', rr(st.expR) + trend, other ? `у общего бота ${rr(other.expR)}` : 'на сделку', cl(st.expR), lately + 'Средний итог сделки в R после комиссий. R — риск одной сделки: сумма, которую она теряет, если сработал стоп; +1R — заработали столько же. Больше 0 — у стратегии есть преимущество. Главная цифра журнала')}
        ${card('Profit factor', st.pf == null ? '—' : st.pf.toFixed(2), 'прибыли / убытки', '', 'Сумма прибылей, делённая на сумму убытков. Больше 1 — в плюсе')}
        ${card(ph ? 'Комиссии' : 'Комиссии и заём', usd(-st.fees), `до них ${usd(st.gross)}`, '', 'Сколько забрала биржа: комиссия и проценты за заём под шорты и плечо. Если это больше прибыли до них — стратегия работает на биржу')}
-       ${card('Просадка', st.maxDD.toFixed(1) + '%', 'максимальная', '', `Наибольший баланс — $${money(peakOf(D))}. ` + 'Самое большое падение баланса от предыдущего пика, а не от старта' + (ph ? '' : '. На графике баланса оно подсвечено'))}
+       ${card('Просадка', st.maxDD.toFixed(1) + '%', 'максимальная', '', `Наибольший баланс — $${money(peakOf(D))}. ` + 'Самое большое падение баланса от предыдущего пика, а не от старта. На графике баланса оно подсвечено')}
      </div>` : ''}`;
   // the balance counts to its new value instead of jumping (only when it actually changed)
   countUp($('#jcards .hv'), lastBal[jMode], D.balance, balH); lastBal[jMode] = D.balance;
   if (!shared) $('#jcards .htop').append($('#bhero'));
   // the takeaway stands with the bot's words, not under the chart (the canvas has no place for it at the top)
   if (!shared && !idleIn) $('#jdesc').prepend($('#bwhy'));
-  $('#jdesc').insertAdjacentHTML('beforeend', journalInsight(D, st));
+  (ph ? $('#jcards') : $('#jdesc')).insertAdjacentHTML('beforeend', journalInsight(D, st));   // a phone: right under the numbers it reads (owner 24.12, П11)
   $('#jopenN').textContent = `· ${D.open.length} из ${slots}`;
   const now = Date.now();
   $('#jopen').innerHTML = D.open.map(p => {
@@ -528,6 +536,7 @@ closedP = tradesPanel({
     return `<div class="nil"><b>Сделок пока нет</b><p>${!mine ? 'Пропуск сделок — норма: бот ждёт подтверждённых сигналов.' : !on ? 'Бот на паузе и новых сделок не открывает.'
       : 'Бот торгует по вашему профилю, как только появится подходящий сигнал.' + (srv ? '' : ' Чтобы он торговал и при закрытом сайте — включите сервер.')}</p>
       ${mine && !srv ? `<div class="nil-a">${on ? '<button data-nil="server">На сервере 24/7</button>' : ''}<button data-nil="prof">Выбрать профиль</button></div>` : ''}</div>`; }});
+$('#jcards').addEventListener('click', e => { if (e.target.closest('[data-jwhy]')) whySheet(); });
 $('#jclosedP').addEventListener('click', e => { const b = e.target.closest('[data-nil]'); if (b) $(`#bhero [data-act="${b.dataset.nil}"]`)?.click(); });
 $('#tcvW').prepend(document.querySelector('.cvsk').cloneNode(true));   // the silhouette of candles, as in the coin's card
 $('#tcvRetry').onclick = () => cardLoad?.();

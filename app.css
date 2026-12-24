@@ -1803,6 +1803,10 @@ html.win-open{overflow:hidden}
 .ch-pop .mkp-f{display:flex;justify-content:space-between;margin-top:12px}.ch-pop .mkp-f button{width:auto;height:34px;min-height:0;padding:0 14px;border:0;font-size:var(--fs-13);font-weight:500}.ch-pop .mkp-f button:not(.mk-quiet){background:var(--s2)}
 @media(min-width:701px){body>.ch-pop{position:fixed;z-index:61;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:thin}}
 @media(max-width:700px){.ch-pop{width:auto}.ch-m button[aria-checked=true]{background:var(--s1)}.ch-pop :is(.ch-m button,.ch-n input[type=number],.mkp-f button){height:44px}.ch-pop .ch-n input[type=number]{font-size:16px}.ch-sw{flex-direction:column;gap:0}.ch-sw label{justify-content:space-between;min-height:44px;font-size:var(--fs-14)}}
+/* a phone's «Настройки графика»: one's own level and which line is which come first (owner 24.12) */
+.ch-ph{display:none}
+@media(max-width:700px){.ch-ph{display:block}.ch-pop .ch-lv{display:flex;align-items:center;gap:10px;width:100%;height:48px;padding:0 14px;border:0;border-radius:var(--r);background:var(--s1);box-shadow:none;color:var(--text);font-size:var(--fs-14);font-weight:400;text-align:left}.ch-lv span{flex:1}.ch-lv .i{width:18px;height:18px;color:var(--mute)}
+  .ch-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:var(--fs-12);line-height:16px;color:var(--mute)}.ch-key span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.ch-key i{width:14px;border-top:2px solid var(--up)}.ch-key .m i{border-top:2px dashed var(--faint)}.ch-key .l i{border-color:var(--lo)}}
 /* widths: the radar 92 / 132 / 160; the last trade and all the events from 1440 */
 @media(min-width:701px){.mk-verd{grid-template-columns:auto minmax(0,1fr)}}
 @media(min-width:1100px){.mk-verd{--rad:132px}}
@@ -2154,7 +2158,14 @@ html[data-sec=market]:not(#_)::-webkit-scrollbar{display:none}
   /* «сила 68» is one word in the mono: gold whole when the bot would take it, grey otherwise */
   #tb tr.row>td[data-l="сила"]::before{font-family:var(--mono)}#tb tr.row>td[data-l="сила"] b{font-weight:400}#tb tr.row>td[data-l="сила"]:has(b[style*="--acc"])::before{color:var(--acc)}#tb tr.row>td[data-l="сила"] b[style*="--text"]{color:var(--faint)!important}
   #tb .coin i{background:var(--s3)}
+  /* «Диапазон» and «Объём» (Фильтры → «Что в строке», owner 24.12): the second line has the tab's numbers, the day's change stands under the price */
+  #mtable:is([data-tab=rng],[data-tab=vol]) tr.row>.mc-px{margin-left:auto}
+  #mtable tr.row>td[data-l="24ч"]{order:6;margin-left:auto}#mtable #tb tr.row>td:is([data-l="24ч"],[data-l="откл."])::before{content:none}
+  #mtable tr.row .ch-u{color:var(--lo)}#mtable tr.row .ch-d{color:var(--up)}
+  #mtable tr.row>td[data-l="откл."]{color:var(--mute)}#mtable tr.row>td[data-l="за 24ч"]{order:5}#mtable #tb tr.row>td[data-l="за 24ч"]::before{content:"· оборот "}#mtable[data-tab=rng] #tb tr.row>td[data-l="T½"]::before{content:"· T½ "}
+  #fPop .mk-what{margin:0;font-size:var(--fs-12);line-height:1.45;color:var(--mute)}#fPop .mk-what a{white-space:nowrap}
 }
+@media(max-width:359px){#mtable[data-tab=rng] tr.row .gauge{display:none}#mtable #tb tr.row>td[data-l="за 24ч"]::before{content:"· "}}
 /* a finger's targets on the market's controls: the board's sizes stay, an invisible 36 px band (40 for the tabs) over each takes
    the touch (canvas check 15.12: the 36 px pills and 40 px tabs were taller than the board) */
 @media(pointer:coarse){:is(.mk-tabs button,.mk-ttf,.mk-q,#mkStrip .bn-go){position:relative}
@@ -2797,7 +2808,7 @@ body.sheet #cpanel{overscroll-behavior:none}
   body.sheet #cpanel .c-back{display:inline-grid;order:9}body.sheet #cpanel .c-back .c-chev{display:none}body.sheet #cpanel .c-back .c-x{display:block}
 }
 /* a phone (canvas «Монета на телефоне»): a 56 px head stuck at the top — ‹, the coin, its timeframe, the star; touch sizes 44;
-   three levels (no «Риск : прибыль»); the actions «Бэктест» and «Сигналы в Telegram» 44 tall at the bottom (48 in the half sheet) */
+   three levels, the fourth («Риск : прибыль», T½) on its own line (owner 24.12); the actions «Бэктест» and «Сигналы в Telegram» 44 tall at the bottom (48 in the half sheet) */
 @media(max-width:700px){
   body.sheet #cpanel{display:flex;padding:0 var(--sp4)}
   #cpanel .chead{--ch-bg:var(--bg);position:sticky;top:0;z-index:4;height:56px;margin:0 calc(-1 * var(--sp4));padding:0 var(--sp2);gap:var(--sp2);background:var(--ch-bg)}
@@ -2812,10 +2823,10 @@ body.sheet #cpanel{overscroll-behavior:none}
   body.sheet-full #cpanel{gap:13px}body.sheet-full #cpanel .cpx{margin-top:calc(var(--sp1) - 13px)}   /* canvas: the price 4 px under the head */
   .cpx{gap:10px}#cpanel .cpx-c{gap:var(--sp2)}.cpx-c .cpx-b{font-family:var(--mono);font-size:var(--fs-13);color:var(--mute)}   /* canvas: «−2.1% за 24ч» in one style */
   #cpanel .cs-d,#cpanel .csrc i:not(.on){display:none}   /* canvas phone: «разворот подтверждён» (the label says which way), no dot */
-  .csig-b{padding:14px}.csig-h{gap:var(--sp2)}.csig-g{grid-template-columns:repeat(3,minmax(0,1fr))}.csig-g>span:nth-child(4){display:none}.csig-g b{font-size:var(--fs-15)}
+  .csig-b{padding:14px}.csig-h{gap:var(--sp2)}.csig-g{grid-template-columns:repeat(3,minmax(0,1fr))}.csig-g>span:nth-child(4){grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between}.csig-g b{font-size:var(--fs-15)}
   #cpanel :is(#tfseg,#cmode){font-size:var(--fs-13);gap:0}#cpanel :is(#tfseg,#cmode) .tab{position:relative;font-size:var(--fs-13);padding:0 10px;min-height:35px}#cpanel #tfseg .tab.on{padding:0 var(--sp3)}#cpanel #cmode .tab{padding:0 16px}
   #cpanel :is(#tfseg,#cmode) .tab::after{content:"";position:absolute;inset:-5px 0}   /* 35 px as on the canvas, 45 for the finger */
-  #cpanel .ctbar .c-ico{width:44px;height:44px}#cpanel .ctbar #cExp{margin-left:auto}#cpanel #cset{display:none}   /* canvas: «во весь экран» over the chart, no settings; opened from the search («Настройки канала»), their button shows to close them */
+  #cpanel .ctbar .c-ico{width:44px;height:44px}#cpanel #cset .i{width:18px;height:18px}   /* the board has only «во весь экран» here; the settings beside it — owner 24.12 (V4-PHONE-PARITY П1) */
   #cpanel .why{gap:9px;font-size:var(--fs-14)}#cpanel .why li:not(.no,.wait) .i{color:var(--lo)}
   .cwalls{padding:10px var(--sp3)}
   /* the actions: no hairline (the fade above, every width); a whole-pixel height */
@@ -2837,7 +2848,9 @@ body:not(.wide) #cpanel #cv{background:var(--s1);border:0}   /* canvas: the char
 body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.legend{display:none}}
 .cpx-c{display:inline-flex;align-items:baseline;gap:var(--sp3);white-space:nowrap}.cpx-c .cpx-b{margin:0}
 @media(max-width:700px){.c-act .i{display:none}}   /* canvas «Монета на телефоне»: the two actions are words only */
-@media(max-width:700px){.cw-p{display:none}.cwalls{justify-content:space-between}.cw-sp{display:none}}   /* canvas phone: «Стены», price and size each side */
+@media(max-width:700px){.cwalls{justify-content:space-between}.cw-sp{display:none}}   /* canvas phone: «Стены», price and size each side; how far — owner 24.12, where the line has room */
+@media(max-width:379px){.cw-p{display:none}}@media(max-width:700px){.cwalls.long .cw-p{display:none}}
+@media(max-width:359px){#cpanel #tfseg{flex:1 1 0;min-width:0}#cpanel #tfseg .tab,#cpanel #tfseg .tab.on{flex:1 1 auto;min-width:0;padding:0 2px}}   /* the timeframes make room for the two buttons */
 /* a phone's half sheet (canvas «Лист монеты»): from 84 px over the dimmed list, the top corners rounded, the handle on top
    (a drag or a swipe down closes it); ⌃ in the head opens the coin's page — body.sheet-full: the whole screen, ‹ back to the list */
 #cpanel .c-open{display:none}
@@ -3528,7 +3541,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 .dfind{font-size:var(--fs-13)}.dtoc .dfind input{flex:1;min-width:0;height:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;outline:0;color:var(--text)}.dfind input::placeholder{color:var(--faint);opacity:1}
 .dtoc button{display:block;height:auto;min-height:0;padding:6px 0 6px 14px;border:0;border-left:1px solid var(--line2);border-radius:0;background:none;box-shadow:none;font-size:var(--fs-13);line-height:normal;font-weight:400;color:var(--faint);text-align:left;white-space:normal}
 .dtoc button.on{padding-left:13px;border-left:2px solid var(--acc);color:var(--text)}
-.dtoc button.hidden{display:none}
+.dtoc button.hidden,.dtoc .dtoc-b{display:none}
 @media(hover:hover){.dtoc button:hover{color:var(--text);background:none}}
 .dpg{display:flex;flex-direction:column;gap:22px;min-width:0;font-size:var(--fs-14);line-height:1.5;color:var(--mute)}.dpg h2,.dpg h3{color:var(--text)}
 .dpg .hs{scroll-margin-top:calc(var(--top-h) + 24px)}
@@ -3555,7 +3568,10 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 }
 @media(max-width:767px){
   .dgrid:not(.hidden),:root[data-nav=rail]:not(.locked) .dgrid:not(.hidden){padding:6px 0 var(--sp6);gap:16px}
-  .dtoc{display:block}.dtoc button{display:none}.dfind{height:44px;margin:0}.dtoc:not(:has(.dfind)){display:none}
+  .dtoc{display:flex;gap:8px}.dtoc button:not(.dtoc-b){display:none}.dfind{align-self:stretch;flex:none;height:44px;margin:0}
+  .dtoc .dtoc-b{display:flex;align-self:flex-start;align-items:center;gap:6px;flex:none;height:44px;padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--s2);color:var(--text);font-size:var(--fs-14)}.dtoc-b svg.i{width:12px;height:12px;color:var(--faint)}
+  .dtoc-l{padding-top:8px}.dtoc-l button{display:flex;align-items:center;justify-content:flex-start;width:100%;height:auto;min-height:46px;padding:6px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;font-size:var(--fs-14);font-weight:400;line-height:18px;text-align:left;white-space:normal;color:var(--text)}.dtoc-l button.on{color:var(--acc)}   /* owner 24.12 (П16) */
+.dtoc:not(:has(.dfind)){display:none}
   .steps{grid-template-columns:1fr;gap:8px}.step{padding:14px 16px;gap:6px}.lr{grid-template-columns:1fr;gap:6px}
   .dpg summary{padding:10px 0;margin:0}.dask a{padding:12px 0;margin:-12px 0}
 }
@@ -3688,7 +3704,10 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 }
 
 /* the radar over the whole screen (RadarPhone and its four states) */
+.rad-how{display:none}
 @media(max-width:700px){
+  #radWin .rad-how{flex:none;display:flex;align-items:center;justify-content:space-between;height:48px;margin:0 16px 16px;padding:0 16px;border:0;border-radius:var(--r-l);background:var(--s1);box-shadow:none;color:var(--text);font-size:var(--fs-14);font-weight:400;text-align:left}.rad-how .i{color:var(--faint)}
+  body:has(#radWin:not(.hidden))>.mk-veil{z-index:91}body:has(#radWin:not(.hidden))>.mkp{z-index:92}   /* its sheet lies over the radar */
   #radWin .radbox{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-y:auto}
   :root[data-theme=light] #radWin .radbox{--s1:#FFFFFF;--s2:#F1F1EE;--s3:#E7E7E3}
   .rad-h{flex:none;align-items:center;height:56px;padding:0 8px 0 16px;gap:8px}.rad-h h3{font-size:17px;line-height:21px}.rad-sub{margin:0;line-height:15px}
@@ -3737,7 +3756,10 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #journal:not(.hidden){margin:0 6px;display:flex;flex-direction:column;gap:16px}#journal>*{margin:0!important}
   #journal #jcards .hero{display:flex;flex-direction:column;gap:16px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
   #jcards .htop{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:16px;margin:0}
-  #jcards :is(.hside,.haxis,.jq-t,.jq-dd),#jcards .statrow :is(.s,.dchip){display:none}
+  #jcards .jq-dd{fill-opacity:.09}#jcards>.insight{margin:0;padding:4px 0;font-size:var(--fs-13);line-height:1.45;color:var(--mute)}#jcards>.insight svg{display:none}   /* owner 24.12 (П11, П12) */
+  #tcalSheetB .jwh-t{margin:8px 0 12px;font-size:var(--fs-14);line-height:1.5;color:var(--mute)}.jwh-y>div{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);font-size:var(--fs-14);line-height:18px}.jwh-y b{font:400 var(--fs-14)/18px var(--mono);color:var(--up)}
+  #tcalSheetB .jwh-n{margin:10px 0 0;font-size:var(--fs-12);line-height:1.45;color:var(--mute)}#tcalSheetB .jwh-go{width:100%;height:48px;margin-top:14px;font-size:var(--fs-14)}
+  #jcards :is(.hside,.haxis,.jq-t),#jcards .statrow :is(.s,.dchip){display:none}
   #jcards .hbal{display:flex;flex-direction:column;gap:8px}#jcards .hbal .t{font-size:var(--fs-12);line-height:16px;font-weight:400;color:var(--faint);text-transform:none;letter-spacing:normal}
   #jcards .hbal .hv{margin:0;font-size:40px;line-height:1;font-weight:400;letter-spacing:-.02em;font-variant-numeric:normal}#jcards .hv .cur{font-weight:400;color:var(--faint);opacity:1;margin:0}#jcards .hv .cents{font-size:24px;letter-spacing:inherit;color:var(--mute)}
   #jcards .hchg{display:block;font-size:var(--fs-13);line-height:17px;color:var(--mute)}#jcards .hchg .num{font-family:var(--mono);font-weight:400}#jcards .hchg .num:not(.pos){color:var(--text)}
@@ -3787,7 +3809,10 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   /* with a month to choose the search is a round button; touched, it takes the row */
   #jclosedP[data-v=list] #jfilters:has(.tp-mon:not(.hidden)) .search:not(:focus-within):has(input:placeholder-shown){flex:0 0 40px!important}#jclosedP[data-v=list] #jfilters:has(.tp-mon:not(.hidden)) #jq:placeholder-shown:not(:focus){padding:0;color:transparent}#jclosedP[data-v=list] #jfilters:has(.tp-mon:not(.hidden)) #jq:not(:focus)::placeholder{color:transparent}
   #jfilters:has(#jq:focus) .tp-s{display:none}[data-v=cal] .tp-mon,.tp-mon.hidden{display:none!important}
-  #journal #jfilters>*{order:2;margin:0}#journal #jres,#journal #jclosedP[data-v=list] #jview,#jfilters .tp-ls{display:none}
+  #journal #jfilters>*{order:2;margin:0}#journal #jres,#journal #jclosedP[data-v=list] #jview,#jclosedP:not([data-v=list]) .tp-ls{display:none}
+  /* the order of the trades: a round button in the row (owner 24.12, П14); a narrow phone gives it the pills' side room */
+  .tp-s>svg.i{display:none}#jfilters .tp-ls{order:3;width:40px;padding:0;margin-left:auto}#jfilters .tp-ls>svg.i{display:block;width:16px;height:16px}#jfilters .tp-ls>span{display:none}
+  @media(max-width:360px){#jclosedP[data-v=list] #jfilters .tp-s:not(.tp-ls){padding:0 6px;font-size:var(--fs-12)}}
   #jfilters .search,#btFilters .search{flex:1 1 0!important;min-width:0;max-width:none;height:40px}:is(#jfilters,#btFilters) .search svg.i{left:14px;width:14px;height:14px;stroke-width:var(--lw-icon-s)}
   :is(#jfilters,#btFilters) .search input{width:100%;height:40px;min-height:0;padding-left:36px;border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:16px}:is(#jfilters,#btFilters) .search input::placeholder{font-size:var(--fs-13);color:var(--faint)}
   .tp-s{position:relative;flex:none;display:grid;place-items:center;box-sizing:border-box;height:40px;padding:0 14px;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);color:var(--mute);white-space:nowrap}
@@ -3868,7 +3893,9 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   .btv-h{gap:5px;line-height:15px;font-weight:400;color:var(--mute)}.btv.ok .btv-h{color:var(--lo)}.btv-h i{width:7px;height:7px}.btwhy>summary{top:8px;right:8px}
   .btchecks{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.btchk{gap:0}.btchk-l{line-height:16px}.btchk-v{font-size:var(--fs-13);line-height:18px}.btchk-s:not(:has(button)){display:none}.btwhy:not([open]){margin-top:-8px}
   #btCards .hero{display:flex;flex-direction:column}#btCards .htop{display:contents}#btCards .hbal{order:1;display:flex;flex-direction:column;gap:4px}#btCards .t{line-height:16px}#btCards .hv{margin:0;font-size:36px;line-height:1;letter-spacing:-.01em;font-variant-numeric:normal}#btCards .hv .cur{font-weight:400;color:var(--faint);opacity:1;margin:0}#btCards .hv .cents{display:none}
-  #btCards #btChart{order:2;margin-top:14px}#btCards .jq{height:110px;border-radius:var(--r)}#btCards :is(.jq-t,.jq-dd,.jq-rnd,.jq-st,.haxis,.btleg){display:none}#btCards .jq-ln{stroke-width:1.6}
+  #btCards #btChart{order:2;margin-top:14px}#btCards .jq{height:150px;border-radius:var(--r)}#btCards :is(.jq-t,.jq-dd,.haxis){display:none}
+  /* the spread of random entries, the start and the legend: owner 24.12 (П2); «отложенный» is said on the chart itself */
+  #btCards .btleg{order:2;flex-wrap:wrap;gap:4px 16px;margin-top:8px;line-height:16px}#btCards .btleg>span:last-child{display:none}#btCards .jq-ln{stroke-width:1.6}
   .jq-ar{display:block;fill:var(--text);fill-opacity:.04;stroke:none}#btCards .jq-ct{display:block;position:absolute;top:5px;margin-left:6px;font-size:10px;line-height:12px;color:var(--faint);pointer-events:none}
   #btCards .hside{order:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}#btCards .hside>div{display:flex;flex-direction:column;gap:2px;min-width:0}
   #btCards .hside .tl{font-size:11px;line-height:15px;color:var(--faint);text-decoration:none}#btCards .hside b{font:400 var(--fs-16)/21px var(--mono);letter-spacing:normal;color:var(--text)}#btCards .hside b.ph-pos{color:var(--lo)}
@@ -3886,9 +3913,10 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #btTradesP.pg .ptitle{flex:none;display:flex;align-items:center;height:56px;margin:0;padding:0 16px 0 6px;font-size:17px;line-height:1.2;font-weight:500}#btTradesP.pg .ptitle>span{display:none}
   .bt-back{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--mute)}.bt-back svg.i{width:20px;height:20px;stroke-width:1.8;transform:rotate(90deg)}
   #btTradesP.pg #btFilters{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:4px 16px 2px}#btTradesP.pg #btFilters.hidden{display:none}#btTradesP #btFilters>*{margin:0;order:4}#btTradesP #btFilters #btView{order:1}#btTradesP #btFilters #btRes{order:2}
-  #backtest #btTradesP .seg:is(#btView,#btRes){display:flex}#backtest #btTradesP .seg:is(#btView,#btRes) .tab{flex:1 1 auto;height:38px;padding:0 8px}#backtest #btTradesP[data-v=cal] .seg#btRes,#btTradesP:not([data-v=cal]) :is(.search,.tp-res),#btFilters .tp-view,#btTradesP:not([data-v=list]) .tp-ls{display:none}
+  #backtest #btTradesP .seg:is(#btView,#btRes){display:flex}#backtest #btTradesP .seg:is(#btView,#btRes) .tab{flex:1 1 auto;height:38px;padding:0 8px}#backtest #btTradesP[data-v=cal] .seg#btRes,#btTradesP:not([data-v=cal]) .tp-res,#btFilters .tp-view,#btTradesP:not([data-v=list]) .tp-ls{display:none}
+  #btTradesP #btFilters .search{order:3;height:44px}#btTradesP #btFilters .search input{height:44px}   /* owner 24.12 (П15) */
   #btFilters :is(.tp-ls,.tp-cs){height:44px;margin-left:auto!important;padding:0 2px;background:none}
-  #btTradesP.pg #btShown{flex:none;align-self:flex-start;z-index:1;display:flex;align-items:center;gap:8px;height:44px;margin:-46px 0 2px 16px;padding:0;font-size:var(--fs-13)}#btTradesP.pg #btShown.hidden{display:none}#btShown .sh-w{display:none}#btTradesP #btShown :is(.mute,.mute b){font-weight:400;color:var(--faint)}
+  #btTradesP.pg #btShown{flex:none;align-self:flex-start;z-index:1;display:flex;align-items:center;gap:8px;height:44px;margin:0 0 2px 16px;padding:0;font-size:var(--fs-13)}#btTradesP.pg #btShown.hidden{display:none}#btShown .sh-w{display:none}#btTradesP #btShown :is(.mute,.mute b){font-weight:400;color:var(--faint)}
   #btTradesP #btShown .chip{height:44px;padding:0 4px;border:0;background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute);text-decoration:underline;text-underline-offset:3px}#btTradesP[data-v=cal] #btShown{margin:0 0 0 16px}
   #btTradesP.pg :is(#btListW,#btCoinsW,#btCalW):not(.hidden){flex:1;min-height:0;max-height:none;overflow:hidden auto;overscroll-behavior:contain;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding-bottom:env(safe-area-inset-bottom)}#btTradesP.pg #btCalW:not(.hidden){margin:0;padding:8px 16px 16px;border:0}
   #backtest #btTrades tr.jday,#backtest #btTrades tr.jday td{display:none}
@@ -3945,6 +3973,11 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #bWork:not([data-lay="1"]) .bpane>.bph{display:block;position:absolute;left:8px;top:8px;z-index:3;padding:0;pointer-events:none}#bWork .bpane>.bph>*{display:none}
   #bWork:not([data-lay="1"]) .bpane>.bph>.tfl{display:block;padding:2px 8px;border-radius:6px;background:var(--s3);font-size:11px;line-height:14px;font-weight:400;color:var(--mute)}#bWork:not([data-lay="1"]) .bpane.on>.bph>.tfl{background:var(--acc);font-weight:500;color:var(--on-acc)}
   #bWork:not([data-lay="1"]) .bpane.on .bring{display:block;position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
+  /* the touched candle's prices while its cross stands (owner 24.12, П7) */
+  #bWork .bpane.hov>.bph{display:flex;align-items:center;gap:6px;position:absolute;left:8px;right:calc(var(--sc,48px) + 8px);top:30px;z-index:3;padding:0;pointer-events:none}
+  #bWork .bpane.hov>.bph>.lg{display:block;flex:0 1 auto;padding:4px 8px;border-radius:8px;background:var(--s3);font:400 11px/16px var(--mono);white-space:nowrap;color:var(--mute)}#bWork .bpane.hov>.bph>.lg i{margin-right:4px;font-style:normal;color:inherit}#bWork .bpane.hov>.bph>.lg>span{margin-right:4px}#bWork:not([data-lay="1"]) .bpane.hov>.bph{display:flex;top:8px}
+  #bWork .bpop h4 .dr-u{display:flex;gap:4px;margin:-5px -10px -5px auto}#bWork .bpop h4 .dr-u.dr-u button{height:44px;padding:0 10px}#bWork .bpop h4 .dr-u button:disabled{opacity:.45}
+  #bWork .bpop.gest .hks{gap:0}#bWork .bpop.gest .hk{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:var(--fs-14);line-height:1.4}.bpop.gest .hk b{font-weight:400}
   /* the tools' bar */
   #bWork .bnav{order:9;flex:none;display:flex;justify-content:space-between;box-sizing:border-box;height:calc(56px + max(20px,env(safe-area-inset-bottom)));padding:0 10px max(0px,env(safe-area-inset-bottom) - 20px);border-top:1px solid var(--line);background:var(--bg)}
   .bnav button{min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:400;line-height:14px}.bnav button .i{width:20px;height:20px}.bnav [data-nav=x]{display:none}.bnav [aria-expanded=true]{color:var(--acc)}
@@ -3991,7 +4024,9 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #market.bx #bWork{flex-direction:row;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
   #bWork .bnav{flex:none;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;width:52px;padding:4px 0;border-right:1px solid var(--line)}.bnav button{width:44px;height:44px;flex:none;display:grid;place-items:center}.bnav button .i{width:19px;height:19px}.bnav button span,.bnav [data-nav=why] .i:first-child{display:none}.bnav .bn-l{display:block}
   #bWork .bgrid{flex:1;min-width:0}#bWork .bbar{height:44px;padding:0 12px;gap:12px}#bWork .bbar>*,#bWork #bHeadR{display:none}#bWork :is(.bfoot,#bTools,.bnote){display:none}
-  #bWork .bpane>:is(.bph,.bchips){display:none}#bWork:not([data-lay="1"]) .bpane{grid-template:minmax(0,1fr)/minmax(0,1fr)}#bWork:not([data-lay="1"]) .bpane>.cvwrap{grid-area:1/1}
+  #bWork .bpane>:is(.bph,.bchips){display:none}
+  #bWork .bpane{position:relative}#bWork .bpane.hov>.bph{display:block;position:absolute;left:8px;top:30px;z-index:3;padding:0;pointer-events:none}#bWork .bpane.hov>.bph>:not(.lg){display:none}#bWork .bpane.hov>.bph>.lg{display:block;padding:4px 8px;border-radius:8px;background:var(--s3);font:400 11px/16px var(--mono);white-space:nowrap}
+  #bWork:not([data-lay="1"]) .bpane{grid-template:minmax(0,1fr)/minmax(0,1fr)}#bWork:not([data-lay="1"]) .bpane>.cvwrap{grid-area:1/1}
   #bWork .bbar>#bCoinBtn{display:inline-flex;height:34px;padding:0;font-size:var(--fs-14)}#bWork #bCoinBtn :is(.coin i,.bc-ch){display:none}
   #bWork #bCoinPx{display:inline-flex;flex:1;gap:12px;padding:0}#bWork #bCoinPx b{padding:0}#bWork #bCoinPx i{display:none}
   #bWork .bbar>:is(#bTfBtn,#bSetBtn,#bRangeBtn){display:inline-flex;align-items:center;flex:none;height:34px;padding:0 12px;gap:6px;border-radius:var(--r-pill);background:var(--s2);font-size:var(--fs-13);color:var(--text);white-space:nowrap}#bWork .bbar>:is(#bTfBtn,#bSetBtn,#bRangeBtn)>.i:first-child{display:none}#bWork .bbar :is(.bf-t,.bs-t){display:inline;margin-right:-2px}#bWork .bbar>#bSetBtn{order:5}#bWork .bbar>#bRangeBtn{order:6}

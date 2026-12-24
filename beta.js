@@ -190,6 +190,7 @@ function toolAct(z, btn) {
   if (z === 'look') popFor === btn ? closePop() : lookPop(btn);
   if (z === 'panel') { const w = $('#bWork'), on = getComputedStyle(w.querySelector('.bside')).display === 'none'; w.dataset.side = on ? 'on' : 'off'; syncFoot(); bookOn(); redrawAll(); }   // the book's place: the panel or the column at the scale
   if (z === 'more') morePop(btn);
+  if (z === 'gest') gestPop();
 }
 // v4 Г4: this device's chart preferences (prefs in chart-pane.js) and the buttons that show them
 const PREF_KEY = {mag:'sr_bmag', hide:'sr_bdhide'};
@@ -318,6 +319,18 @@ function helpPop(btn) {
     + row('Клик по заметке', 'изменить или удалить; так же VWAP и профиль')
     + '</div>', 'help');
 }
+// a phone's «Ещё» → «Жесты» (owner 24.12, П9): the same for a finger
+function gestPop() {
+  const row = (k, t) => `<div class="hk"><b>${k}</b><span>${t}</span></div>`;
+  openPop($('#bNav [data-nav=more]'), head('Жесты на графике') + '<div class="hks">'
+    + row('Вести вбок', 'листать историю')
+    + row('Два пальца', 'приблизить или отдалить')
+    + row('Вести по шкале цены', 'растянуть или сжать свечи')
+    + row('Два касания', 'вернуть обычный вид')
+    + row('Касание свечи', 'её цены: открытие, максимум, минимум, закрытие')
+    + row('Касание подписи', 'свой уровень, заметка, VWAP и профиль: изменить или удалить')
+    + '</div>', 'help gest');
+}
 function tfPop() {
   const p = act();
   openPop($('#bTfBtn'), head('Сколько времени в одной свече') + `<div class="pgrid">${Object.keys(TFMS).map(tf => `<button data-tf="${tf}" class="${tf === p.tf ? 'on' : ''}">${TFL[tf]}</button>`).join('')}</div>`
@@ -381,7 +394,7 @@ const DRAW = [['level', 'level', 'Свой уровень'], ['trend', 'trend', 
   ['rect', 'rect', 'Прямо\u00adугольник'], ['avwap', 'anchor', 'VWAP от свечи'], ['ruler', 'ruler', 'Линейка'], ['note', 'note', 'Заметка'], ['frvp', 'range', 'Профиль участка']];
 function drawPop(btn = $('#bDrawBtn')) {
   const ph = PHONE.matches;   // a phone (ChartPhoneDraw): the snapshot is in «Ещё»
-  openPop(btn, (ph ? '<h4>Рисование<button data-act="undo">Отменить</button></h4>' : head('Рисование')) + `<div class="pdraw tiles">${DRAW.map(([t, i, l]) => `<button data-tool="${t}" class="tile${tool === t ? ' on' : ''}" aria-pressed="${tool === t}">${ic(i)}<span>${l}</span></button>`).join('')}`
+  openPop(btn, (ph ? '<h4>Рисование<span class="dr-u"><button data-act="undo">Отменить</button><button data-act="redo">Повторить</button></span></h4>' : head('Рисование')) + `<div class="pdraw tiles">${DRAW.map(([t, i, l]) => `<button data-tool="${t}" class="tile${tool === t ? ' on' : ''}" aria-pressed="${tool === t}">${ic(i)}<span>${l}</span></button>`).join('')}`
     + `<button data-act="mag" class="tile${prefs.mag ? ' on' : ''}" aria-pressed="${prefs.mag}" title="Точки построений прилипают к открытию, максимуму, минимуму или закрытию свечи">${ic('magnet')}<span>Магнит</span></button>`
     + `<button data-act="hide" class="tile${prefs.hide ? ' on' : ''}" aria-pressed="${prefs.hide}">${ic(prefs.hide ? 'eyeoff' : 'eye')}<span>${prefs.hide ? 'Показать' : 'Скрыть'}</span></button>`
     + `<button data-act="clear" class="tile" title="Убрать все построения этой монеты">${ic('erase')}<span>Убрать всё</span></button></div>`
@@ -416,7 +429,7 @@ function morePop(btn) {
   const seg = (t, k, L, v) => `<div class="pm-g"><span>${t}</span><div class="seg" role="group" aria-label="${t}">${L.map(([x, l]) => `<button class="tab${x === v ? ' on' : ''}" data-${k}="${x}" aria-pressed="${x === v}">${l}</button>`).join('')}</div></div>`;
   if (SMALL.matches) return openPop(btn, head('График') + seg('Рынок', 'mkt', [['spot', 'Спот'], ['fut', 'Фьючерсы']], p.mkt) + seg('Графиков', 'layset', [[1, '1'], [2, '2']], layout)
     + (layout > 1 ? seg('Масштаб и прокрутка', 'linkset', [[1, 'вместе'], [0, 'отдельно']], +link) : '') + seg('Шкала цены', 'scale', [['', 'авто'], ['log', 'log'], ['pct', '%']], prefs.scale)
-    + seg('Чем рисовать цену', 'ctype', CTYPES, prefs.ctype) + marksHtml() + '<div class="pact two"><button data-act="snap">Снимок</button></div>', 'more pm');
+    + seg('Чем рисовать цену', 'ctype', CTYPES, prefs.ctype) + marksHtml() + '<div class="pact two"><button data-act="snap">Снимок</button><button data-act="gest">Жесты</button></div>', 'more pm');
   openPop(btn, head('Ещё') + `<div class="pmore"><span>Рынок</span><div class="seg mini">${[['spot', 'Спот'], ['fut', 'Фьючерсы']].map(([v, l]) => `<button class="tab${p.mkt === v ? ' on' : ''}" data-mkt="${v}" aria-pressed="${p.mkt === v}">${l}</button>`).join('')}</div>`
     + `</div><div class="pact"><button data-act="snap">${ic('camera')}Снимок</button></div>`, 'more');
 }
@@ -552,7 +565,7 @@ function wirePop() {
   pop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'bNoteT' && !e.shiftKey) { e.preventDefault(); saveNote(); }
     if (e.key === 'Enter' && e.target.id === 'bSetN') { e.preventDefault(); pop.querySelector('[data-setname]').click(); } });
   // a phone: the veil takes the tap beside a sheet and only closes it — the chart under it doesn't get it
-  $('#bVeil').onclick = () => { closePop(); closeSide(); };
+  $('#bVeil').onclick = () => { if (performance.now() - popAt > 400) closePop(); closeSide(); };   // a tap on a label opens its sheet at the finger's landing: the same tap's click then falls on the dim
   document.addEventListener('mousedown', e => { if (e.target.id !== 'bVeil' && performance.now() - popAt > 400 && !pop.classList.contains('hidden') && !pop.contains(e.target) && !popFor?.contains(e.target)) closePop(); });
 }
 

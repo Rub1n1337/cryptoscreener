@@ -52,7 +52,7 @@ if (!MS || typeof MS !== 'object' || Array.isArray(MS)) {
   const t = Array.isArray(o) ? (okSort('sig', o[0]) ? 'sig' : okSort('vol', o[0]) ? 'vol' : okSort('rng', o[0]) ? 'rng' : null) : null;
   if (t && o[0] !== 'ext') { MS = {t, [t]:[o[0], o[1] > 0 ? 1 : -1]}; save('sr_msort2', MS); }
 }
-const tabNow = () => TABS[MS.t] && !isPhone() ? MS.t : 'sig';   // a phone shows the «Сигналы» row only (canvas 07.12: no tabs there)
+const tabNow = () => TABS[MS.t] ? MS.t : 'sig';   // a phone picks it in «Фильтры» → «Что в строке» (owner 24.12; the canvas has no tabs there)
 const sortNow = () => { const t = tabNow(), s = MS[t]; return Array.isArray(s) && okSort(t, s[0]) ? [s[0], s[1] > 0 ? 1 : -1] : TABS[t].def; };
 let [sortKey, sortDir] = sortNow();
 // the first load (canvas «Загрузка», 15.12): the placeholders are in the markup and kept here for «Повторить» after a failed one;
@@ -538,7 +538,7 @@ function cell(c, r) {
   }
   if (c === 'vol') return `<td class="num" data-l="объём" style="color:${r.volZ >= 1 ? 'var(--acc)' : r.volZ <= -1 ? 'var(--faint)' : 'inherit'}" title="z объёма ${r.volZ.toFixed(2)}">${r.volX != null ? '×' + r.volX.toFixed(2) : '—'}</td>`;
   if (c === 'qv') return `<td class="num mute" data-l="за 24ч">${bigUsd(r.qv)}</td>`;
-  if (c === 'ch') return `<td class="num mute" data-l="24ч">${isFinite(r.ch) ? (r.ch > 0 ? '+' : r.ch < 0 ? '−' : '') + Math.abs(r.ch).toFixed(1) + '%' : '—'}</td>`;
+  if (c === 'ch') return `<td class="num mute" data-l="24ч">${isFinite(r.ch) ? `<span class="${r.ch > 0 ? 'ch-u' : r.ch < 0 ? 'ch-d' : ''}">${(r.ch > 0 ? '+' : r.ch < 0 ? '−' : '') + Math.abs(r.ch).toFixed(1)}%</span>` : '—'}</td>`;
   return '<td></td>';
 }
 // a new set of rows goes in cell by cell: an unchanged row and an unchanged cell stay the same nodes (a tick changes the price
@@ -1303,6 +1303,10 @@ function renderFilters() {
     + [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}${s === '#fz' && zone[o.value] && rows.length ? ` <span class="cnt">${rows.filter(zone[o.value]).length}</span>` : ''}</button>`).join('')
     + '</div></div>');
   groups.splice(5, 0, sortG);
+  // «Что в строке» (owner 24.12): the computer's column tabs, with what their numbers mean — there are no headings to explain them
+  const half = 'T½ — за сколько монета обычно проходит половину пути к обычной цене.', what = {sig:`Процент — место в обычном диапазоне: 0% — нижняя граница, 100% — верхняя. Сила сигнала — от 0 до 100. ${half}`,
+    rng:`σ — насколько цена ушла от обычной; граница канала — ±${S.k}σ. ${half} Справа — цена за 24 часа.`, vol:'× — объём последней свечи к обычному для монеты. Оборот — за 24 часа, в долларах. Справа — цена за 24 часа.'};
+  groups.unshift(`<div class="mk-fg" role="group" aria-label="Что в строке"><div class="mk-fh">Что в строке</div><div class="mk-chips">${[['sig', 'Обзор'], ['rng', 'Диапазон'], ['vol', 'Объём']].map(([k, l]) => `<button class="mk-chip" data-mt="${k}" aria-pressed="${k === t}">${l}</button>`).join('')}</div><p class="mk-what">${what[t]} <a href="#learn/gloss/${t === 'vol' ? 'vol' : 'hl'}">В словаре →</a></p></div>`);
   $('#fGroups').innerHTML = groups.join('');
   $('#fShow').textContent = `Показать ${n} ${plural(n, ['монету', 'монеты', 'монет'])}`;
 }
@@ -1371,7 +1375,8 @@ document.querySelectorAll('#tfseg .tab').forEach(b => b.onclick = () => {
   $('#tf').value = b.dataset.tf; $('#tf').dispatchEvent(new Event('change'));
   document.querySelectorAll('#tfseg .tab').forEach(x => x.classList.toggle('on', x === b));
 });
-$('#cset').onclick = () => popShow($('#cset'), $('#chPop'), syncInputs);
+$('#cset').onclick = () => popShow($('#cset'), $('#chPop'), () => { syncInputs(); $('#chPopT').textContent = isPhone() ? 'Настройки графика' : 'Канал'; });
+$('#chLv').onclick = () => popClose(() => setLevelMode(true));   // a phone: the card's «Уровень» button is here (owner 24.12)
 // quick filters; the rest behind «Фильтры» (v4: one button with a window, the old row of selects and «more columns» are gone —
 // the column tabs show the columns; sr_more is no longer read)
 document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { setFl(b.dataset.fl); filtersChanged(); });
@@ -1395,6 +1400,9 @@ $('#qPop').onclick = e => {
   popClose(null, true);
 };
 $('#fPop').onclick = e => {
+  const mt = e.target.closest('[data-mt]'), gl = e.target.closest('.mk-what a');
+  if (mt) { const k = mt.dataset.mt; if (k !== tabNow()) { listTop(); setTab(k); } renderFilters(); $(`#fPop [data-mt="${k}"]`)?.focus(); return; }
+  if (gl) { e.preventDefault(); const h = gl.getAttribute('href'); popClose(() => { location.hash = h; }); return; }
   const so = e.target.closest('[data-sort]');
   if (so) { const k = so.dataset.sort; if (k !== sortKey || k !== 'ext') { listTop(); sortBy(k); } renderFilters(); $(`#fPop [data-sort="${k}"]`)?.focus(); return; }
   const c = e.target.closest('[data-fs]');
@@ -1415,6 +1423,7 @@ renderHead();
 $('#ttf').onclick = () => { popShow($('#ttf'), $('#ttfPop')); };
 $('#ttfG').onclick = e => { const b = e.target.closest('[data-ttf]'); if (!b) return; popClose(null, true); if (b.dataset.ttf !== S.tf) { $('#tf').value = b.dataset.ttf; $('#tf').dispatchEvent(new Event('change')); syncInputs(); } };
 $('#c1how').onclick = () => { popShow($('#c1how'), $('#howPop')); };
+$('#radHow').onclick = () => { popShow($('#radHow'), $('#howPop')); };   // a phone: from the radar (owner 24.12)
 $('#evNext').onclick = () => { popShow($('#evNext'), $('#evPop'), () => { $('#evPop').classList.add('open'); renderEvents(); }); };
 // the path as it was at the click: a chip redraws its window, and the clicked node is no longer inside it afterwards
 document.addEventListener('click', e => { if (popOpen && !e.composedPath().some(n => n === popOpen.btn || n.classList?.contains('mk-pw') || n.classList?.contains('mkp'))) popClose(); });

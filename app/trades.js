@@ -25,7 +25,8 @@ function csvSave(list) {
 }
 const C_SORTS = {sym:['Монета', 'А → Я', 'Я → А'], n:['Сделок'], win:['Прибыльных'], loss:['Убыточных'], pnl:['PnL'], r:['R']};
 const S_NAME = {tclose:'дата', sym:'монета', side:'сторона', entry:'вход', exit:'цена выхода', size:'размер', reason:'выход', hold:'длительность', gross:'PnL до комиссий', fee:'комиссия', pnl:'PnL', r:'R'};
-const L_SORTS = [['tclose:-1', 'Новые сначала'], ['tclose:1', 'Старые сначала'], ['pnl:-1', 'PnL: больше сначала'], ['pnl:1', 'PnL: меньше сначала'], ['r:-1', 'R: больше сначала'], ['r:1', 'R: меньше сначала'], ['score:-1', 'Сила: больше сначала'], ['sym:1', 'Монета: А → Я']];
+const L_SORTS = [['tclose:-1', 'Новые сначала'], ['tclose:1', 'Старые сначала'], ['pnl:-1', 'PnL: больше сначала'], ['pnl:1', 'PnL: меньше сначала'], ['r:-1', 'R: больше сначала'], ['r:1', 'R: меньше сначала'], ['score:-1', 'Сила: больше сначала'], ['sym:1', 'Монета: А → Я'],
+  ['side:-1', 'Сторона: сначала SHORT'], ['side:1', 'Сторона: сначала LONG'], ['size:-1', 'Размер: больше сначала'], ['fee:-1', 'Комиссия: больше сначала'], ['hold:-1', 'Длительность: дольше сначала'], ['hold:1', 'Длительность: короче сначала'], ['reason:1', 'Выход: по причинам']];
 const VIEWS = ['list', 'cal', 'coins'];
 const MON = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -66,21 +67,24 @@ const dayBtn = x => `<button type="button" role="listitem" class="tday-r" data-i
   ${coin(x.sym)}<span class="td-s ${x.side === 'LONG' ? 'pos' : 'neg'}">${x.side}</span><span class="td-w">${x.reason || '—'}<i> · ${dur(x.hold)}</i></span><span class="td-h">${durL(x.hold)}</span>
   <span class="td-p${x.pnl > 0 ? ' pos' : ''}">${usd(x.pnl)}</span><span class="td-r">${rr(x.r)}</span></button>`;
 
-// a phone's day: a sheet from the bottom on the window layer (one for both sections; «Назад», the handle and a tap beside close it)
+// a phone's sheet from the bottom on the window layer: a day's trades (both sections), the journal's warning, the help's contents
+// («Назад», the handle and a tap beside close it)
 let sheetOpen = null, sheetFrom = null;   // the panel's open(id) while the sheet is up; the day the focus goes back to
-function sheetShow(title, body, open) {
+function sheetShow(title, body, open = null) {
+  sheetWire();
   const w = $('#tcalSheet'); if (w.classList.contains('hidden')) sheetFrom = document.activeElement;
   $('#tcalSheetT').textContent = title; $('#tcalSheetB').innerHTML = body; sheetOpen = open;
   w.classList.remove('hidden'); winOpen(w, w.querySelector('.navbox'), sheetHide, w.querySelector('.navh'));
   $('#tcalSheetX').focus({preventScroll:true});
 }
-function sheetHide() {
+// then: what a button of the sheet leads to, once the window's step is taken back
+function sheetHide(then) {
   const w = $('#tcalSheet'); if (w.classList.contains('hidden')) return;
   w.classList.add('hidden'); sheetOpen = null; document.querySelectorAll('.tcal-d.on').forEach(d => d.classList.remove('on'));
   // the focus goes back to the day after the window's step is taken back: the browser drops it on that step (the address has a #).
   // The calendar may have been drawn anew under the sheet (the bot's check): then the same day in it. A trade's card keeps its own focus
   const from = sheetFrom, d = from?.dataset?.day; sheetFrom = null;
-  winClosed(w, () => setTimeout(() => {
+  winClosed(w, () => typeof then === 'function' ? then() : setTimeout(() => {
     if (document.activeElement && document.activeElement !== document.body) return;
     const to = from?.isConnected ? from : d && [...document.querySelectorAll(`button.tcal-d[data-day="${d}"]`)].find(b => b.getClientRects().length);
     if (to) /** @type {HTMLElement} */ (to).focus({preventScroll:true});
@@ -117,12 +121,12 @@ function tradesPanel(cfg) {
   // a phone (JournalPhone, CalJ390, CoinsOpen, BacktestTradesPhone): the result, the view and the order are chosen from quiet pills — a select under
   // the pill's own words, so its width follows the choice and the phone shows its own list
   const pill = (c, name, opts) => { const l = document.createElement('label'); l.className = 'tp-s ' + c;
-    l.innerHTML = `<span></span><select aria-label="${name}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`; return l; };
+    l.innerHTML = `${c === 'tp-ls' ? '<svg class="i" aria-hidden="true"><use href="#i-sort"/></svg>' : ''}<span></span><select aria-label="${name}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`; return l; };
   const P = {res:pill('tp-res', 'Результат', [['', 'Все'], ['win', 'Прибыльные'], ['loss', 'Убыточные']]), view:pill('tp-view', 'Вид', [['list', 'Сделки'], ['cal', 'Календарь'], ['coins', 'По монетам']]),
     cs:pill('tp-cs', 'Порядок монет', []), ls:pill('tp-ls', 'Порядок сделок', L_SORTS.filter(o => cfg.score || !o[0].startsWith('score')))};
   if (cfg.bar) P.mon = pill('tp-mon', 'Месяц', []);
   E.filters.append(...Object.values(P)); P.cs.querySelector('select').remove(); P.cs.append(E.csort);
-  const say = (p, v, txt) => { const s = p.querySelector('select'); if (v != null) s.value = v; p.firstElementChild.textContent = txt || s.selectedOptions[0]?.textContent || ''; p.firstElementChild.classList.toggle('dn', !(txt && p === P.cs)); };   // the coins' order is «PnL ↓» (CoinsOpen)
+  const say = (p, v, txt) => { const s = p.querySelector('select'); if (v != null) s.value = v; const w = p.querySelector('span'); w.textContent = txt || s.selectedOptions[0]?.textContent || ''; w.classList.toggle('dn', !(txt && p === P.cs)); };   // the coins' order is «PnL ↓» (CoinsOpen)
   const dl = document.createElement('button');
   dl.className = 'icon tp-dl hidden'; dl.type = 'button'; dl.title = 'Скачать показанные сделки файлом для Excel (CSV)'; dl.setAttribute('aria-label', 'Скачать сделки для Excel'); dl.innerHTML = '<svg class="i"><use href="#i-dl"/></svg>';
   dl.onclick = () => { const t = st.out(); t.length ? csvSave(t) : toast('Скачивать нечего', 'По этому фильтру сделок нет.', 'info'); };
@@ -229,7 +233,8 @@ function tradesPanel(cfg) {
     segOn(E.res, st.res); segOn(E.view, st.view); E.panel.dataset.v = view;
     say(P.res, st.res); say(P.view, st.view); say(P.cs, `${st.cSort}:${st.cDir}`, cfg.daysBack ? `${C_SORTS[st.cSort][0]} ${st.cDir < 0 ? '↓' : '↑'}` : ''); say(P.ls, `${sort}:${dir}`, `${S_NAME[sort] || sort} ${dir < 0 ? '↓' : '↑'}`);
     const lo = P.ls.querySelector('select').selectedOptions[0]; if (lo) say(P.ls);
-    P.res.classList.toggle('on', !!st.res); E.q.placeholder = isPhone() && (!coins || P.cs.firstElementChild.textContent.length > 5) ? 'Монета' : 'Поиск монеты';
+    P.ls.classList.toggle('on', !(sort === 'tclose' && dir < 0));
+    P.res.classList.toggle('on', !!st.res); E.q.placeholder = isPhone() && (!coins || P.cs.querySelector('span').textContent.length > 5) ? 'Монета' : 'Поиск монеты';
     E.filters.classList.toggle('hidden', !all.length);
     E.csort.classList.toggle('hidden', !coins); E.csort.value = `${st.cSort}:${st.cDir}`;
     [E.coinsW, E.hintC].forEach(e => e.classList.toggle('hidden', !coins)); [E.listW, E.hintL].forEach(e => e.classList.toggle('hidden', view !== 'list'));
@@ -326,4 +331,4 @@ function tradesPanel(cfg) {
   return {render, reset, newData:() => { first(); st.coin = null; st.month = null; st.day = null; }};
 }
 
-export {SHOWN, csvOf, tradesPanel, coinSums, sortBy, sortHead};
+export {sheetShow, sheetHide, SHOWN, csvOf, tradesPanel, coinSums, sortBy, sortHead};

@@ -3,6 +3,7 @@
 // What ran at load in the page is start(), called by the page at the same place as before.
 import {$, load, save, toast, plural} from './core.js';
 import {fits} from './account.js';
+import {sheetShow, sheetHide} from './trades.js';
 import {CHANGELOG} from './changes.js';
 import {btBusy, btFill, runBacktest, fmtDay} from './backtest.js';
 
@@ -49,6 +50,13 @@ function docStart(root) {
     held = i; mark();
     i ? secs[i].scrollIntoView({block:'start', behavior:'instant'}) : scrollTo({top:0, behavior:'instant'});
   });
+  // a phone has no column of sections: the same list in a sheet, only the sections the search left (owner 24.12, П16)
+  const toc = nav.querySelector('.dtoc-b');
+  if (toc) toc.onclick = () => {
+    mark();
+    sheetShow('Содержание', `<div class="dtoc-l">${btns.map((b, i) => b.classList.contains('hidden') ? '' : `<button data-i="${i}"${b.classList.contains('on') ? ' class="on" aria-current="true"' : ''}>${b.textContent}</button>`).join('')}</div>`);
+    $('.dtoc-l').onclick = e => { const b = e.target.closest('button'); if (b) /* after the browser put the scroll back for the taken step */ sheetHide(() => setTimeout(() => btns[+b.dataset.i].click(), 50)); };
+  };
   for (const ev of ['wheel', 'touchmove', 'keydown', 'mousedown']) addEventListener(ev, () => { held = -1; }, {passive:true});
   addEventListener('scroll', () => { mark(); if (root.classList.contains('hidden')) held = -1; }, {passive:true});
   mark(); held = -1;

@@ -58,7 +58,7 @@ BOT.start({S:() => S, cache:() => cache, cacheTag:() => cacheTag, chart:() => ch
 JOURNAL.start({J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot, loadErr:() => loadErr(),
   renderServer:() => renderServer(), profSet:p => profSet(p), activeProfile:() => activeProfile(), sharedNoEdge:() => sharedNoEdge(), sharedIdle:() => sharedIdle(),
   sharedProf:() => sharedProf(), profPlain:p => profPlain(p), profSummary:p => profSummary(p), liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(),
-  openPnl:p => openPnl(p), compsHtml:(...a) => compsHtml(...a), chartTop:() => chartTop()});
+  openPnl:p => openPnl(p), toBacktest:() => { if (SJ) profToBacktest(sharedProf(), 'общий бот'); }, compsHtml:(...a) => compsHtml(...a), chartTop:() => chartTop()});
 
 // ---------- UI wiring ----------
 MK.startWiring();   // the market's settings, table filters, sorting and chart header; the phone sheet's buttons (app/market.js)

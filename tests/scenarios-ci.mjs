@@ -603,7 +603,7 @@ scenario('card-phone-full', async () => {
     ob: document.querySelector('#cpanel').classList.contains('ob'), saved: JSON.parse(localStorage.getItem('sr_cmode')) }));
   const pane = () => ls(A, 'sr_bpanes').then(p => [p[0].sym, p[0].tf]);
   await A.tap('#tb tr.row[data-sym=BTCUSDT] .coin b'); await until(A, () => document.body.classList.contains('sheet') && !!window.__sr.chx?.panes()[0]?.geo, null, 'the half sheet with its chart');
-  eq(await A.evaluate(() => ['#cset', '#cpair .ctools button'].map(s => !!document.querySelector(s).offsetWidth)), [false, false], 'no settings or chart buttons on a phone');
+  eq(await A.evaluate(() => ['#cset', '#cpair .ctools button'].map(s => !!document.querySelector(s).offsetWidth)), [true, false], 'the settings are at hand on a phone, the chart buttons are not');
   // from the half sheet, back with the system's «Назад»
   await A.tap('#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx'), null, 'the full screen');
   for (let i = 0; i < 40 && (await pane())[0] !== 'BTCUSDT'; i++) await A.waitForTimeout(150);
@@ -1634,6 +1634,44 @@ scenario('phone-chart', async () => {
   // on its side the arrow is in the bar; upright it is in the header
   await A.setViewportSize({ width: 844, height: 390 }); await until(A, () => !!document.querySelector('#bNav [data-nav=x]').offsetWidth, null, 'the arrow of the bar on its side'); await A.setViewportSize({ width: 390, height: 844 }); await quiet(A);
   await A.tap('#bCollapse'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'back to the coin');
+});
+
+// what a computer has, a phone has too (owner 24.12, docs/V4-PHONE-PARITY.md): the row's numbers, the chart's settings and a level, the
+// meaning of the mood, «Повторить» and the gestures, the order of the trades, the numbers behind the warning, the help's contents
+scenario('phone-parity', async () => {
+  const A = await tab(await context(fakeServer(), { sr_v4mv: true }, UID1, true));
+  const has = (s, c) => A.evaluate(([s, c]) => document.querySelector(s).classList.contains(c), [s, c]), tabOf = () => A.evaluate(() => document.querySelector('#mtable').dataset.tab);
+  await A.tap('#more'); await A.tap('#fPop [data-mt=vol]'); await quiet(A); eq(await tabOf(), 'vol', 'the row shows the volume'); eq(await A.evaluate(() => document.querySelector('#fPop [data-mt=vol]').getAttribute('aria-pressed')), 'true', 'its chip is pressed');
+  await A.goBack(); await quiet(A); await A.reload(); await until(A, () => !!document.querySelector('#tb tr.row'), null, 'the table'); eq(await tabOf(), 'vol', 'kept over a reload');
+  await A.tap('#more'); await A.tap('#fPop [data-mt=sig]'); await A.goBack(); await quiet(A); eq(await tabOf(), 'sig', 'back to the overview');
+  // the radar's explanation lies over the radar: «Назад» closes it alone
+  await A.evaluate(() => document.querySelector('#c1r').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await A.waitForTimeout(400); await A.tap('#radHow'); await A.waitForTimeout(400); ok(await has('#howPop', 'open'), 'how the mood is counted');
+  await A.goBack(); await A.waitForTimeout(400); eq([await has('#howPop', 'open'), await has('#radWin', 'hidden')], [false, false], 'the radar is still open'); await A.goBack(); await A.waitForTimeout(400);
+  // the settings of the card's chart lead to a level
+  await A.tap('#tb tr.row[data-sym=BTCUSDT] .coin b'); await until(A, () => document.body.classList.contains('sheet') && !!window.__sr.chx?.panes()[0]?.geo, null, 'the coin'); await A.tap('#cset'); await A.waitForTimeout(400); await A.tap('#chLv');
+  await until(A, () => document.querySelector('#cv').classList.contains('picking') && !document.querySelector('#chPop').classList.contains('open'), null, 'the level is being placed'); await A.waitForTimeout(300);
+  await A.tap('#cv', { position: { x: 100, y: 90 } }); await until(A, () => document.querySelectorAll('#ulv [data-ulv]').length === 1, null, 'the level');
+  // the full chart: a finger takes the level's label beside it and the sheet stays; undone and redone; the gestures; the candle's prices
+  await A.tap('#cExp'); await until(A, () => !!document.querySelector('#bNav').offsetWidth && !!window.__sr.chart?.()?.hits?.length || !!document.querySelector('.bcv')?.offsetWidth, null, 'the full chart'); await A.waitForTimeout(900);
+  await A.tap('.bcv', { position: { x: 150, y: 200 } }); await until(A, () => /^О/.test(document.querySelector('.bpane.on .lg, .bpane .lg').innerText) && !!document.querySelector('.bpane .lg').offsetWidth, null, 'the candle\'s prices');
+  const n = () => ls(A, 'sr_bdraw').then(d => (d?.BTCUSDT || []).length), act = a => A.tap('#bPop [data-act=' + a + ']');
+  await A.tap('#bNav [data-nav=draw]'); await A.waitForTimeout(400); await A.tap('#bPop [data-tool=avwap]'); await A.waitForTimeout(400); await A.tap('.bcv', { position: { x: 150, y: 200 } }); await quiet(A); eq(await n(), 1, 'drawn');
+  await A.tap('#bNav [data-nav=draw]'); await A.waitForTimeout(400); await act('undo'); eq(await n(), 0, 'undone'); await act('redo'); eq(await n(), 1, 'redone'); await A.goBack(); await A.waitForTimeout(400);
+  await A.tap('#bNav [data-nav=more]'); await A.waitForTimeout(400); await act('gest'); await A.waitForTimeout(400); ok(await has('#bPop', 'gest'), 'the gestures'); await A.goBack(); await A.waitForTimeout(400); eq([await has('#bPop', 'hidden'), await has('#market', 'bx')], [true, true], '«Назад» closes only the sheet');
+  // the journal: the order, the warning's numbers and the way to the backtest
+  const cb = await context(fakeServer(), { sr_jmode: 'shared' }, UID1, true), t0 = Date.now() - 5 * 864e5;
+  await cb.route(/rest\/v1\/trades/, r => json(r, [3, 1, 2].map((h, i) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl: -4, r: -0.4, reason: 'стоп', time: t0 + i * 864e5, topen: t0 + i * 864e5, tclose: t0 + i * 864e5 + h * 36e5 }))));
+  const B = await tab(cb, '#journal'); await until(B, () => !!document.querySelector('#jclosed tr.row'), null, 'the trades');
+  await B.selectOption('#jfilters .tp-ls select', 'hold:1'); await quiet(B); eq(await ls(B, 'sr_jsort'), ['hold', 1], 'the shortest first'); await B.reload(); await until(B, () => !!document.querySelector('#jclosed tr.row'), null, 'the trades again');
+  eq(await B.evaluate(() => document.querySelector('#jfilters .tp-ls select').value), 'hold:1', 'the order is kept'); await click(B, '[data-tdays]'); await quiet(B); eq(await ls(B, 'sr_jsort'), ['tclose', -1], 'by days again');
+  {
+    const open = () => B.evaluate(() => !document.querySelector('#tcalSheet').classList.contains('hidden'));
+    await click(B, '[data-jwhy]'); await B.waitForTimeout(400); ok(await open(), 'the numbers'); await B.goBack(); await B.waitForTimeout(400); eq([await open(), await B.evaluate(() => location.hash)], [false, '#journal'], '«Назад» closes them');
+    await click(B, '[data-jwhy]'); await B.waitForTimeout(400); await B.tap('#jwhGo'); await until(B, () => location.hash === '#backtest', null, 'the backtest'); await B.goBack(); await until(B, () => location.hash === '#journal', null, 'the journal again');
+  }
+  // the help: a section from the contents
+  await B.evaluate(() => { location.hash = '#help'; }); await quiet(B); await B.tap('.dtoc-b'); await B.waitForTimeout(400); await B.tap('.dtoc-l button:nth-child(5)'); await B.waitForTimeout(700);
+  ok(await B.evaluate(() => document.querySelector('#tcalSheet').classList.contains('hidden') && location.hash === '#help' && Math.abs([...document.querySelectorAll('#help .hs')][4].getBoundingClientRect().top) < 200), 'the section is on the screen');
 });
 
 // the card's actions stand at the window's bottom whatever changes above the card: «Пока вас не было» shown and closed, the verdict's height
