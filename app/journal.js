@@ -422,8 +422,22 @@ async function showTrade(raw, {isOpen, who, set: fallback, nav}) {
     // the way to the entry takes two thirds, as on the board: at least 40 candles, a long trade more
     const from0 = Math.max(set.N - 1, ei - Math.max(40, Math.round((xi - ei) * 0.8)));
     const T = {i0:ei, i1:xi, entry:x.entry, out:last, tp:x.tp, sl:x.sl, win:(isOpen ? net : x.pnl) > 0, lines};
-    tcard = {d, minFrom:set.N - 1, defSpan:d.c.length - from0, view:null, opts:{levels:[], fitY:[x.tp, x.sl, x.entry, ...lines.map(L => L.v)], vol:false, lower:false, live:isOpen, hoverI:null,
+    tcard = {d, minFrom:0, N:set.N, defSpan:d.c.length - from0, view:null, opts:{levels:[], fitY:[x.tp, x.sl, x.entry, ...lines.map(L => L.v)], vol:false, lower:false, live:isOpen, hoverI:null,
       under:(g, G) => tradeZone(g, G, T), over:(g, G) => tradeTags(g, G, T)}};
+    Object.assign(tcard, {yr:null, T, old:async () => {   // the view near the first candle: up to 1000 older ones, as on the other charts
+      const me = tcard; if (me.busy || me.end || Date.now() < (me.wait || 0) || me.d.c.length >= 4000) return; me.busy = true;
+      try {
+        const q = await api(`/api/v3/klines?symbol=${x.sym}&interval=${tf}&limit=1000&endTime=${me.d.t[0] - 1}`);
+        if (tcard !== me) return;
+        if (q.length < 1000) me.end = true;
+        if (!q.length) return;
+        const k = q.length, a = parse(q), was = me.d, d2 = {...was}; for (const f of ['t', 'o', 'h', 'l', 'c', 'v']) d2[f] = [...a[f], ...was[f]];
+        // the channel the bot saw stays to the last digit: only the candles before it get theirs counted
+        const B2 = bands(d2.c, set.N, set.k, set.method); d2.B = {};
+        for (const f in B2) d2.B[f] = [...B2[f]].map((v, i) => i >= k + set.N - 1 ? was.B[f][i - k] : v);
+        d2.R = rsi(d2.c); me.d = d2; T.i0 += k; T.i1 += k; for (const L of lines) L.i0 += k; me.opts.hoverI = null; drawCardSoon();
+      } catch { me.wait = Date.now() + 10e3; } finally { me.busy = false; }
+    }});
     ready(); drawCard();
   } catch (e) {
     if (req !== cardReq) return;
@@ -442,20 +456,12 @@ function tradeZone(g, G, T) {
   for (const L of T.lines) line(L.v, boardColors().mute, [2, 4], 1, G.X(L.i0));
   g.restore();
 }
-// …and over them the entry and the exit as dots, the prices as labels at the right edge (pushed apart when they are close)
+// …and over them the entry and the exit as dots
 function tradeTags(g, G, T) {
-  const C = boardColors(), F = boardFonts(), lab = [[T.tp, 'тейк', PC.lo], [T.entry, 'вход', C.mute], [T.sl, 'стоп', PC.up]].map(([v, w, c]) => ({y:G.Y(v), t:w + ' ' + px(v), c}));
-  for (const L of T.lines) if (L.tag) lab.push({y:G.Y(L.v), t:L.tag + ' ' + px(L.v), c:C.mute});
-  lab.sort((a, b) => a.y - b.y); lab.forEach((q, i) => { q.y = Math.max(q.y, i ? lab[i - 1].y + 21 : 12); });
-  for (let i = lab.length - 1, m = G.H - 12; i >= 0; i--) { lab[i].y = Math.min(lab[i].y, m); m = lab[i].y - 21; }
-  g.save(); g.setLineDash([]); g.font = '11px ' + F.font; g.textBaseline = 'middle';
-  for (const q of lab) {
-    const w = Math.ceil(g.measureText(q.t).width) + 12, x = G.W - 10 - w;
-    g.fillStyle = PC.canvas; g.beginPath(); g.roundRect(x, q.y - 9, w, 18, 4); g.fill(); g.strokeStyle = C.line2; g.lineWidth = 1; g.beginPath(); g.roundRect(x - 0.5, q.y - 9.5, w + 1, 19, 4.5); g.stroke();
-    g.fillStyle = q.c; g.fillText(q.t, x + 6, q.y + 0.5);
-  }
+  const C = boardColors();
+  g.save(); g.setLineDash([]);
   for (const [i, v, c] of [[T.i0, T.entry, C.text], [T.i1, T.out, T.win ? PC.lo : PC.up]]) {
-    const x = G.X(i); if (x < G.padL || x > G.W - G.padR) continue;
+    const x = G.X(i); if (x < G.padL || x > G.W - G.padR || G.Y(v) < G.T0 - 4 || G.Y(v) > G.pH) continue;
     g.beginPath(); g.arc(x, G.Y(v), 9, 0, 7); g.fillStyle = PC.canvas; g.fill(); g.beginPath(); g.arc(x, G.Y(v), 6, 0, 7); g.fillStyle = c; g.fill();
   }
   g.restore();
@@ -464,8 +470,13 @@ function drawCard() {
   if (!tcard) return;
   const r = viewRange(tcard.d.c.length, tcard.minFrom, tcard.view, tcard.defSpan);
   tcard.opts.from = r.from; tcard.opts.to = r.to; tcard.opts.top = 24;
-  tcard.opts.board = {...boardFonts(), size:11, plain:true, price:false, padR:isPhone() ? 104 : 12, card:{...boardColors(), mid:true}};
+  // the scale and the dates as on the card and the full screen (owner 24.12; the board TradeDetail has none): the trade's prices stand
+  // on the scale, over the plot they hid its last candles. A phone has no room for the words: their colours are named under the chart
+  const ph = isPhone(), T = tcard.T, C = boardColors(), tag = (v, w, col) => ({v, text:(ph ? '' : w + ' ') + px(v), col});
+  Object.assign(tcard.opts, {noPrice:true, yRange:tcard.yr, tipLine:ph || matchMedia('(pointer:coarse)').matches, tags:[tag(T.tp, 'тейк', PC.lo), tag(T.entry, 'вход', C.text), tag(T.sl, 'стоп', PC.up), ...T.lines.filter(L => L.tag).map(L => tag(L.v, L.tag, C.mute))],
+    board:{...boardFonts(), size:ph ? 10 : 11, gut:52, card:{...C, mid:true}}});
   tcard.geo = renderChart($('#tcv'), tcard.d, tcard.opts);
+  if (tcard.view && r.from - tcard.N < r.span * 0.25) tcard.old();
   zmT?.sync();   // a new trade opens at its default view: "к последней свече" from the previous one's scrolling must go
 }
 const drawCardSoon = perFrame(() => drawCard());
@@ -525,7 +536,7 @@ document.addEventListener('keydown', e => {
 const tcv = $('#tcv');
 tcv.onmousemove = e => { if (!tcard) return; tcard.opts.hoverI = hoverIndex(tcard.geo, tcv, e); tcard.opts.hoverY = e.clientY - tcv.getBoundingClientRect().top; drawCardSoon(); };
 tcv.onmouseleave = () => { if (!tcard) return; tcard.opts.hoverI = null; drawCardSoon(); };
-zmT = attachZoom(tcv, {state:() => tcard && {n:tcard.d.c.length, minFrom:tcard.minFrom, defSpan:tcard.defSpan, view:tcard.view, geo:tcard.geo}, set:v => { tcard.view = v; drawCardSoon(); }});
+zmT = attachZoom(tcv, {state:() => tcard && {n:tcard.d.c.length, minFrom:tcard.minFrom, defSpan:tcard.defSpan, view:tcard.view, geo:tcard.geo}, set:v => { tcard.view = v; drawCardSoon(); }, yr:() => tcard?.yr, setY:r => { tcard.yr = r; drawCardSoon(); }, bare:true});
 closedP = tradesPanel({
   el:{panel:'#jclosedP', filters:'#jfilters', q:'#jq', res:'#jres', view:'#jview', csort:'#jcsort', shown:'#jshown', coinsW:'#jcoinsW', coins:'#jcoins tbody',
     chead:'#jchead', listW:'#jlistW', list:'#jclosed', head:'#jhead', hintL:'#jhintL', hintC:'#jhintC', calW:'#jcalW'},

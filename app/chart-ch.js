@@ -5,6 +5,7 @@
 // keeps what is not the chart's: the title and numbers, the level alerts (once a minute, as before). Loaded by market.js's startCharts; nothing runs at load.
 import {Pane, put, K, C, calc, niceStep, fmtUsd, boardFonts, boardColors, sigMark, chTags} from './chart-pane.js';
 import {SLOW_MS, SLOW_TXT} from './core.js';
+const TOUCH = matchMedia('(pointer:coarse)');
 
 export function start(api) {
   put({K:window.__sr.kit}); put({cfg:K.load('sr_bcfg', {}) || {}});   // the book's settings (the range of «покупатели / продавцы») are the live charts'
@@ -41,17 +42,17 @@ export function start(api) {
     const clear = () => { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); p.geo = null; };
     if (d.c.length < 20) { clear(); p.drawn = false; p.el.dataset.wait = 'Мало истории для графика'; return; }
     // the card's chart goes back past the channel's first candle too: a new coin has few candles after it, and there was nowhere to drag
-    const r = K.viewRange(d.c.length, 0, p.view, p.defSpan(), true), {levels, zones} = api.layers(d.t), phone = api.plain();
-    // the boards: a column of prices behind a hairline, mono 10 px without «$», dates «9 ноя» at the very bottom; a phone has neither
-    // (its page — the price's tag over the plot, its half sheet — not even that). Volume and RSI only when switched on: the breakdown says both in words, the candles get the room
+    const r = K.viewRange(d.c.length, 0, p.view, p.defSpan(), true), {levels, zones} = api.layers(d.t);
+    // the boards: a column of prices behind a hairline, mono 10 px without «$», dates «9 ноя» at the very bottom; a phone has them too,
+    // as its full screen does: the scale is what the finger stretches (owner 24.12; the board has none). Volume and RSI only when switched on: the breakdown says both in words, the candles get the room
     const h = cv.clientHeight, low = Math.round(h * 0.1) + 16, rsi = Math.max(56, Math.round(h * 0.17));
     const walls = api.ob() ? api.walls() : [];
-    p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, top:api.top(),
-      priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
-      board:{...boardFonts(), size:10, rsiIn:true, gut:52, plain:phone, price:api.price(), card:boardColors(), sig:api.price() ? sigMark(p.d, api.sig()) : null},
+    p.geo = K.renderChart(cv, d, {from:r.from, to:r.to, levels, zones, ulevels:api.ulevels(), live:true, hoverI:p.hoverI, hoverY:p.hoverY, tipLine:api.plain() || TOUCH.matches, top:api.top(),
+      yRange:p.yr, priceCol:K.PC.price, solidTags:true,   // Г3 (ChartFull): the price's tag in the text colour, own levels in gold, both solid
+      board:{...boardFonts(), size:10, rsiIn:true, gut:52, card:boardColors(), sig:api.price() ? sigMark(p.d, api.sig()) : null},
       // «Объём», «RSI», «Цены канала на шкале» — switches in the chart's settings (#chPop; owner 22.12)
       stack:[...(S.novol !== false ? [] : [{h:low, kind:'vol', label:'Объём'}]), ...(S.norsi !== false ? [] : [{h:rsi, kind:'rsi', label:'RSI 14'}])],
-      tags:S.chp && (!phone || api.price()) ? chTags(d.B, d.c.length - 1) : [],
+      tags:S.chp ? chTags(d.B, d.c.length - 1) : [],
       over:(g, G) => { for (const w of walls) if (w.price >= G.mn && w.price <= G.mx) {
         g.save(); g.setLineDash([]); g.globalAlpha = 0.8; g.strokeStyle = w.side === 'ask' ? K.PC.up : K.PC.lo; g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(G.padL, G.Y(w.price)); g.lineTo(G.W - G.padR, G.Y(w.price)); g.stroke(); g.restore(); } },
@@ -103,9 +104,9 @@ export function start(api) {
     cv.addEventListener('mousemove', e => { p.hoverI = K.hoverIndex(p.geo, cv, e); p.hoverY = e.clientY - cv.getBoundingClientRect().top; p.dirty = true; });
     cv.addEventListener('mouseleave', () => { p.hoverI = p.hoverY = null; p.dirty = true; });
     cv.addEventListener('contextmenu', e => { if (p.geo) api.drop(e, p.geo, cv); });
-    p.zs = K.attachZoom(cv, {wheelGate:true, bare:true,
+    p.zs = K.attachZoom(cv, {bare:true,
       state:() => p.d && p.geo && {n:p.d.c.length, minFrom:0, defSpan:p.defSpan(), flush:true, view:p.view, geo:p.geo},
-      set:v => { p.view = v; p.dirty = true; }, pick:e => !!p.geo && api.pick(e, p.geo, cv),
+      set:v => { p.view = v; p.dirty = true; }, yr:() => p.yr, setY:r => { p.yr = r; p.dirty = true; }, pick:e => !!p.geo && api.pick(e, p.geo, cv),
       key:api.key, expand:api.expand});
     return p;
   }
@@ -120,7 +121,7 @@ export function start(api) {
       return;
     }
     p.wsOkAt = Date.now();
-    p.sym = sym; p.tf = tf; p.capN = ch.cap(p); p.view = null; p.hoverI = null;
+    p.sym = sym; p.tf = tf; p.capN = ch.cap(p); p.view = null; p.yr = null; p.hoverI = null;
     p.el.dataset.wait = 'Загружаю график…'; p.busy = true; clearTimeout(p.slowT);
     // nothing drawn yet to fade: the silhouette of candles instead, and after 10 s what it waits for (canvas «Загрузка»)
     if (!p.drawn) { p.el.classList.add('first'); p.slowT = setTimeout(() => { p.el.dataset.wait = SLOW_TXT; }, SLOW_MS); }

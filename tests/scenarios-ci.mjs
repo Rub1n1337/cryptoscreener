@@ -441,11 +441,11 @@ for (const phone of [false, true]) scenario(phone ? 'card-draw-phone' : 'card-dr
     return { bars: g.e - g.s + 1, up: D.st.includes(hex(C.up) + ' 0.5 1.2'), lo: D.st.includes(hex(C.lo) + ' 0.5 1.2'), solid: D.st.some(s => [C.up, C.lo].some(c => s === hex(c) + ' 1 1.3')),
       border: D.tx.some(t => [B.up[n], B.lo[n]].some(v => squash(t).replace(/^[↑↓]/, '') === bare(v))), mark: D.tx.filter(t => t === '▲' || t === '▼'), own: D.tx.some(t => squash(t) === bare(K.levels('BTCUSDT')[0])),
       ownLine: D.st.includes(hex(C.acc) + ' 1 1.4'), label: document.querySelector('#csig .tag').textContent.trim()[0], n: p.d.c.length }; });
-  if (phone) { let s = await got(); eq([s.bars, s.mark, s.own, s.ownLine], [36, [], false, true], 'the half sheet: 36 candles, no ▲ / ▼ (its board has none), own level without a caption');
+  if (phone) { let s = await got(); eq([s.bars, s.mark, s.own, s.ownLine], [36, [], true, true], 'the half sheet: 36 candles, no ▲ / ▼ (its board has none), own level with its price on the scale (owner 24.12)');
     await A.tap('#cOpen'); await until(A, () => document.body.classList.contains('sheet-full'), null, 'the coin\'s page'); }
   await A.waitForTimeout(500);
   const s = await got(); eq([s.bars, s.up, s.lo, s.solid, s.border], [phone ? 36 : 44, true, true, false, false], 'candles; the channel at half strength; no prices at its borders');
-  eq(s.mark, '▲▼'.includes(s.label) ? [s.label] : [], 'the signal\'s mark is the label\'s'); eq([s.own, s.ownLine], [!phone, true], 'own level: a line, its price on a computer only');
+  eq(s.mark, '▲▼'.includes(s.label) ? [s.label] : [], 'the signal\'s mark is the label\'s'); eq([s.own, s.ownLine], [true, true], 'own level: a line and its price');
   if (phone) return;
   // the rest of the history is still there: to the first candle by keys, and back
   await A.focus('#cv'); for (let i = 0; i < 6; i++) { await A.keyboard.press('ArrowLeft'); await A.waitForTimeout(80); }
@@ -1391,6 +1391,30 @@ scenario('trade-card-load', async () => {
   await A.click('#bhero [data-act=off]'); await until(A, () => /паузе/.test(document.querySelector('#jclosed .nil').textContent) && !document.querySelector('[data-nil=server]'), null, 'paused: said, no server button');
 });
 
+// one way to handle every chart (owner 24.12): the coin's card, the full screen and the trade's card answer the same gestures — the wheel at
+// once, the price scale by a drag and by the wheel, then up and down with the chart, A / «авто» / a double click back; the trade's pages older candles
+for (const w of ['card', 'full', 'trade']) scenario('one-chart-' + w, async () => {
+  const ctx = await context(fakeServer(), { sr_jmode: 'shared' }), A = await tab(ctx), cv = { card: '#cv', full: '#bPanes .bcv', trade: '#tcv' }[w], older = [], t0 = Date.now() - 864e5, p0 = PRICE('BTCUSDT');
+  if (w === 'trade') await ctx.route(/rest\/v1\/trades/, r => json(r, [{ id: 't1', sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: p0, exit: p0 * 1.01, sl: p0 * 0.95, tp: p0 * 1.1, qty: 1, risk: 10, fees: 0.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, topen: t0, tclose: t0 + 36e5 }]));
+  await until(A, () => !!window.__sr.chx?.panes()[0]?.geo, null, 'the card\'s chart drew');
+  if (w === 'full') { await A.focus('#cv'); await A.keyboard.press('f'); await A.waitForSelector(cv); await A.waitForTimeout(1200); }
+  if (w === 'trade') { await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jclosed tr.row'); await A.click('#jclosed tr.row'); await until(A, () => !document.querySelector('#tcvW').matches('.err,.first') && !!document.querySelector('#tcv').offsetWidth, null, 'the trade\'s chart'); await A.waitForTimeout(500); }
+  A.on('request', r => { if (/klines.*endTime=/.test(r.url())) older.push(r.url()); });
+  await A.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), cv); await A.waitForTimeout(300);
+  const b = await A.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, cv), at = (x, y) => [b.x + b.w * x, b.y + b.h * y], sc = y => [b.x + b.w - 14, b.y + b.h * y];
+  const st = () => A.evaluate(s => { const c = document.querySelector(s).parentElement.querySelector('.ctools'); return [c.classList.contains('away'), c.querySelector('.ct-yauto').classList.contains('show')]; }, cv);
+  const drag = async (p, q) => { await A.mouse.move(...p); await A.mouse.down(); await A.mouse.move(...q, { steps: 5 }); await A.mouse.up(); await A.waitForTimeout(250); };
+  const pic = () => A.evaluate(s => document.querySelector(s).toDataURL(), cv), key = async k => { await A.focus(cv); await A.keyboard.press(k); await A.waitForTimeout(250); };
+  eq(await st(), [false, false], 'as it opens');
+  await A.mouse.move(...at(0.2, 0.4)); await A.mouse.wheel(0, -400); await A.waitForTimeout(500); eq(await st(), [true, false], 'the wheel zooms without a click first');
+  await A.mouse.dblclick(...at(0.3, 0.4)); await A.waitForTimeout(250); eq(await st(), [false, false], 'a double click — the usual view');
+  await drag(sc(0.3), sc(0.45)); eq(await st(), [false, true], 'the scale is dragged'); await A.mouse.move(2, 2); await A.waitForTimeout(200); const was = await pic();
+  await drag(at(0.4, 0.3), at(0.4, 0.45)); await A.mouse.move(2, 2); await A.waitForTimeout(200); ok(await pic() !== was, 'then the chart goes up and down'); await key('a'); eq(await st(), [false, false], 'A — automatic again');
+  await A.mouse.move(...sc(0.4)); await A.mouse.wheel(0, -200); await A.waitForTimeout(250); eq(await st(), [false, true], 'the wheel over the scale');
+  await A.mouse.dblclick(...sc(0.4)); await A.waitForTimeout(250); eq(await st(), [false, false], 'a double click on the scale');
+  if (w === 'trade') { for (let i = 0; i < 12 && !older.length; i++) await drag(at(0.1, 0.4), at(0.8, 0.4)); ok(older.length > 0, 'older candles are asked for'); ok((await st())[0], '«к последней свече»'); await key('0'); eq(await st(), [false, false], '0 — back at the trade'); }
+});
+
 // «Пока вас не было»: after a long absence one line with both bots; the cross closes it, and a reload doesn't bring it back
 scenario('away-line', async () => {
   const ctx = await context(fakeServer(), { sr_seen: Date.now() - 14 * 36e5 }), A = await tab(ctx), seen = () => A.evaluate(() => document.querySelector('#away').getClientRects().length > 0);
@@ -1983,7 +2007,7 @@ scenario('soft-motion', async () => {
   const z = await A.evaluate(async () => {
     const C = await import('/app/chart.js'), box = document.createElement('div'), cv = document.createElement('canvas'); box.append(cv); document.body.append(box);
     let view = null; const spans = [];
-    C.attachZoom(cv, {state:() => ({n:1000, minFrom:0, defSpan:100, view, geo:{padL:0, pw:300}}), set:v => { view = v; if (v) spans.push(v.span); }});
+    C.attachZoom(cv, {state:() => ({n:1000, minFrom:0, defSpan:100, view, geo:{padL:0, pw:300, W:300, padR:0}}), set:v => { view = v; if (v) spans.push(v.span); }, yr:() => null, setY() {}});
     const w = dy => cv.dispatchEvent(new WheelEvent('wheel', {deltaY:dy, clientX:100, bubbles:true, cancelable:true})), rest = () => new Promise(r => setTimeout(r, 500));
     w(-120); w(-120); await rest(); const mouse = [...spans]; spans.length = 0; await rest(); const later = spans.length; view = null;
     w(-10); await rest(); const pad = [...spans]; box.remove(); return {mouse, later, pad};

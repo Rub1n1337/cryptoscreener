@@ -192,20 +192,18 @@ class Pane {
     cv.addEventListener('mouseleave', () => { this.hoverI = this.hoverY = null; hoverT = null; under = null; redrawAll(); });
     // a second finger while drawing: drop the unfinished drawing (the tool stays chosen), the pinch zooms
     cv.addEventListener('touchstart', e => { if (e.touches.length > 1 && ruler?.live && ruler.pane === this) { ruler = null; this.dirty = true; } }, {passive:true});
-    cv.addEventListener('touchmove', e => { if (this.yDrag?.scale && e.touches.length === 1) { e.preventDefault(); this.yMove(this.yDrag, e.touches[0].clientY - this.yDrag.y0); return; }
+    cv.addEventListener('touchmove', e => {
       if (ruler?.live && ruler.pane === this) { e.preventDefault(); const pt = this.pointAt(e.touches[0], LINES.includes(ruler.kind)); if (pt) { ruler.b = pt; this.dirty = true; } } }, {passive:false});
     this.zs = K.attachZoom(cv, {
       state:() => !this.dead && this.d && this.geo && {n:this.d.c.length, minFrom:this.d.N - 1, defSpan:this.defSpan(), flush:this.flush(), view:this.view, geo:this.geo},
-      set:v => { this.setView(v, true); if (v === null) this.setY(null); }, pick:e => this.pick(e),
+      set:v => this.setView(v, true), yr:() => this.yr, setY:r => this.setY(r), rc:() => this.rc, tool:() => tool, pick:e => this.pick(e),
       // v4 Г4 (ChartFull's footer «% log авто»): the price scale in percent or by the logarithm, for every live chart; pressed again — plain
       tools:'<button data-z="pct" class="ct-sc" aria-pressed="false" title="Шкала в процентах от первой свечи на экране" aria-label="Шкала в процентах">%</button><button data-z="log" class="ct-sc" aria-pressed="false" title="Логарифмическая шкала" aria-label="Логарифмическая шкала">log</button>'
-        + '<button data-z="yauto" class="ct-yauto" title="Вернуть автомасштаб цены (A, двойной клик по шкале)" aria-label="Автомасштаб цены"><svg class="i"><use href="#i-scale"/></svg><span>авто</span></button><button data-z="help" title="Как управлять графиком" aria-label="Как управлять графиком"><svg class="i"><use href="#i-help"/></svg></button>',
-      onTool:(z, b) => { if (z === 'yauto') this.setY(null); if (z === 'pct' || z === 'log') ui.setScale(prefs.scale === z ? '' : z); if (z === 'help') ui.popFor() === b ? closePop() : helpPop(b); },
+        + '<button data-z="help" title="Как управлять графиком" aria-label="Как управлять графиком"><svg class="i"><use href="#i-help"/></svg></button>',
+      onTool:(z, b) => { if (z === 'pct' || z === 'log') ui.setScale(prefs.scale === z ? '' : z); if (z === 'help') ui.popFor() === b ? closePop() : helpPop(b); },
       // v4 Г4: F opens and closes the full screen everywhere (the board's «Клавиши»), so Fibonacci's key is G; L — own level, as on «Разбор»
       expand:() => ui.expand(),
-      key:k => { const t = {l:'level', 'д':'level', r:'ruler', 'к':'ruler', v:'avwap', 'м':'avwap', t:'note', 'е':'note', p:'frvp', 'з':'frvp', k:'raff', 'л':'raff', g:'fib', 'п':'fib'}[k]; if (k === 'a' || k === 'ф') { this.setY(null); return true; } if (!t) return false; setTool(tool === t ? null : t); return true; }});
-    // the price scale: drag it up / down to stretch / squash the candles, wheel over it does the same;
-    // once the scale is manual, dragging the chart also moves it up and down; "A" or a double click goes back to auto
+      key:k => { const t = {l:'level', 'д':'level', r:'ruler', 'к':'ruler', v:'avwap', 'м':'avwap', t:'note', 'е':'note', p:'frvp', 'з':'frvp', k:'raff', 'л':'raff', g:'fib', 'п':'fib'}[k]; if (!t) return false; setTool(tool === t ? null : t); return true; }});
     cv.addEventListener('wheel', e => {   // the wheel over the book column changes its price step (up — finer, down — coarser)
       if (!this.inBook(e) || !this.on('dom')) return;
       e.preventDefault(); e.stopImmediatePropagation();
@@ -213,18 +211,7 @@ class Pane {
       let cur = C('domStp'); if (!cur) { const s = this.lastBookStep || this.base; cur = DOM_STEPS.findIndex(x => this.base * x >= s * 0.999) + 1 || DOM_STEPS.length; }
       cfg.domStp = clamp(cur + (e.deltaY > 0 ? 1 : -1), 1, DOM_STEPS.length); applyCfg();
     }, {passive:false, capture:true});
-    cv.addEventListener('wheel', e => {
-      if (!this.inScale(e) || !this.geo) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      this.zoomY(K.wheelZoom(K.wheelPx(e, cv).dy, e, 0.0011), e);   // in proportion to the travel: a mouse notch ≈ ×1.12
-    }, {passive:false, capture:true});
-    window.addEventListener('mousemove', e => {
-      const y = this.yDrag; if (!y || !this.geo) return;
-      this.yMove(y, e.clientY - y.y0);
-    });
-    window.addEventListener('mouseup', () => { this.yDrag = null; }); window.addEventListener('touchend', () => { this.yDrag = null; });
-    cv.addEventListener('dblclick', e => { if (this.inScale(e)) this.setY(null); });
-    cv.addEventListener('mousemove', e => { if (!e.buttons && !tool && this.inScale(e)) cv.style.cursor = 'ns-resize'; const ib = this.inBook(e); this.bookY = ib ? e.clientY - cv.getBoundingClientRect().top : null; if (ib && !e.buttons) cv.style.cursor = 'help'; });
+    cv.addEventListener('mousemove', e => { const ib = this.inBook(e); this.bookY = ib ? e.clientY - cv.getBoundingClientRect().top : null; if (ib && !e.buttons) cv.style.cursor = 'help'; });
     cv.addEventListener('mouseleave', () => { this.bookY = null; });
     // a click (not a drag) on a candle opens its footprint details
     cv.addEventListener('mousedown', e => { this.downAt = [e.clientX, e.clientY]; });
@@ -242,20 +229,7 @@ class Pane {
   inScale(e) { const g = this.geo; if (!g) return false; const x = e.clientX - this.cv.getBoundingClientRect().left; return x > g.W - g.padR + this.rc && x < g.W; }
   setY(r) {
     if (r && !(r.mx > r.mn)) return;
-    this.yr = r; this.dirty = true; this.el.querySelector('.ct-yauto')?.classList.toggle('show', !!r); ui.syncFoot?.();
-  }
-  // the manual price range is stretched and moved along the axis as drawn: on a log scale (v4 Г4) by the logarithm of the price
-  sc() { return this.geo?.lg ? [Math.log, Math.exp] : [x => x, x => x]; }
-  zoomY(f, e) {   // around the price under the cursor
-    const g = this.geo, cur = this.yr || {mn:g.mn, mx:g.mx}, y = e.clientY - this.cv.getBoundingClientRect().top, [to, from] = this.sc();
-    const a = to(cur.mn), b = to(cur.mx), p = clamp(to(g.P(y)), a, b);
-    this.setY({mn:from(p - (p - a) * f), mx:from(p + (b - p) * f)});
-  }
-  // a drag on the price scale (y.scale: stretch / squash around the middle) or, with a manual range, on the chart (move); dy in px
-  yMove(y, dy) {
-    const g = this.geo; if (!g) return; const [to, from] = this.sc(), a = to(y.mn), b = to(y.mx);
-    if (y.scale) { const f = Math.exp(dy / 160), c = (a + b) / 2, h = (b - a) / 2 * f; this.setY({mn:from(c - h), mx:from(c + h)}); }
-    else { const sh = dy / g.ph * (b - a); this.setY({mn:from(a + sh), mx:from(b + sh)}); }
+    this.yr = r; this.dirty = true; this.zs?.sync(); ui.syncFoot?.();
   }
   // with 2 or 4 charts: the market and whether its order flow comes in now (beta.js setLive calls it every second)
   mktLabel() {
@@ -315,10 +289,6 @@ class Pane {
   }
   // a press on the chart: tools take it first; otherwise a finished ruler is cleared and the press pans the chart
   pick(e) {
-    if (e.button === undefined || e.button === 0) {   // a press on the price scale scales the price; with a manual scale, a press on the chart also pans it vertically
-      if (this.inScale(e) && this.geo) { const r = this.yr || {mn:this.geo.mn, mx:this.geo.mx}; this.yDrag = {y0:e.clientY, ...r, scale:true}; return true; }
-      if (!tool && this.yr && e instanceof MouseEvent && !this.hitAt(e)) this.yDrag = {y0:e.clientY, ...this.yr};
-    }
     if (!tool) {
       const h = this.hitAt(e); if (h) { const x = e.clientX, y = e.clientY; setTimeout(() => h.obj.type === '_domstep' ? cfgPop('dom', {left:x, bottom:y, top:y}) : objPop(this, h.obj, x, y)); return true; }
       if (ruler && !ruler.live) { ruler = null; redrawAll(); }
