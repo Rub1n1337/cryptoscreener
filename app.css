@@ -196,7 +196,7 @@
 /* «Рынок» a step lighter still (the owner, 24.12): its glass stays the board's, and over the gold light the greys were at 3 : 1.
    Not white: the light is so bright there that --text itself gives 4.4 */
 :root:not([data-theme=light])[data-glass="3"] #market:not(.bx){--gl-mute:#E0E3E7;--gl-faint:#D9DCE1;--gl-red:#FFBCC4;--lo-t:#6BE5AB;--acc-t:#FACB70}
-:root:not([data-theme=light])[data-glass="3"] #market:not(.bx) #tb :is(.tag.sq,.num.n>b){color:var(--acc-t)}
+:root:not([data-theme=light])[data-glass="3"] #market:not(.bx) #tb td.num>b{--acc:var(--acc-t)}
 :root:not([data-theme=light])[data-glass="3"] .banner.away{--mute:var(--gl-mute)}
 @media(min-width:1100px){:root:not([data-theme=light])[data-glass="3"] #market:not(.bx) #cpanel{--mute:var(--gl-mute);--faint:var(--gl-faint);--ft:var(--gl-faint);--up:var(--gl-red);--up-t:var(--gl-red);--cur-op:.8}}
 :root:not([data-theme=light])[data-glass="3"] .wrap :is(.radar,.gauge,.mk-qdot,.dot,.mkp,.bpop,.rad-tip){--up:var(--red0);--up-t:var(--redt0)}
