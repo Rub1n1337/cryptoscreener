@@ -3,7 +3,7 @@
 // called by the page at the same place as before. The journals themselves (J, SJ, SB_MINE), closing by hand and the reset are with
 // the bot, app/bot.js; the page hands them over in start(): an import here would close a circle (bot.js imports this module).
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, dataIn, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop} from './core.js';
+import {$, noMotion, dataIn, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop} from './core.js';
 import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {tradesPanel, sheetShow, sheetHide} from './trades.js';
@@ -110,61 +110,124 @@ function eqWords(D, pts, t0, t1, X, Y, H) {
     + `${at('no', x(last.t), yl, '')}${at('nl', nx, ny, sNow)}<span class="jq-ax"><i style="left:0">${first}</i>${ticks.filter((_, i) => !(i % step)).map(([p, s]) => `<i style="left:${p.toFixed(1)}%">${s}</i>`).join('')}<i>сегодня</i></span>`;
 }
 // the point under the pointer: the trade close nearest in time (a binary search — a long backtest has thousands)
-function eqAt(el, cx) {
-  const E = EQ.get(el.dataset.eq), r = el.getBoundingClientRect(), t = E.t0 + (cx - r.left) / Math.max(1, r.width) * (E.t1 - E.t0), P = E.pts;
+const eqT = (el, cx) => { const E = EQ.get(el.dataset.eq), r = el.getBoundingClientRect(); return clamp(E.t0 + (cx - r.left) / Math.max(1, r.width) * (E.t1 - E.t0), E.t0, E.pts.at(-1).t); };
+function eqNear(E, t) {
+  const P = E.pts;
   let lo = 0, hi = P.length - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].t <= t) lo = m; else hi = m; }
   return t - P[lo].t <= P[hi].t - t ? lo : hi;
 }
-// a vertical line, a dot on the balance and a note: date, balance, change from the start, drawdown from the peak, the trade
-// closed at that moment. say: also read it out (keyboard) — on every mouse move a screen reader would never stop talking
-function eqShow(el, i, say = false) {
+// the height of the drawn line at the moment t: the point rides on it between two closes as well
+function eqLine(E, t) {
+  const P = E.pts; let lo = 0, hi = P.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].t <= t) lo = m; else hi = m; }
+  const a = P[lo], b = P[hi]; return b.t > a.t ? a.b + (b.b - a.b) * clamp((t - a.t) / (b.t - a.t), 0, 1) : b.b;
+}
+// rolling numbers (owner 24.12, «как у Apple»): each digit is a drum that turns to its new value (app.css, .rd); signs, spaces and the point
+// stand. The same shape of a number only turns the drums; another shape is laid out anew and turns from the old digits, by places from the
+// right. w: the widths of 0–9 where the font's digits differ (the large balance), so a «1» narrows its place as smoothly
+function roll(el, text, w = null) {
+  if (el.dataset.v === text) return;
+  const sig = text.replace(/\d/g, '0').replace(/[+−]/g, 's'), put = (n, d) => { n.textContent = d; n.style.setProperty('--d', d); if (w) n.style.width = w[d]; };
+  if (el.dataset.sig !== sig) {
+    const old = (el.dataset.v || '').replace(/\D/g, ''), all = text.replace(/\D/g, ''); let k = 0;
+    el.innerHTML = [...text].map(c => /\d/.test(c) ? '<span class="rd"></span>' : /[+−]/.test(c) ? `<span class="rs">${c}</span>` : c).join('');
+    for (const n of el.querySelectorAll('.rd')) { put(n, old[old.length - all.length + k] ?? all[k]); k++; }
+    if (old) void el.offsetWidth;   // the old digits are there first: the drums have a place to turn from
+    el.dataset.sig = sig;
+  }
+  el.dataset.v = text;
+  const D = text.replace(/\D/g, ''), G = text.match(/[+−]/g) || [];
+  el.querySelectorAll('.rd').forEach((n, i) => { if (n.textContent !== D[i]) put(n, D[i]); }); el.querySelectorAll('.rs').forEach((n, i) => { n.textContent = G[i]; });
+}
+// the large balance as drums; at rest it is plain text again (eqHide)
+function rollBal(hv, v, still = false) {
+  if (hv.dataset.orig == null) {
+    hv.dataset.orig = hv.innerHTML; const was = money(still ? v : EQ.get(hv.closest('.hero').querySelector('[data-eq]').dataset.eq).pts.at(-1).b).split('.');
+    hv.innerHTML = '<span class="cur">$</span><span class="rl"></span><span class="cents"><span class="rl"></span></span>';
+    for (const [k, n] of [...hv.querySelectorAll('.rl')].entries()) {
+      n.innerHTML = [...'0123456789'].map(d => `<span>${d}</span>`).join(''); const fs = parseFloat(getComputedStyle(n).fontSize) || 16;
+      n.w = [...n.children].map(x => (x.getBoundingClientRect().width / fs).toFixed(4) + 'em'); n.textContent = ''; roll(n, (k ? '.' : '') + was[k], n.w);
+    }
+  }
+  const [a, c] = money(v).split('.'), [x, y] = hv.querySelectorAll('.rl'); roll(x, a, x.w); roll(y, '.' + c, y.w);
+}
+// a vertical line, a dot on the balance and a note. Owner 24.12 («дёргается», «нет выдержанности»): nothing jumps. The line and the dot glide after
+// the pointer along the balance; the note is of one size with the same rows for every point, stands beside the line and goes with it, on
+// its other side near the right edge; its height on the chart is chosen once, off the balance. The words are the nearest close's; say: also
+// read out (keyboard) — on every mouse move a screen reader would never stop talking. t: the pointer's moment, without it — the point's own
+const EQM = new WeakMap();   // chart → {x: where the line is, to, off: the note from it, side, w, h, i}
+function eqShow(el, i, say = false, t = null, still = false) {
   const E = EQ.get(el.dataset.eq); if (!E) return;
   i = clamp(i, 0, E.pts.length - 1);
-  const p = E.pts[i], W = el.clientWidth, x = (p.t - E.t0) / Math.max(1, E.t1 - E.t0) * W, y = (E.mx - p.b) / (E.mx - E.mn) * (el.querySelector('svg').clientHeight || el.clientHeight);
-  const ln = el.querySelector('.hcross'), dot = el.querySelector('.hdot'), tip = el.querySelector('.htip');
-  Object.assign(EQH, {key:el.dataset.eq, t:p.t});
-  ln.hidden = dot.hidden = tip.hidden = false;
-  ln.style.left = x + 'px'; dot.style.left = clamp(x, 8, Math.max(8, W - 8)) + 'px';   // whole at both edges
-  dot.style.top = y + 'px';
-  // a tactile chart (DESIGN-RULES п. 69): only the line pales after the point, the drawdown and the start stay (canvas «Журнал»),
-  // and the large balance above shows the point's value
-  const top = el.querySelector('.jq-top');
-  if (top) { el.classList.add('peek'); top.style.clipPath = `inset(0 ${Math.max(0, W - x)}px 0 0)`; }
-  const chg = p.b / E.start - 1, tr = p.x;
-  const hv = el.closest('.hero')?.querySelector('.hv');
-  if (hv) { if (hv.dataset.orig == null) hv.dataset.orig = hv.innerHTML; hv.innerHTML = balH(p.b); hv.classList.add('peek'); }
-  // canvas: «29 окт · $9 425.46» at the foot of the line; under it what else the site knows of the moment
-  const day = new Date(p.t).toLocaleDateString('ru', {day:'numeric', month:'short'}).replace('.', '') + (E.live ? '' : ' ' + new Date(p.t).getFullYear());
-  tip.innerHTML = `<div>${i === 0 ? 'старт' : p.end ? (E.live ? 'сейчас' : 'конец периода') : day} · $${money(p.b)}</div><div class="faint">${chg >= 0 ? '+' : '−'}${Math.abs(chg * 100).toFixed(1)}% от старта${i && p.dd >= 0.0005 ? ` · −${(p.dd * 100).toFixed(1)}% от пика` : ''}</div>`
-    + (tr ? `<div class="faint">${pair(tr.sym)} ${tr.side} · ${tr.reason || '—'} · <span class="${cl(tr.pnl)}">${usd(tr.pnl)}</span></div>` : '');
-  tip.style.left = clamp(x - tip.offsetWidth / 2, 0, Math.max(0, W - tip.offsetWidth)) + 'px';
-  // the note stands at the foot; where the point is that low, it goes to the top, and stays there until the point gets close to it
-  const Hh = el.clientHeight, th = tip.offsetHeight, gap = 14, foot = y + gap < Hh - 8 - th, head = y - gap > 8 + th;
-  if (foot !== head) tip.classList.toggle('up', head); else if (!foot) tip.classList.toggle('up', y > Hh / 2);
-  if (say) el.querySelector('.sr').textContent = tip.textContent;
+  const p = E.pts[i], at = t ?? p.t, tip = el.querySelector('.htip');
+  Object.assign(EQH, {key:el.dataset.eq, t:at});
+  let m = EQM.get(el); const fresh = !m || tip.hidden, W = el.clientWidth;
+  if (fresh) {
+    clearTimeout(m?.off0); m = {W, H:el.querySelector('svg').clientHeight || el.clientHeight, i:-1}; EQM.set(el, m);
+    m.nar = W < 460; m.w = m.nar ? Math.min(164, Math.floor(W / 2) - 20) : 214;
+    tip.className = 'htip' + (m.nar ? ' nar' : '') + (still ? ' still' : ''); tip.style.width = m.w + 'px';
+    tip.innerHTML = `<div><span class="tk"></span><b class="rl"></b></div><div><span>от старта</span><span class="rl"></span></div>${m.nar ? '' : '<div><span>от пика</span><span class="rl"></span></div>'}<div><span class="tk"></span><span class="rl"></span></div>`;
+    for (const s of ['.hcross', '.hdot', '.htip']) el.querySelector(s).hidden = false;
+    // the note's place in height: at the foot, or at the top when the balance runs lower where the note lies over it (left of the line, the right part)
+    const P = E.pts.filter(q => (q.t - E.t0) / Math.max(1, E.t1 - E.t0) * W > W - 2 * m.w), mid = P.reduce((a, q) => a + (E.mx - q.b) / (E.mx - E.mn), 0) / Math.max(1, P.length);
+    tip.classList.toggle('up', mid > .5);
+    const top = el.querySelector('.jq-top'); if (top) { top.style.transition = ''; el.classList.add('peek'); }
+  }
+  m.W = W; m.to = (at - E.t0) / Math.max(1, E.t1 - E.t0) * W;
+  const fitR = q => m.to + 14 + m.w <= W - 4 - q, fitL = m.to - 14 - m.w >= 4;
+  if (fresh) m.side = fitR(0) || !fitL ? 1 : -1; else if (m.side > 0 ? !fitR(0) && fitL : fitR(40) || !fitL && fitR(0)) m.side *= -1;
+  if (fresh || noMotion.matches) { m.x = m.to; m.off = m.side > 0 ? 14 : -14 - m.w; }
+  if (m.i !== i) {
+    m.i = i; const tr = p.x, d = new Date(p.t), R = tip.querySelectorAll('.rl'), K = tip.querySelectorAll('.tk'), pct = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
+    const day = i === 0 ? 'старт' : p.end ? (E.live ? 'сейчас' : 'конец') : E.live ? d.toLocaleDateString('ru', {day:'numeric', month:'short'}).replace('.', '') : m.nar ? d.toLocaleDateString('ru', {day:'2-digit', month:'2-digit', year:'2-digit'}) : d.toLocaleDateString('ru', {day:'numeric', month:'short', year:'numeric'}).replace(' г.', '').replace('.', '');
+    const pnl = R[R.length - 1];
+    K[0].textContent = day; R[0].textContent = m.nar ? bal0(p.b) : '$' + money(p.b); R[1].textContent = pct(p.b / E.start - 1); if (!m.nar) R[2].textContent = (p.dd >= .0005 ? '−' + (p.dd * 100).toFixed(1) + '%' : '0.0%');
+    K[1].textContent = tr ? `${pair(tr.sym).split('/')[0]}${m.w < 150 ? '' : ' ' + tr.side}${m.nar ? '' : ' · ' + (tr.reason || '—')}` : 'без сделки'; pnl.textContent = tr ? usd(tr.pnl) : '—'; pnl.className = 'rl ' + (tr ? cl(tr.pnl) : '');
+    const hv = el.closest('.hero')?.querySelector('.hv'); if (hv) { clearTimeout(hv.back); rollBal(hv, p.b, still); hv.classList.add('peek'); }
+    if (say) el.querySelector('.sr').textContent = `${day}, $${money(p.b)}, ${pct(p.b / E.start - 1)} от старта${tr ? `, ${pair(tr.sym)} ${tr.side}, ${usd(tr.pnl)}` : ''}`;
+  }
+  eqPlace(el, E, m);
+  if (!m.run) { m.run = true; m.at = performance.now(); requestAnimationFrame(n => eqGlide(el, m, n)); }
+}
+function eqPlace(el, E, m) {
+  const t = E.t0 + m.x / Math.max(1, m.W) * (E.t1 - E.t0), y = (E.mx - eqLine(E, t)) / (E.mx - E.mn) * m.H, tf = (s, x, y2) => { el.querySelector(s).style.transform = `translate(${x.toFixed(2)}px,${y2.toFixed(2)}px)`; };
+  tf('.hcross', m.x, 0); tf('.hdot', clamp(m.x, 8, Math.max(8, m.W - 8)), y); tf('.htip', clamp(m.x + m.off, 4, Math.max(4, m.W - m.w - 4)), 0);
+  const top = el.querySelector('.jq-top'); if (top) top.style.clipPath = `inset(0 ${Math.max(0, m.W - m.x).toFixed(2)}px 0 0)`;
+}
+// the rest of the way: the line in ~100 ms, the note to its other side in ~250
+function eqGlide(el, m, now) {
+  const E = EQ.get(el.dataset.eq);
+  if (EQM.get(el) !== m || !el.isConnected || !E || el.querySelector('.htip').hidden) { m.run = false; return; }
+  const dt2 = Math.max(4, now - m.at), off = m.side > 0 ? 14 : -14 - m.w; m.at = now;
+  m.x += (m.to - m.x) * (1 - Math.exp(-dt2 / 35)); m.off += (off - m.off) * (1 - Math.exp(-dt2 / 70));
+  const done = Math.abs(m.to - m.x) < .2 && Math.abs(off - m.off) < .3; if (done) { m.x = m.to; m.off = off; }
+  eqPlace(el, E, m); if (done) m.run = false; else requestAnimationFrame(n => eqGlide(el, m, n));
 }
 function eqHide(el) {
+  const open = el && !el.querySelector('.htip')?.hidden;
   for (const s of ['.hcross', '.hdot', '.htip']) { const n = el?.querySelector(s); if (n) n.hidden = true; }
-  const top = el?.querySelector('.jq-top'); if (top) { top.style.clipPath = ''; el.classList.remove('peek'); }
-  const hv = el?.closest('.hero')?.querySelector('.hv');
-  el?.querySelector('.htip')?.classList.remove('up');
-  if (hv?.dataset.orig != null) { hv.innerHTML = hv.dataset.orig; delete hv.dataset.orig; hv.classList.remove('peek'); }
+  if (open) {   // the rest of the line comes back and the balance rolls to today's
+    const m = EQM.get(el), top = el.querySelector('.jq-top'), hv = el.closest('.hero')?.querySelector('.hv'), E = EQ.get(el.dataset.eq);
+    if (top) { top.style.transition = 'clip-path .25s ease-out'; top.style.clipPath = 'inset(0 0 0 0)'; }
+    const end = () => { if (top) { top.style.transition = top.style.clipPath = ''; el.classList.remove('peek'); } };
+    if (m) m.off0 = setTimeout(end, 260); else end();
+    if (hv?.dataset.orig != null) { if (E) rollBal(hv, E.pts.at(-1).b); hv.classList.remove('peek'); clearTimeout(hv.back); hv.back = setTimeout(() => { hv.innerHTML = hv.dataset.orig; delete hv.dataset.orig; }, 420); }
+  }
   if (!el || EQH.key === el.dataset.eq) Object.assign(EQH, {key:null, t:null, sticky:false});
 }
 // the journal is redrawn every 30-60 s: a note still shown (the mouse hasn't left, the finger hasn't tapped elsewhere, the
 // keyboard is on it) comes back on the same moment
-const eqIdx = (E, t) => { const i = E.pts.findIndex(p => p.t >= t); return i < 0 ? E.pts.length - 1 : i; };
 function eqRestore(key) {
   if (EQH.key !== key || EQH.t == null) return;
   const el = document.querySelector(`.hchart[data-eq="${key}"]`), E = EQ.get(key);
-  if (el && E) eqShow(el, eqIdx(E, EQH.t)); else Object.assign(EQH, {key:null, t:null, sticky:false});
+  if (el && E) eqShow(el, eqNear(E, EQH.t), false, EQH.t, true); else Object.assign(EQH, {key:null, t:null, sticky:false});
 }
 // mouse: the note follows the pointer and goes when it leaves. A finger: a tap or a sideways drag shows the point and it stays
 // until a tap elsewhere; a scroll that starts on the chart shows nothing (touch-action: pan-y leaves up-down to the page,
 // and the browser cancels the pointer when it scrolls)
 let eqMove = null, eqTap = null;
-const eqMoveSoon = perFrame(() => { if (eqMove?.el.isConnected) eqShow(eqMove.el, eqAt(eqMove.el, eqMove.x)); });
+const eqMoveSoon = perFrame(() => { if (eqMove?.el.isConnected) { const t = eqT(eqMove.el, eqMove.x); eqShow(eqMove.el, eqNear(EQ.get(eqMove.el.dataset.eq), t), false, t); } });
 const eqOf = e => { const el = e.target.closest?.('.hchart[data-eq]'); return el && EQ.has(el.dataset.eq) ? el : null; };
 const scoreOf = p => p.snap?.score ?? (String(p.note || '').match(/(?:оценка|сила) (\d+)/)?.[1] ?? '—');
 const journalData = () => hooks.jMode() === 'shared' ? hooks.SJ() : (hooks.BP().where === 'server' ? hooks.SB_MINE() : hooks.J());
@@ -513,7 +576,7 @@ document.addEventListener('keydown', e => {
   const el = e.target; if (!el.matches?.('.hchart[data-eq]')) return;
   const E = EQ.get(el.dataset.eq); if (!E) return;
   if (e.key === 'Escape') { eqHide(el); return; }
-  const n = E.pts.length, shown = EQH.key === el.dataset.eq && EQH.t != null, cur = shown ? eqIdx(E, EQH.t) : n - 1;
+  const n = E.pts.length, shown = EQH.key === el.dataset.eq && EQH.t != null, cur = shown ? eqNear(E, EQH.t) : n - 1;
   const i = !shown && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') ? n - 1
     : e.key === 'ArrowLeft' ? cur - 1 : e.key === 'ArrowRight' ? cur + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
   if (i == null) return;

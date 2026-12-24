@@ -1418,19 +1418,23 @@ for (const w of ['card', 'full', 'trade']) scenario('one-chart-' + w, async () =
   if (w === 'trade') { for (let i = 0; i < 12 && !older.length; i++) await drag(at(0.1, 0.4), at(0.8, 0.4)); ok(older.length > 0, 'older candles are asked for'); ok((await st())[0], '«к последней свече»'); await key('0'); eq(await st(), [false, false], '0 — back at the trade'); }
 });
 
-// the balance chart's note never covers its point, and the point is whole at the edges (owner 24.12)
+// the balance chart's note (owner 24.12): never on its point, one size and one height for every point, the point whole at the edges,
+// the large balance is back when the mouse is gone
 for (const phone of [false, true]) scenario(phone ? 'eq-note-phone' : 'eq-note', async () => {
   const ctx = await context(fakeServer(), { sr_jmode: 'shared' }, UID1, phone), t0 = Date.now() - 30 * 864e5;
   await ctx.route(/rest\/v1\/trades/, r => json(r, [300, -700, 200, -400, 900, 500, -1200, 100].map((pnl, i) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 100, fees: 0.1, pnl, r: pnl / 100, reason: 'тейк', time: t0 + i * 3 * 864e5, topen: t0 + i * 3 * 864e5, tclose: t0 + (i * 3 + 2) * 864e5 })).reverse()));
   const A = await tab(ctx); await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jcards .hchart'); await A.waitForTimeout(500);
   const r = await A.evaluate(async () => {
-    const e = document.querySelector('#jcards .hchart'), R = e.getBoundingClientRect(), t = e.querySelector('.htip'), d = e.querySelector('.hdot'), bad = []; let n = 0;
-    for (let x = 1; x < R.width; x += 8) {
-      e.dispatchEvent(new PointerEvent('pointermove', { clientX: R.left + x, clientY: R.top + 40, bubbles: true, pointerType: 'mouse' })); await new Promise(q => setTimeout(q, 20)); if (t.hidden) continue; n++;
+    const e = document.querySelector('#jcards .hchart'), R = e.getBoundingClientRect(), t = e.querySelector('.htip'), d = e.querySelector('.hdot'), bad = [], size = new Set(), hv = document.querySelector('#jcards .hv'), was = hv.innerHTML; let n = 0;
+    for (let x = 1; x < R.width; x += (R.width - 3) / 14) {
+      e.dispatchEvent(new PointerEvent('pointermove', { clientX: R.left + x, clientY: R.top + 40, bubbles: true, pointerType: 'mouse' })); await new Promise(q => setTimeout(q, 330)); if (t.hidden) continue; n++;
       const a = t.getBoundingClientRect(), b = d.getBoundingClientRect(); if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom || b.left < R.left || b.right > R.right) bad.push(x);
+      size.add([a.width, a.height, a.top].map(Math.round).join());
     }
-    return { n, bad }; });
-  ok(r.n > 10, 'the note is shown'); eq(r.bad, [], 'the point is in sight everywhere');
+    const peek = hv.textContent; e.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' })); await new Promise(q => setTimeout(q, 700));
+    return { n, bad, size: size.size, peek, same: hv.innerHTML === was }; });
+  ok(r.n > 10, 'the note is shown');
+  eq(r.bad, [], 'the point is in sight everywhere'); eq(r.size, 1, 'one size, one height'); ok(/^\$\d+\s\d{3}\.\d\d$/.test(r.peek), 'the rolling balance reads as a number: ' + r.peek); ok(r.same, 'the balance is back');
 });
 
 // «Пока вас не было»: after a long absence one line with both bots; the cross closes it, and a reload doesn't bring it back

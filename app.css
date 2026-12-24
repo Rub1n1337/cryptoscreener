@@ -1223,7 +1223,7 @@ button.danger{background:var(--sig-up);border-color:var(--sig-up);color:#fff;fon
 .hcross{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--c-cross);pointer-events:none}   /* not .hx: that marks the market table's extra columns */
 .hdot{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;box-shadow:0 0 0 4px var(--ring);pointer-events:none}
 /* the tactile chart (DESIGN-RULES п. 69): the point glows in its own colour (currentColor = the line's), what lies after it
-   dims under a veil of the card's own surface; no animation — it follows the pointer frame by frame */
+   dims under a veil of the card's own surface; the point glides after the pointer (eqGlide), the large balance rolls (.rd) */
 .hdot{box-shadow:0 0 0 3px var(--ring),0 0 14px 3px currentColor}
 .hv.peek{color:var(--text)}
 .htip{position:absolute;top:0;z-index:2;padding:7px 10px;background:var(--c-tip);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--shadow);font-size:12px;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
@@ -2302,9 +2302,13 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
 .jq-gh{stroke-opacity:.22;visibility:hidden}.jq.peek .jq-gh{visibility:visible}.jq>.jq-top{position:absolute;inset:0}
 .jq .hcross{background:var(--text);opacity:.16}
 .jq .hdot{background:var(--acc);box-shadow:0 0 0 3px var(--s1),0 0 16px 4px color-mix(in srgb,var(--acc) 45%,transparent)}
-.jq .htip{top:auto;bottom:8px;padding:2px 8px;border:0;border-radius:6px;background:var(--s3);box-shadow:none;font:11px/1.5 var(--mono);color:var(--mute);text-align:center}
-.jq .htip.up{top:8px;bottom:auto}
-.jq .htip .faint{color:var(--mute)}
+.hcross,.hdot,.htip{left:0;top:0;will-change:transform}.jq .hdot{z-index:3}
+.jq .htip{box-sizing:border-box;top:auto;bottom:8px;padding:7px 10px;border:0;border-radius:var(--r-s);background:var(--s3);box-shadow:none;font:11px/1.5 var(--mono);color:var(--mute);animation:eqdot var(--dur-2) var(--ease)}
+.jq .htip.still{animation:none}.jq .htip.up{top:8px;bottom:auto}.jq .htip.nar{padding:5px 8px;font-size:10.5px}
+.jq .htip>div{display:flex;justify-content:space-between;gap:8px}.jq .htip>div>:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.jq .htip .rl{flex:none}.jq .htip .rl:not(.pos,.neg){color:var(--text)}.jq .htip b{font:inherit}
+/* a rolling number (app/journal.js, roll): the digit itself gives the place, unseen; the drum of ten over it turns to it */
+.rl{white-space:nowrap}.rd{position:relative;display:inline-block;clip-path:inset(0 -.1em);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent) repeat-x;mask-clip:no-clip;-webkit-text-fill-color:transparent;transition:width .28s cubic-bezier(.2,.8,.2,1)}
+.rd::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9" / "";position:absolute;left:0;top:0;white-space:pre;-webkit-text-fill-color:currentcolor;transform:translateY(calc(var(--d)*-10%));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 /* no journal yet: the labels stand, the rest shimmers in its place; a failed load (canvas «TradesStates») */
 .jwait .hv .wv,.jwait .hchg .wv{display:block;max-width:100%}.jw-q{height:190px!important;border-radius:var(--r)}
 #journal tbody tr.jsk,#journal tbody tr.jsk>td{display:block;padding:0!important;border:0}
