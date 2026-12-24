@@ -1,7 +1,7 @@
 // «Что нового»: the newest entries, newest first; CHANGELOG[0].v is the site's version (#ver, the cache key of learn.js?v=, scripts/after-push.sh).
 // Style: CLAUDE.md (for users, official, concise). When the list grows past ~12, its oldest move to changelog.js (OLD, newest first).
 export const CHANGELOG = [
-  {v:'4.0', date:'24 декабря 2026', title:'Новый дизайн', groups:[
+  {v:'4.0', date:'25 декабря 2026', title:'Новый дизайн', groups:[
     ['Весь сайт', [
       'Обновлён вид всех разделов и окон, в тёмной и светлой темах.',
       'Разделы можно разместить в колонке слева или в строке сверху.',
