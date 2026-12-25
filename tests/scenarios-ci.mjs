@@ -2118,6 +2118,30 @@ scenario('csp', async () => {
   const mine = /ERR_FAILED|violates the following Content Security Policy/; c.errors.splice(0, c.errors.length, ...c.errors.filter(e => !mine.test(e)));   // the ones made here on purpose
 });
 
+// the small motions (owner 25.12, app/motion.js): numbers roll and leave plain text, a menu grows from its button, the search by a key opens at once,
+// an ordinary button sinks and a click at its edge is not lost, a fold goes by its height, a deleted profile comes back
+scenario('small-motions', async () => {
+  const A = await tab(await context(fakeServer(), {}, UID1)); await quiet(A);
+  const grow = await A.evaluate(async () => {
+    const b = document.querySelector('#more'), r = b.getBoundingClientRect(); let o = null;
+    document.addEventListener('animationstart', e => { if (e.animationName === 'growin') { const q = e.target.style.transformOrigin.split(' ').map(parseFloat); o ??= [e.target.offsetLeft, q[0]]; } });
+    b.click(); await new Promise(q => setTimeout(q, 500)); const p = document.querySelector('.mkp.open'), x = p.getBoundingClientRect(), left = p.style.transformOrigin; b.click();
+    return [!!o && Math.abs(x.left + o[1] - (r.left + r.width / 2)) < 14, left];
+  });
+  eq(grow, [true, ''], 'the menu grows from its button and keeps no trace');
+  await A.keyboard.press('Control+k'); eq(await A.evaluate(() => [document.querySelector('#cmdk').classList.contains('hidden'), document.getAnimations().filter(a => a.effect.target.closest?.('#cmdk')).length]), [false, 0], 'the search by a key: at once');
+  await A.keyboard.press('Escape'); await A.waitForTimeout(300);
+  const roll = await A.evaluate(async () => { const M = await import('/app/motion.js'), c = document.querySelector('#c3'); c.textContent = '27'; M.rollFrom(c, '19'); const n = c.querySelectorAll('.rd').length; await new Promise(q => setTimeout(q, 600)); return [n, c.innerHTML]; });
+  eq(roll, [2, '27'], 'two digits roll, then plain text again');
+  await click(A, '.tab[data-t=backtest]'); await quiet(A);
+  const fold = await A.evaluate(async () => { const d = document.querySelector('#btAdv'), s = d.querySelector('summary'), h = () => d.offsetHeight, w = t => new Promise(q => setTimeout(q, t)), h0 = h(); s.click(); await new Promise(requestAnimationFrame); const h1 = h(); await w(400); const h2 = h(); s.click(); const held = d.open; await w(350); return [h1 < h2 && h2 > h0 + 50, held, d.open, h() === h0, d.getAttribute('style') || '']; });
+  eq(fold, [true, true, false, true, ''], 'the fold opens and closes by its height');
+  const run = A.locator('button.primary:visible').first(); await run.scrollIntoViewIfNeeded(); await quiet(A); const r = await run.boundingBox();
+  await A.evaluate(() => { window.hits = 0; document.addEventListener('click', e => { if (e.target.closest('button.primary')) window.hits++; e.preventDefault(); e.stopImmediatePropagation(); }, true); });
+  const sc = []; for (const x of [1, r.width / 2, r.width - 1]) { await A.mouse.move(r.x + x, r.y + r.height / 2); await A.mouse.down(); await A.waitForTimeout(180); sc.push(await run.evaluate(e => getComputedStyle(e).scale)); await A.mouse.up(); await A.waitForTimeout(180); }
+  eq([sc, await A.evaluate(() => window.hits), await run.evaluate(e => getComputedStyle(e).scale)], [['none', '0.97', 'none'], 3, 'none'], 'sinks in the middle, no click lost at the edge');
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();

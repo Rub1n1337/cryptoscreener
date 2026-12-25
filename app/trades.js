@@ -7,6 +7,7 @@
 // A trade is profitable as in the cards above (M.journalStats): pnl > 0, the rest are losses; in the summary the filter goes
 // by the coin's total, and an opened coin lists all its trades — the filter picks coins, it does not cut their trades. The
 // calendar shows the trades the search and the filter leave. Days are by the browser's clock, like the times in the rows (dt).
+import {sideIn} from './motion.js';
 import {$, coin, cl, usd, rr, fp, dt, dur, reasonTag, normQ, base, esc, savedSort, load, save, isPhone, toast, placeWas, plural, winOpen, winClosed, winTop} from './core.js';
 
 const FIRST = 20, MORE = 50, C_FIRST = 10, C_MORE = 20;   // rows at once: a list of a thousand trades is 50 screens to get past (owner 22.12); a coin's own trades the same
@@ -298,7 +299,7 @@ function tradesPanel(cfg) {
   E.q.onkeydown = e => { if (e.key === 'Escape' && e.target.value) { e.preventDefault(); clearTimeout(qT); e.target.value = ''; render(); } };
   E.panel.addEventListener('click', e => {
     const r = e.target.closest('[data-res]'), v = e.target.closest('[data-view]'), dEl = e.target.closest('.tcal-d[data-day]');
-    let focus = null;   // what keeps the keyboard's place after the redraw
+    let focus = null, side = 0;   // what keeps the keyboard's place after the redraw; the side a new month comes from
     if (r) { st.res = r.dataset.v; first(); }
     else if (v) { setView(v.dataset.v); return; }
     else if (e.target.closest('[data-tclear]')) { clearTimeout(qT); E.q.value = ''; st.res = ''; st.mon = ''; first(); if (!isPhone()) E.q.focus({preventScroll:true}); }
@@ -311,7 +312,7 @@ function tradesPanel(cfg) {
     }
     else if (e.target.closest('tr.crow')) { const s = e.target.closest('tr.crow').dataset.coin; st.coin = st.coin === s ? null : s; st.cn = C_FIRST; focus = `tr.crow[data-coin="${CSS.escape(s)}"]`; }
     else if (e.target.closest('tr.row[data-id]')) { cfg.open(e.target.closest('tr.row').dataset.id, st.list.map(x => x.id)); return; }
-    else if (e.target.closest('[data-cal]')) { const d = +e.target.closest('[data-cal]').dataset.cal; st.month += d; st.day = null; focus = `[data-cal="${d}"]:not(:disabled)`; }
+    else if (e.target.closest('[data-cal]')) { const d = +e.target.closest('[data-cal]').dataset.cal; st.month += d; st.day = null; side = d; focus = `[data-cal="${d}"]:not(:disabled)`; }
     else if (e.target.closest('[data-calgo]')) { st.month = +e.target.closest('[data-calgo]').dataset.calgo; st.day = null; focus = '[data-cal]:not(:disabled)'; }
     else if (e.target.closest('[data-calx]')) { const k = st.day; st.day = null; focus = `.tcal-d[data-day="${k}"]`; }
     else if (dEl) {
@@ -325,7 +326,7 @@ function tradesPanel(cfg) {
       st.day = st.day === k ? null : k; focus = `.tcal-d[data-day="${k}"]`;
     }
     else return;
-    render();
+    render(); if (side) sideIn(E.calW.querySelector('.tcal-body'), side);
     if (focus) E.panel.querySelector(focus)?.focus({preventScroll:true});
   });
   return {render, reset, newData:() => { first(); st.coin = null; st.month = null; st.day = null; }};

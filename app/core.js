@@ -377,20 +377,12 @@ function fadeWin(el) {
 function dataIn(...els) {
   if (!noMotion.matches) for (const el of els) el?.animate({opacity:[0, 1]}, {id:'datain', duration:LV_MS, easing:'cubic-bezier(.2,.8,.2,1)'});
 }
-// a fold opened by a press (a key's press is a click too): its content comes in (app.css details[data-un]); the mark is gone before
-// the block can be hidden and shown again, which would play it anew
-function foldStart() {
-  document.addEventListener('click', e => {
-    const d = e.target instanceof Element && e.target.closest('summary')?.parentElement; if (!(d instanceof HTMLDetailsElement) || d.open || e.defaultPrevented) return;
-    d.dataset.un = ''; setTimeout(() => { delete d.dataset.un; }, 400);
-  });
-}
 // a coin's logo that didn't load leaves its letter. One listener for all, not onerror in the markup: the page's CSP runs no inline code
 function logoStart() {
   document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement && e.target.closest('.coin')) e.target.remove(); }, true);   // an image's error doesn't bubble
 }
 function winStart() {
-  foldStart(); logoStart();
+  logoStart();
   document.querySelectorAll('.modal, .cmdk, .evp, .guard, .bpop, .mkp, .bside').forEach(fadeWin);
   // before the market's own listener (core's start() runs first): «Назад» meant for a window doesn't also close the coin's sheet
   addEventListener('popstate', e => {

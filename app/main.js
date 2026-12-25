@@ -16,6 +16,7 @@ import {btBusy, btRes, btHist, btEstimate, renderBacktest, btCacheShow, profToBa
 import * as LEARN_UI from './learn-ui.js';   // wave 3
 import {LEARN, GLOSS, loadLearn, learnPath, setLearnPath, learnLesson, renderLearn, renderChangelog, loadOldChangelog} from './learn-ui.js';
 import * as SCROLL from './scroll.js';
+import * as MOTION from './motion.js';
 import * as PICK from './pick.js';
 import {renderChart, hoverIndex, priceAt, viewRange, wheelPx, wheelZoom, attachZoom, barAt} from './chart.js';   // wave 4 (for beta.js's kit)
 import * as BOT from './bot.js';   // wave 6
@@ -32,6 +33,7 @@ import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, char
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
 // settings both ways and compare
 if (new URLSearchParams(location.search).get('history') === 'off') HS.config({off:true});
+MOTION.start();   // the menus' growth, the buttons' press, the folds, the switches
 CORE.start();   // what the shared helpers ran at load: the entrance animations' bookkeeping, the chart colours, the sound unmute
 
 // «Пока вас не было» (see renderAway): declared here, before any journal can arrive and draw it
@@ -209,7 +211,7 @@ window.addEventListener('hashchange', e => {
   if (location.hash.startsWith('#p=')) { const r = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); go('journal', false); if (r.p) showImport(r.p); else toast('Не получилось открыть профиль', r.error, 'warn'); return; }
   const prev = chartSym; const t = readHash(); go(t, false, !openCoinSheet && chartSym === prev); if (chartSym !== prev) loadChart(chartSym); coinLink(); });
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); $('#cmdbtn').click(); }   // the table's own search is gone (canvas check 07.12): «/» opens the quick search
+  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); cmdKey(); }   // the table's own search is gone (canvas check 07.12): «/» opens the quick search
 });
 // a function, not $('#snd').click(): that click bubbled to the document and closed the bell's panel it was pressed in (found 01.12)
 const toggleSound = () => {
@@ -675,7 +677,9 @@ function cmdClose() { $('#cmdk').classList.add('hidden'); document.documentEleme
   if (matchMedia('(hover:hover)').matches) cmdBack?.focus?.({preventScroll:true}); }
 $('#cmdx').onclick = cmdClose;
 function cmdRun(i) { const it = cmdItems[i]; if (!it) return; cmdClose(); ACC.closeAuth(); if (/^[cg]:/.test(it.id)) recentAdd(it.id); it.run(); }
-$('#cmdbtn').onclick = cmdOpen;
+// by a key it opens at once, by the button with its motion (app.css [data-kb])
+const cmdKey = () => { $('#cmdk').dataset.kb = ''; cmdOpen(); };
+$('#cmdbtn').onclick = () => { $('#cmdk').removeAttribute('data-kb'); cmdOpen(); };
 if (/Mac|iPhone|iPad/.test(navigator.platform)) {
   $('#cmdbtn').title = $('#cmdbtn').title.replace('Ctrl K', '⌘K'); $('#cmdbtn kbd').textContent = '⌘K';
   $('#cmdAny').textContent = $('#cmdAny').textContent.replace('Ctrl K', '⌘K');
@@ -695,7 +699,7 @@ $('#cmdl').onmousemove = e => { const b = e.target.closest('.cmdi'); if (b && +b
 $('#cmdk').onclick = e => { if (e.target.id === 'cmdk') cmdClose(); };
 $('#cmdk').onmousedown = e => { if (e.target.id !== 'cmdq') e.preventDefault(); };   // the keys stay with the field: a press on a group's name took them
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); $('#cmdk').classList.contains('hidden') ? cmdOpen() : cmdClose(); }
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); $('#cmdk').classList.contains('hidden') ? cmdKey() : cmdClose(); }
 });
 
 // ---------- live charts with the order book (beta.js): app/market.js; its switches and the background-tab pause start here ----------
@@ -800,5 +804,5 @@ setInterval(checkUpdate, 3 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 window.__sr = {get rows() { return rows; }, get J() { return J; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
 // the toolkit the Beta module (beta.js) builds on — the same chart, zoom, data and helpers as the rest of the site
-window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp:fpRaw, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), setLevels:(sym, L) => MK.setLv(L, sym),
+window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp:fpRaw, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, iconIn:MOTION.iconIn, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), setLevels:(sym, L) => MK.setLv(L, sym),
   PC, winOpen:CORE.winOpen, grab:CORE.grab, favTgl:sym => MK.favTgl(sym), winClosed:CORE.winClosed, get rows() { return rows; }, get favs() { return favs; }, get cache() { return cache; }};
