@@ -1,6 +1,10 @@
 // «Что нового»: the newest entries, newest first; CHANGELOG[0].v is the site's version (#ver, the cache key of learn.js?v=, scripts/after-push.sh).
 // Style: CLAUDE.md (for users, official, concise). When the list grows past ~12, its oldest move to changelog.js (OLD, newest first).
 export const CHANGELOG = [
+  {v:'4.2', date:'25 декабря 2026', title:'Новый адрес сайта', items:[
+    'Сайт открывается по адресу sigmaradar.app, прежний адрес продолжает работать.',
+    'Исправлены отступы и переносы строк в сводке «Пока вас не было».',
+  ]},
   {v:'4.1', date:'25 декабря 2026', title:'Быстрее и удобнее', groups:[
     ['Рынок', [
       'На широком экране в строке монеты появились линия цены и изменение за 24 часа.',

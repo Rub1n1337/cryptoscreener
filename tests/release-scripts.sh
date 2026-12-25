@@ -34,7 +34,7 @@ cat > "$BIN/curl" <<'EOF'
 #!/usr/bin/env bash
 for a in "$@"; do
   case "$a" in
-    https://cryptoscreener-topaz.vercel.app/app/changes.js*)
+    https://sigmaradar.app/app/changes.js*)
       printf "export const CHANGELOG = [\n  {v:'%s', date:'x', title:'t', items:[]}\n];\n" "${VERCEL_VERSION:-4.1}"
       exit 0 ;;
   esac

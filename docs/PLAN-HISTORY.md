@@ -7,8 +7,8 @@
 ## Что уже сделал владелец (08.11.2026)
 
 - Бакет R2 `sigma-history` (бесплатный план, оповещение о расходе $1).
-- Публичный адрес: `https://pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev`.
-- CORS: GET/HEAD с `https://cryptoscreener-topaz.vercel.app` и `http://localhost:8765`.
+- Публичный адрес: `https://history.sigmaradar.app` (с 4.2); прежний, до уборки по `PLAN-DOMAIN.md`: `https://pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev`.
+- CORS: GET/HEAD с `https://sigmaradar.app`, `https://cryptoscreener-topaz.vercel.app` и `http://localhost:8765`.
 - Секреты репозитория `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID` добавляет владелец. Значения секретов не спрашивать, не печатать, не трогать. Перед первым запуском — подтвердить у владельца, что они есть.
 
 ## Устройство

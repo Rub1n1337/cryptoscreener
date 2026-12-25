@@ -298,7 +298,7 @@ function btEstimate() {
   if (per.err) { btSay(per.err); return; }
   if (stale) { btSay(' '); $('#btStatus').innerHTML = '<b style="color:var(--acc-t)">Настройки изменены — результат ниже ещё для прежних.</b> Нажмите «Запустить», чтобы пересчитать.'; return; }
   if (btRes) { btSay(btRes.status || '', true); return; }   // back to the settings of the result on screen
-  // with stored history (history.js) a coin is one file a month from R2 (r2.dev gives ~35 files a second) and one request for
+  // with stored history (history.js) a coin is one file a month from R2 (r2.dev, the address until 4.2, gave ~35 files a second) and one request for
   // the newest candles; without it ~1000 candles a request at the throttle's pace. Measured 09.11: 1h, a year, 209 coins —
   // 83 s with stored history, 185 s without. The index is asked once; the estimate redraws when it comes. The honest pool is
   // every coin of the period's daily top-K (periodPool); measured on a year: top-20 (K 40) 383–404 coins, top-50 (K 75)

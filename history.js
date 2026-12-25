@@ -8,7 +8,7 @@
 // A JSON number restores the double that `+string` gave bit for bit, so stored rows equal freshly downloaded ones.
 
 export const FMT = 1;   // format version: in every file and in index.json; another version means "not for this reader"
-export const BASE = 'https://pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev';
+export const BASE = 'https://history.sigmaradar.app';   // the bucket's own address (docs/PLAN-DOMAIN.md); until 4.2 — pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev
 export const TFS = { '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
 export const DAY = 864e5;
 const COLS = ['o', 'h', 'l', 'c', 'vo', 'q'];
@@ -98,7 +98,7 @@ export async function index() {
   })();
 }
 
-// at most cfg.par requests to R2 at a time. r2.dev throttles a busy bucket with 429 (Cloudflare: from "hundreds of requests a
+// at most cfg.par requests to R2 at a time. r2.dev (the address until 4.2) throttles a busy bucket with 429 (Cloudflare: from "hundreds of requests a
 // second"; in a browser it shows as a failed fetch — the 429 has no CORS header): after a failure every request waits a little,
 // longer while failures go on, so the throttle passes instead of each coin falling back to Binance whole
 let busy = 0, pauseUntil = 0, fails = 0; const waiting = [];

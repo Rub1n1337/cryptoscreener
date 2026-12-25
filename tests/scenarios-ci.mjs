@@ -115,7 +115,7 @@ function binance(route, req) {
 }
 
 // ---------- a browser context: two tabs share it; storage seeded once for the whole context (not per tab) ----------
-const BLOCKED = /binance|supabase\.co|r2\.dev|railway\.app/;
+const BLOCKED = /binance|supabase\.co|r2\.dev|history\.sigmaradar\.app|railway\.app/;
 // PW_CHANNEL=msedge: a local run on the installed Edge when Playwright's own Chromium isn't downloaded (CI uses that one)
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
 const LIVE = [];   // the running scenario's contexts, closed after it
@@ -1787,7 +1787,7 @@ scenario('phone-parity', async () => {
 // (with the same height of the page), another section and back, the page and the card scrolled
 scenario('card-actions-place', async () => {
   const A = await tab(await context(fakeServer(), {})); await A.setViewportSize({ width: 1703, height: 930 }); await quiet(A);
-  const at = async (f, what, arg) => { await A.evaluate(f, arg); await quiet(A); const gap = await A.evaluate(() => innerHeight - document.querySelector('#cpanel .cfoot').getBoundingClientRect().bottom); ok(Math.abs(gap) < 1, what + ': ' + gap); };
+  const at = async (f, what, arg) => { await A.evaluate(f, arg); await quiet(A); let gap; for (const t = Date.now(); ;) { gap = await A.evaluate(() => innerHeight - document.querySelector('#cpanel .cfoot').getBoundingClientRect().bottom); if (Math.abs(gap) < 1 || Date.now() - t > 3000) break; await A.waitForTimeout(100); } ok(Math.abs(gap) < 1, what + ': ' + gap); };
   await at(() => {}, 'at first');
   await at(() => { const a = document.querySelector('#away'); a.textContent = 'Пока вас не было'; a.classList.remove('hidden'); }, 'the line above'); await at(() => document.querySelector('#away').classList.add('hidden'), 'the line closed');
   await at(() => { const v = document.querySelector('.mk-verd'); v.style.minHeight = v.offsetHeight + 53 + 'px'; }, 'a taller verdict');

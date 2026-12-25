@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 EXT = os.path.join(HERE, '.ext')                       # downloads: Kronos code, venv, weights (git-ignored)
 DATA = os.path.join(ROOT, 'research', 'data', 'kronos')  # candles and forecasts (research/data/ is git-ignored)
-BASE = 'https://pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev'   # history.js BASE
+BASE = 'https://history.sigmaradar.app'   # history.js BASE
 API = 'https://data-api.binance.vision/api/v3'
 HOUR, DAY = 3_600_000, 86_400_000
 

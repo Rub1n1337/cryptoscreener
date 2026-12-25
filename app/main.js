@@ -746,7 +746,7 @@ function renderAway() {
   const lines = [sum(SJ, 'Общий бот')];
   if (BP.where === 'server' && SB_MINE) lines.push(sum(SB_MINE, 'Мой бот'));
   else if (el.dataset.fresh && J.on) lines.push('<span title="Чтобы бот торговал всегда — «Мой бот» → «На сервере 24/7»"><b>Мой бот</b> в браузере не торговал, пока сайт был закрыт</span>');
-  el.innerHTML = `<svg class="i"><use href="#i-info"/></svg><div><b>Пока вас не было</b> <span class="faint">${dur(Date.now() - since)}</span> · ${lines.join(' · ')}`
+  el.innerHTML = `<svg class="i"><use href="#i-info"/></svg><div>${[`<b>Пока вас не было</b> <span class="faint">${dur(Date.now() - since)}</span>`, ...lines].map(l => `<span class="away-l">${l}</span>`).join('<span class="away-s"> · </span>')}`
     + `</div><button class="away-x" data-away aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button>`;
   el.classList.remove('hidden');
 }

@@ -3,7 +3,7 @@ import { TOPS, alertsView } from "./alerts.js";
 // Telegram: commands and buttons, shared by the "tg" function (the webhook: Telegram calls it the moment a message or a
 // button press arrives) and the bot function (falls back to reading updates once a minute while the webhook isn't registered).
 // Every screen is one message with buttons under it; a press edits that message in place instead of sending a new one.
-export const SITE = "https://cryptoscreener-topaz.vercel.app";
+export const SITE = "https://sigmaradar.app";
 export const esc = (s: string) => String(s).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]!));
 export const fp = (p: number) => { const a = Math.abs(p); return "$" + (a >= 1000 ? p.toFixed(0) : a >= 100 ? p.toFixed(2) : a >= 1 ? p.toFixed(3) : p.toPrecision(4)); };
 export const pct = (v: number, e: number) => { const x = (v / e - 1) * 100; return (x > 0 ? "+" : "−") + Math.abs(x).toFixed(2) + "%"; };

@@ -3638,7 +3638,9 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 .banner.away.hidden{display:none}.banner.away>.i{flex:none;width:16px;height:16px;margin:0;color:var(--mute)}.banner.away>div{flex:1;min-width:0}.banner.away b{font-weight:500;color:var(--text)}.banner.away .num{font-family:var(--mono)}
 .banner.away .away-x{flex:none;width:32px;height:32px;min-height:0;margin:-8px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--faint)}.banner.away .away-x .i{width:14px;height:14px;margin:0;stroke-width:var(--lw-icon-s);color:inherit}
 @media(hover:hover){.banner.away .away-x:hover{background:var(--s2);color:var(--text)}}@media(pointer:coarse){.banner.away .away-x{width:44px;height:44px;margin:-14px -10px}}
-.banner.away{margin-top:12px}@media(min-width:768px){:root[data-nav=rail]:not(.locked) .banner.away{margin:14px 12px 0}}
+.banner.away{margin:12px 0}.banner.away .num{white-space:nowrap}@media(min-width:768px){body:not([data-pg=journal],[data-pg=backtest]) .banner.away{margin-top:0}:root[data-nav=rail]:not(.locked) .banner.away{margin:14px 12px 0}}
+.banner.away .away-l{display:inline-block}   /* a line breaks between the bots, not inside a phrase */
+@media(max-width:767px){.banner.away{position:relative;align-items:flex-start;margin:12px 6px}.banner.away .away-x{position:absolute;top:12px;right:16px}.banner.away .away-l:first-child{padding-right:32px}.banner.away>div{display:grid;gap:4px}.banner.away .away-l{display:block}.banner.away .away-s{display:none}}
 
 /* ---------- v4 wave 12: the phone by its boards (docs/PLAN-V4.md, wave 12). «Ещё» (MorePhone): a page between the top of the screen
    and the bottom bar ---------- */
@@ -4092,6 +4094,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   /* the pages keep the rail's margins: 28 px, dividers from edge to edge */
   :root:not([data-nav=rail]):not(.locked):is([data-sec=market],[data-sec=journal],[data-sec=backtest]) .wrap:not(#_){max-width:none;overflow-x:clip}:root:not([data-nav=rail]):not(.locked)[data-sec=market] .wrap:not(#_){padding-top:0}
   :root:not([data-nav=rail]):not(.locked) :is(#market,#journal,#backtest){--jx:var(--sp7);--bx:var(--sp7);width:100vw;margin-left:calc(-1 * var(--sp4))}
+  :root:not([data-nav=rail]):not(.locked):is([data-sec=market],[data-sec=journal],[data-sec=backtest]) .banner.away{margin:14px 12px 0}
   :root:not([data-nav=rail]):not(.locked) #market .mk-head{height:61px;box-sizing:border-box;padding:0 var(--sp7);gap:var(--sp4);border-bottom:1px solid var(--line)}:root:not([data-nav=rail]):not(.locked) #market .mk-head h2{line-height:normal}:root:not([data-nav=rail]):not(.locked) #market .mk-find{height:34px}
   :root:not([data-nav=rail]):not(.locked) #learn:not([data-v=lesson]){padding-inline:12px}
 }
