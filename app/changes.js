@@ -1,6 +1,12 @@
 // «Что нового»: the newest entries, newest first; CHANGELOG[0].v is the site's version (#ver, the cache key of learn.js?v=, scripts/after-push.sh).
 // Style: CLAUDE.md (for users, official, concise). When the list grows past ~12, its oldest move to changelog.js (OLD, newest first).
 export const CHANGELOG = [
+  {v:'4.5', date:'25 декабря 2026', title:'Свой стоп', groups:[
+    ['Бот и бэктест', [
+      'Добавлена настройка стопа: число ATR, наименьший и наибольший процент от входа.',
+      'В бэктест добавлены таймфреймы 5м и 1д.',
+    ]],
+  ]},
   {v:'4.4', date:'25 декабря 2026', title:'Точные настройки правил', groups:[
     ['Бот и бэктест', [
       'Добавлен тейк «к другой границе» канала.',

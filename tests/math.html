@@ -229,6 +229,23 @@ for (const strategy of ['revert', 'breakout', 'switch', 'fib', 'smc_ob', 'smc_fv
     .every(([k, l]) => l.every(v => R(k, v, -1) === v)));
 }
 
+// ---------- 4.5: a stop of one's own (slAtr × ATR, never nearer than slMin, never farther than slMax) ----------
+{
+  const D = {slAtr:1.5, slMin:0.008, slMax:0.025}, dist = x => Math.abs(x.entry - x.sl) / x.entry, ent = t => JSON.stringify(t.map(x => [x.id, x.entry, x.sl, x.tp, x.qty, x.exit, x.pnl])), all = f => ['revert', 'breakout', 'switch'].every(f);
+  check('стоп: обычные числа — те же сделки, в правилах ничего не записано', all(strategy => ent(bt(M, {...BASE, strategy, ...D}, 10000).trades) === ent(bt(M, {...BASE, strategy}, 10000).trades))
+    && !Object.keys(M.stopKeys(D)).length && !Object.keys(M.stopKeys({})).length && !('slAtr' in bt(M, BASE, 10000).trades[0].snap.settings));
+  for (const [name, X] of [['3 ATR, 1–10 %', {slAtr:3, slMin:0.01, slMax:0.1}], ['1 ATR, 0.5–2 %', {slAtr:1, slMin:0.005, slMax:0.02}], ['всегда 4 %', {slMin:0.04, slMax:0.04}]]) for (const strategy of ['revert', 'breakout']) {
+    const t = bt(M, {...BASE, strategy, ...X}, 10000).trades, d = {...D, ...X};
+    check(`стоп ${name}, ${strategy}: на своём месте, размер — от него, тейк не ближе 0.8 стопа`, t.length > 3 && t.every(x => near(dist(x), Math.min(d.slMax, Math.max(d.slMin, d.slAtr * x.snap.atr / x.entry)))
+      && x.snap.riskPct <= BASE.risk * 100 + 1e-6 && Math.abs(x.tp - x.entry) >= 0.8 * Math.abs(x.entry - x.sl) * (1 - 1e-9) && (strategy === 'revert' || BASE.rr > 0 || near(Math.abs(x.tp - x.entry), 2 * Math.abs(x.entry - x.sl)))), `${t.length}`);
+    const r = M.randomSetup(hist, {...BASE, strategy, ...X}, t, {from, start:10000, seed:4}).run(0, true).trades;
+    check(`случайный вход, стоп ${name}, ${strategy}: те же пределы`, r.every(x => dist(x) >= d.slMin - 1e-9 && dist(x) <= d.slMax + 1e-9));
+  }
+  const o = M.stopOf({slMin:0.06});
+  check('стоп: ближний предел выше дальнего поднимает дальний; чужое и пустое — обычные', o.slMin === 0.06 && o.slMax === 0.06 && M.stopOf({slAtr:'x', slMin:null, slMax:NaN}).slAtr === 1.5 && M.stopOf({slAtr:99, slMin:9, slMax:9}).slAtr === 10
+    && JSON.stringify(M.stopKeys({slAtr:2, slMin:0.8 / 100, slMax:2.5 / 100})) === '{"slAtr":2}');
+}
+
 // ---------- 2e. study ideas (STUDY): backtest only, every level known at the bar it is used on ----------
 {
   // the order-block filter of the bounce is rare on these candles (a block within 1 % of the band): a narrow channel, short

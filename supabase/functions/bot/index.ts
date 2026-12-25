@@ -411,7 +411,7 @@ function cleanSet(s: any = {}) {
   const D = PROFILE_DEF;
   return { method: oneOf(s.method, ["log", "classic", "robust", "ewma"], D.method), N: Math.round(num(s.N, 20, 300, D.N)), k: num(s.k, 1, 5, D.k),
     tf: oneOf(s.tf, ["5m", "15m", "1h", "4h", "1d"], D.tf), minScore: num(s.minScore, 0, 100, D.minScore),
-    strategy: oneOf(s.strategy, Object.keys(M.STRATEGIES), D.strategy), rr: M.ruleNum("rr", s.rr, 0), ...(M.tpEdgeOf(s) ? { tpEdge: true } : {}), risk: M.ruleNum("risk", s.risk, D.risk),
+    strategy: oneOf(s.strategy, Object.keys(M.STRATEGIES), D.strategy), rr: M.ruleNum("rr", s.rr, 0), ...(M.tpEdgeOf(s) ? { tpEdge: true } : {}), ...M.stopKeys(s), risk: M.ruleNum("risk", s.risk, D.risk),
     lev: M.ruleNum("lev", s.lev, 1), minWidth: M.ruleNum("minWidth", s.minWidth, 0), maxHL: M.ruleNum("maxHL", s.maxHL, 0), longOnly: s.longOnly === true, ...(s.shortOnly === true && s.longOnly !== true ? { shortOnly: true } : {}),
     coinErMax: M.ruleNum("coinErMax", s.coinErMax, 0), regimeOnly: oneOf(s.regimeOnly, ["any", "flat", "impulse"], "any"), fixedRisk: s.fixedRisk === true,
     timeStop: Math.round(M.ruleNum("timeStop", s.timeStop, 48)),

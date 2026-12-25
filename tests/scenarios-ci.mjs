@@ -1214,10 +1214,10 @@ scenario('backtest-from-profile', async () => {
   eq(await A.evaluate(async () => { const s = (await import('/app/backtest.js')).btRes.settings; return [s.top, s.minWidth, s.risk, s.rr, s.timeStop, s.maxHL, s.coinErMax, s.lev, s.erMax]; }), [150, 4, 0.0125, 2.5, 30, 30, 0.25, 4, 0.2], 'the run\'s settings');
   await click(A, '#btSave'); await confirm(A); await quiet(A);
   const p = (await ls(A, 'sr_bot')).profiles.at(-1); eq([p.coins, p.set.risk, p.set.timeStop, p.set.erMax], [{ mode: 'top', top: 150 }, 0.0125, 30, 0.2], 'saved as a profile');
-  // the next profile: no foreign options; the timeframe the backtest doesn't have is said
+  // the next profile: no foreign options
   await back(); await click(A, '#blist [data-pb=p3]'); await there();
   eq([(await form())[0], await tops(), await A.evaluate(() => document.querySelectorAll('#backtest option[data-own]').length)], ['Топ-50', '20,50,100,200,own,custom', 1], 'the next profile: only its own border of the regime');
-  await until(A, () => /Таймфрейм 1д в бэктесте недоступен — взят 15м/.test(document.body.innerText), null, 'the timeframe is named');
+  eq(await A.evaluate(() => [document.querySelector('#btTf').value, /недоступен/.test(document.body.innerText)]), ['1d', false], 'the daily timeframe comes along');
 });
 
 // 4.4: the take at the other border, 1:4 and 1:5, «Своё…» in every numeric list of both forms: asked for, refused outside the limits,
@@ -1267,6 +1267,31 @@ scenario('own-values', async () => {
   const q = (await ls(A, 'sr_bot')).profiles.at(-1); eq([q.set.rr, q.set.tpEdge, q.set.minWidth], [0, true, 7], 'saved as a profile');
   // the common border of the regime in «Мой бот»
   await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); await own('bER', '0.2'); eq([(await ls(A, 'sr_bot')).erMax, await text('bER')], [0.2, 'ER < 0.20'], 'the common border');
+});
+// 4.5: a stop of one's own in both forms, the two limits never cross, the link of v 4, the usual stop leaves no trace; 5m and 1d in the backtest
+scenario('own-stop', async () => {
+  const srv = fakeServer(); serverBot(srv);
+  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal'), prof = () => ls(A, 'sr_bot').then(b => b.profiles[0]);
+  const st = p => A.evaluate(p => ['SL', 'SLmin', 'SLmax'].map(i => document.querySelector('#' + p + i).value), p), sl = s => [s.slAtr, s.slMin, s.slMax].map(x => x ?? null);
+  const own = async (id, typed) => { await setF(A, id, 'own'); await dlgOpen(A); await A.fill('#dlgIn', typed); await click(A, '#dlgOk'); await quiet(A); };
+  const edit = async () => { await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); }, keep = async () => { await click(A, '#pfSave'); await drawer(A, '#bform', false); };
+  await edit(); eq(await st('pf'), ['1.5', '0.8', '2.5'], 'the usual stop');
+  await setF(A, 'pfSL', '3'); await own('pfSLmin', '3,5'); eq(await st('pf'), ['3', '3.5', '3.5'], 'the nearest limit moves the farthest'); await setF(A, 'pfSLmax', '10'); await keep();
+  eq(sl((await prof()).set), [3, 0.035, 0.1], 'saved'); await A.waitForTimeout(900); eq(sl(srv.rpcs('ub_set').at(-1).body.p_config.profiles[0].set), [3, 0.035, 0.1], 'the server got it');
+  ok(await A.evaluate(() => /стоп 3 ATR, 3.5–10%/i.test(document.querySelector('#blist').innerHTML)), 'the profile\'s words');
+  await A.reload(); await ready(A); await edit(); eq(await st('pf'), ['3', '3.5', '10'], 'after F5'); await setF(A, 'pfSLmax', '2.5'); eq(await st('pf'), ['3', '2.5', '2.5'], 'the farthest moves the nearest'); await click(A, '#pfClose'); await confirm(A); await drawer(A, '#bform', false);
+  const link = await A.evaluate(async () => { const B = await import('/app/bot.js'), p = JSON.parse(localStorage.getItem('sr_bot')).profiles[0], u = B.shareLink(p), s = B.parseShared(u).p.set; return [JSON.parse(atob(u.split('#p=')[1].replace(/-/g, '+').replace(/_/g, '/'))).v, s.slAtr, s.slMin, s.slMax]; });
+  eq(link, [4, 3, 0.035, 0.1], 'the link');
+  await click(A, '#blist [data-pb=p1]'); await until(A, () => !document.querySelector('#backtest').classList.contains('hidden'), null, 'the backtest'); eq(await st('bt'), ['3', '3.5', '10'], 'the profile in the backtest');
+  ok(await A.evaluate(() => /· свой стоп · /.test(document.querySelector('#btLimT').textContent)), 'the closed group says it');
+  await own('btSL', '2.2'); await A.reload(); await ready(A); eq(await st('bt'), ['2.2', '3.5', '10'], 'the form after F5');
+  // a study idea has a stop of its own: the fields go, and the run doesn't take them
+  await setF(A, 'btStrat', 'fib'); eq(await A.evaluate(() => [...document.querySelectorAll('#backtest .btsl')].every(e => e.classList.contains('hidden'))), true, 'a study idea'); await setF(A, 'btStrat', 'revert');
+  for (const tf of ['1h', '5m', '1d']) { await setF(A, 'btTf', tf); await setF(A, 'btDays', '7'); await click(A, '#btRun'); await btDone(A);
+    eq(await A.evaluate(async () => { const s = (await import('/app/backtest.js')).btRes.settings; return [s.tf, s.slAtr, s.slMin, s.slMax]; }), [tf, 2.2, 0.035, 0.1], 'the run on ' + tf); }
+  await click(A, '#btSave'); await confirm(A); await quiet(A); const q = (await ls(A, 'sr_bot')).profiles.at(-1).set; eq([q.tf, ...sl(q)], ['1d', 2.2, 0.035, 0.1], 'saved as a profile');
+  // back to the usual stop: the keys go
+  await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); await edit(); await setF(A, 'pfSL', '1.5'); await setF(A, 'pfSLmin', '0.8'); await setF(A, 'pfSLmax', '2.5'); await keep(); eq(Object.keys((await prof()).set).filter(k => /^sl/.test(k)), [], 'the usual stop is not written');
 });
 // a phone: the system's «Назад» with unsaved edits asks, and works again after «Отмена»
 scenario('bot-form-phone', async () => {

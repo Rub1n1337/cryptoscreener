@@ -4,10 +4,10 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, glide, dataIn, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, fieldBad, money, plural, errText, numWord, coinList, METHOD_NAME, takeTxt, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, glide, dataIn, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, fieldBad, money, plural, errText, numWord, coinList, METHOD_NAME, takeTxt, stopTxt, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {relist} from './motion.js';
-import {ownField, ownSet, ownAsk} from './pick.js';
+import {ownField, ownSet, ownAsk, stopPair} from './pick.js';
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
 const { TFMS, clamp } = M;
@@ -99,7 +99,7 @@ const profById = id => BP.profiles.find(p => p.id === id) || BP.profiles[0];
 // The regime is read from BTC, ETH and SOL, or from BTC alone when the profile was backtested that way (regimeSrc, since 2.35)
 const profSet = p => ({...PROFILE_DEF, ...p.set, regimeSrc:p.set?.regimeSrc === 'btc' ? 'btc' : 'majors', erMax:p.set?.erMax ?? BP.erMax});
 const profSummary = p => { const s = profSet(p);
-  return `${TFL[s.tf] || s.tf} · ${METHOD_NAME[s.method]} ${s.N}/${s.k} · ${M.STRATEGIES[s.strategy]}${s.longOnly ? ', только LONG' : s.shortOnly ? ', только SHORT' : ''} · сила ≥ ${s.minScore} · тейк ${takeTxt(s)} · риск ${+(s.risk * 100).toFixed(2)}%${s.fixedRisk ? ' от старта' : ''} · плечо до ${s.lev}×`
+  return `${TFL[s.tf] || s.tf} · ${METHOD_NAME[s.method]} ${s.N}/${s.k} · ${M.STRATEGIES[s.strategy]}${s.longOnly ? ', только LONG' : s.shortOnly ? ', только SHORT' : ''} · сила ≥ ${s.minScore} · тейк ${takeTxt(s)}${stopTxt(s) && ' · ' + stopTxt(s)} · риск ${+(s.risk * 100).toFixed(2)}%${s.fixedRisk ? ' от старта' : ''} · плечо до ${s.lev}×`
     + (s.minWidth ? ` · ширина ≥ ${s.minWidth}%` : '') + (s.maxHL ? ` · T½ ≤ ${s.maxHL}` : '') + (s.coinErMax ? ` · без трендовых монет` : '')
     + (s.regimeOnly === 'flat' ? ` · только когда ${s.regimeSrc === 'btc' ? 'BTC' : 'BTC, ETH, SOL'} во флэте` : s.regimeOnly === 'impulse' ? ' · только в импульсе' : '')
     + (s.regimeSrc === 'btc' && (s.strategy === 'switch' || s.regimeOnly === 'impulse') ? ' · режим рынка по BTC' : '')
@@ -390,7 +390,7 @@ function cleanProfile(p) {
   const set = {method:pick(s.method, ['log', 'classic', 'robust', 'ewma'], D.method), N:Math.round(num(s.N, 20, 300, D.N)), k:num(s.k, 1, 5, D.k),
     tf:pick(s.tf, ['5m', '15m', '1h', '4h', '1d'], D.tf), minScore:Math.round(num(s.minScore, 0, 100, D.minScore)),
     // within the limits of «Своё…» (M.LIMITS), as the server reads them; until 4.4 they went to the nearest option of the lists
-    strategy:pick(s.strategy, Object.keys(M.STRATEGIES), D.strategy), rr:M.ruleNum('rr', s.rr, 0), ...(M.tpEdgeOf(s) ? {tpEdge:true} : {}), risk:M.ruleNum('risk', s.risk, D.risk),
+    strategy:pick(s.strategy, Object.keys(M.STRATEGIES), D.strategy), rr:M.ruleNum('rr', s.rr, 0), ...(M.tpEdgeOf(s) ? {tpEdge:true} : {}), ...M.stopKeys(s), risk:M.ruleNum('risk', s.risk, D.risk),
     lev:M.ruleNum('lev', s.lev, 1), minWidth:M.ruleNum('minWidth', s.minWidth, 0), maxHL:M.ruleNum('maxHL', s.maxHL, 0), coinErMax:M.ruleNum('coinErMax', s.coinErMax, 0),
     longOnly:s.longOnly === true, regimeOnly:pick(s.regimeOnly, ['any', 'flat', 'impulse'], 'any'), timeStop:Math.round(M.ruleNum('timeStop', s.timeStop ?? 48, 48)), maxOpen:M.slotsOf(s),
     ...(s.shortOnly === true && s.longOnly !== true ? {shortOnly:true} : {}),   // «только SHORT»: written only when chosen, older profiles stay as they were
@@ -404,9 +404,10 @@ function cleanProfile(p) {
 const b64u = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0)));
 // v 2 — a «только SHORT» profile: a site that doesn't know the rule asks to be reloaded instead of taking a profile that trades both sides;
-// v 3 — a take at the other border or a number of one's own, which a site before 4.4 would quietly turn into the nearest of its lists
+// v 3 — a take at the other border or a number of one's own, which a site before 4.4 would quietly turn into the nearest of its lists;
+// v 4 — a stop of one's own, which a site before 4.5 would drop
 const LISTS = {rr:[0, 1.5, 2, 3], risk:[0.005, 0.01, 0.02, 0.03, 0.04, 0.05], lev:[1, 2, 3, 5, 10], minWidth:[0, 3, 5, 8], maxHL:[0, 20, 40], coinErMax:[0, 0.2, 0.3], timeStop:[0, 24, 48, 96], erMax:[undefined, 0.1, 0.15, 0.25]};
-const linkV = c => c.set.tpEdge || Object.entries(LISTS).some(([k, l]) => !l.includes(c.set[k])) || c.coins.mode === 'top' && ![20, 50, 100, 150, 200].includes(c.coins.top) ? 3 : c.set.shortOnly ? 2 : 1;
+const linkV = c => Object.keys(M.stopKeys(c.set)).length ? 4 : c.set.tpEdge || Object.entries(LISTS).some(([k, l]) => !l.includes(c.set[k])) || c.coins.mode === 'top' && ![20, 50, 100, 150, 200].includes(c.coins.top) ? 3 : c.set.shortOnly ? 2 : 1;
 const shareLink = p => { const c = cleanProfile(p); return location.origin + location.pathname + '#p=' + b64u(JSON.stringify({app:'sigma-radar', v:linkV(c), p:c})); };
 function parseShared(text) {
   const t = String(text || '').trim(), m = t.match(/#p=([A-Za-z0-9_-]+)/) || t.match(/^([A-Za-z0-9_-]{20,})$/);
@@ -414,7 +415,7 @@ function parseShared(text) {
   try {
     const d = JSON.parse(unb64u(m[1]));
     if (d?.app !== 'sigma-radar' || typeof d.p !== 'object') throw 0;
-    if ((d.v || 0) > 3) return {error:'Профиль сделан в более новой версии сайта — обновите страницу.'};
+    if ((d.v || 0) > 4) return {error:'Профиль сделан в более новой версии сайта — обновите страницу.'};
     return {p:cleanProfile(d.p)};
   } catch { return {error:'Ссылка повреждена — попросите прислать её ещё раз.'}; }
 }
@@ -457,7 +458,7 @@ const profPlain = p => { const s = profSet(p);
     : s.strategy === 'revert_trend' ? 'Ловит отскоки от границы, но только по направлению тренда'
     : 'Ловит отскоки: цена ушла за границу канала и возвращается к середине';
   const when = s.regimeOnly === 'flat' ? ' Торгует только в спокойном рынке.' : s.regimeOnly === 'impulse' ? ' Торгует только в сильном движении.' : '';
-  const hold = (tpEdge(s) ? ' Тейк отскока — у другой границы канала.' : '') + (s.timeStop ? '' : ' Держит сделку до тейка или стопа.');
+  const hold = (tpEdge(s) ? ' Тейк отскока — у другой границы канала.' : '') + (stopTxt(s) && ` С${stopTxt(s).slice(1)}.`) + (s.timeStop ? '' : ' Держит сделку до тейка или стопа.');
   const tfp = TF_PLAIN[s.tf] || s.tf;
   return `${idea}.${s.shortOnly ? ' Только SHORT.' : ''}${when}${hold} ${tfp[0].toUpperCase() + tfp.slice(1)}, ${p.coins.mode === 'list' ? coinsTxt(p) : 'топ-' + p.coins.top + ' монет'}, риск ${+(s.risk * 100).toFixed(2)}% ${s.fixedRisk ? 'от стартового баланса' : 'на сделку'}.`; };
 const regPlain = r => r === 'flat' ? 'боковик' : r === 'up' ? 'импульс вверх' : r === 'down' ? 'импульс вниз' : '—';
@@ -757,12 +758,12 @@ function renderBotPanelNow() {
 }
 // a value the form has no option for («Своё…», the backtest's «≥ 12%», a profile from a link) gets one of its own (ownSet, pick.js): the
 // field came out empty and «Сохранить» quietly put «любая» or 0 in its place (21.12)
-const PF_RULE = {pfCoins:'top', pfRR:'rr', pfRisk:'risk', pfLev:'lev', pfW:'minWidth', pfHL:'maxHL', pfCoinER:'coinErMax', pfTS:'timeStop'};
+const PF_RULE = {pfCoins:'top', pfRR:'rr', pfRisk:'risk', pfLev:'lev', pfW:'minWidth', pfHL:'maxHL', pfCoinER:'coinErMax', pfTS:'timeStop', pfSL:'slAtr', pfSLmin:'slMin', pfSLmax:'slMax'};
 const PF_OWN = {pfCoins:v => 'Топ-' + v, pfRR:v => '1 : ' + v, pfRisk:v => v + '%', pfLev:v => v + '×', pfW:v => `≥ ${v}%`, pfHL:v => `T½ ≤ ${v} (≈ ${dur(v * TFMS[$('#pfTf').value])})`, pfCoinER:v => 'пропускать ER ≥ ' + v,
-  pfTS:v => `${v} ${plural(+v, ['свеча', 'свечи', 'свечей'])}`};
+  pfTS:v => `${v} ${plural(+v, ['свеча', 'свечи', 'свечей'])}`, pfSL:v => v + ' ATR', pfSLmin:v => v + '%', pfSLmax:v => v + '%'};
 function openForm(p) {
   tgClose();   // from Ctrl+K: Telegram's drawer would lie over the form
-  editId = p?.id || null; const s = {...PROFILE_DEF, ...(p?.set || {})};
+  editId = p?.id || null; const s = {...PROFILE_DEF, ...(p?.set || {})}, sl = M.stopOf(s);
   $('#bformTitle').textContent = p ? p.name : 'Новый профиль';
   $('#pfName').value = p?.name || 'Мой профиль';
   ownSet('pfCoins', p?.coins.mode === 'list' ? 'list' : p?.coins.top || 150);
@@ -770,7 +771,8 @@ function openForm(p) {
   $('#pfListL').classList.toggle('hidden', $('#pfCoins').value !== 'list'); fieldBad($('#pfList'));
   $('#pfN').value = s.N; $('#pfK').value = s.k; $('#pfMin').value = s.minScore; $('#pfComp').checked = !s.fixedRisk;
   for (const [id, v] of Object.entries({pfTf:s.tf, pfMethod:s.method, pfStrat:s.strategy, pfRR:s.rr || (s.tpEdge ? 'edge' : 0), pfRisk:+(s.risk * 100).toFixed(2), pfLev:s.lev, pfW:s.minWidth, pfHL:s.maxHL, pfCoinER:s.coinErMax,
-    pfSide:s.longOnly ? 'long' : s.shortOnly ? 'short' : '', pfReg:s.regimeOnly || 'any', pfTS:s.timeStop ?? 48, pfSlots:M.slotsOf(s)})) ownSet(id, v);
+    pfSide:s.longOnly ? 'long' : s.shortOnly ? 'short' : '', pfReg:s.regimeOnly || 'any', pfTS:s.timeStop ?? 48, pfSlots:M.slotsOf(s),
+    pfSL:sl.slAtr, pfSLmin:+(sl.slMin * 100).toFixed(2), pfSLmax:+(sl.slMax * 100).toFixed(2)})) ownSet(id, v);
   hlOpts('#pfHL', s.tf);
   formBase = formState(); baseTxt = formText(); syncSavebar();
   drwOpen($('#bform'), formClose);
@@ -784,7 +786,7 @@ function formProfile() {
   const p = {id:editId || 'p' + Date.now(), name:cleanName($('#pfName').value),
     coins:listMode ? {mode:'list', list} : {mode:'top', top:+$('#pfCoins').value},
     set:{method:$('#pfMethod').value, N:clamp(+$('#pfN').value || 210, 20, 300), k:clamp(+$('#pfK').value || 3, 1, 5), tf:$('#pfTf').value,
-         minScore:clamp(+$('#pfMin').value || 0, 0, 100), strategy:$('#pfStrat').value, rr:+$('#pfRR').value || 0, ...($('#pfRR').value === 'edge' ? {tpEdge:true} : {}), risk:(+$('#pfRisk').value || 2) / 100,
+         minScore:clamp(+$('#pfMin').value || 0, 0, 100), strategy:$('#pfStrat').value, rr:+$('#pfRR').value || 0, ...($('#pfRR').value === 'edge' ? {tpEdge:true} : {}), ...M.stopKeys({slAtr:+$('#pfSL').value, slMin:+$('#pfSLmin').value / 100, slMax:+$('#pfSLmax').value / 100}), risk:(+$('#pfRisk').value || 2) / 100,
          lev:+$('#pfLev').value || 1, minWidth:+$('#pfW').value || 0, maxHL:+$('#pfHL').value || 0, coinErMax:+$('#pfCoinER').value || 0, longOnly:$('#pfSide').value === 'long', ...($('#pfSide').value === 'short' ? {shortOnly:true} : {}),
          regimeOnly:$('#pfReg').value, timeStop:+$('#pfTS').value, maxOpen:+$('#pfSlots').value || 3, ...($('#pfComp').checked ? {} : {fixedRisk:true})}};
   const i = BP.profiles.findIndex(x => x.id === p.id);
@@ -796,14 +798,14 @@ function formProfile() {
 }
 // a field not touched in the form keeps what the profile has now: another tab or device may have changed it since the form opened
 const PF_KEY = {pfMethod:'method', pfN:'N', pfK:'k', pfTf:'tf', pfMin:'minScore', pfStrat:'strategy', pfRR:'rr', pfRisk:'risk', pfLev:'lev', pfW:'minWidth', pfHL:'maxHL', pfCoinER:'coinErMax',
-  pfReg:'regimeOnly', pfTS:'timeStop', pfSlots:'maxOpen', pfComp:'fixedRisk'};
+  pfReg:'regimeOnly', pfTS:'timeStop', pfSlots:'maxOpen', pfComp:'fixedRisk', pfSL:'slAtr', pfSLmin:'slMin', pfSLmax:'slMax'};
 function keepNewer(p, now) {
   const same = id => baseTxt[id]?.[0] === pfVal($('#' + id));
   if (same('pfName')) p.name = now.name;
   if (same('pfCoins') && same('pfList')) p.coins = now.coins;
   if (same('pfSide')) { p.set.longOnly = !!now.set?.longOnly; delete p.set.shortOnly; if (now.set?.shortOnly && !now.set.longOnly) p.set.shortOnly = true; }   // one field, two keys
   if (same('pfRR')) { delete p.set.tpEdge; if (now.set && M.tpEdgeOf(now.set)) p.set.tpEdge = true; }
-  for (const [id, k] of Object.entries(PF_KEY)) if (same(id)) { if (now.set?.[k] !== undefined) p.set[k] = now.set[k]; else if (k === 'fixedRisk') delete p.set[k]; }
+  for (const [id, k] of Object.entries(PF_KEY)) if (same(id)) { if (now.set?.[k] !== undefined) p.set[k] = now.set[k]; else if (k === 'fixedRisk' || k in M.STOP) delete p.set[k]; }
 }
 function saveForm() {
   if ($('#bform').classList.contains('hidden')) return;   // the second of two quick presses: a new profile was added twice
@@ -1000,7 +1002,7 @@ const formState = () => [...$('#bform').querySelectorAll('input, select')].map(x
 let formBase = null, baseTxt = {};
 // what the changed fields are called in the bottom row
 const PF_NAMES = {pfName:'название', pfCoins:'монеты', pfList:'свои монеты', pfTf:'таймфрейм', pfMethod:'модель', pfN:'N', pfK:'k', pfStrat:'идея входа', pfMin:'мин. сила', pfReg:'входить',
-  pfCoinER:'тренд монеты', pfW:'мин. ширина', pfHL:'фильтр T½', pfSide:'сторона', pfRR:'прибыль к риску', pfRisk:'риск', pfLev:'плечо', pfSlots:'позиций', pfTS:'тайм-стоп', pfComp:'сложный процент'};
+  pfCoinER:'тренд монеты', pfW:'мин. ширина', pfHL:'фильтр T½', pfSide:'сторона', pfRR:'прибыль к риску', pfRisk:'риск', pfLev:'плечо', pfSlots:'позиций', pfTS:'тайм-стоп', pfSL:'стоп', pfSLmin:'стоп не ближе', pfSLmax:'стоп не дальше', pfComp:'сложный процент'};
 const pfVal = x => x.type === 'checkbox' ? String(x.checked) : x.value;
 const pfText = x => x.type === 'checkbox' ? (x.checked ? 'вкл' : 'выкл') : x.tagName === 'SELECT' ? (x.selectedOptions[0]?.textContent || '—').replace(/ \(.*\)$|…$/, '')
   : x.id === 'pfName' && x.value.trim().length > 24 ? x.value.trim().slice(0, 23) + '…'   // two long names pushed the new one out of the row
@@ -1133,6 +1135,7 @@ $('#btg').onclick = $('#tgBody').onclick = async e => {
 }
 function startForm() {
 for (const id in PF_RULE) ownField(id, PF_RULE[id], PF_OWN[id]);
+stopPair('pfSLmin', 'pfSLmax');
 ownField('bER', 'erMax', v => `ER < ${(+v).toFixed(2)}`);
 ['input', 'change'].forEach(t => $('#bform').addEventListener(t, syncSavebar));
 $('#bform').addEventListener('click', e => {

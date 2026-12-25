@@ -125,6 +125,9 @@ const RULE = {
   coinErMax:{t:'Свой порог тренда монеты', d:'Не ловить отскок, если ER монеты достиг этого числа.', dig:2},
   erMax:{t:'Свой порог боковика', d:'Рынок считается боковиком, пока ER ниже этого числа.', dig:2},
   timeStop:{t:'Свой тайм-стоп', d:'Через сколько свечей закрыть сделку по рынку, если не сработали ни тейк, ни стоп.', dig:0, u:' свечей'},
+  slAtr:{t:'Свой стоп', d:'Сколько ATR (средних размахов свечи) от входа до стопа.', dig:2, u:' ATR'},
+  slMin:{t:'Стоп не ближе', d:'Меньше этого процента от цены входа стоп не бывает.', dig:2, u:'%', k:100},
+  slMax:{t:'Стоп не дальше', d:'Больше этого процента от цены входа стоп не бывает.', dig:2, u:'%', k:100},
   top:{t:'Своё число монет', d:'Сколько монет с самым большим оборотом брать.', dig:0},
   days:{t:'Свой период', d:'Сколько последних дней истории проверить.', dig:0, u:' дней', lim:[1, 2000]},
 };
@@ -151,6 +154,12 @@ function ownSet(id, val) {
     if (o.dataset.b) b.title = o.textContent[0].toUpperCase() + o.textContent.slice(1);
     if (o === own || o.value === OWN) { b.dataset.ask = ''; b.title = 'Ввести своё число'; }
     return b; }));
+}
+// the two limits of the stop (their fields in either form): the one just set moves the other when they would cross
+function stopPair(lo, hi) {
+  const a = $('#' + lo), b = $('#' + hi);
+  a.addEventListener('change', () => { if (+b.value < +a.value) ownSet(hi, a.value); });
+  b.addEventListener('change', () => { if (+a.value > +b.value) ownSet(lo, b.value); });
 }
 async function ownAsk(e) {
   const {rule} = FIELDS[e.id], R = RULE[rule], k = R.k || 1, [lo, hi] = (R.lim || LIMITS[rule]).map(x => +(x * k).toFixed(4));
@@ -205,4 +214,4 @@ function start() {
   pickDates();
 }
 
-export {start, pickDates, ownField, ownSet, ownAsk};
+export {start, pickDates, ownField, ownSet, ownAsk, stopPair};

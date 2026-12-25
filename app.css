@@ -3391,6 +3391,7 @@ html:is([data-win~=bform],[data-win~=tgDlg],[data-win~=profDlg])[data-win] #toas
 .tg .dseg button{flex:1 1 auto;padding:0 8px}
 .dseg[data-for=pfRR] button{flex:1 1 auto;padding:0 4px}
 @media(max-width:700px){.dseg[data-for=pfRR]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.dseg[data-for=pfRR] button:nth-child(-n+2){grid-column:span 3}}   /* the two levels of the channel, then the multiples of the stop */
+@media(max-width:700px){.drws .gsl{grid-template-columns:1.4fr 1fr 1fr;column-gap:12px}}   /* «1.25%» whole at 320 */
 @media(hover:hover){.drwbox .dseg button:not(.on,:disabled):hover{background:var(--hov);color:var(--text)}}
 .drwtg{display:flex;align-items:center;gap:12px;font-size:var(--fs-14);line-height:22px;color:var(--mute);cursor:pointer}.drwtg span{flex:1;min-width:0}.drwtg small{font-size:var(--fs-12);color:var(--faint)}
 /* a switch: a real checkbox drawn as one */
