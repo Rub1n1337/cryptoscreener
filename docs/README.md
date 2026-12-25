@@ -53,7 +53,7 @@
 | `RESEARCH-FUNDING-FILTER.md` | финансирование как запрет новых покупок |
 | `RESEARCH-KRONOS.md` | прогнозы модели Kronos |
 | `RESEARCH-LOSS-LIMIT.md` | лимит убыточных сделок в день и в неделю |
-| `RESEARCH-SKIPPED-SIGNALS.md` | сигналы, в которые бот не вошёл; правила записаны, прогон — только по «да» владельца |
+| `RESEARCH-SKIPPED-SIGNALS.md` | сигналы, в которые бот не вошёл: что с ними было бы, по причинам и годам |
 | `RESEARCH-SMC.md` | Smart Money: блоки ордеров и пробои структуры |
 
 ## Аудиты
