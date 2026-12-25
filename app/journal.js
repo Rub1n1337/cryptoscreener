@@ -3,7 +3,7 @@
 // called by the page at the same place as before. The journals themselves (J, SJ, SB_MINE), closing by hand and the reset are with
 // the bot, app/bot.js; the page hands them over in start(): an import here would close a circle (bot.js imports this module).
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, noMotion, dataIn, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop, load, save} from './core.js';
+import {$, noMotion, dataIn, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, stopTxt, api, winOpen, winClosed, winTop, load, save} from './core.js';
 import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {tradesPanel, sheetShow, sheetHide} from './trades.js';
@@ -490,7 +490,7 @@ async function showTrade(raw, {isOpen, who, set: fallback, nav}) {
       why += `<div class="tw-m">До середины канала на входе оставалось <b>${room.toFixed(2)}%</b> при стопе ${stopPct.toFixed(2)}%.`
         + (room < 0.8 * stopPct ? ' Почти весь ход к середине уже случился до входа — у такого отскока мало шансов. Сейчас бот такие сделки пропускает.' : '') + '</div>';
     }
-    why += `<div class="tw-n">Настройки на входе: ${METHOD_NAME[s.settings.method]} (${s.settings.N}, ${s.settings.k}), ${TFL[s.settings.tf] || s.settings.tf}, мин. сила ${s.settings.minScore}.</div></div></div>`;
+    why += `<div class="tw-n">Настройки на входе: ${METHOD_NAME[s.settings.method]} (${s.settings.N}, ${s.settings.k}), ${TFL[s.settings.tf] || s.settings.tf}, мин. сила ${s.settings.minScore}${M.tpEdgeOf(s.settings) && !/пробой/.test(x.note || '') ? ', тейк к другой границе канала' : ''}${stopTxt(s.settings) && ', ' + stopTxt(s.settings)}.</div></div></div>`;
   } else {
     why += `<div class="mute" style="font-size:12px">${x.note || ''}<br>Подробный снимок сигнала не сохранён: сделка открыта до обновления журнала.</div>`;
   }

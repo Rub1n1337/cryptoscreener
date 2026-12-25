@@ -5,7 +5,7 @@
 /** @type {Record<string, number>} */
 export const TFMS = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
 // stablecoins, gold tokens and wrapped coins: their price follows the dollar, gold or another coin, so a "signal" on them means nothing
-export const STABLE = new Set(['USDC','FDUSD','TUSD','BUSD','DAI','USDP','AEUR','EUR','EURI','USDE','USD1','BFUSD','XUSD','PYUSD','RLUSD','UST','USTC','SUSD','U','PAXG','XAUT','WBTC','WBETH','BNSOL']);
+export const STABLE = new Set(['USDC','FDUSD','TUSD','BUSD','DAI','USDP','AEUR','EUR','EURI','USDE','USD1','BFUSD','XUSD','PYUSD','RLUSD','RWUSD','USDS','KGST','UST','USTC','SUSD','U','PAXG','XAUT','WBTC','WBETH','BNSOL']);
 export const FEE = 0.00075;   // exchange fee per side (taker, with BNB discount)
 export const SLIP = 0.0005;   // slippage on market fills: entry, stop and time-stop exits (TP is a limit order — no slippage)
 export const MAX_OPEN = 3;    // simultaneous positions by default; a profile may set its own (S.maxOpen, 1–10)
@@ -20,6 +20,21 @@ export const MIN_ROOM = 0.8;    // a bounce needs at least this × the stop dist
 // for shorts often more). Before 2.33 it was not counted at all, which flattered shorts and leverage.
 export const BORROW_DAY = 0.0003;
 
+// what a person may type in a rule's field, one table for the forms, a profile's link and the server bot's check: [least, most, 1 — 0 is
+// allowed too: the rule is off, or for rr «by the channel»]. Read through ruleNum
+export const LIMITS = { rr: [0.5, 10, 1], risk: [0.001, 0.05], lev: [1, 10], minWidth: [0.5, 30, 1], maxHL: [1, 500, 1], coinErMax: [0.05, 1, 1],
+                        erMax: [0.05, 0.5], timeStop: [1, 500, 1], top: [20, 200], slAtr: [0.3, 10], slMin: [0.002, 0.2], slMax: [0.005, 0.5] };
+export const ruleNum = (key, v, d) => { const [lo, hi, zero] = LIMITS[key]; v = +v; return !Number.isFinite(v) ? d : zero && v <= 0 ? 0 : clamp(v, lo, hi); };
+// the stop: slAtr × ATR(14) from the entry, never nearer than slMin and never farther than slMax (shares of the price; equal — always that
+// percent). stopKeys — what is kept in the rules: only what differs from STOP, so the rules made before 4.2 stay as they were
+export const STOP = { slAtr: 1.5, slMin: 0.008, slMax: 0.025 };
+export function stopOf(S) {
+  const v = key => +ruleNum(key, S?.[key] ?? STOP[key], STOP[key]).toFixed(6), lo = v('slMin');
+  return { slAtr: v('slAtr'), slMin: lo, slMax: Math.max(lo, v('slMax')) };
+}
+/** @returns {{slAtr?: number, slMin?: number, slMax?: number}} */
+export const stopKeys = S => Object.fromEntries(Object.entries(stopOf(S)).filter(([key, v]) => v !== STOP[key]));
+export const stopDist = (atr, e, S) => { const { slAtr, slMin, slMax } = stopOf(S); return clamp(slAtr * atr / e, slMin, slMax); };
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const median = a => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2; };
 
@@ -357,26 +372,32 @@ export function snapshot(r, S) {
            exc: r.exc, volX: r.volX, volZ: r.volZ, mid: r.mid, up: r.up, lo: r.lo, atr: r.atr,
            slope: r.slope, brk: r.brk, er: r.er, mkt: r.mkt ?? null, regime: regimeOf(r.mkt, S),
            settings: { method: S.method, N: S.N, k: S.k, tf: S.tf, minScore: S.minScore, strategy: S.strategy || 'revert', longOnly: !!S.longOnly, ...(S.shortOnly ? { shortOnly: true } : {}), maxHL: S.maxHL || 0,
-                       rr: S.rr || 0, risk: S.risk ?? RISK, lev: S.lev ?? 1, minWidth: S.minWidth || 0, erMax: S.erMax ?? 0.15,
+                       rr: S.rr || 0, ...(tpEdgeOf(S) ? { tpEdge: true } : {}), ...stopKeys(S), risk: S.risk ?? RISK, lev: S.lev ?? 1, minWidth: S.minWidth || 0, erMax: S.erMax ?? 0.15,
                        regimeOnly: S.regimeOnly || (S.flatOnly ? 'flat' : 'any'), regimeSrc: S.regimeSrc || 'btc', coinErMax: S.coinErMax || 0, timeStop: S.timeStop ?? TIME_STOP, maxOpen: slotsOf(S),
                        ...(S.fixedRisk ? { fixedRisk: true } : {}) } };
 }
 
 // ---------- trading rules ----------
+// the take at the channel's other border (S.tpEdge, written only when chosen); a fixed reward:risk (S.rr > 0) goes first
+export const tpEdgeOf = S => !(S.rr > 0) && S.tpEdge === true;
 // entry, stop and take profit for a signal on this side — what planEntry trades, and what a signal message shows for trading
 // by hand; null when there is too little left to earn
 export function levels(r, S, side = r.side === 'low' ? 'LONG' : 'SHORT') {
   const sg = side === 'LONG' ? 1 : -1, brk = modeOf(r, S).startsWith('breakout');
   const e = r.price * (1 + sg * SLIP);   // market entry pays slippage
-  const slD = clamp(1.5 * r.atr / e, 0.008, 0.025);
+  const slD = stopDist(r.atr, e, S), wide = Math.max(1, stopOf(S).slMax / STOP.slMax);
   // a bounce is a bet on the way back to the centre: when the price has already covered most of it (a wick touched the band
   // and the next candle fell straight to the middle), there is nothing left to earn — skip unless at least minRoom × the stop remains
   const room = sg * (r.mid - e) / e;
   if (!brk && room < (S.minRoom ?? MIN_ROOM) * slD) return null;
   // take profit: S.rr > 0 — fixed reward:risk (TP = rr × stop distance);
-  // otherwise bounce → exactly the centre (at most 3%; no artificial floor that would put it past the centre), breakout → 2× the stop (1–5%)
-  const tpD = S.rr > 0 ? S.rr * slD : brk ? clamp(2 * slD, 0.01, 0.05) : Math.min(room, 0.03);
+  // otherwise bounce → exactly the centre (at most 3%; no artificial floor that would put it past the centre), breakout → 2× the stop.
+  // The 3% belongs to a stop of at most 2.5%: with a farther slMax it grows as much (wide), or a stop of 4% would leave no bounce at all.
+  // S.tpEdge: bounce → the other border (the upper one for a LONG) without that cap: always farther than the centre, so the room checked
+  // above is there. Both are taken from the entry's closed bar and stay where they were put, however the channel moves later
+  const tpD = S.rr > 0 ? S.rr * slD : brk ? 2 * slD : tpEdgeOf(S) ? sg * ((sg > 0 ? r.up : r.lo) - e) / e : Math.min(room, 0.03 * wide);
   if (!(S.rr > 0) && tpD < 0.8 * slD) return null;
+  if (!(tpD < 1) && sg < 0) return null;   // a wide «Классика» can have its lower border below zero: no price to take at
   return { side, sg, brk, e, slD, tpD, sl: e * (1 - sg * slD), tp: e * (1 + sg * tpD) };
 }
 export function planEntry(r, balance, S, now, start = balance) {
@@ -834,7 +855,7 @@ export function dsr(s, N, V = s ? 1 / (s.n - 1) : 0) {
 
 // ---------- random entries: can a backtest result be told apart from luck? ----------
 // The same coins (at each moment the same top by 24 h turnover as backtest(), refreshed hourly), the same period, as many trades
-// as the strategy made and its exits — stop 1.5 ATR within 0.8–2.5 %, the take at the strategy's own take : stop (S.rr, or else
+// as the strategy made and its exits — its stop (stopDist), the take at the strategy's own take : stop (S.rr, or else
 // the ratio of one of its trades drawn at random), the time stop, size by risk and leverage, fee, slippage and borrowing
 // (closeTrade) — but the moment, the coin and the side are drawn at random. Random trades are independent: no slots, cooldown or
 // compounding (the stake is the start; R does not depend on the balance). run(k) is repeatable: run k of a seed draws the same
@@ -848,7 +869,7 @@ export function randomSetup(hist, S, trades, { from = 0, only = null, top = 0, s
   const tfms = TFMS[S.tf], slots = slotsOf(S), risk = S.risk ?? RISK, lev = S.lev ?? 1, ts = S.timeStop ?? TIME_STOP;
   const ratios = trades.map(x => Math.abs(x.tp - x.entry) / Math.abs(x.entry - x.sl)).filter(x => x > 0 && isFinite(x));
   // a study idea's stops are those of its own trades — its levels (0.786 of an impulse, the edge of a block in «zone» or of a gap),
-  // or 1.5 ATR for a block traded as a bounce (planEntry): its random trades take
+  // or the usual stop for a block traded as a bounce (planEntry): its random trades take
   // the stop distance and the take : stop of one of its own trades, drawn at random. The ideas of STRATEGIES draw as before
   const own = isStudy(S) ? trades.map(x => [Math.abs(x.entry - x.sl) / x.entry, Math.abs(x.tp - x.entry) / Math.abs(x.entry - x.sl)]).filter(([d, k]) => d > 0 && k > 0 && isFinite(d) && isFinite(k)) : null;
   // per coin: plain arrays of the candles and running sums of quote turnover (volume × close, as backtest()); a year of a wide
@@ -899,7 +920,7 @@ export function randomSetup(hist, S, trades, { from = 0, only = null, top = 0, s
     }
     if (i == null) return null;
     const sg = R() < 0.5 ? 1 : -1, e = Q.c[i] * (1 + sg * SLIP), o = own?.length ? own[Math.floor(R() * own.length)] : null;
-    const slD = o ? o[0] : clamp(1.5 * Q.A[i] / e, 0.008, 0.025);
+    const slD = o ? o[0] : stopDist(Q.A[i], e, S);
     const tpD = (o ? o[1] : S.rr > 0 ? S.rr : ratios.length ? ratios[Math.floor(R() * ratios.length)] : 1) * slD;
     const sl = e * (1 - sg * slD), tp = e * (1 + sg * tpD), qty = Math.min(start * risk / (e * slD), start * lev / slots / e);
     const p = { id: `${T}${sym}`, sym, side: sg > 0 ? 'LONG' : 'SHORT', entry: e, sl, tp, qty, time: T + tfms - 1, risk: Math.abs(e - sl) * qty,

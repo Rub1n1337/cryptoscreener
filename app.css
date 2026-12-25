@@ -2599,6 +2599,7 @@ html[data-sec=backtest]:not(#_)::-webkit-scrollbar{display:none}
   .btform .btsec{padding:0 0 20px;border-top:0}.btform .btsec+.btsec:not(.btfold){border-top:1px solid var(--line)}.btsec+.btsec h4{padding-top:14px}.btpre+.btsec+.btsec{padding-top:4px}
   .btform .fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}
   .btform .fields>*{min-width:0}.btform .btsec:nth-of-type(4) .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:1439px){.btform .btsec:nth-of-type(4) .fields.edge{grid-template-columns:minmax(0,.95fr) minmax(0,.85fr) minmax(0,1.2fr)}}   /* «к границе» whole */
   .btform label:not(.inline){gap:6px;line-height:normal}.btform label.inline{margin:0}
   .btform .fields :is(select,input:not([type=checkbox]),.pk-date){width:100%!important;height:36px;padding:0 12px;background-color:var(--s1);border:1px solid var(--line2);border-radius:6px;font-size:var(--fs-14)}
   .btform select{-webkit-appearance:none;appearance:none;background-image:none;text-overflow:ellipsis}.btform .fields select{padding-right:28px}
@@ -3392,6 +3393,9 @@ html:is([data-win~=bform],[data-win~=tgDlg],[data-win~=profDlg])[data-win] #toas
 .drwbox .dseg button{flex:1 1 0;min-width:0;height:29px;min-height:0;padding:0;border:0;border-radius:var(--r-s);background:none;box-shadow:none;color:var(--mute);font-size:var(--fs-13);font-weight:400;white-space:nowrap}
 .drwbox .dseg button.on{background:var(--s3);color:var(--text);box-shadow:0 0 0 1px var(--line2)}.dseg.ch button.on{box-shadow:0 0 0 1px var(--acc)}
 .tg .dseg button{flex:1 1 auto;padding:0 8px}
+.dseg[data-for=pfRR] button{flex:1 1 auto;padding:0 4px}
+@media(max-width:700px){.dseg[data-for=pfRR]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.dseg[data-for=pfRR] button:nth-child(-n+2){grid-column:span 3}}   /* the two levels of the channel, then the multiples of the stop */
+@media(max-width:700px){.drws .gsl{grid-template-columns:1.4fr 1fr 1fr;column-gap:12px}}   /* «1.25%» whole at 320 */
 @media(hover:hover){.drwbox .dseg button:not(.on,:disabled):hover{background:var(--hov);color:var(--text)}}
 .drwtg{display:flex;align-items:center;gap:12px;font-size:var(--fs-14);line-height:22px;color:var(--mute);cursor:pointer}.drwtg span{flex:1;min-width:0}.drwtg small{font-size:var(--fs-12);color:var(--faint)}
 /* a switch: a real checkbox drawn as one */

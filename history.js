@@ -9,7 +9,8 @@
 
 export const FMT = 1;   // format version: in every file and in index.json; another version means "not for this reader"
 export const BASE = 'https://history.sigmaradar.app';   // the bucket's own address (docs/PLAN-DOMAIN.md); until 4.2 — pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev
-export const TFS = { '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
+// 5m is not stored: candles() takes it from Binance whole (no series in the index), it only needs the length
+export const TFS = { '5m': 3e5, '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5 };
 export const DAY = 864e5;
 const COLS = ['o', 'h', 'l', 'c', 'vo', 'q'];
 
