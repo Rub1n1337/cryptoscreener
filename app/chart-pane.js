@@ -70,15 +70,17 @@ const PARAMS = {
     {k:'vpW', num:1, name:'Ширина профиля', min:10, max:50, step:5, def:22, u:v => v + '% графика'}],
   vwap:[{k:'vwapPer', name:'С начала', def:0, opts:[[0, 'дня'], [1, 'недели'], [2, 'месяца']]},
     {k:'vwapBand', name:'Полосы отклонения', tip:'σ считается по объёму', def:0, opts:[[0, 'выкл'], [1, '±1σ'], [2, '±1σ, ±2σ']]}],
-  bb:[{k:'bbN', num:1, name:'Длина канала', tip:'N в карточке монеты, бэктесте и форме бота', ...CHAN.N, u:v => v + ' свечей'},
-    {k:'bbK', num:1, name:'Ширина канала', tip:'k в карточке монеты, бэктесте и форме бота', ...CHAN.k, u:v => v + 'σ'}],
+  bb:[{k:'bbN', num:1, name:'Длина канала', tip:'Общая с «Рынком»: от неё зависят и его сигналы', ...CHAN.N, u:v => v + ' свечей'},
+    {k:'bbK', num:1, name:'Ширина канала', tip:'Общая с «Рынком»: от неё зависят и его сигналы', ...CHAN.k, u:v => v + 'σ'}],
 };
 const ALLP = Object.values(PARAMS).flat();
 // steps of the book column, in units of the coin's base step (≈0.05% of the price)
 const BOOK_STEPS = [1, 2, 4, 5, 10, 20, 40, 50, 100, 200, 400, 1000];
 const DOM_STEPS = [0.02, 0.05, 0.1, 0.2, 0.5, ...BOOK_STEPS];   // the book has every price level: it can go finer than the base bin (BTC: $1–$25)
 let cfg = {};
-const C = k => cfg[k] ?? ALLP.find(p => p.k === k).def;
+// the channel's length, width and model are the market's (kit.chan): one channel on the card and here (owner 25.12)
+const CHK = {bbN:'N', bbK:'k'};
+const C = k => CHK[k] ? K.chan()[CHK[k]] : cfg[k] ?? ALLP.find(p => p.k === k).def;
 
 // ---------- formatting ----------
 const fmtUsd = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return s + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a)); };
@@ -907,8 +909,9 @@ function calc(d, p) {
     if (x > 0) { for (const f of ['t', 'o', 'h', 'l', 'c', 'v', 'qv', 'tbq', 'nt']) d[f].splice(0, x); if (p.hoverI != null) p.hoverI -= x; }
     const P = p.ch.par(p, d.c.length); d.N = P.N; d.B = M.bands(d.c, P.N, P.k, P.method); d.R = M.rsi(d.c); return;
   }
-  const N = Math.max(20, Math.min(C('bbN'), d.c.length - 30));
-  d.N = N; d.B = M.bands(d.c, N, C('bbK'), 'log'); d.R = M.rsi(d.c);
+  // the window as the card takes it (market.js effN): on daily and weekly candles no longer than the history allows
+  const ch = K.chan(), N = d.t[1] - d.t[0] >= 864e5 ? Math.max(20, Math.min(ch.N, d.c.length - 20)) : ch.N;
+  d.N = N; d.B = M.bands(d.c, N, ch.k, ch.method); d.R = M.rsi(d.c);
   d.delta = d.qv.map((v, i) => 2 * d.tbq[i] - v);   // market buys − market sells, in $
   let cum = 0; d.cvd = d.delta.map(x => cum += x);
   // VWAP from the start of each day / week (from Monday, UTC) / month, with volume-weighted σ bands (like ZeroSynapse's RMS bands)
@@ -980,6 +983,6 @@ let live = false;
 export const loadLive = lazy(q => import('./chart-live.js' + q).then(m => { m.install(Pane); live = true; redrawAll(); }));
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, PART, WS, WSF_PUB, WSF_MKT,
-  sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
+  sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, CHK, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
   boardFonts, boardColors, sigMark, drawings, undoS, redoS, drw, mutate, undo, redo, lvOf, setLevels, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
   setActive, openPop, head};

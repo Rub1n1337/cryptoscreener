@@ -1017,6 +1017,13 @@ function coinBt(sym, ch) {   // ch — with the card's channel too («Канал
 // ---------- the market's settings, filters and chart header (from UI wiring) ----------
 // the full screen reads and turns the channel's prices through the kit (beta.js)
 export const chPrices = v => { if (v !== undefined) { S.chp = v; save('sr_settings', S); syncInputs(); drawChart(); } return !!S.chp; };
+// the channel is one for the card, the table and the full chart: the full chart reads it and changes it here (kit.chan). The table and
+// the card's candles follow when the hand stops
+let chanT = null;
+export const chan = set => {
+  if (set && Object.keys(set).some(k => S[k] !== set[k])) { Object.assign(S, set); syncInputs(); computeChartSoon(); rescanSoon(); clearTimeout(chanT); chanT = setTimeout(() => loadChart(), 600); }
+  return {N:S.N, k:S.k, method:S.method};
+};
 const slideFill = e => e.style.setProperty('--k', ((e.value - e.min) / (e.max - e.min)).toFixed(3));   // the gold part of a slider (app.css .cf)
 function syncInputs() {
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top;
@@ -1024,7 +1031,7 @@ function syncInputs() {
   for (const [r, f, key] of [['#N', '#Nv', 'N'], ['#k', '#kv', 'k']]) { const e = $(r); e.value = $(f).value = S[key]; slideFill(e); }
   document.querySelectorAll('#tfseg .tab').forEach(b => { b.classList.toggle('on', b.dataset.tf === S.tf); b.setAttribute('aria-pressed', String(b.dataset.tf === S.tf)); });
   $('#cChp').checked = !!S.chp; $('#cVol').checked = S.novol === false; $('#cRsi').checked = S.norsi === false;
-  cardSrc();
+  cardSrc(); betaMod?.chanSync();
   $('#ttfL').textContent = TFL[S.tf] || S.tf; document.querySelectorAll('#ttfG [data-ttf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ttf === S.tf)));
 }
 let scanTimer;

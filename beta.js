@@ -8,9 +8,9 @@
 // The toolbar, the order book ladder and the note under the charts belong to the active pane (blue outline).
 import * as M from './supabase/functions/_shared/math.js';
 import {ui, put, K, $, clamp, TFMS, TFL, RANGES, MAXBARS, PHONE, sel, hidden, labels, PARAMS, ALLP,
-  DOM_STEPS, cfg, C, fmtUsd, niceNum, durTxt, PART, undoS, redoS, drw, mutate, undo, redo, panes, active, layout, link,
+  DOM_STEPS, cfg, CHK, C, fmtUsd, niceNum, durTxt, PART, undoS, redoS, drw, mutate, undo, redo, panes, active, layout, link,
   tool, ruler, loopOn, under, act, redrawAll, Pane, calc, prefs, LINES, MAXOLD, lvOf, setLevels, volProfile} from './app/chart-pane.js';
-import {axPx} from './app/core.js';
+import {axPx, METHOD_NAME} from './app/core.js';
 
 // four charts don't fit a phone, upright or on its side (the "4" button is hidden by the same rule in app.css)
 const SMALL = matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)');
@@ -475,14 +475,15 @@ const PARTN = {imb:'Дисбаланс', tape:'Лента сделок', act:'Д
 const partsHtml = id => { const L = partsOf(id); return !L.length ? '' : `<div class="cf"><span class="cf-h">${id === 'dom' ? 'Показывать вместе со стаканом' : 'Показывать вместе с профилем'}</span><div class="pmarks">${L.map(x => `<label class="ind-lbl" title="${ITEMS.find(i => i.id === x).hint}"><input type="checkbox" data-part="${x}"${sel.has(x) && !hidden.has(x) ? ' checked' : ''}> ${PARTN[x]}</label>`).join('')}</div></div>`
   + L.filter(x => PARAMS[x]).map(x => `<div class="cf-of" data-of="${x}"${sel.has(x) && !hidden.has(x) ? '' : ' inert'}>${PARAMS[x].map(ctl).join('')}</div>`).join(''); };   // a part's own settings are there all the time, out while it is off: nothing jumps under the pointer
 const CHINT = {act:'где за последние секунды заявки ставили и снимали', imb:'доля покупателей и продавцов у цены', walls:'заявок намного больше обычного', fp:'покупки × продажи по ценам внутри свечи', mk:'уровни внутри свечей, где прошло особенно много',
-  vp:'объём по ценам в видимой части', vwap:'средняя цена с учётом объёма', bb:'лог-канал, как на рынке'};
+  vp:'объём по ценам в видимой части', vwap:'средняя цена с учётом объёма'};
+const chintOf = id => id === 'bb' ? `${METHOD_NAME[K.chan().method]}, общий с «Рынком»` : CHINT[id];
 const CNOTE = {walls:'По умолчанию — те же пороги, что у стен в карточке монеты на «Рынке». Дальше ±1–2% от цены стены видны только с данными нашего сервера.'};
 let cfgId = null;   // whose window is open: its chip has a gold ring
 const cfgChip = id => { const c = act()?.el.querySelector(`.bchips [data-lchip="${id}"]`); return c && !c.offsetParent && act().el.querySelector('.lc-more:not([hidden])') || c; }, phChip = id => cfgChip(id) || (PHONE.matches && $(`#bPhChips [data-lchip="${id}"]`));
 function cfgPop(id, anchor) {
   const it = ITEMS.find(x => x.id === id), P = PARAMS[id] || [], off = hidden.has(id);
   if (!anchor || anchor.isConnected === false) anchor = phChip(id) || $('#bIndBtn');   // the chips are drawn anew with every change
-  openPop(anchor, `<h4 class="cfg-h"><svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg><span><b>${it.name}</b><span>${CHINT[id] || it.hint}</span></span>`
+  openPop(anchor, `<h4 class="cfg-h"><svg class="i"${LCOL[id] ? ` style="color:var(--${LCOL[id]})"` : ''} aria-hidden="true"><use href="#i-${ICONS[id]}"/></svg><span><b>${it.name}</b><span>${chintOf(id) || it.hint}</span></span>`
     + (PHONE.matches ? '' : `<button data-hide="${id}" aria-pressed="${off}" aria-label="${off ? 'Показать' : 'Скрыть'} на графике" title="${off ? 'Показать' : 'Скрыть'} на графике">${ic(off ? 'eyeoff' : 'eye')}</button>`) + `<button data-close aria-label="Закрыть">${ic('x')}</button></h4>`
     + P.map(ctl).join('') + partsHtml(id) + (CNOTE[id] ? `<p class="cfg-n">${CNOTE[id]}</p>` : '')
     + `<div class="cfg-a${P.length ? '' : ' one'}">${P.length ? `<button data-def="${id}">${ic('reset')}По умолчанию</button>` : ''}<button data-rm="${id}">${ic('bin')}Убрать с графика</button></div>`, 'cfg');
@@ -491,10 +492,20 @@ function cfgPop(id, anchor) {
 let cfgAnchor = null;
 // a setting's new value: the slider, the number and the chart
 function setCfg(k, v) {
-  cfg[k] = v; const q = ALLP.find(x => x.k === k), tx = q.u(v), r = $(`#bPop input[type=range][data-k="${k}"]`);
+  if (CHK[k]) K.chan({[CHK[k]]:v}); else { cfg[k] = v; applyCfg(); }   // the channel: chanSync draws the charts
+  showCfg(k);
+}
+function showCfg(k) {
+  const v = C(k), q = ALLP.find(x => x.k === k), tx = q.u(v), r = $(`#bPop input[type=range][data-k="${k}"]`);
   document.querySelectorAll(`#bPop [data-v="${k}"]`).forEach(b => { b.innerHTML = cfgVal(q); b.classList.toggle('w', !/\d/.test(tx)); });
   if (r) { if (+r.value !== v) r.value = v; r.style.setProperty('--k', cfgK(q)); r.setAttribute('aria-valuetext', tx); }
-  applyCfg();
+}
+// the market's channel changed (here, on the card, in another tab, by the profile's sync): the charts count theirs anew
+let chanKey = '';
+export function chanSync() {
+  if (!wired) return; const c = K.chan(), key = [c.N, c.k, c.method].join(); if (key === chanKey) return; chanKey = key;
+  pool.forEach(p => { if (p.d) calc(p.d, p); }); redrawAll(); renderChips();
+  if (cfgId === 'bb') for (const k in CHK) if (!$(`#bPop [data-v="${k}"] input`)) showCfg(k);
 }
 // the number itself typed in its place: Enter or leaving the field — the nearest allowed one, Esc — as it was
 function typeCfg(btn) {
@@ -572,7 +583,8 @@ function wirePop() {
     if (ds.range != null && ds.range !== '') { p.day = null; p.range = +ds.range; savePanes(); syncBar(); closePop(); p.restart(); }
     if (ds.hide) { hidden.has(ds.hide) ? hidden.delete(ds.hide) : hidden.add(ds.hide); saveInd(); cfgPop(ds.hide, cfgAnchor); pop.querySelector('[data-hide]')?.focus(); }
     if (ds.rm) { takeOff(ds.rm); saveInd(); closePop(); }
-    if (ds.def) { for (const q of [ds.def, ...partsOf(ds.def)].flatMap(x => PARAMS[x] || [])) delete cfg[q.k]; applyCfg(); cfgPop(ds.def, cfgAnchor); }
+    if (ds.def === 'bb') { const [N, k] = PARAMS.bb; K.chan({N:N.def, k:k.def}); cfgPop('bb', cfgAnchor); }
+    else if (ds.def) { for (const q of [ds.def, ...partsOf(ds.def)].flatMap(x => PARAMS[x] || [])) delete cfg[q.k]; applyCfg(); cfgPop(ds.def, cfgAnchor); }
     if (ds.val != null && ds.k) { cfg[ds.k] = +ds.val; pop.querySelectorAll(`[data-k="${ds.k}"][data-val]`).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); applyCfg(); }
     if (ds.col) { noteDraft.col = ds.col; pop.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); }
     if ('save' in ds) saveNote();
@@ -973,6 +985,7 @@ export function open(kit, sym, tf = null) {
     chipsOpen = K.load('sr_bchips', true); wire(); wireChips();
   }
   if (!pool.length) { closePop(); applyLayout(); shell(); }
+  chanSync();
   if (sym) want(sym, tf);
   pendInd.splice(0).forEach(f => f());   // a lesson's indicators asked for before the first open
   if (loopOn) { bookOn(); return; }

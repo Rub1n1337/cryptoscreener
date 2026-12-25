@@ -52,7 +52,7 @@ const MINI_SETUP = `async () => {
   const PN = await import('/app/chart-pane.js');
   await PN.loadLive();
   const K = {...core, PC:core.PC, renderChart:C.renderChart, attachZoom:C.attachZoom, viewRange:C.viewRange, hoverIndex:C.hoverIndex,
-    priceAt:C.priceAt, barAt:C.barAt, wheelPx:C.wheelPx, wheelZoom:C.wheelZoom, coinQ:core.coinQ, normQ:core.normQ, levels:()=>[], setLevels:()=>{},
+    priceAt:C.priceAt, barAt:C.barAt, wheelPx:C.wheelPx, wheelZoom:C.wheelZoom, coinQ:core.coinQ, normQ:core.normQ, levels:()=>[], setLevels:()=>{}, chan:()=>({N:210, k:3, method:'log'}),
     sig:()=>null, openCoin:()=>{}, api:core.api};
   PN.put({K});
   return {core, C, PN};

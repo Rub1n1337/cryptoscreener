@@ -506,12 +506,21 @@ scenario('channel-limits', async () => {
   const src = f => readFileSync(new URL(f, import.meta.url), 'utf8');
   for (const f of ['../supabase/functions/bot/index.ts', '../supabase/functions/_shared/alerts.js']) { const t = src(f), L = [...t.matchAll(/\bnum\(\w+\.(N|k), ([\d.]+), ([\d.]+)/g)]; ok(L.length >= 2, f + ': the check of N and k is found'); for (const [, key, a, b] of L) eq([+a, +b], lim(r.CHAN[key]).slice(0, 2), f + ' ' + key); }
   // the width by one step of the slider, then an exact number typed; both kept over a reload
-  const bb = () => A.evaluate(() => { const c = JSON.parse(localStorage.getItem('sr_bcfg') || '{}'); return [c.bbN, c.bbK]; });
+  const bb = () => A.evaluate(() => { const c = JSON.parse(localStorage.getItem('sr_settings') || '{}'); return [c.N, c.k]; });
   await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(500); await click(A, '#bPanes [data-lchip=bb]'); await until(A, () => !!document.querySelector('#bPop [data-k=bbK]'), null, 'the channel’s window');
   await A.focus('#bPop input[data-k=bbK]'); await A.keyboard.press('ArrowRight'); eq((await bb())[1], 3.1, 'one step is 0.1');
   const type = async (k, v, end = 'Enter') => { await click(A, `#bPop .cf-v[data-num=${k}]`); await A.keyboard.press('Control+a'); await A.keyboard.type(v); await A.keyboard.press(end); await A.waitForTimeout(60); };
   await type('bbK', '2,7'); await type('bbN', '137'); eq(await bb(), [137, 2.7], 'typed'); await type('bbK', '9'); eq((await bb())[1], 5, 'the nearest allowed'); await type('bbN', '50', 'Escape'); eq((await bb())[0], 137, 'Esc keeps the value'); ok(await A.evaluate(() => !document.querySelector('#bPop').classList.contains('hidden')), 'and the window');
   await type('bbK', '2.7'); await A.reload(); await ready(A); await click(A, '#cExp'); await until(A, () => /Канал 137 \/ 2\.7/.test(document.querySelector('#bPanes .bchips')?.textContent || ''), null, 'kept over a reload');
+  // one channel (owner 25.12): the card, its borders and the full chart, whichever of them changed it
+  const both = () => A.evaluate(async () => { const m = await import('/app/chart-pane.js'), f = m.act(), c = window.__sr.chx.panes()[0], e = p => { const i = p.d.c.length - 1; return [p.d.N, +p.d.B.up[i].toPrecision(5), +p.d.B.lo[i].toPrecision(5)]; }; return [e(c), e(f), [+document.querySelector('#Nv').value, +document.querySelector('#kv').value]]; });
+  await click(A, '#bCollapse'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'the card again'); await A.waitForTimeout(1500);
+  let [c, f, m] = await both(); eq([c, m], [f, [137, 2.7]], 'the card has the channel of the full chart');
+  await click(A, '#cset'); await click(A, '#chM [data-m=robust]'); await A.fill('#Nv', '90'); await A.keyboard.press('Enter'); await A.fill('#kv', '2.2'); await A.keyboard.press('Enter'); await quiet(A); await click(A, '#cset'); await click(A, '#cExp');
+  await until(A, () => /Канал 90 \/ 2\.2/.test(document.querySelector('#bPanes .bchips')?.textContent || ''), null, 'the full chart has the card’s'); await A.waitForTimeout(1200); [c, f] = await both(); eq(f, c, 'the same borders, the model too'); eq(f[0], 90, 'the length');
+  await click(A, '#bPanes [data-lchip=bb]'); await until(A, () => /робастная/.test(document.querySelector('#bPop')?.textContent || ''), null, 'the model is named');
+  const B2 = await tab(ctx); await click(B2, '#cset'); await B2.fill('#Nv', '150'); await B2.keyboard.press('Enter'); await until(A, () => /150/.test(document.querySelector('#bPop [data-v=bbN]')?.textContent || '') && /Канал 150/.test(document.querySelector('#bPanes .bchips').textContent), null, 'another tab: the open window and the chart follow');
+  await click(A, '#bPop [data-def=bb]'); await quiet(A); eq(await bb(), [210, 3], '«По умолчанию»');
 });
 // the range profile drawn by hand and the indicator «Профиль объёма»: one count (volProfile), the same marks; the range opens at a click
 // and goes by its window, Delete, the eraser and undo; the indicator switched off leaves it (it is the person's drawing)
