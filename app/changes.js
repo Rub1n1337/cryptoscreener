@@ -1,6 +1,13 @@
 // «Что нового»: the newest entries, newest first; CHANGELOG[0].v is the site's version (#ver, the cache key of learn.js?v=, scripts/after-push.sh).
 // Style: CLAUDE.md (for users, official, concise). When the list grows past ~12, its oldest move to changelog.js (OLD, newest first).
 export const CHANGELOG = [
+  {v:'4.1', date:'25 декабря 2026', title:'Скорость и плавность', items:[
+    'Ускорено первое открытие сайта на медленном интернете.',
+    'Цена, баланс и счётчики плавно прокручиваются к новому значению.',
+    'Меню, раскрывающиеся блоки и переключатели открываются и сменяются плавнее.',
+    'На телефоне окна точнее следуют за пальцем и закрываются быстрым взмахом.',
+    'Ссылка на сайт в мессенджерах приходит с картинкой.',
+  ]},
   {v:'4.0', date:'25 декабря 2026', title:'Новый дизайн', groups:[
     ['Весь сайт', [
       'Обновлён вид всех разделов и окон, в тёмной и светлой темах.',
