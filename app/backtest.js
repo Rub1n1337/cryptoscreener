@@ -3,7 +3,7 @@
 // tests/backtest-audit.js. What ran at load in the page is start(), called by the page at the same place as before.
 import * as M from '../supabase/functions/_shared/math.js';
 import * as HS from '../history.js';
-import {$, dataIn, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, heldFor, tickers, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
+import {$, dataIn, chanNum, TFL, load, save, usd, rr, cl, dt, dur, base, toast, api, heldFor, tickers, pool, sleep, ask, money, plural, METHOD_NAME, hlOpts, isPhone, layoutFix, winOpen, winClosed, winTop} from './core.js';
 import {showTrade, equityChart, balH, eqRestore} from './journal.js';
 import {tradesPanel} from './trades.js';
 import {pickDates} from './pick.js';
@@ -96,7 +96,7 @@ const startOf = v => clamp(Math.round(parseFloat(String(v).replace(/\s/g, '').re
 const startShow = () => { const e = $('#btStart'); e.value = startOf(e.value).toLocaleString('ru'); };
 function btSettings() {
   const custom = $('#btTop').value === 'custom' ? parseCoins($('#btCustom').value) : null;
-  return {method:$('#btMethod').value, N:clamp(+$('#btN').value || 210, 20, 300), k:clamp(+$('#btK').value || 3, 1, 5), tf:$('#btTf').value,
+  return {method:$('#btMethod').value, N:chanNum('N', $('#btN').value), k:chanNum('k', $('#btK').value), tf:$('#btTf').value,
           minScore:clamp(+$('#btMin').value || 0, 0, 100), maxHL:+$('#btHL').value || 0, minWidth:+$('#btW').value || 0,
           top:custom ? custom.length : +$('#btTop').value, custom, pit:!custom && $('#btPit').value === 'pit',
           strategy:$('#btStrat').value, longOnly:$('#btSide').value === 'long', ...($('#btSide').value === 'short' ? {shortOnly:true} : {}),   // shortOnly only when chosen: the settings of older runs stay the same (btTry)

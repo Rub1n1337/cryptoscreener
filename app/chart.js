@@ -1,7 +1,7 @@
 // The chart renderer and the zoom & pan (docs/PLAN-UNTANGLE-modules.md, wave 4). Used by the market chart, the second timeframe and
 // the trade card in the page, and by beta.js through window.__sr.kit. Only declarations: nothing runs at load, the storage is not read.
 // Colours come from PC (core.js: pal()).
-import {PC, fpRaw as fp, dt, hm, noMotion} from './core.js';
+import {PC, fpRaw as fp, axPx, dt, hm, noMotion} from './core.js';
 import {clamp} from '../supabase/functions/_shared/math.js';
 
 // ---------- chart renderer (market chart and trade card) ----------
@@ -24,7 +24,7 @@ function renderChart(cv, d, o = {}) {
   // price tags at its borders, candles 0.62 of their place, the price's line a pale dotted one (a phone: none), on a phone no tags at the
   // levels; BD.sig {i, price, low, txt, bg, weak, t} — the signal's ▲ / ▼ two candles after the extreme it came from (weak: an outline; t: its words)
   // CD.op (the full screen, board ChartFull): the channel's strength there, the centre 3–5, and RSI's middle as a band between its two lines
-  const BD = o.board, CD = BD?.card, AF = BD ? `${BD.size || 11}px ${BD.font}` : '11px system-ui', ax = BD ? x => fp(x).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2') : fp;
+  const BD = o.board, CD = BD?.card, AF = BD ? `${BD.size || 11}px ${BD.font}` : '11px system-ui', ax = BD ? axPx : fp;
   const tTxt = BD ? (x, day) => { const q = new Date(x); return !day ? `${q.getHours()}`.padStart(2, '0') + ':' + `${q.getMinutes()}`.padStart(2, '0') : q.getDate() + ' ' + 'янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ')[q.getMonth()]; } : dt;
   const {t, h, l, c, v, B, R} = d, op = d.o, n = c.length, f = clamp(o.from ?? 0, 0, n - 1);
   const eView = Math.max(f + 1, o.to ?? n - 1), s = Math.floor(f + 1e-6), e = Math.min(Math.ceil(eView - 1e-6), n - 1), s0 = Math.max(0, s - 1), e0 = Math.min(n - 1, e + 1);

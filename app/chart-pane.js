@@ -6,7 +6,7 @@
 // The page around the charts (toolbar, windows, the list, chips; «Стакан» and «Развернуть») stays in beta.js: it fills `ui`
 // with its functions and changes the shared state below through put(). Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
-import {lazy} from './core.js';
+import {lazy, CHAN, axPx} from './core.js';
 
 let K = null;                       // toolkit from app/main.js, window.__sr.kit (renderChart, attachZoom, api, fp, …)
 const $ = s => document.querySelector(s);
@@ -40,44 +40,47 @@ const PART = {imb:'dom', tape:'dom', act:'dom', obsum:'dom', poc:'vp', dpoc:'vp'
 const BOOK_IDS = ['dom', 'imb', 'act', 'obsum', 'heat', 'walls'], TRADE_IDS = ['tape', 'bubbles', 'fp', 'mk'];
 // v4 Г4: each chart has its own (Pane.sel, Pane.hid); sel and hidden are the active chart's — the same Sets, for the page around it
 let sel = new Set(), hidden = new Set(), labels = true;      // chosen indicators, chosen-but-hidden ones (the eye), text labels on the chart
-// per-indicator settings (the gear next to a chosen indicator); values live in cfg and are saved in localStorage
+// per-indicator settings (the gear next to a chosen indicator); values live in cfg and are saved in localStorage.
+// num: the value on the slider's right is typed too (beta.js cfgV); the others are steps of a coin's price or rounded sums of $
 const stepParam = {k:'stepX', name:'Шаг цены: уровни склеиваются в строки', min:0.5, max:10, step:0.5, def:1, u:v => { const p = act(); return p?.base ? '$' + niceNum(p.base * v) : v + '×'; }};
 const PARAMS = {
   dom:[{k:'domStp', name:'Шаг цены стакана', tip:'Колёсико над стаканом меняет то же самое', min:0, max:17, step:1, def:0, u:v => { const p = act(); return v ? (p?.base ? '$' + niceNum(p.base * DOM_STEPS[v - 1]) : DOM_STEPS[v - 1] + '×') : 'авто — по масштабу'; }},
-    {k:'domRows', name:'В режиме «авто»: высота строки', min:10, max:40, step:2, def:16, u:v => v + ' px'},
+    {k:'domRows', num:1, name:'В режиме «авто»: высота строки', min:10, max:40, step:2, def:16, u:v => v + ' px'},
     {k:'domUnit', name:'Размер заявок', def:0, opts:[[0, 'в $'], [1, 'в монетах']]},
     {k:'domAnchor', name:'Строки отсчитываются', def:0, opts:[[0, 'от цены'], [1, 'от круглых']]}],
   act:[{k:'actWin', name:'За сколько секунд', def:30, opts:[[10, '10 с'], [30, '30 с'], [60, '1 мин'], [120, '2 мин']]}],
-  imb:[{k:'imbRange', name:'Зона подсчёта у цены', min:0.2, max:3, step:0.1, def:1, u:v => '±' + v + '%'}],
+  imb:[{k:'imbRange', num:1, name:'Зона подсчёта у цены', min:0.2, max:3, step:0.1, def:1, u:v => '±' + v + '%'}],
   heat:[{k:'heatScheme', name:'Цвет', def:1, opts:[[0, 'жёлто-синий'], [1, 'сторона', 'Покупка — зелёным, продажа — красным'], [2, 'моно']]},
-    {k:'heatOp', name:'Непрозрачность', min:20, max:100, step:5, def:70, u:v => v + '%'},
-    {k:'heatFloor', name:'Порог отсечения: слабее — не рисовать', min:0, max:50, step:1, def:12, tip:'В процентах от самых плотных уровней', u:v => v + '%'},
-    {k:'heatCut', name:'Контраст: самые яркие — верхние', min:0.5, max:20, step:0.5, def:3, u:v => v + '% уровней'}, stepParam],
-  walls:[{k:'domRange', name:'Искать стены в пределах', min:0.5, max:15, step:0.5, def:M.WALL.range, u:v => '±' + v + '%'},
+    {k:'heatOp', num:1, name:'Непрозрачность', min:20, max:100, step:5, def:70, u:v => v + '%'},
+    {k:'heatFloor', num:1, name:'Порог отсечения: слабее — не рисовать', min:0, max:50, step:1, def:12, tip:'В процентах от самых плотных уровней', u:v => v + '%'},
+    {k:'heatCut', num:1, name:'Контраст: самые яркие — верхние', min:0.5, max:20, step:0.5, def:3, u:v => v + '% уровней'}, stepParam],
+  walls:[{k:'domRange', num:1, name:'Искать стены в пределах', min:0.5, max:15, step:0.5, def:M.WALL.range, u:v => '±' + v + '%'},
     {k:'wallAlert', name:'Уведомлять о новой стене от', min:0, max:50e6, step:1e6, def:5e6, u:v => v ? '$' + fmtUsd(v).replace('.0', '') : 'не уведомлять'},
-    {k:'wallX', name:'Стена — во сколько раз больше обычного уровня', min:2, max:20, step:1, def:M.WALL.x, u:v => v + '×'},
+    {k:'wallX', num:1, name:'Стена — во сколько раз больше обычного уровня', min:2, max:20, step:1, def:M.WALL.x, u:v => v + '×'},
     {k:'wallMin', name:'И не меньше', min:5e3, max:2e6, step:5e3, def:M.WALL.min, u:v => '$' + fmtUsd(v).replace('.0', '')},
-    {k:'wallN', name:'Стен с каждой стороны', min:1, max:5, step:1, def:M.WALL.n, u:v => v}],   // the defaults: math.js WALL (the coin card uses them too)
-  bubbles:[{k:'bubPct', name:'Показывать самые крупные сделки', min:0.2, max:5, step:0.1, def:1.5, u:v => v + '% от всех'},
+    {k:'wallN', num:1, name:'Стен с каждой стороны', min:1, max:5, step:1, def:M.WALL.n, u:v => v}],   // the defaults: math.js WALL (the coin card uses them too)
+  bubbles:[{k:'bubPct', num:1, name:'Показывать самые крупные сделки', min:0.2, max:5, step:0.1, def:1.5, u:v => v + '% от всех'},
     {k:'bubMin', name:'И не меньше', min:1e3, max:1e6, step:1e3, def:5e3, u:v => '$' + fmtUsd(v)}],
   mk:[{k:'mkMode', name:'Что отмечать', def:0, opts:[[0, 'стороны', 'Крупные покупки и продажи'], [1, 'перевес', 'Перевес одной стороны на уровне'], [2, 'объём', 'Общий объём уровня']]},
-    {k:'mkTop', name:'Отмечать самые крупные уровни', min:0.5, max:10, step:0.5, def:2, u:v => v + '% от видимых'},
+    {k:'mkTop', num:1, name:'Отмечать самые крупные уровни', min:0.5, max:10, step:0.5, def:2, u:v => v + '% от видимых'},
     {k:'mkLines', name:'Линии вправо, пока цена не вернётся', def:1, opts:[[0, 'выкл'], [1, 'вкл']]}],
   fp:[{k:'fpImb', name:'Подсвечивать перевес', tip:'Покупки к продажам уровнем ниже и наоборот', def:3, opts:[[0, 'выкл'], [2, '2×'], [3, '3×'], [4, '4×']]},
     {k:'fpStep', name:'Шаг строк', tip:'Авто — средний размах свечи, делённый на 10', min:0, max:12, step:1, def:0, u:v => { const p = act(); return v ? (p?.base ? '$' + niceNum(p.base * BOOK_STEPS[v - 1]) : BOOK_STEPS[v - 1] + '×') : 'авто'; }}],   // the steps fpStepFor uses
-  vp:[{k:'vpPx', name:'Толщина строки профиля', min:2, max:10, step:1, def:4, u:v => v + ' px'},
-    {k:'vpW', name:'Ширина профиля', min:10, max:50, step:5, def:22, u:v => v + '% графика'}],
+  vp:[{k:'vpPx', num:1, name:'Толщина строки профиля', min:2, max:10, step:1, def:4, u:v => v + ' px'},
+    {k:'vpW', num:1, name:'Ширина профиля', min:10, max:50, step:5, def:22, u:v => v + '% графика'}],
   vwap:[{k:'vwapPer', name:'С начала', def:0, opts:[[0, 'дня'], [1, 'недели'], [2, 'месяца']]},
     {k:'vwapBand', name:'Полосы отклонения', tip:'σ считается по объёму', def:0, opts:[[0, 'выкл'], [1, '±1σ'], [2, '±1σ, ±2σ']]}],
-  bb:[{k:'bbN', name:'Длина канала', min:20, max:300, step:10, def:210, u:v => v + ' свечей'},
-    {k:'bbK', name:'Ширина канала', min:1.5, max:4, step:0.5, def:3, u:v => v + 'σ'}],
+  bb:[{k:'bbN', num:1, name:'Длина канала', tip:'Общая с «Рынком»: от неё зависят и его сигналы', ...CHAN.N, u:v => v + ' свечей'},
+    {k:'bbK', num:1, name:'Ширина канала', tip:'Общая с «Рынком»: от неё зависят и его сигналы', ...CHAN.k, u:v => v + 'σ'}],
 };
 const ALLP = Object.values(PARAMS).flat();
 // steps of the book column, in units of the coin's base step (≈0.05% of the price)
 const BOOK_STEPS = [1, 2, 4, 5, 10, 20, 40, 50, 100, 200, 400, 1000];
 const DOM_STEPS = [0.02, 0.05, 0.1, 0.2, 0.5, ...BOOK_STEPS];   // the book has every price level: it can go finer than the base bin (BTC: $1–$25)
 let cfg = {};
-const C = k => cfg[k] ?? ALLP.find(p => p.k === k).def;
+// the channel's length, width and model are the market's (kit.chan): one channel on the card and here (owner 25.12)
+const CHK = {bbN:'N', bbK:'k'};
+const C = k => CHK[k] ? K.chan()[CHK[k]] : cfg[k] ?? ALLP.find(p => p.k === k).def;
 
 // ---------- formatting ----------
 const fmtUsd = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return s + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'K' : Math.round(a)); };
@@ -109,8 +112,8 @@ const boardColors = () => {
 // the prices of the channel now — the upper border, the middle, the lower — as tags like the price's own (a switch, S.chp: off, as on
 // the boards; owner 22.12). Off the visible range they stay at the edge with an arrow
 export function chTags(B, i) {
-  const PC = K.PC, tx = v => K.fp(v).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2');
-  return [[B.up[i], PC.up], [B.mid[i], PC.label], [B.lo[i], PC.lo]].filter(x => isFinite(x[0])).map(([v, col]) => ({v, text:tx(v), col, pin:true, fill:true}));
+  const PC = K.PC;
+  return [[B.up[i], PC.up], [B.mid[i], PC.label], [B.lo[i], PC.lo]].filter(x => isFinite(x[0])).map(([v, col]) => ({v, text:axPx(v), col, pin:true, fill:true}));
 }
 // the signal's ▲ / ▼ (boards Market, CoinPhone, ChartFull; the half sheet has none): at the extreme of the excursion it came from — the
 // furthest candle from TOUCH_BARS before the last touch on. x: the market's cardSig(); words: «▲ LONG» in the full screen
@@ -185,7 +188,7 @@ class Pane {
     const cv = this.cv;
     cv.addEventListener('mousemove', e => {
       this.hoverI = K.hoverIndex(this.geo, cv, e); this.hoverY = e.clientY - cv.getBoundingClientRect().top; this.dirty = true; under = this;
-      if (!e.buttons) cv.style.cursor = !tool && this.hitAt(e) ? 'pointer' : '';
+      if (!e.buttons) cv.style.cursor = !tool && (this.hitAt(e) || this.hitAt(e, true)) ? 'pointer' : '';
       if (link && this.d && this.hoverI != null) { hoverT = {src:this, t:this.d.t[clamp(this.hoverI, 0, this.d.t.length - 1)]}; panes.forEach(q => { if (q !== this) q.dirty = true; }); }
       if (ruler?.live && ruler.pane === this) { const pt = this.pointAt(e, LINES.includes(ruler.kind)); if (pt) ruler.b = pt; }
     });
@@ -215,8 +218,14 @@ class Pane {
     cv.addEventListener('mouseleave', () => { this.bookY = null; });
     // a click (not a drag) on a candle opens its footprint details
     cv.addEventListener('mousedown', e => { this.downAt = [e.clientX, e.clientY]; });
+    cv.addEventListener('mousemove', e => { if (e.buttons && this.downAt && Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4) this.downAt = null; });   // a drag, even one that came back: no click
+    cv.addEventListener('click', e => {   // on a drawing itself: its window (the edges and labels answer the press already, pick)
+      const h = !tool && !this.hitAt(e) && this.downAt && Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) <= 4 && this.hitAt(e, true); if (!h) return;
+      if (e.detail > 1) { closePop(); return; }   // a double click brings the usual view back
+      const x = e.clientX, y = e.clientY; setTimeout(() => objPop(this, h.obj, x, y));
+    });
     cv.addEventListener('click', e => {
-      if (!this.on('fp') || tool || !this.downAt || Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4 || this.inScale(e) || this.inBook(e) || this.hitAt(e) || !this.geo) return;
+      if (!this.on('fp') || tool || !this.downAt || Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4 || this.inScale(e) || this.inBook(e) || this.hitAt(e) || this.hitAt(e, true) || !this.geo) return;
       const i = clamp(K.hoverIndex(this.geo, cv, e), 0, this.d.c.length - 1), x = e.clientX, y = e.clientY; setTimeout(() => this.fpPop?.(i, x, y));
     });
     this.label();
@@ -268,11 +277,15 @@ class Pane {
       q.dirty = true; q.zs.sync();
     }
   }
-  hitAt(e) {
+  hitAt(e, soft = false) {
     const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     // a line (trend, ray, a rectangle's side) is hit within 6 px of it
     const near = ([x0, y0, x1, y1]) => { const dx = x1 - x0, dy = y1 - y0, k = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - x0 - k * dx, y - y0 - k * dy) <= 6; };
-    const hit = (this.hits || []).find(h => h.segs ? h.segs.some(near) : x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1);
+    const on = h => h.segs ? h.segs.some(near) : x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1, g = this.geo;
+    // soft — the drawing itself (its body, its long lines): it answers a click, not a press, so a drag that starts there still moves the
+    // chart. A line before a body, the smallest body first. A finger has the labels and the edges: its tap shows a candle's prices
+    if (soft) return COARSE.matches || !g || x > g.W - g.padR || y < g.T0 || y > g.pH ? null : (this.hits || []).filter(h => h.soft && on(h)).sort((a, b) => (a.segs ? 0 : (a.x1 - a.x0) * (a.y1 - a.y0)) - (b.segs ? 0 : (b.x1 - b.x0) * (b.y1 - b.y0)))[0];
+    const hit = (this.hits || []).findLast(h => !h.soft && on(h));   // the last drawn is on top
     if (hit || !COARSE.matches) return hit;
     // a finger: an own level's label is taken within 44 px, the nearest one of several (owner 24.12, П10)
     const far = h => Math.abs(y - (h.y0 + h.y1) / 2);
@@ -573,10 +586,11 @@ class Pane {
     // VWAP lines get their value as a tag on the price scale (a text label next to the line collided with the price tags)
     const e = r.e, vv = this.on('vwapv') ? avwap(d, d.t[r.s]) : null, dr = prefs.hide ? [] : drw(this.sym), av = dr.filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
     const lv = lvOf(this.sym);
-    const tags = [...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + K.fp(d.vwap[e]), col:PC.vwap, pin:true}] : []),
-      ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + K.fp(a.arr[e]), col:PC.vwap, pin:true})),
-      ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + K.fp(vv[e]), col:PC.vwap, pin:true}] : []),
-      ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + K.fp(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
+    this.prof = null;   // the visible part's volume profile, counted once a drawing (visProfile)
+    const tags = [...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
+      ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + axPx(a.arr[e]), col:PC.vwap, pin:true})),
+      ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + axPx(vv[e]), col:PC.vwap, pin:true}] : []),
+      ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + axPx(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
     // the column at the price scale, left to right: the tape's lane, the book dynamics strip, the book (or just the imbalance strip)
     const cw = this.cv.clientWidth;
     const aside = this.bookAside();
@@ -589,7 +603,7 @@ class Pane {
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
       under:(g, G) => { const bg = [...this.sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && this.on(x));
-        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp') || this.on('poc')) this.drawProfile(g, G); },
+        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp')) this.drawProfile(g, G); },
       over:(g, G) => {
         if (this.on('vwap')) {
           // v4 (IndicatorRules): the average price in its own colour, told apart by the pattern — the session's solid and thicker,
@@ -600,6 +614,7 @@ class Pane {
         if (vv) drawLine(g, G, vv, PC.vwap, [5, 4], null, 1.6);
         for (const a of av) this.drawAvwap(g, G, a);
         if (this.on('dpoc')) drawStep(g, G, d.dpoc, PC.vp);
+        if (this.on('vp') || this.on('poc')) this.drawProfileMarks(g, G);
         // Fibonacci's level labels stay at their lines; the profile and channel labels are placed after them, around what is taken
         for (const x of dr) if (x.type === 'fib') this.drawFib(g, G, x);
         for (const x of dr) if (x.type === 'frvp') this.drawFrvp(g, G, x);
@@ -629,7 +644,7 @@ class Pane {
     }
     // the header doubles as the legend: the candle under the cursor (or the last one), instead of a box over the candles
     // each value is one unbreakable item: a narrow chart wraps the legend between items instead of cutting it
-    const li = hI != null && hI >= 0 && hI < n ? hI : n - 1, chg = (d.c[li] / d.o[li] - 1) * 100, np = x => K.fp(x).replace('$', ''), it = (k, v) => `<span>${k ? `<i>${k}</i>` : ''}${v}</span>`;
+    const li = hI != null && hI >= 0 && hI < n ? hI : n - 1, chg = (d.c[li] / d.o[li] - 1) * 100, np = axPx, it = (k, v) => `<span>${k ? `<i>${k}</i>` : ''}${v}</span>`;
     const oc = d.c[li] >= d.o[li] ? 'pos' : 'neg', ov = x => `<span class="${oc}">${np(x)}</span>`;   // the full screen: О М Н З by the candle's colour (ChartFull)
     const lg = full ? it('О', ov(d.o[li])) + ' ' + it('М', ov(d.h[li])) + ' ' + it('Н', ov(d.l[li])) + ' ' + it('З', ov(d.c[li])) : it('O', np(d.o[li])) + ' ' + it('H', np(d.h[li])) + ' ' + it('L', np(d.l[li])) + ' ' + it('C', np(d.c[li])) + ' ' + it('', `<span class="${chg >= 0 ? 'pos' : 'neg'}">${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(2)}%</span>`)
       + (full ? '' : ' ' + it('об.', '$' + fmtUsd(d.qv[li])) + ' ' + it('Δ', `<span class="${d.delta[li] >= 0 ? 'pos' : 'neg'}">${d.delta[li] >= 0 ? '+' : ''}${fmtUsd(d.delta[li])}</span>`));
@@ -658,7 +673,7 @@ class Pane {
   drawLevels(g, G, L) {
     for (const v of L) {
       const y = G.Y(v); if (!(y >= G.T0 && y <= G.pH)) continue;
-      const t = labels ? 'свой уровень ' + K.fp(v).replace('$', '') : ''; g.font = '11px ' + boardFonts().font;
+      const t = labels ? 'свой уровень ' + axPx(v) : ''; g.font = '11px ' + boardFonts().font;
       if (t) { g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = K.PC.acc; g.fillText(t, G.padL + 4, y - 5); }
       this.hits.push({x0:G.padL, x1:G.padL + 8 + Math.max(40, g.measureText(t).width), y0:y - 18, y1:y + 5, obj:{type:'level', p:v}});
     }
@@ -670,38 +685,50 @@ class Pane {
     return dd ? `${dd}д ${hh}ч` : (hh ? hh + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0');
   }
   // volume profile of the visible candles, from the left edge (as on order-flow terminals): thin rows, the value area
-  // (70% of the volume around the POC) brighter, VAH / POC / VAL marked at the edge
+  // (70% of the volume around the POC) brighter; its marks — VAH / POC / VAL and the POC's line — are over the candles (IndicatorRules: lines)
+  visProfile(G) { return this.prof ||= volProfile(this.d, G.s, G.e); }
   drawProfile(g, G) {
-    const d = this.d, PC = K.PC; let lo = Infinity, hi = -Infinity;
-    for (let i = G.s; i <= G.e; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }
-    if (!(hi > lo)) return;
-    const rows = clamp(Math.round((G.Y(lo) - G.Y(hi)) / C('vpPx')), 12, 200), sz = (hi - lo) / rows, vp = Array(rows).fill(0);
-    for (let i = G.s; i <= G.e; i++) {
-      const a = clamp(Math.floor((d.l[i] - lo) / sz), 0, rows - 1), b = clamp(Math.floor((d.h[i] - lo) / sz), 0, rows - 1), share = d.qv[i] / (b - a + 1);
-      for (let k = a; k <= b; k++) vp[k] += share;
-    }
-    const tot = vp.reduce((s, x) => s + x, 0), max = Math.max(...vp), poc = vp.indexOf(max);
-    let va = poc, vb = poc, acc = vp[poc];   // value area: grow from the POC towards the bigger neighbour until 70%
-    while (acc < tot * 0.7 && (va > 0 || vb < rows - 1)) { const da = va > 0 ? vp[va - 1] : -1, db = vb < rows - 1 ? vp[vb + 1] : -1; if (db >= da) acc += vp[++vb]; else acc += vp[--va]; }
-    const x0 = G.padL, wMax = (G.W - G.padL - G.padR) * C('vpW') / 100, yOf = k => G.Y(lo + (k + 0.5) * sz);
+    const V = this.visProfile(G); if (!V) return;
     g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
-    if (this.on('vp')) for (let k = 0; k < rows; k++) {
-      if (!vp[k]) continue;
-      const y0 = G.Y(lo + (k + 1) * sz), y1 = G.Y(lo + k * sz), w = Math.max(1, vp[k] / max * wMax);
-      g.fillStyle = k === poc ? PC.vp + 'b3' : k >= va && k <= vb ? PC.vp + '59' : PC.vp + '24';
-      g.fillRect(x0, y0, w, Math.max(1, y1 - y0 - 1));
+    this.profBars(g, G, V, G.padL, (G.W - G.padL - G.padR) * C('vpW') / 100); g.restore();
+  }
+  drawProfileMarks(g, G) {
+    const V = this.visProfile(G); if (!V) return;
+    if (this.on('poc')) this.pocLine(g, G, V, G.padL, G.W - G.padR);
+    if (labels) this.profPills(g, G, V, G.padL, [...(this.on('vp') ? ['VAH', 'VAL'] : []), ...(this.on('poc') ? ['POC'] : [])]);
+  }
+  // the bars, the POC's line and the marks of a profile — one look for «Профиль объёма» and «Профиль участка».
+  // The rows are as thick as in the settings whatever the scale; a row is as long as its busiest price, so the POC's is the longest
+  profBars(g, G, V, x0, wMax) {
+    const PC = K.PC, top = G.Y(V.hi), rows = clamp(Math.round((G.Y(V.lo) - top) / C('vpPx')), 1, V.rows), q = V.rows / rows, poc = Math.min(rows - 1, Math.floor((V.iPoc + 0.5) / q));
+    for (let k = 0; k < rows; k++) {
+      let v = 0; for (let i = Math.floor(k * q + 1e-9); i < Math.min(V.rows, Math.ceil((k + 1) * q - 1e-9)); i++) v = Math.max(v, V.vp[i]);
+      if (!v) continue;
+      const y0 = G.Y(V.lo + (k + 1) * q * V.sz), y1 = G.Y(V.lo + k * q * V.sz), m = V.lo + (k + 0.5) * q * V.sz;
+      g.fillStyle = PC.vp + (k === poc ? 'b3' : m >= V.val && m <= V.vah ? '59' : '24');
+      g.fillRect(x0, y0, Math.max(1, v / V.max * wMax), Math.max(1, y1 - y0 - 1));
     }
-    if (this.on('poc')) { g.strokeStyle = PC.vp; g.lineWidth = 1.4; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0, yOf(poc)); g.lineTo(G.W - G.padR, yOf(poc)); g.stroke(); g.setLineDash([]); }
-    g.restore();
-    if (labels) {   // small pills at the left edge
-      const pill = (t, y, col) => { if (y < G.T0 + 8 || y > G.pH - 8) return; g.font = '600 10px system-ui'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 10; g.fillStyle = PC.tip; g.fillRect(x0 + 2, y - 8, w, 16); g.strokeStyle = col; g.lineWidth = 1; g.strokeRect(x0 + 2.5, y - 7.5, w - 1, 15); g.fillStyle = col; g.fillText(t, x0 + 7, y); };
-      if (this.on('vp')) { pill('VAH', G.Y(lo + (vb + 1) * sz), PC.vp); pill('VAL', G.Y(lo + va * sz), PC.vp); }
-      pill('POC', yOf(poc), PC.vp);
+  }
+  pocLine(g, G, V, x0, x1) {
+    const y = G.Y(V.poc); g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
+    g.strokeStyle = K.PC.vp; g.lineWidth = 1.4; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.restore();
+  }
+  // small plates at the profile's left edge; VAH and VAL step away from the POC's when their prices are closer than a plate
+  profPills(g, G, V, x0, names) {
+    const PC = K.PC, yp = G.Y(V.poc), gap = names.includes('POC') ? 17 : 8.5;
+    const at = {POC:yp, VAH:Math.min(G.Y(V.vah), yp - gap), VAL:Math.max(G.Y(V.val), yp + gap)};
+    g.font = '600 10px system-ui'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineWidth = 1;
+    for (const t of names) {
+      const y = at[t], w = g.measureText(t).width + 10, x = Math.min(Math.max(x0, G.padL) + 2, G.W - G.padR - w); if (y < G.T0 + 8 || y > G.pH - 8) continue;
+      g.fillStyle = PC.tip; g.fillRect(x, y - 8, w, 16); g.strokeStyle = PC.vp; g.strokeRect(x + 0.5, y - 7.5, w - 1, 15); g.fillStyle = PC.vp; g.fillText(t, x + 5, y);
+      this.lbls.push({x, y, w, h:16});
     }
   }
   drawAvwap(g, G, {x, arr}) {   // VWAP accumulated from the chosen candle on, with a dot at the anchor
     const d = this.d, i0 = K.barAt(d.t, x.t), PC = K.PC;
     drawLine(g, G, arr, PC.vwap);
+    const segs = []; for (let i = Math.max(i0, G.s) + 1; i <= G.e; i++) segs.push([G.X(i - 1), G.Y(arr[i - 1]), G.X(i), G.Y(arr[i])]);
+    this.hits.push({soft:true, segs, obj:x});
     const y0 = G.Y(arr[i0]); if (i0 >= G.s && i0 <= G.e && y0 >= G.T0 && y0 <= G.pH) { g.beginPath(); g.arc(G.X(i0), y0, 4, 0, 7); g.fillStyle = PC.vwap; g.fill(); g.strokeStyle = PC.canvas; g.lineWidth = 1.5; g.stroke(); this.hits.push({x0:G.X(i0) - 9, x1:G.X(i0) + 9, y0:y0 - 9, y1:y0 + 9, obj:x}); }
   }
   drawTint(g, G) {   // candle background by who won the bar: market buys (green) or sells (red), stronger = brighter
@@ -712,23 +739,29 @@ class Pane {
     }
     g.globalAlpha = 1;
   }
-  // fixed-range volume profile: volume by price over the chosen candles, bars from the left edge of the range, POC line across
+  // «Профиль участка»: the same profile over the chosen candles only, in a frame, bars from its left edge
+  // the candles of a stretch drawn over candles (x.t0 … x.t1, opening times): e — where its last candle ended, so on another timeframe
+  // it covers the same time (drawings of before 4.2 have no e)
+  span(x) {
+    const d = this.d, last = d.t[d.c.length - 1], end = x.e ? x.e - 1 : x.t1; if (end < d.t[0] || x.t0 > last) return null;
+    return [K.barAt(d.t, Math.max(x.t0, d.t[0])), K.barAt(d.t, Math.min(end, last))];
+  }
   drawFrvp(g, G, x) {
-    const d = this.d, PC = K.PC; if (x.t1 < d.t[0] || x.t0 > d.t[d.c.length - 1]) return;
-    const i0 = K.barAt(d.t, Math.max(x.t0, d.t[0])), i1 = K.barAt(d.t, x.t1); if (i1 < G.s || i0 > G.e || i1 <= i0) return;
-    let lo = Infinity, hi = -Infinity, vol = 0; for (let i = i0; i <= i1; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); vol += d.qv[i]; }
-    const rows = 40, sz = (hi - lo) / rows || 1, vp = Array(rows).fill(0);
-    for (let i = i0; i <= i1; i++) { const a = clamp(Math.floor((d.l[i] - lo) / sz), 0, rows - 1), b = clamp(Math.floor((d.h[i] - lo) / sz), 0, rows - 1), sh = d.qv[i] / (b - a + 1); for (let k = a; k <= b; k++) vp[k] += sh; }   // in $, as the label and the visible-range profile
-    const max = Math.max(...vp), poc = vp.indexOf(max), xa = G.X(i0) - G.bw / 2, xb = G.X(i1) + G.bw / 2, wMax = (xb - xa) * 0.6;
+    const PC = K.PC, R = this.span(x); if (!R) return;
+    const [i0, i1] = R; if (i1 < G.s || i0 > G.e || i1 <= i0) return;
+    const V = volProfile(this.d, i0, i1); if (!V) return;
+    const xa = G.X(i0) - G.bw / 2, xb = G.X(i1) + G.bw / 2, yt = G.Y(V.hi), yb = G.Y(V.lo);
     g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
-    g.fillStyle = PC.vp + '10'; g.fillRect(xa, G.Y(hi), xb - xa, G.Y(lo) - G.Y(hi)); g.strokeStyle = PC.vp + '66'; g.lineWidth = 1; g.strokeRect(xa, G.Y(hi), xb - xa, G.Y(lo) - G.Y(hi));
-    for (let k = 0; k < rows; k++) { const y0 = G.Y(lo + (k + 1) * sz), y1 = G.Y(lo + k * sz); g.fillStyle = k === poc ? PC.vp + 'b3' : PC.vp + '44'; g.fillRect(xa, y0, vp[k] / max * wMax, Math.max(1, y1 - y0 - 1)); }
-    const yp = G.Y(lo + (poc + 0.5) * sz); g.strokeStyle = PC.vp; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(xa, yp); g.lineTo(xb, yp); g.stroke(); g.setLineDash([]);
-    g.restore();
+    g.fillStyle = PC.vp + '10'; g.fillRect(xa, yt, xb - xa, yb - yt); g.strokeStyle = PC.vp + '66'; g.lineWidth = 1; g.strokeRect(xa, yt, xb - xa, yb - yt);
+    this.profBars(g, G, V, xa, (xb - xa) * 0.6); g.restore();
+    this.pocLine(g, G, V, xa, xb);
+    this.hits.push({segs:[[xa, yt, xb, yt], [xb, yt, xb, yb], [xa, yb, xb, yb], [xa, yt, xa, yb]], obj:x}, {soft:true, x0:xa, x1:xb, y0:yt, y1:yb, obj:x});
+    if (!labels) return;
+    if (xb > G.padL + 40) this.profPills(g, G, V, xa, ['VAH', 'POC', 'VAL']);
     // the label: as long as the plot allows (not under the book column), clear of the other drawings' labels
-    const pp = K.fp(lo + (poc + 0.5) * sz), room = G.W - G.padR - G.padL; g.font = '600 11px system-ui'; g.textBaseline = 'middle';
-    const lbl = [`Профиль · ${i1 - i0 + 1} св. · POC ${pp} · $${fmtUsd(vol)}`, `Профиль · POC ${pp}`, `POC ${pp}`].find(t => g.measureText(t).width + 10 <= room) || `POC ${pp}`;
-    const lw = g.measureText(lbl).width + 10, lx = Math.max(G.padL, Math.min(xa, G.W - G.padR - lw)), ly = this.place(G, lx, Math.max(G.T0 + 9, G.Y(hi) - 10), lw);
+    const pp = K.fp(V.poc), room = G.W - G.padR - G.padL; g.font = '600 11px system-ui'; g.textBaseline = 'middle';
+    const lbl = [`Профиль · ${i1 - i0 + 1} св. · POC ${pp} · $${fmtUsd(V.tot)}`, `Профиль · POC ${pp}`, `POC ${pp}`].find(t => g.measureText(t).width + 10 <= room) || `POC ${pp}`;
+    const lw = g.measureText(lbl).width + 10, lx = Math.max(G.padL, Math.min(xa, G.W - G.padR - lw)), ly = this.place(G, lx, clamp(yt - 10, G.T0 + 9, G.pH - 9), lw);
     g.fillStyle = PC.tip; g.fillRect(lx, ly - 9, lw, 18); g.fillStyle = PC.vp; g.fillText(lbl, lx + 5, ly); g.font = '11px system-ui';
     this.hits.push({x0:lx, x1:lx + lw, y0:ly - 9, y1:ly + 9, obj:x});
   }
@@ -746,12 +779,12 @@ class Pane {
       if (labels || preview) { const t = `${r} · ${K.fp(P(r))}`; g.font = '10.5px system-ui'; g.textBaseline = 'bottom'; g.fillStyle = PC.draw; g.fillText(t, xa + 4, y - 2); if (!preview) this.lbls.push({x:xa + 4, y:y - 8, w:g.measureText(t).width, h:12}); }
     }
     g.restore();
-    if (!preview) { const y = G.Y(P(0)); this.hits.push({x0:xa, x1:xa + 110, y0:y - 14, y1:y + 4, obj:x}); }
+    if (!preview) { const y = G.Y(P(0)); this.hits.push({x0:xa, x1:xa + 110, y0:y - 14, y1:y + 4, obj:x}, {soft:true, segs:L.map(r => [xa, G.Y(P(r)), xb, G.Y(P(r))]), obj:x}); }
   }
   // Raff regression channel: least-squares line through the closes, boundaries at the farthest high / low, extended dashed
   drawRaff(g, G, x, preview) {
-    const d = this.d, PC = K.PC; if (x.t1 < d.t[0] || x.t0 > d.t[d.c.length - 1]) return;
-    const i0 = K.barAt(d.t, Math.max(x.t0, d.t[0])), i1 = K.barAt(d.t, x.t1), n = i1 - i0 + 1; if (n < 3) return;
+    const d = this.d, PC = K.PC, R = this.span(x); if (!R) return;
+    const [i0, i1] = R, n = i1 - i0 + 1; if (n < 3) return;
     let sx = 0, sy = 0, sxx = 0, sxy = 0; for (let k = 0; k < n; k++) { const y = d.c[i0 + k]; sx += k; sy += y; sxx += k * k; sxy += k * y; }
     const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), icpt = (sy - slope * sx) / n, fit = i => icpt + slope * (i - i0);
     let dev = 0; for (let i = i0; i <= i1; i++) dev = Math.max(dev, d.h[i] - fit(i), fit(i) - d.l[i]);
@@ -761,6 +794,7 @@ class Pane {
     g.strokeStyle = PC.draw; g.lineWidth = 1.3; seg(i0, i1, dev, []); seg(i0, i1, -dev, []); g.lineWidth = 1; seg(i0, i1, 0, [4, 3]);
     if (iEnd > i1) { g.globalAlpha = 0.55; seg(i1, iEnd, dev, [3, 4]); seg(i1, iEnd, -dev, [3, 4]); seg(i1, iEnd, 0, [2, 4]); g.globalAlpha = 1; }
     g.setLineDash([]); g.restore();
+    if (!preview) this.hits.push({soft:true, segs:[dev, -dev, 0].map(o => [G.X(i0), G.Y(fit(i0) + o), G.X(iEnd), G.Y(fit(iEnd) + o)]), obj:x});
     // the label: as long as the plot allows (it must not slide under the book column), clear of the other drawings' labels
     const pct = slope / fit(i1) * 100, sg = `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(3)}%`, room = G.W - G.padR - G.padL;
     if (labels || preview) { g.font = '600 10.5px system-ui'; g.textBaseline = 'middle';
@@ -793,7 +827,7 @@ class Pane {
     // the points it was drawn by: small dots, so it is clear where to press
     for (const [px, py] of x.type === 'rect' ? [[x0, y0], [x1, y1]] : x.type === 'ray' ? [[x0, y0]] : [[x0, y0], [x1, y1]]) { g.beginPath(); g.arc(px, py, 3, 0, 7); g.fillStyle = PC.draw; g.fill(); }
     g.restore();
-    if (!preview) this.hits.push({segs, obj:x});
+    if (!preview) { this.hits.push({segs, obj:x}); if (x.type === 'rect') this.hits.push({soft:true, x0:Math.min(x0, x1), x1:Math.max(x0, x1), y0:Math.min(y0, y1), y1:Math.max(y0, y1), obj:x}); }
   }
   // labels of drawings must not cover each other: a new one moves down, then up, by its height until it is free
   place(G, x, y, w, h = 18) {
@@ -841,7 +875,7 @@ class Pane {
     const F = boardFonts(), BC = boardColors(), n = Math.abs(bars), m = Math.round(n * TFMS[this.tf] / 6e4), a = Math.abs(pct), few = v => String(+v.toFixed(v < 10 ? 1 : 0));
     const w1 = (v, f) => few(v) + ' ' + (Number.isInteger(+v.toFixed(v < 10 ? 1 : 0)) ? K.plural(Math.round(v), f) : f[1]);
     const long = m < 60 ? w1(m, ['минута', 'минуты', 'минут']) : m < 1440 ? w1(m / 60, ['час', 'часа', 'часов']) : w1(m / 1440, ['день', 'дня', 'дней']);
-    const t1 = `${pct >= 0 ? '+' : '−'}${a.toFixed(a < 1 ? 2 : 1)}%`, t2 = ` · ${K.fp(Math.abs(ruler.b.p - ruler.a.p)).replace(/^\$(\d{1,})(\d{3})$/, '$$$1 $2')} · ${n} ${K.plural(n, ['свеча', 'свечи', 'свечей'])} · ${long}`;
+    const t1 = `${pct >= 0 ? '+' : '−'}${a.toFixed(a < 1 ? 2 : 1)}%`, t2 = ` · ${K.fp(Math.abs(ruler.b.p - ruler.a.p))} · ${n} ${K.plural(n, ['свеча', 'свечи', 'свечей'])} · ${long}`;
     g.font = `12px ${F.sans}`; const a1 = g.measureText(t1).width, w = a1 + g.measureText(t2).width + 24, h = 30, bx = clamp(x - w / 2, G.padL + 4, Math.max(G.padL + 4, G.W - G.padR - w - 4)), by = clamp(up ? y - h - 10 : y + 10, G.T0 + 4, G.pH - h - 4);
     g.beginPath(); g.roundRect(bx + 0.5, by + 0.5, w, h, 8); g.fillStyle = BC.s3; g.fill(); g.strokeStyle = BC.line2; g.lineWidth = 1; g.stroke();
     g.textBaseline = 'middle'; g.fillStyle = up ? BC.lo[0] : BC.up[0]; g.fillText(t1, bx + 12, by + h / 2 + 1); g.fillStyle = BC.text; g.fillText(t2, bx + 12 + a1, by + h / 2 + 1);
@@ -875,8 +909,9 @@ function calc(d, p) {
     if (x > 0) { for (const f of ['t', 'o', 'h', 'l', 'c', 'v', 'qv', 'tbq', 'nt']) d[f].splice(0, x); if (p.hoverI != null) p.hoverI -= x; }
     const P = p.ch.par(p, d.c.length); d.N = P.N; d.B = M.bands(d.c, P.N, P.k, P.method); d.R = M.rsi(d.c); return;
   }
-  const N = Math.max(20, Math.min(C('bbN'), d.c.length - 30));
-  d.N = N; d.B = M.bands(d.c, N, C('bbK'), 'log'); d.R = M.rsi(d.c);
+  // the window as the card takes it (market.js effN): on daily and weekly candles no longer than the history allows
+  const ch = K.chan(), N = d.t[1] - d.t[0] >= 864e5 ? Math.max(20, Math.min(ch.N, d.c.length - 20)) : ch.N;
+  d.N = N; d.B = M.bands(d.c, N, ch.k, ch.method); d.R = M.rsi(d.c);
   d.delta = d.qv.map((v, i) => 2 * d.tbq[i] - v);   // market buys − market sells, in $
   let cum = 0; d.cvd = d.delta.map(x => cum += x);
   // VWAP from the start of each day / week (from Monday, UTC) / month, with volume-weighted σ bands (like ZeroSynapse's RMS bands)
@@ -902,6 +937,19 @@ function calc(d, p) {
   };
   for (const [t, h, l, , v] of pre) addP(t, h, l, v);
   d.dpoc = d.c.map((c, i) => { if (addP(d.t[i], d.h[i], d.l[i], d.v[i]) && i) okP = true; return okP && best != null ? best * bin : NaN; });
+}
+// volume by price of the candles i0…i1, in $: a candle's volume is spread evenly over its range. VPROWS rows whatever the scale, so the POC
+// and the value area don't move when the chart is stretched. The value area grows from the POC towards the bigger neighbour until it holds 70 %
+const VPROWS = 200;
+export function volProfile(d, i0, i1) {
+  let lo = Infinity, hi = -Infinity; for (let i = i0; i <= i1; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }
+  if (!(hi > lo)) return null;
+  const rows = VPROWS, sz = (hi - lo) / rows, vp = Array(rows).fill(0), row = p => clamp(Math.floor((p - lo) / sz), 0, rows - 1); let tot = 0;
+  for (let i = i0; i <= i1; i++) { const a = row(d.l[i]), b = row(d.h[i]), share = d.qv[i] / (b - a + 1); tot += d.qv[i]; for (let k = a; k <= b; k++) vp[k] += share; }
+  const max = Math.max(...vp), iPoc = vp.indexOf(max); if (!max) return null;
+  let a = iPoc, b = iPoc, acc = max;
+  while (acc < tot * 0.7 && (a > 0 || b < rows - 1)) { const da = a > 0 ? vp[a - 1] : -1, db = b < rows - 1 ? vp[b + 1] : -1; if (db >= da) acc += vp[++b]; else acc += vp[--a]; }
+  return {lo, hi, sz, rows, vp, tot, max, iPoc, poc:lo + (iPoc + 0.5) * sz, vah:lo + (b + 1) * sz, val:lo + a * sz};
 }
 function drawLine(g, G, arr, col, dash = [], brk = null, lw = 1.4) {   // brk[i]: a new session starts here, don't join it to the previous one
   g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();   // stay inside the price pane
@@ -935,6 +983,6 @@ let live = false;
 export const loadLive = lazy(q => import('./chart-live.js' + q).then(m => { m.install(Pane); live = true; redrawAll(); }));
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, PART, WS, WSF_PUB, WSF_MKT,
-  sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
+  sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, CHK, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
   boardFonts, boardColors, sigMark, drawings, undoS, redoS, drw, mutate, undo, redo, lvOf, setLevels, panes, active, layout, link, hoverT, tool, ruler, loopOn, under, act, redrawAll, Pane, calc, LINES, MAXOLD,
   setActive, openPop, head};
