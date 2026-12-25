@@ -1,6 +1,18 @@
 // «Что нового»: the newest entries, newest first; CHANGELOG[0].v is the site's version (#ver, the cache key of learn.js?v=, scripts/after-push.sh).
 // Style: CLAUDE.md (for users, official, concise). When the list grows past ~12, its oldest move to changelog.js (OLD, newest first).
 export const CHANGELOG = [
+  {v:'4.4', date:'25 декабря 2026', title:'Точные настройки правил', groups:[
+    ['Бот и бэктест', [
+      'Добавлен тейк «к другой границе» канала.',
+      'Добавлены тейки 1 : 4 и 1 : 5.',
+      'В списки числовых правил добавлен пункт «Своё…» для ввода своего числа.',
+      'В бэктесте можно указать своё число дней.',
+    ]],
+    ['Исправления', [
+      'Исправлено округление риска в описании профиля.',
+      'Числа правил в ссылке на профиль передаются точно.',
+    ]],
+  ]},
   {v:'4.1', date:'25 декабря 2026', title:'Быстрее и удобнее', groups:[
     ['Рынок', [
       'На широком экране в строке монеты появились линия цены и изменение за 24 часа.',

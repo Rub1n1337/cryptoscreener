@@ -490,7 +490,7 @@ async function showTrade(raw, {isOpen, who, set: fallback, nav}) {
       why += `<div class="tw-m">До середины канала на входе оставалось <b>${room.toFixed(2)}%</b> при стопе ${stopPct.toFixed(2)}%.`
         + (room < 0.8 * stopPct ? ' Почти весь ход к середине уже случился до входа — у такого отскока мало шансов. Сейчас бот такие сделки пропускает.' : '') + '</div>';
     }
-    why += `<div class="tw-n">Настройки на входе: ${METHOD_NAME[s.settings.method]} (${s.settings.N}, ${s.settings.k}), ${TFL[s.settings.tf] || s.settings.tf}, мин. сила ${s.settings.minScore}.</div></div></div>`;
+    why += `<div class="tw-n">Настройки на входе: ${METHOD_NAME[s.settings.method]} (${s.settings.N}, ${s.settings.k}), ${TFL[s.settings.tf] || s.settings.tf}, мин. сила ${s.settings.minScore}${M.tpEdgeOf(s.settings) && !/пробой/.test(x.note || '') ? ', тейк к другой границе канала' : ''}.</div></div></div>`;
   } else {
     why += `<div class="mute" style="font-size:12px">${x.note || ''}<br>Подробный снимок сигнала не сохранён: сделка открыта до обновления журнала.</div>`;
   }

@@ -20,6 +20,11 @@ export const MIN_ROOM = 0.8;    // a bounce needs at least this × the stop dist
 // for shorts often more). Before 2.33 it was not counted at all, which flattered shorts and leverage.
 export const BORROW_DAY = 0.0003;
 
+// what a person may type in a rule's field, one table for the forms, a profile's link and the server bot's check: [least, most, 1 — 0 is
+// allowed too: the rule is off, or for rr «by the channel»]. Read through ruleNum
+export const LIMITS = { rr: [0.5, 10, 1], risk: [0.001, 0.05], lev: [1, 10], minWidth: [0.5, 30, 1], maxHL: [1, 500, 1], coinErMax: [0.05, 1, 1],
+                        erMax: [0.05, 0.5], timeStop: [1, 500, 1], top: [20, 200] };
+export const ruleNum = (key, v, d) => { const [lo, hi, zero] = LIMITS[key]; v = +v; return !Number.isFinite(v) ? d : zero && v <= 0 ? 0 : clamp(v, lo, hi); };
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const median = a => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2; };
 
@@ -357,12 +362,14 @@ export function snapshot(r, S) {
            exc: r.exc, volX: r.volX, volZ: r.volZ, mid: r.mid, up: r.up, lo: r.lo, atr: r.atr,
            slope: r.slope, brk: r.brk, er: r.er, mkt: r.mkt ?? null, regime: regimeOf(r.mkt, S),
            settings: { method: S.method, N: S.N, k: S.k, tf: S.tf, minScore: S.minScore, strategy: S.strategy || 'revert', longOnly: !!S.longOnly, ...(S.shortOnly ? { shortOnly: true } : {}), maxHL: S.maxHL || 0,
-                       rr: S.rr || 0, risk: S.risk ?? RISK, lev: S.lev ?? 1, minWidth: S.minWidth || 0, erMax: S.erMax ?? 0.15,
+                       rr: S.rr || 0, ...(tpEdgeOf(S) ? { tpEdge: true } : {}), risk: S.risk ?? RISK, lev: S.lev ?? 1, minWidth: S.minWidth || 0, erMax: S.erMax ?? 0.15,
                        regimeOnly: S.regimeOnly || (S.flatOnly ? 'flat' : 'any'), regimeSrc: S.regimeSrc || 'btc', coinErMax: S.coinErMax || 0, timeStop: S.timeStop ?? TIME_STOP, maxOpen: slotsOf(S),
                        ...(S.fixedRisk ? { fixedRisk: true } : {}) } };
 }
 
 // ---------- trading rules ----------
+// the take at the channel's other border (S.tpEdge, written only when chosen); a fixed reward:risk (S.rr > 0) goes first
+export const tpEdgeOf = S => !(S.rr > 0) && S.tpEdge === true;
 // entry, stop and take profit for a signal on this side — what planEntry trades, and what a signal message shows for trading
 // by hand; null when there is too little left to earn
 export function levels(r, S, side = r.side === 'low' ? 'LONG' : 'SHORT') {
@@ -374,9 +381,12 @@ export function levels(r, S, side = r.side === 'low' ? 'LONG' : 'SHORT') {
   const room = sg * (r.mid - e) / e;
   if (!brk && room < (S.minRoom ?? MIN_ROOM) * slD) return null;
   // take profit: S.rr > 0 — fixed reward:risk (TP = rr × stop distance);
-  // otherwise bounce → exactly the centre (at most 3%; no artificial floor that would put it past the centre), breakout → 2× the stop (1–5%)
-  const tpD = S.rr > 0 ? S.rr * slD : brk ? clamp(2 * slD, 0.01, 0.05) : Math.min(room, 0.03);
+  // otherwise bounce → exactly the centre (at most 3%; no artificial floor that would put it past the centre), breakout → 2× the stop (1–5%).
+  // S.tpEdge: bounce → the other border (the upper one for a LONG) without that cap: always farther than the centre, so the room checked
+  // above is there. Both are taken from the entry's closed bar and stay where they were put, however the channel moves later
+  const tpD = S.rr > 0 ? S.rr * slD : brk ? clamp(2 * slD, 0.01, 0.05) : tpEdgeOf(S) ? sg * ((sg > 0 ? r.up : r.lo) - e) / e : Math.min(room, 0.03);
   if (!(S.rr > 0) && tpD < 0.8 * slD) return null;
+  if (!(tpD < 1) && sg < 0) return null;   // a wide «Классика» can have its lower border below zero: no price to take at
   return { side, sg, brk, e, slD, tpD, sl: e * (1 - sg * slD), tp: e * (1 + sg * tpD) };
 }
 export function planEntry(r, balance, S, now, start = balance) {

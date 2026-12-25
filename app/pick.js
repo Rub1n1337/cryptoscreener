@@ -1,7 +1,8 @@
 // The site's own opened lists and the calendar of a date (owner 24.12, docs/V4-OLD-PARTS.md О1, О3). The <select> and the date field stay
 // what they were — the value, the label, `change` and every caller of them; only what opens is ours. A finger keeps the phone's list:
 // it is bigger and scrolls better. One window for all, in <body>: a drawer or a panel with its own scroll would cut it.
-import {$, fadeWin} from './core.js';
+import {$, fadeWin, ask} from './core.js';
+import {LIMITS} from '../supabase/functions/_shared/math.js';
 
 const mouse = matchMedia('(hover:hover) and (pointer:fine)'), GAP = 6, EDGE = 8, DAY = 864e5;
 const svg = (d, w = 14) => `<svg class="i" viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -110,7 +111,71 @@ function pickDates() {
     if (b.textContent !== s) { b.textContent = s; b.setAttribute('aria-label', `${b.dataset.name}: ${s}`); } });
 }
 
+// ---------- «Своё…»: a number of one's own in a rule's list (owner 25.12.2026) ----------
+// ownField(id, rule, label) puts «Своё…» last in the list — before «Свой список…», which is no number; it asks for the number in the
+// site's own window and gives it an option of its own, in its place in the list (label writes it as the list writes the rest).
+// The limits are LIMITS of math.js, the same for both forms, a profile's link and the server
+/** @type {Record<string, {t:string, d:string, dig:number, u?:string, k?:number, lim?:number[]}>} */
+const RULE = {
+  rr:{t:'Свой тейк', d:'Во сколько раз тейк дальше от входа, чем стоп. 2.5 — это 1 : 2.5.', dig:2},
+  risk:{t:'Свой риск', d:'Сколько процентов баланса теряет сделка, если сработал стоп.', dig:2, u:'%', k:100},
+  lev:{t:'Своё плечо', d:'Потолок суммы всех позиций: во сколько раз она может быть больше баланса.', dig:1, u:'×'},
+  minWidth:{t:'Своя ширина канала', d:'Входить, только если канал не уже этого процента от цены.', dig:1, u:'%'},
+  maxHL:{t:'Свой фильтр T½', d:'Входить, только если T½ монеты не больше этого числа свечей.', dig:0, u:' свечей'},
+  coinErMax:{t:'Свой порог тренда монеты', d:'Не ловить отскок, если ER монеты достиг этого числа.', dig:2},
+  erMax:{t:'Свой порог боковика', d:'Рынок считается боковиком, пока ER ниже этого числа.', dig:2},
+  timeStop:{t:'Свой тайм-стоп', d:'Через сколько свечей закрыть сделку по рынку, если не сработали ни тейк, ни стоп.', dig:0, u:' свечей'},
+  top:{t:'Своё число монет', d:'Сколько монет с самым большим оборотом брать.', dig:0},
+  days:{t:'Свой период', d:'Сколько последних дней истории проверить.', dig:0, u:' дней', lim:[1, 2000]},
+};
+const FIELDS = {}, was = new WeakMap(), OWN = 'own';
+function ownField(id, rule, label) {
+  const e = $('#' + id); FIELDS[id] = {rule, label};
+  e.insertBefore(new Option('Своё…', OWN), [...e.options].find(o => o.value === 'list' || o.value === 'custom') || null);
+}
+// a value into the field: one the list lacks gets an option of its own, the one before it goes. A list shown as buttons (.dseg) is
+// drawn anew: the own number stands on the «Своё…» button, so the row never grows
+function ownSet(id, val) {
+  const e = $('#' + id), v = String(val);
+  e.querySelectorAll('option[data-own]').forEach(o => { if (o.value !== v) o.remove(); });
+  if (![...e.options].some(o => o.value === v)) {
+    const o = new Option((FIELDS[id]?.label || String)(v), v); o.dataset.own = '';
+    e.insertBefore(o, [...e.options].find(x => +x.value > +v || [OWN, 'list', 'custom'].includes(x.value)) || null);
+  }
+  e.value = v;
+  const g = e.previousElementSibling;
+  if (!g?.matches?.('.dseg')) return;
+  const own = e.querySelector('option[data-own]');
+  g.replaceChildren(...[...e.options].filter(o => !own || o.value !== OWN).filter(o => o !== own).concat(own || []).map(o => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.v = o.value; b.textContent = o.dataset.b || o.textContent;
+    if (o.dataset.b) b.title = o.textContent[0].toUpperCase() + o.textContent.slice(1);
+    if (o === own || o.value === OWN) { b.dataset.ask = ''; b.title = 'Ввести своё число'; }
+    return b; }));
+}
+async function ownAsk(e) {
+  const {rule} = FIELDS[e.id], R = RULE[rule], k = R.k || 1, [lo, hi] = (R.lim || LIMITS[rule]).map(x => +(x * k).toFixed(4));
+  // «2,5», «1 : 4» and «1.5%» are read as they are meant
+  const num = s => { const t = String(s).trim().replace(',', '.').replace(/^1\s*[:;/]\s*(?=\d)/, rule === 'rr' ? '' : '$&').replace(/\s*[%×x]$/i, ''); return /^\d*\.?\d+$/.test(t) ? +(+t).toFixed(R.dig) : NaN; };
+  const v = await ask({title:R.t, text:R.d, ok:'Применить', input:{value:+e.value > 0 ? e.value : '', inputmode:R.dig ? 'decimal' : 'numeric', note:`От ${lo} до ${hi}${R.u || ''}`,
+    check:s => { const n = num(s); return n >= lo && n <= hi ? '' : `Введите число от ${lo} до ${hi}`; }}});
+  if (v == null) return;
+  ownSet(e.id, num(v)); was.set(e, e.value);
+  for (const ev of ['input', 'change']) e.dispatchEvent(new Event(ev, {bubbles:true}));
+}
+// «Своё…» is never a value: the field goes back to what it had, and its own listeners hear only of the number typed
+function ownStart() {
+  const F = e => FIELDS[e.target?.id] && e.target;
+  for (const ev of ['pointerdown', 'focusin', 'keydown']) document.addEventListener(ev, e => { const s = F(e); if (s && s.value !== OWN) was.set(s, s.value); }, true);
+  for (const ev of ['input', 'change']) document.addEventListener(ev, e => {
+    const s = F(e); if (!s) return;
+    if (s.value !== OWN) { was.set(s, s.value); return; }
+    e.stopImmediatePropagation(); if (ev === 'input') return;
+    s.value = was.get(s) ?? s.options[0].value; ownAsk(s);
+  }, true);
+}
+
 function start() {
+  ownStart();
   box = document.createElement('div'); box.id = 'pk'; box.className = 'pk hidden'; document.body.append(box); fadeWin(box);
   const listOf = e => mouse.matches && e.target.closest?.('select:not([multiple]):not([size]):not(:disabled)');
   // the press opens the browser's list in every browser: stopped here, with the focus put on the field by hand
@@ -140,4 +205,4 @@ function start() {
   pickDates();
 }
 
-export {start, pickDates};
+export {start, pickDates, ownField, ownSet, ownAsk};

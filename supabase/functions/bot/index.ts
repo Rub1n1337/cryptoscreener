@@ -411,10 +411,10 @@ function cleanSet(s: any = {}) {
   const D = PROFILE_DEF;
   return { method: oneOf(s.method, ["log", "classic", "robust", "ewma"], D.method), N: Math.round(num(s.N, 20, 300, D.N)), k: num(s.k, 1, 5, D.k),
     tf: oneOf(s.tf, ["5m", "15m", "1h", "4h", "1d"], D.tf), minScore: num(s.minScore, 0, 100, D.minScore),
-    strategy: oneOf(s.strategy, Object.keys(M.STRATEGIES), D.strategy), rr: num(s.rr, 0, 10, 0), risk: num(s.risk, 0.001, 0.05, D.risk),
-    lev: num(s.lev, 1, 10, 1), minWidth: num(s.minWidth, 0, 30, 0), maxHL: num(s.maxHL, 0, 500, 0), longOnly: s.longOnly === true, ...(s.shortOnly === true && s.longOnly !== true ? { shortOnly: true } : {}),
-    coinErMax: num(s.coinErMax, 0, 1, 0), regimeOnly: oneOf(s.regimeOnly, ["any", "flat", "impulse"], "any"), fixedRisk: s.fixedRisk === true,
-    timeStop: oneOf(s.timeStop === undefined ? 48 : Number(s.timeStop), [0, 24, 48, 96], 48),
+    strategy: oneOf(s.strategy, Object.keys(M.STRATEGIES), D.strategy), rr: M.ruleNum("rr", s.rr, 0), ...(M.tpEdgeOf(s) ? { tpEdge: true } : {}), risk: M.ruleNum("risk", s.risk, D.risk),
+    lev: M.ruleNum("lev", s.lev, 1), minWidth: M.ruleNum("minWidth", s.minWidth, 0), maxHL: M.ruleNum("maxHL", s.maxHL, 0), longOnly: s.longOnly === true, ...(s.shortOnly === true && s.longOnly !== true ? { shortOnly: true } : {}),
+    coinErMax: M.ruleNum("coinErMax", s.coinErMax, 0), regimeOnly: oneOf(s.regimeOnly, ["any", "flat", "impulse"], "any"), fixedRisk: s.fixedRisk === true,
+    timeStop: Math.round(M.ruleNum("timeStop", s.timeStop, 48)),
     maxOpen: oneOf(s.maxOpen === undefined ? M.MAX_OPEN : Number(s.maxOpen), M.SLOTS, M.MAX_OPEN) };
 }
 // a linked chat's notification settings (user_bots.alerts) are read by alertsOf (_shared/alerts.js, one copy with the site and
@@ -534,16 +534,16 @@ async function runUserBots(now: number, reqStart: number, runId: string) {
     const cfg = b.config || {}, profiles = Array.isArray(cfg.profiles) ? cfg.profiles : [];
     if (!profiles.length) return null;
     const byId = (id: string) => profiles.find((p: any) => p.id === id) || profiles[0];
-    const erMax = num(cfg.erMax, 0.05, 0.5, 0.15);
+    const erMax = M.ruleNum("erMax", cfg.erMax, 0.15);
     const regName = M.regimeOf(reg, { erMax, regimeSrc: "majors" });
     const P = cfg.mode === "auto" ? byId(regName === "flat" ? cfg.flat : cfg.impulse) : byId(cfg.active);
     // the flat / impulse border is the profile's own when it has one (a shared profile carries it; the 4h switch preset was
     // picked at 0.25), else the bot's common one; the regime is read from BTC+ETH+SOL unless the profile was tested on BTC alone
     const S = { ...cleanSet(P.set), regimeSrc: P.set?.regimeSrc === "btc" ? "btc" : "majors",
-      erMax: P.set?.erMax != null ? num(P.set.erMax, 0.05, 0.5, 0.15) : erMax };
+      erMax: P.set?.erMax != null ? M.ruleNum("erMax", P.set.erMax, 0.15) : erMax };
     const pname = String(P.name ?? "Профиль").replace(/[<>&"'`]/g, "").slice(0, 60);
     const own = Array.isArray(P.coins?.list) ? P.coins.list.filter((s: unknown) => typeof s === "string" && /^[A-Z0-9]{2,20}USDT$/.test(s)).slice(0, 200) : [];
-    const list: string[] = P.coins?.mode === "list" && own.length ? own : M.pickSymbols(ticker, Math.round(num(P.coins?.top, 20, 200, 150)), [], now);
+    const list: string[] = P.coins?.mode === "list" && own.length ? own : M.pickSymbols(ticker, Math.round(M.ruleNum("top", P.coins?.top, 150)), [], now);
     // blind: in "auto" with the market regime unknown (one of BTC/ETH/SOL did not load) no profile is the right one: no entries
     // this minute, exits as usual. Before 2.117 an unknown regime picked the impulse profile, which could enter by it
     return { P, S, pname, list, regName, blind: cfg.mode === "auto" && regName == null };

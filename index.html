@@ -225,7 +225,7 @@
       <div class="pff" role="group" aria-label="Сторона"><span>Сторона<span id="pfSideHint" aria-live="polite"></span></span><div class="dseg" data-for="pfSide"></div><select id="pfSide" class="hidden" aria-hidden="true"><option value="">LONG и SHORT</option><option value="long">только LONG</option><option value="short">только SHORT</option></select></div>
     </section>
     <section class="drws"><h4>Деньги и выход</h4>
-      <div class="pff" role="group" aria-label="Прибыль к риску">Прибыль к риску<div class="dseg" data-for="pfRR"></div><select id="pfRR" class="hidden" aria-hidden="true"><option value="0">до центра канала</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option></select></div>
+      <div class="pff" role="group" aria-label="Прибыль к риску" title="Где тейк. К центру или к другой границе канала: уровень берётся в момент входа и дальше не двигается; у пробоя вместо него — 2 стопа. 1 : 2 — тейк в 2 раза дальше стопа">Прибыль к риску<div class="dseg" data-for="pfRR"></div><select id="pfRR" class="hidden" aria-hidden="true"><option value="0">к центру</option><option value="edge" data-b="к границе">к другой границе</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option><option value="4">1 : 4</option><option value="5">1 : 5</option></select></div>
       <div class="g4"><label class="pff">Риск на сделку<select id="pfRisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></label>
         <label class="pff">Плечо до<select id="pfLev"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></label>
         <label class="pff" title="Сколько сделок бот держит одновременно. Больше мест — больше сделок, но каждая меньше по размеру при том же плече, а суммарный риск выше">Позиций сразу<select id="pfSlots"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
@@ -654,7 +654,7 @@
       <div class="btsec"><h4>Деньги и выход</h4><div class="fields">
         <label title="С какой суммы начинается проверка, в долларах: от $100 до $10 000 000">Депозит <input id="btStart" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="12" value="10 000" style="width:120px"></label>
         <label title="Риск на сделку: какую долю баланса теряем, если сработал стоп (без сложного процента — долю стартового баланса)">Риск <select id="btRisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></label>
-        <label id="btRRL" title="Где тейк (RR, тейк : стоп). «К центру» — к центру канала, как у ботов сейчас. 1 : 2 — тейк в 2 раза дальше стопа">Тейк <select id="btRR"><option value="0">к центру</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option></select></label>
+        <label id="btRRL" title="Где тейк. К центру или к другой границе канала: уровень берётся в момент входа и дальше не двигается; у пробоя вместо него — 2 стопа. 1 : 2 — тейк в 2 раза дальше стопа">Тейк <select id="btRR"><option value="0">к центру</option><option value="edge">к границе</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option><option value="4">1 : 4</option><option value="5">1 : 5</option></select></label>
         <span class="btrrfib mute">Стоп и цель задаёт сама идея: уровни Фибоначчи выше.</span>
       </div></div>
       <details class="btsec btfold" id="btAdv"><summary title="Сила сигнала, T½, ширина канала, тренд монеты, режим рынка, сторона сделок"><span id="btAdvT">Фильтры входа</span></summary><div class="fields">
@@ -849,7 +849,8 @@
         <p>Значения по умолчанию для входов на отскоке. Профиль бота может задать свои: порог силы, риск, плечо, тейк, число позиций, тайм-стоп.</p>
         <ul>
           <li>Вход по рынку при силе ≥ порога (60). Не больше 3 позиций, повтор по той же монете — не раньше чем через 4 свечи.</li>
-          <li>Тейк — ровно у обычной цены (центра канала), не дальше 3%; стоп — 1.5·ATR(14), 0.8–2.5%. Если до центра осталось меньше 0.8 стопа — сделка пропускается: ход к центру уже случился.</li>
+          <li>Тейк — ровно у обычной цены (центра канала), не дальше 3%. В профиле и бэктесте можно выбрать другую границу канала (без предела в 3%) или кратное стопу: 1 : 2, 1 : 5, своё число. Уровень ставится при входе и не двигается вслед за каналом; у пробоя тейк «к центру» и «к другой границе» — 2 стопа (1–5%).</li>
+          <li>Стоп — 1.5·ATR(14), 0.8–2.5%. Если до центра осталось меньше 0.8 стопа — сделка пропускается: ход к центру уже случился.</li>
           <li>Размер позиции — чтобы стоп стоил 2% баланса, но не больше трети баланса.</li>
           <li>Если за одну свечу задеты и тейк, и стоп — считаем стоп. Тайм-стоп: через 48 свечей — выход по рынку.</li>
         </ul>

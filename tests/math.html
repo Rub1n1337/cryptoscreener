@@ -185,6 +185,41 @@ for (const strategy of ['revert', 'breakout', 'switch', 'fib', 'smc_ob', 'smc_fv
   check('случайный вход: топ на каждый момент, как у бэктеста', T1.every(x => { const T = Math.floor((x.time - TFMS + 1) / 36e5) * 36e5; return Object.keys(hist).sort((p, q) => turn(q, T) - turn(p, T))[0] === x.sym; }));
 }
 
+// ---------- 4.4: the take at the other border of the channel (tpEdge), 1:4 and 1:5, the limits of a number of one's own ----------
+{
+  const E = {...BASE, tpEdge:true, timeStop:0}, sgOf = x => x.side === 'LONG' ? 1 : -1;
+  for (const method of ['log', 'classic', 'robust', 'ewma']) {
+    const tr = bt(M, {...E, method}, 10000).trades;
+    check(`другая граница, ${method}: тейк ровно на границе свечи входа, LONG — верхней, SHORT — нижней`, tr.length > 5 && ['LONG', 'SHORT'].every(s => tr.some(x => x.side === s))
+      && tr.every(x => near(x.tp, x.side === 'LONG' ? x.snap.up : x.snap.lo)), `${tr.length}`);
+    check(`другая граница, ${method}: тейк дальше центра, до центра не меньше 0.8 стопа`, tr.every(x => sgOf(x) * (x.tp - x.snap.mid) > 0 && sgOf(x) * (x.snap.mid - x.entry) >= 0.8 * Math.abs(x.entry - x.sl) * (1 - 1e-9)));
+  }
+  const tr = bt(M, E, 10000).trades;
+  check('другая граница: тейк дальше 3% не обрезается', tr.some(x => Math.abs(x.tp / x.entry - 1) > 0.031));
+  check('другая граница: по тейку выход по самой границе, прибыль', tr.some(x => x.reason === 'тейк') && tr.filter(x => x.reason === 'тейк').every(x => x.exit === x.tp && sgOf(x) * (x.exit - x.entry) > 0));
+  check('другая граница: снимок помнит выбор, без него не меняется', tr.every(x => x.snap.settings.tpEdge === true && x.snap.settings.rr === 0) && bt(M, BASE, 10000).trades.every(x => !('tpEdge' in x.snap.settings)));
+  const ids = l => l.trades.map(x => [x.sym, x.side, x.time, x.entry, x.exit, x.tp, x.reason].join('|')).join();
+  check('другая граница: у пробоя — своё правило, как «к центру»', ids(bt(M, {...E, strategy:'breakout'}, 10000)) === ids(bt(M, {...E, strategy:'breakout', tpEdge:false}, 10000)));
+  check('другая граница: кратное стопу главнее', ids(bt(M, {...E, rr:2}, 10000)) === ids(bt(M, {...E, rr:2, tpEdge:false}, 10000)) && !M.tpEdgeOf({rr:2, tpEdge:true}));
+  // a border of the regime at which these candles give both kinds of entries
+  const sw = [0.4, 0.3, 0.25, 0.2, 0.15, 0.1].map(erMax => bt(M, {...E, strategy:'switch', regimeSrc:'btc', erMax}, 10000).trades).find(l => new Set(l.map(x => /пробой/.test(x.note))).size === 2) || [], brk = sw.filter(x => /пробой/.test(x.note));
+  check('другая граница, «Переключатель»: отскок — к границе, пробой — 2 стопа в пределах 1–5%', brk.length > 0 && brk.length < sw.length
+    && sw.every(x => /пробой/.test(x.note) ? near(x.tp / x.entry - 1, M.clamp(2 * (1 - x.sl / x.entry), 0.01, 0.05), 1e-9) : near(x.tp, x.side === 'LONG' ? x.snap.up : x.snap.lo)), `${brk.length} из ${sw.length}`);
+  // the level is set at the entry: the same trades opened before the cut, whatever the channel did later
+  const cutT = T0 + 1100 * TFMS, H = Object.fromEntries(Object.entries(hist).map(([s, k]) => [s, k.filter(x => x[0] < cutT)])), ent = x => [x.sym, x.side, x.time, x.entry, x.sl, x.tp].join('|');
+  const full = tr.filter(x => x.time < cutT - TFMS).map(ent).sort(), part = M.backtest(H, E, {start:10000, from}).trades.filter(x => x.time < cutT - TFMS).map(ent).sort();
+  check('другая граница: на обрезанных свечах те же входы и тейки', full.length > 5 && full.join() === part.join(), `${full.length}`);
+  // a border below zero is not a price: no SHORT is opened to it
+  const row = {sym:'X', price:100, atr:1, mid:60, up:140, lo:-20, side:'high', rev:true, score:80};
+  check('другая граница ниже нуля: SHORT не открывается, к центру — открывается', M.levels(row, E, 'SHORT') === null && M.levels(row, BASE, 'SHORT') !== null);
+  for (const rr of [4, 5, 2.75]) { const t = bt(M, {...BASE, rr}, 10000).trades; check(`тейк 1 : ${rr} — ровно ${rr} стопа`, t.length > 5 && t.every(x => near(Math.abs(x.tp - x.entry), rr * Math.abs(x.entry - x.sl)))); }
+  const R = M.ruleNum;
+  check('свои числа: пределы', R('rr', 99, 0) === 10 && R('rr', 0.1, 0) === 0.5 && R('rr', 0, 0) === 0 && R('rr', 'x', 0) === 0 && R('risk', 0, 0.02) === 0.001 && R('risk', 1, 0.02) === 0.05 && R('lev', 50, 1) === 10
+    && R('timeStop', undefined, 48) === 48 && R('timeStop', 0, 48) === 0 && R('timeStop', 30, 48) === 30 && R('timeStop', 1e9, 48) === 500 && R('top', 75, 150) === 75 && R('top', 5, 150) === 20 && R('maxHL', Infinity, 0) === 0);
+  check('свои числа: прежние пункты списков не меняются', Object.entries({rr:[0, 1.5, 2, 3], risk:[0.005, 0.01, 0.02, 0.03, 0.04, 0.05], lev:[1, 2, 3, 5, 10], minWidth:[0, 3, 5, 8, 12], maxHL:[0, 20, 40], coinErMax:[0, 0.2, 0.3], erMax:[0.1, 0.15, 0.25], timeStop:[0, 24, 48, 96], top:[20, 50, 100, 150, 200]})
+    .every(([k, l]) => l.every(v => R(k, v, -1) === v)));
+}
+
 // ---------- 2e. study ideas (STUDY): backtest only, every level known at the bar it is used on ----------
 {
   // the order-block filter of the bounce is rare on these candles (a block within 1 % of the band): a narrow channel, short
@@ -342,7 +377,8 @@ function replay(S, start, from = T0 + (BARS - 600) * TFMS) {
   return {bt: A.size, bot: trades.length, both: both.length, onlyBt: A.size - both.length, onlyBot: trades.filter(t => !A.has(kbot(t))).length, sameExit, gap, diff};
 }
 const REPLAY = {}, t0 = performance.now();
-for (const name of ['отскок к центру, риск 1%', 'переключатель, robust, риск 2%', 'пробой, тайм-стоп 24', 'только лонг, только флэт, 1 позиция']) {
+VARIANTS['к другой границе, тайм-стоп 30'] = {...BASE, tpEdge:true, timeStop:30}; VARIANTS['тейк 1 : 5, без тайм-стопа'] = {...BASE, rr:5, timeStop:0};
+for (const name of ['к другой границе, тайм-стоп 30', 'тейк 1 : 5, без тайм-стопа', 'отскок к центру, риск 1%', 'переключатель, robust, риск 2%', 'пробой, тайм-стоп 24', 'только лонг, только флэт, 1 позиция']) {
   const r = REPLAY[name] = replay(VARIANTS[name] || MORE[name], 10000), info = JSON.stringify(r);
   check(`бот как бэктест, ${name}: есть сделки`, r.both >= 5, info);
   check(`бот как бэктест, ${name}: те же входы`, r.onlyBt === 0 && r.onlyBot === 0 && r.gap < 1e-9, info);
@@ -357,7 +393,7 @@ if (refPath) {
   try {
     const R = await import(new URL(refPath, location.href).href);
     check('отпечаток анализа не изменился (коллектор и бот договорятся)', M.fingerprint() === R.fingerprint());
-    for (const [name, S] of Object.entries({...VARIANTS, ...MORE})) for (const start of [10000, 2500]) {
+    for (const [name, S] of Object.entries({...VARIANTS, ...MORE})) if (!S.tpEdge) for (const start of [10000, 2500]) {
       const a = bt(M, S, start), b = bt(R, S, start);
       check(`прежняя версия, ${name}, старт ${start}: сделки совпадают байт в байт`, JSON.stringify(a.trades) === JSON.stringify(b.trades) && a.balance === b.balance, `$${a.balance.toFixed(2)}`);
     }

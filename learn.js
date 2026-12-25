@@ -636,7 +636,7 @@ ${FIG_RR}
      SW4H = PRESETS[0] (rr 2) -->`,
      tryLead:'Правила общего бота («Переключатель · 4h»), честный топ-50, 11.11.2025 – 10.11.2026; меняется только тейк. Ваши профили и бот не меняются.',
      try:[
-      // #btRR offers «к центру», 1.5, 2 and 3 only: rr 1 would fall back to the centre. Pressed 13.11.2026 on 2.124, 8765 with R2 (pool
+      // two takes of the list #btRR, either side of the rule’s 2. Pressed 13.11.2026 on 2.124, 8765 with R2 (pool
       // 462): RR 1.5 — 231 trades, Winrate 30 %, −0.33R; RR 3 — 224 trades, 20 %, −0.28R. The text quotes no figures of these runs
       {label:'Тейк в 1.5 стопа (RR 1.5)', note:'смотрите «Винрейт» и «Средний»', primary:true, bt:{set:{...SW4H, rr:1.5}, top:50, pit:'pit', from:'2025-11-11', to:'2026-11-10'}},
       {label:'Тейк в 3 стопа (RR 3)', note:'те же правила и даты', bt:{set:{...SW4H, rr:3}, top:50, pit:'pit', from:'2025-11-11', to:'2026-11-10'}},

@@ -70,7 +70,7 @@ export async function recount(which = 'cur', opt = {}) {
     if (!near(t.sl, sl, 1e-7)) say('стоп', t.sl, sl);
     const brk = t.note.startsWith('пробой');
     if (B) {
-      const room = sg * (B.mid - entry) / entry, tpD = S.rr > 0 ? S.rr * slD : brk ? clamp(2 * slD, 0.01, 0.05) : Math.min(room, 0.03);
+      const room = sg * (B.mid - entry) / entry, tpD = S.rr > 0 ? S.rr * slD : brk ? clamp(2 * slD, 0.01, 0.05) : S.tpEdge ? sg * ((sg > 0 ? B.up : B.lo) - entry) / entry : Math.min(room, 0.03);
       if (!near(t.tp, entry * (1 + sg * tpD), 1e-7)) say('тейк', t.tp, entry * (1 + sg * tpD));
       if (!brk) {   // the bounce itself: touch within 5 bars, reversal candle, back inside, volume
         const Bp = ownBands(c, i - 1, S.N, S.k, log); let tj = null;

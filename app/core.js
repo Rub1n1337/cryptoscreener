@@ -52,6 +52,8 @@ const curH = s => String(s).replace(/^([+−-]?)\$/, '$1<span class="cur">$</spa
 const plural = (n, f) => f[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2];
 const reasonTag = r => `<span class="tag ${r === 'тейк' ? 'tp' : r === 'стоп' ? 'sl' : 'ts'}">${r || '—'}</span>`;
 const METHOD_NAME = {log:'лог-канал', classic:'классика', robust:'робастная', ewma:'EWMA'};
+// where the take stands when it is not a multiple of the stop (math.js levels)
+const takeTxt = s => s.rr > 0 ? `1 : ${s.rr}` : s.tpEdge ? 'к другой границе' : 'к центру';
 // the T½ filter counts candles: show what that is in time on the chosen timeframe
 function hlOpts(sel, tf) { for (const o of $(sel).options) if (+o.value) o.textContent = `T½ ≤ ${o.value} (≈ ${dur(+o.value * TFMS[tf])})`; }
 // where this tab stood before a reload: {p:page, y:{page:scroll}, n:{list:rows shown}} (app/main.js writes it on leaving), null on a new visit
@@ -637,4 +639,4 @@ function tickLive() {
 }
 
 export {$, glide, dataIn, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
-  money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, PAIRS, KST, klines, pool, slots, esc, sleep, beep, ask, fieldBad, winOpen, winClosed, winTop, fadeWin, LV_MS, noMotion, grab, start, startTips};
+  money, curH, plural, reasonTag, METHOD_NAME, takeTxt, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, PAIRS, KST, klines, pool, slots, esc, sleep, beep, ask, fieldBad, winOpen, winClosed, winTop, fadeWin, LV_MS, noMotion, grab, start, startTips};

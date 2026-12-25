@@ -1167,7 +1167,7 @@ scenario('bot-form-leave', async () => {
   eq(flat(await prof(1)), flat({ ...own, set: { ...own.set, lev: 2 } }), 'only the leverage changed (Ctrl+S)');
   // no changes: Esc, the cross, a press beside close at once; the focus goes back to «Изменить»
   const open = async () => { await A.evaluate(() => { const b = document.querySelector('#blist [data-pe=p1]'); b.focus(); b.click(); }); await drawer(A, '#bform'); await A.waitForTimeout(60); };
-  await open(); eq(await A.evaluate(() => [document.querySelector('#pfW').value, document.querySelector('#pfW').options.length, document.activeElement.id]), ['0', 4, 'pfName'], 'the other profile: no foreign option, the focus in the first field');
+  await open(); eq(await A.evaluate(() => [document.querySelector('#pfW').value, document.querySelector('#pfW').options.length, document.activeElement.id]), ['0', 5, 'pfName'], 'the other profile: no foreign option, the focus in the first field');
   await A.keyboard.press('Escape'); await drawer(A, '#bform', false); eq([await dlg(), await A.evaluate(() => document.activeElement.dataset.pe)], [false, 'p1'], 'Esc without changes');
   await open(); await A.mouse.click(100, 400); await drawer(A, '#bform', false);
   // the keyboard stays inside
@@ -1203,9 +1203,9 @@ scenario('backtest-from-profile', async () => {
   const form = () => A.evaluate(F => F.map(i => document.querySelector('#' + i).selectedOptions[0]?.textContent.replace(/ \(.*/, '') ?? null), F), tops = () => A.evaluate(() => [...document.querySelector('#btTop').options].map(o => o.value).join());
   const there = () => until(A, () => !document.querySelector('#backtest').classList.contains('hidden'), null, 'the backtest'), back = async () => { await A.evaluate(() => { location.hash = '#journal'; }); await until(A, () => !document.querySelector('#journal').classList.contains('hidden'), null, 'the journal'); await quiet(A); };
   await click(A, '#blist [data-pb=p1]'); await there();
-  eq([(await form())[0], await tops()], ['Топ-150', '20,50,100,150,200,custom'], '«В бэктест»: the number of coins, in its place in the list');
+  eq([(await form())[0], await tops()], ['Топ-150', '20,50,100,150,200,own,custom'], '«В бэктест»: the number of coins, in its place in the list');
   await back(); await click(A, '#blist [data-pe=p2]'); await drawer(A, '#bform'); await click(A, '#pfTest'); await there();
-  eq(await form(), ['Топ-150', '≥ 4%', '1.3%', '1 : 2.5', '30 свечей', 'T½ ≤ 30', 'только ER < 0.25', '4×', '< 0.20'], '«Проверить в бэктесте»: the form\'s values');
+  eq(await form(), ['Топ-150', '≥ 4%', '1.25%', '1 : 2.5', '30 свечей', 'T½ ≤ 30', 'только ER < 0.25', '4×', '< 0.20'], '«Проверить в бэктесте»: the form\'s values');
   await back(); await click(A, '#blist [data-pb=p2]'); await there();
   eq(await form(), ['Топ-150', '≥ 4%', '1.25%', '1 : 2.5', '30 свечей', 'T½ ≤ 30', 'только ER < 0.25', '4×', '< 0.20'], 'values without an option');
   // the run takes them, and a profile saved from the backtest gets them back
@@ -1216,10 +1216,58 @@ scenario('backtest-from-profile', async () => {
   const p = (await ls(A, 'sr_bot')).profiles.at(-1); eq([p.coins, p.set.risk, p.set.timeStop, p.set.erMax], [{ mode: 'top', top: 150 }, 0.0125, 30, 0.2], 'saved as a profile');
   // the next profile: no foreign options; the timeframe the backtest doesn't have is said
   await back(); await click(A, '#blist [data-pb=p3]'); await there();
-  eq([(await form())[0], await tops(), await A.evaluate(() => document.querySelectorAll('#backtest option[data-own]').length)], ['Топ-50', '20,50,100,200,custom', 1], 'the next profile: only its own border of the regime');
+  eq([(await form())[0], await tops(), await A.evaluate(() => document.querySelectorAll('#backtest option[data-own]').length)], ['Топ-50', '20,50,100,200,own,custom', 1], 'the next profile: only its own border of the regime');
   await until(A, () => /Таймфрейм 1д в бэктесте недоступен — взят 15м/.test(document.body.innerText), null, 'the timeframe is named');
 });
 
+// 4.4: the take at the other border, 1:4 and 1:5, «Своё…» in every numeric list of both forms: asked for, refused outside the limits,
+// cancelled, kept over F5, sent to the server, in a link; an old profile stays as it was
+scenario('own-values', async () => {
+  const srv = fakeServer(); serverBot(srv);
+  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal'), prof = () => ls(A, 'sr_bot').then(b => b.profiles[0]);
+  const val = id => A.evaluate(id => document.querySelector('#' + id).value, id), text = id => A.evaluate(id => document.querySelector('#' + id).selectedOptions[0].textContent, id);
+  const btns = () => A.evaluate(() => [...document.querySelectorAll('[data-for=pfRR] button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')));
+  const own = async (id, typed) => { if (id === 'pfRR') await click(A, '[data-for=pfRR] [data-ask]'); else await setF(A, id, 'own'); await dlgOpen(A); await A.fill('#dlgIn', typed); await click(A, '#dlgOk'); await quiet(A); };
+  const edit = async () => { await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); }, keep = async () => { await click(A, '#pfSave'); await drawer(A, '#bform', false); };
+  const old = await prof();
+  await edit(); await setF(A, 'pfMin', '61'); await keep(); const flat = s => Object.entries(s).sort(); eq(flat({ ...(await prof()).set, minScore: 60 }), flat(old.set), 'an old profile saved: no new keys, the same values');
+  // the profile form: the other border and back
+  await edit(); eq(await btns(), ['к центру', 'к границе', '1 : 1.5', '1 : 2*', '1 : 3', '1 : 4', '1 : 5', 'Своё…'], 'the takes of the form');
+  await setF(A, 'pfRR', 'edge'); eq(await A.evaluate(() => document.querySelector('#pfBarT').textContent), 'Изменено: прибыль к риску 1 : 2 → к другой границе', 'what changed'); await keep();
+  eq([(await prof()).set.rr, (await prof()).set.tpEdge], [0, true], 'the other border saved'); await A.waitForTimeout(900);
+  eq(srv.rpcs('ub_set').at(-1).body.p_config.profiles[0].set.tpEdge, true, 'the server got it');
+  await A.reload(); await ready(A); await edit(); eq([await val('pfRR'), (await btns())[1]], ['edge', 'к границе*'], 'after F5');
+  await setF(A, 'pfRR', '4'); await keep(); eq([(await prof()).set.rr, 'tpEdge' in (await prof()).set], [4, false], '1 : 4 takes the border\'s place');
+  // «Своё…»: outside the limits the window stays, a cancel leaves the field, nothing is ever saved as «own»
+  await edit(); await setF(A, 'pfRR', 'own'); await dlgOpen(A); eq(await A.evaluate(() => [document.querySelector('#dlgT').textContent, document.querySelector('#dlgIn').value, document.querySelector('#dlgE').textContent]), ['Свой тейк', '4', 'От 0.5 до 10'], 'the question');
+  for (const bad of ['', '99', '0', 'abc', '-3', '1 : 40']) { await A.fill('#dlgIn', bad); await click(A, '#dlgOk'); eq(await A.evaluate(() => [document.querySelector('#dlg').classList.contains('hidden'), document.querySelector('#dlgE').textContent]), [false, 'Введите число от 0.5 до 10'], 'refused: ' + bad); }
+  await click(A, '#dlgNo'); await quiet(A); eq([await val('pfRR'), await A.evaluate(() => document.querySelector('#pfBar').classList.contains('dirty'))], ['4', false], 'cancelled: as it was');
+  await own('pfRR', '1:2,75'); eq([await val('pfRR'), (await btns()).at(-1), (await btns()).length], ['2.75', '1 : 2.75*', 8], 'the own number stands on its button');
+  await own('pfRisk', '1,25'); await own('pfLev', '4'); await own('pfTS', '30'); await own('pfHL', '33'); await own('pfW', '6.5%'); await own('pfCoinER', '0.35'); await own('pfCoins', '75');
+  await setF(A, 'pfRisk', 'own'); await dlgOpen(A); await A.fill('#dlgIn', '6'); await click(A, '#dlgOk'); eq(await A.evaluate(() => document.querySelector('#dlgE').textContent), 'Введите число от 0.1 до 5', 'the risk\'s limit'); await click(A, '#dlgNo'); await quiet(A); eq(await text('pfRisk'), '1.25%', 'the own risk stays after a cancel');
+  await keep(); const p = await prof(), s = p.set; eq([s.rr, s.risk, s.lev, s.timeStop, s.maxHL, s.minWidth, s.coinErMax, p.coins.top, s.erMax], [2.75, 0.0125, 4, 30, 33, 6.5, 0.35, 75, 0.2], 'the own numbers saved');
+  // a preset typed by hand is the preset, not a copy of it
+  await edit(); await own('pfRR', '3'); eq([await val('pfRR'), (await btns()).at(-1), await A.evaluate(() => document.querySelectorAll('#pfRR [data-own]').length)], ['3', 'Своё…', 0], 'a number the list has'); await click(A, '#pfClose'); await confirm(A); await drawer(A, '#bform', false);
+  // the link carries them, marked for a site that knows them; an old link reads as before
+  const link = await A.evaluate(async () => { const B = await import('/app/bot.js'), p = JSON.parse(localStorage.getItem('sr_bot')).profiles[0], read = u => JSON.parse(atob(u.split('#p=')[1].replace(/-/g, '+').replace(/_/g, '/'))).v;
+    const u = B.shareLink(p), e = B.shareLink({ ...p, coins: { mode: 'top', top: 50 }, set: { rr: 0, tpEdge: true } }), o = B.shareLink({ name: 'x', coins: { mode: 'top', top: 50 }, set: { rr: 2, risk: 0.01, lev: 3 } });
+    return [read(u), B.parseShared(u).p.set.rr, B.parseShared(u).p.set.timeStop, B.parseShared(u).p.coins.top, read(e), B.parseShared(e).p.set.tpEdge, read(o), 'tpEdge' in B.parseShared(o).p.set]; });
+  eq(link, [3, 2.75, 30, 75, 3, true, 1, false], 'the link');
+  // into the backtest and back, and the form there
+  await click(A, '#blist [data-pb=p1]'); await until(A, () => !document.querySelector('#backtest').classList.contains('hidden'), null, 'the backtest');
+  eq([await text('btRR'), await text('btRisk'), await text('btTS'), await text('btTop'), await text('btLev')], ['1 : 2.75', '1.25%', '30 свечей', 'Топ-75', '4×'], 'the profile in the backtest');
+  await own('btDays', '45'); await own('btER', '0.18'); await own('btW', '7'); await own('btHL', '28'); await own('btCoinER', '0.4'); await setF(A, 'btRR', 'edge');
+  const want = ['btDays', 'btER', 'btW', 'btHL', 'btCoinER', 'btRR', 'btTop'], now = async () => { const o = []; for (const i of want) o.push(await val(i)); return o; };
+  eq(await now(), ['45', '0.18', '7', '28', '0.4', 'edge', '75'], 'the form'); await A.reload(); await ready(A); eq(await now(), ['45', '0.18', '7', '28', '0.4', 'edge', '75'], 'the form after F5');
+  // an idea without a channel can't take at its border: 2 stops, and the border again when the idea goes back
+  await setF(A, 'btStrat', 'smc_fvg'); eq([await val('btRR'), await A.evaluate(() => [...document.querySelectorAll('#btRR option:disabled')].map(o => o.value))], ['2', ['0', 'edge']], 'FVG'); await setF(A, 'btStrat', 'revert'); eq(await val('btRR'), 'edge', 'back to the bounce');
+  await setF(A, 'btDays', '7'); await click(A, '#btRun'); await btDone(A);
+  eq(await A.evaluate(async () => { const s = (await import('/app/backtest.js')).btRes.settings; return [s.rr, s.tpEdge, s.minWidth, s.erMax]; }), [0, true, 7, 0.18], 'the run\'s settings');
+  await click(A, '#btSave'); await dlgOpen(A); ok(/до границы$/.test(await A.evaluate(() => document.querySelector('#dlgIn').value)), 'the profile\'s name'); await click(A, '#dlgOk'); await quiet(A);
+  const q = (await ls(A, 'sr_bot')).profiles.at(-1); eq([q.set.rr, q.set.tpEdge, q.set.minWidth], [0, true, 7], 'saved as a profile');
+  // the common border of the regime in «Мой бот»
+  await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); await own('bER', '0.2'); eq([(await ls(A, 'sr_bot')).erMax, await text('bER')], [0.2, 'ER < 0.20'], 'the common border');
+});
 // a phone: the system's «Назад» with unsaved edits asks, and works again after «Отмена»
 scenario('bot-form-phone', async () => {
   const ctx = await context(fakeServer(), botSeed(), UID1, true), A = await tab(ctx, '#journal'), shut = () => A.evaluate(() => document.querySelector('#bform').classList.contains('hidden'));
