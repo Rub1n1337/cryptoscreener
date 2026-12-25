@@ -243,7 +243,7 @@ function syncDrawActs() {
   document.querySelectorAll('[data-act=mag]').forEach(b => { b.classList.toggle('on', prefs.mag); b.setAttribute('aria-pressed', prefs.mag); });
   document.querySelectorAll('[data-act=hide]').forEach(b => {
     b.classList.toggle('on', prefs.hide); b.setAttribute('aria-pressed', prefs.hide);
-    b.querySelector('use')?.setAttribute('href', prefs.hide ? '#i-eyeoff' : '#i-eye');
+    const use = b.querySelector('use'), eye = prefs.hide ? '#i-eyeoff' : '#i-eye'; if (use && use.getAttribute('href') !== eye) { use.setAttribute('href', eye); K.iconIn?.(b.querySelector('svg')); }
     const l = prefs.hide ? 'Показать построения' : 'Скрыть построения', t = b.querySelector('span');
     if (t) t.textContent = b.classList.contains('tile') ? (prefs.hide ? 'Показать' : 'Скрыть') : l; else { b.setAttribute('aria-label', l); b.title = prefs.hide ? 'Показать построения' : 'Скрыть построения (не удаляет)'; }
   });

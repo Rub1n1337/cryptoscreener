@@ -9,6 +9,7 @@ import {$, glide, dataIn, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_
 import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
 import {priceAt, perFrame, barAt} from './chart.js';
+import {rollFrom, iconIn} from './motion.js';
 import {renderJournal, drawCardSoon} from './journal.js';
 import {SJ, BP, activeProfile, myOpen, runBot, mktReg} from './bot.js';
 const { TFMS, clamp, median, bands, rsi, parse } = M;
@@ -365,11 +366,11 @@ function renderCards() {
   $('#c1s').innerHTML = `<span class="mk-sl">${esc(long)}</span><span class="mk-ss">${esc(short)}</span>`;
   radarPaint($('#c1r'), rows); $('#radTip').classList.add('hidden');
   if (!$('#radWin').classList.contains('hidden')) radRender();
-  $('#c2').textContent = cold; bump($('#c2'), cold, scanCtx); $('#c2s').textContent = 'возможен отскок вверх';
-  $('#c3').textContent = hot; bump($('#c3'), hot, scanCtx); $('#c3s').textContent = 'возможен откат вниз';
-  $('#c4').textContent = strong.length; $('#c4s').textContent = (strong.length ? `с силой от ${S.minScore}` : 'сильных нет — это нормально') + (weakN ? ` · ещё ${weakN} ${plural(weakN, ['слабый', 'слабых', 'слабых'])}` : '');
+  count('#c2', cold); bump($('#c2'), cold, scanCtx); $('#c2s').textContent = 'возможен отскок вверх';
+  count('#c3', hot); bump($('#c3'), hot, scanCtx); $('#c3s').textContent = 'возможен откат вниз';
+  count('#c4', strong.length); $('#c4s').textContent = (strong.length ? `с силой от ${S.minScore}` : 'сильных нет — это нормально') + (weakN ? ` · ещё ${weakN} ${plural(weakN, ['слабый', 'слабых', 'слабых'])}` : '');
   const sqN = rows.filter(r => r.squeeze).length;
-  $('#c5').textContent = sqN; $('#c5s').textContent = 'вдвое спокойнее обычного';
+  count('#c5', sqN); $('#c5s').textContent = 'вдвое спокойнее обычного';
 }
 // colour only at the edges of the range (near a band = a possible signal); the middle is neutral
 const pbCol = pB => pB > 0.9 ? 'var(--up)' : pB < 0.1 ? 'var(--lo)' : 'var(--mid)';
@@ -465,6 +466,8 @@ function emptyRow() {
   return `<tr><td colspan="7" class="mute tbl-empty">${msg}</td></tr>`;
 }
 let scanErr = null, flashSyms = new Set();
+// a large count of the market: the same settings' next scan rolls it, another timeframe's puts it at once
+function count(id, n) { const el = $(id), was = el._ck === scanCtx ? el.textContent : null; el._ck = scanCtx; el.textContent = n; rollFrom(el, was); }
 // a price that changed since it was last shown glows green / red once (.tick-up / .tick-dn); sorting and filtering redraw the
 // same price and don't glow. key: the coin in the table, 'c:' + coin in the chart header
 const shownPx = new Map();
@@ -598,7 +601,8 @@ function renderTableNow() {
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
     + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px ${tickCls(r.sym, r.price)}">${pxHtml(r.price)}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
   if ($('#tb tr.sk')) dataIn($('#tb'));
-  html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
+  const full = !!$('#tb tr.row'); html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
+  if (!html && full) dataIn($('#tb td'));   // the last row gone (the last favourite, a filter): the words in its place come up softly, once
   navSync();
 }
 
@@ -668,7 +672,9 @@ function cardTitle(sym, note, stale) {   // stale: the last refresh failed (a ph
   cardStar(sym);
 }
 // the card's star and the full screen's (a phone, beta.js)
-function favTgl(sym) { favs.has(sym) ? favs.delete(sym) : favs.add(sym); save('sr_favs', [...favs]); cardStar(chartSym); renderTable(); }
+function favTgl(sym) { favs.has(sym) ? favs.delete(sym) : favs.add(sym); save('sr_favs', [...favs]); cardStar(chartSym); renderTable(); starIn(sym); }
+// the star that was pressed changes softly, here and in the table
+const starIn = sym => document.querySelectorAll(`[data-fav="${CSS.escape(sym)}"]${sym === chartSym ? ', #cpanel [data-cfav] svg' : ''}`).forEach(x => iconIn(x));
 function cardStar(sym) {
   const fav = favs.has(sym), f = $('#cpanel [data-cfav]');
   f.classList.toggle('on', fav); f.setAttribute('aria-pressed', String(fav));
@@ -687,6 +693,7 @@ function cardWait(sym, px) {
 function detailWait(on) { for (const s of ['#detail', '#dmore']) { $(s).classList.toggle('dwait', on); $(s).setAttribute('aria-busy', String(on)); } }
 // the card's change over 24 hours: the table's number; a card drawn before the first scan ended gets it when the scan does
 const ch24 = () => rows.find(r => r.sym === chartSym)?.ch, chTxt = ch => `${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%`;
+let pxOf = null;   // the coin whose price is on the card
 function syncCh() { const el = $('#cpx .cpx-ch'), ch = ch24(); if (el && chartOf === chartId() && isFinite(ch)) el.textContent = chTxt(ch); }
 function computeChart() {
   if (!chartK || chartOf !== chartId()) return;   // the candles of the coin or timeframe left: the new ones are on their way
@@ -709,8 +716,10 @@ function computeChart() {
   // the price large, as on the canvas: a faint «$», thousands apart, the cents smaller; the change with its base («за 24ч»)
   const px = fp(d.c[i]).replace(/^\$/, ''), dot = px.indexOf('.'), whole = dot < 0 ? px : px.slice(0, dot), big = d.c[i] >= 1 && dot > 0;
   if ($('#cpx .wv')) dataIn($('#cpx'));
+  const wasPx = pxOf === chartSym ? $('#cpx .cpx-v:not(.wv)')?.textContent : null; pxOf = chartSym;
   $('#cpx').innerHTML = `<span class="cpx-v ${tickCls('c:' + chartSym, d.c[i])}"><span class="cur">$</span>${(big ? whole : px).replace(/^\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, ' '))}${big ? `<small>${px.slice(dot)}</small>` : ''}</span>`
     + (isFinite(ch) ? `<span class="cpx-c"><span class="cpx-ch mono">${chTxt(ch)}</span><span class="cpx-b">за 24ч</span></span>` : '');
+  rollFrom($('#cpx .cpx-v'), wasPx);   // the same coin's price rolls to the new one
   drawChart(); renderDetail();
 }
 const botPositions = () => [...(SJ?.open || []).map(p => ({p, who:'общий'})), ...myOpen().map(p => ({p, who:'мой'}))];
@@ -1515,7 +1524,7 @@ $('#tb').onclick = e => {
   if (e.target.closest('[data-fclear]')) { clearFilters(); return; }
   if (e.target.closest('[data-retry]')) { retryFirst(); return; }
   const f = e.target.closest('[data-fav]');
-  if (f) { const s = f.dataset.fav; favs.has(s) ? favs.delete(s) : favs.add(s); save('sr_favs', [...favs]); keepFocus(renderTable); if (s === chartSym) computeChart(); return; }
+  if (f) { const s = f.dataset.fav; favs.has(s) ? favs.delete(s) : favs.add(s); save('sr_favs', [...favs]); keepFocus(renderTable); starIn(s); if (s === chartSym) computeChart(); return; }
   const tr = e.target.closest('tr.row'); if (tr) openCoin(tr.dataset.sym);
 };
 // the header is rebuilt with the tab: one listener on the row (click, Enter or Space on a header)

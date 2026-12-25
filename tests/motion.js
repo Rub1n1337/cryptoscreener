@@ -17,7 +17,7 @@ const tag = el => el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.classList
 // «#tb tr.row» — the element and the nearest ancestor with an id (the block it belongs to)
 const block = n => { let e = n?.nodeType === 1 ? n : n?.parentElement; while (e && !e.id && e !== document.documentElement) e = e.parentElement; return e; };
 const name = n => { const e = n?.nodeType === 1 ? n : n?.parentElement; if (!e) return '?'; const b = e.id ? null : block(e.parentElement); return (b ? tag(b) + ' ' : '') + tag(e); };
-const ENTRANCE = /^(pagein|popin|fadein|sheetin)$/;   // app.css «motion»: the one-time appearances
+const ENTRANCE = /^(pagein|popin|growin|fadein|sheetin)$/;   // app.css «motion»: the one-time appearances
 const sup = t => (PerformanceObserver.supportedEntryTypes || []).includes(t);
 
 export function firstData() {   // the market marks its first data (app/market.js scan: performance.mark('sr-first-data'))

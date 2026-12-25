@@ -8,6 +8,7 @@ import './account.js';   // the closed trades' saved sort (sr_jsort, read in sta
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {tradesPanel, sheetShow, sheetHide} from './trades.js';
 import {boardFonts, boardColors} from './chart-pane.js';
+import {roll, rollFrom, sideIn} from './motion.js';
 const { TFMS, clamp, bands, rsi, parse } = M;
 
 // the page's own functions and values this code needs: given by start() as wrappers, since some are declared further down the page
@@ -16,12 +17,7 @@ const hooks = {};
 
 // ---------- journal ----------
 const lastBal = {};
-function countUp(el, from, to, fmt, ms = 650) {
-  if (!el || from == null || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const t0 = performance.now(), ease = x => 1 - (1 - x) ** 3;
-  const step = t => { const k = Math.min(1, (t - t0) / ms); el.innerHTML = fmt(from + (to - from) * ease(k)); if (k < 1) requestAnimationFrame(step); };   // fmt gives figures and our own markup only
-  requestAnimationFrame(step);
-}
+let jopenOf = null;   // whose open positions the table shows: another bot's numbers don't roll from these
 // the browser journal keeps its newest JMAX trades (owner's choice 12.11): ~1 KB a trade, and a full storage would stop saving it
 // at all. The trades that go are folded into J.cut {n, pnl}; the balance chart, its peak and the drawdown start from
 // baseOf = start + cut.pnl, so they still end at the balance. A server bot's journal comes with 1000 trades at most:
@@ -122,23 +118,6 @@ function eqLine(E, t) {
   const P = E.pts; let lo = 0, hi = P.length - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].t <= t) lo = m; else hi = m; }
   const a = P[lo], b = P[hi]; return b.t > a.t ? a.b + (b.b - a.b) * clamp((t - a.t) / (b.t - a.t), 0, 1) : b.b;
-}
-// rolling numbers (owner 24.12, «как у Apple»): each digit is a drum that turns to its new value (app.css, .rd); signs, spaces and the point
-// stand. The same shape of a number only turns the drums; another shape is laid out anew and turns from the old digits, by places from the
-// right. w: the widths of 0–9 where the font's digits differ (the large balance), so a «1» narrows its place as smoothly
-function roll(el, text, w = null) {
-  if (el.dataset.v === text) return;
-  const sig = text.replace(/\d/g, '0').replace(/[+−]/g, 's'), put = (n, d) => { n.textContent = d; n.style.setProperty('--d', d); if (w) n.style.width = w[d]; };
-  if (el.dataset.sig !== sig) {
-    const old = (el.dataset.v || '').replace(/\D/g, ''), all = text.replace(/\D/g, ''); let k = 0;
-    el.innerHTML = [...text].map(c => /\d/.test(c) ? '<span class="rd"></span>' : /[+−]/.test(c) ? `<span class="rs">${c}</span>` : c).join('');
-    for (const n of el.querySelectorAll('.rd')) { put(n, old[old.length - all.length + k] ?? all[k]); k++; }
-    if (old) void el.offsetWidth;   // the old digits are there first: the drums have a place to turn from
-    el.dataset.sig = sig;
-  }
-  el.dataset.v = text;
-  const D = text.replace(/\D/g, ''), G = text.match(/[+−]/g) || [];
-  el.querySelectorAll('.rd').forEach((n, i) => { if (n.textContent !== D[i]) put(n, D[i]); }); el.querySelectorAll('.rs').forEach((n, i) => { n.textContent = G[i]; });
 }
 // the large balance as drums; at rest it is plain text again (eqHide)
 function rollBal(hv, v, still = false) {
@@ -352,22 +331,25 @@ function renderJournalNow() {
        ${card(ph ? 'Комиссии' : 'Комиссии и заём', usd(-st.fees), `до них ${usd(st.gross)}`, '', 'Сколько забрала биржа: комиссия и проценты за заём под шорты и плечо. Если это больше прибыли до них — стратегия работает на биржу')}
        ${card('Просадка', st.maxDD.toFixed(1) + '%', 'максимальная', '', `Наибольший баланс — $${money(peakOf(D))}. ` + 'Самое большое падение баланса от предыдущего пика, а не от старта. На графике баланса оно подсвечено')}
      </div>` : ''}`;
-  // the balance counts to its new value instead of jumping (only when it actually changed)
-  countUp($('#jcards .hv'), lastBal[jMode], D.balance, balH); lastBal[jMode] = D.balance;
+  // the balance rolls to its new value instead of jumping (only when it actually changed)
+  if (lastBal[jMode] != null) rollFrom($('#jcards .hv'), money(lastBal[jMode]));
+  lastBal[jMode] = D.balance;
   if (!shared) $('#jcards .htop').append($('#bhero'));
   // the takeaway stands with the bot's words, not under the chart (the canvas has no place for it at the top)
   if (!shared && !idleIn) $('#jdesc').prepend($('#bwhy'));
   (ph ? $('#jcards') : $('#jdesc')).insertAdjacentHTML('beforeend', journalInsight(D, st));   // a phone: right under the numbers it reads (owner 24.12, П11)
   $('#jopenN').textContent = `· ${D.open.length} из ${slots}`;
   const now = Date.now();
+  const was = jopenOf === jMode ? new Map([.../** @type {NodeListOf<HTMLElement>} */ ($('#jopen').querySelectorAll('[data-u]'))].map(x => [x.dataset.u, x.textContent])) : new Map(); jopenOf = jMode;
   $('#jopen').innerHTML = D.open.map(p => {
     const last = p.last ?? p.entry, {u, risk} = openPnl(p);
     return `<tr tabindex="0" class="row" data-kind="open" data-id="${p.id}" title="Открыть карточку позиции"><td>${dt(p.time)} <span class="faint">${dur(now - p.time)}</span></td><td>${coin(p.sym)}</td>
       <td class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</td><td>${fp(p.entry)}</td><td>${fp(last)}</td><td class="hm">$${(p.qty * p.entry).toFixed(0)}</td><td class="hm">${fp(p.tp)}</td><td class="hm">${fp(p.sl)}</td>
-      <td class="${cl(u)}">${usd(u)}</td><td class="${cl(u)}">${rr(risk ? u / risk : null)}</td><td>${scoreOf(p)}</td>
+      <td class="${cl(u)}" data-u="u${p.id}">${usd(u)}</td><td class="${cl(u)}" data-u="r${p.id}">${rr(risk ? u / risk : null)}</td><td>${scoreOf(p)}</td>
       <td class="jx">${jMode === 'mine' ? `<button data-close="${p.id}"${p.closeReq ? ' disabled' : ''} title="Закрыть позицию по рынку">${p.closeReq ? 'закрывается…' : 'Закрыть'}</button>` : ''}</td>
       <td class="jm2" title="Открыта ${dt(p.time)}"><span>вход ${fp(p.entry)}</span> <span>тейк ${fp(p.tp)}</span> <span>стоп ${fp(p.sl)}</span> <span>$${Math.round(p.qty * p.entry).toLocaleString('ru')}</span> <span>сила ${scoreOf(p)}</span> <span>${dur(now - p.time)}</span></td></tr>`;
   }).join('') || `<tr><td colspan="13" class="mute">Позиций нет${shared || D.on !== false ? '<span class="jw-w"> — бот ждёт подтверждённого сигнала</span>' : ''}. ${idleIn ? idle : ''}</td></tr>`;
+  $('#jopen').querySelectorAll('[data-u]').forEach(x => rollFrom(x, was.get(x.dataset.u)));   // the result of an open position rolls to the new one
   if (!shared && idleIn) $('#jopen td').append($('#bwhy'));
   $('#jcloseAll').classList.toggle('hidden', jMode !== 'mine' || D.open.filter(p => !p.closeReq).length < 2);
   renderClosed();
@@ -587,7 +569,7 @@ $('#mclose').onclick = closeModal;
 $('#mnav').onclick = e => { const b = e.target.closest('[data-mnav]'); if (!b || !cardNav || b.getAttribute('aria-disabled') === 'true') return;
   // a position closed under the open card is no longer in its list: step over it; none left that way — the button is at its end
   const nav = cardNav, d = +b.dataset.mnav; let j = navAt() + d;
-  for (; j >= 0 && j < nav.ids.length; j += d) { nav.go(nav.ids[j]); if (cardNav !== nav) return; }   // another card is open
+  for (; j >= 0 && j < nav.ids.length; j += d) { nav.go(nav.ids[j]); if (cardNav !== nav) { sideIn($('#modal .mgrid'), d); return; } }   // another card is open: it comes from its side
   b.setAttribute('aria-disabled', 'true'); b.title = 'Дальше в этом списке сделок нет';
 };
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };

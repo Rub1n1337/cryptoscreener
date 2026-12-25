@@ -6,6 +6,7 @@ import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
 import {$, glide, dataIn, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, fieldBad, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
+import {relist} from './motion.js';
 import {parseCoins, profToBacktest} from './backtest.js';
 import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
 const { TFMS, clamp } = M;
@@ -739,7 +740,7 @@ function renderBotPanelNow() {
     ? 'Бот сам смотрит на рынок и меняет профиль. Отметьте, какой профиль брать в боковике, а какой — в импульсе.'
     : 'Бот торгует только по выбранному профилю, что бы ни происходило на рынке. Нажмите на профиль, чтобы выбрать его.';
   const auto = BP.mode === 'auto';
-  $('#blist').innerHTML = BP.profiles.map(p => {
+  const cards = BP.profiles.map(p => {
     const isAct = p.id === act.id;
     const roles = auto ? `<div class="roles"><button class="chipb${BP.flat === p.id ? ' on' : ''}" data-role="flat" data-id="${p.id}">${BP.flat === p.id ? '✓ ' : ''}для боковика</button><button class="chipb${BP.impulse === p.id ? ' on' : ''}" data-role="impulse" data-id="${p.id}">${BP.impulse === p.id ? '✓ ' : ''}для импульса</button></div>` : '';
     return `<div class="prof${auto ? '' : ' pick'}${isAct ? ' on' : ''}" data-pick="${p.id}"${auto ? '' : ` role="radio" tabindex="0" aria-checked="${isAct}"`}>
@@ -747,6 +748,8 @@ function renderBotPanelNow() {
       <div class="bpr-t"><div class="bpr-n"><b>${p.name}</b>${isAct ? `<span class="bpr-on${on ? ' live' : ''}">${on ? 'торгует сейчас' : 'выбран'}</span>` : ''}${presetTag(p)}</div>
         <div class="pplain" title="${profSummary(p)}">${profPlain(p)}</div>${roles}</div>
       <div class="pa"><button data-pb="${p.id}" title="Перенести настройки профиля в бэктест и проверить их на истории">В бэктест</button><button data-pe="${p.id}">Изменить</button><button class="bpr-i" data-ps="${p.id}" title="Поделиться: скопировать ссылку на этот профиль" aria-label="Поделиться профилем ${p.name}"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg></button><button class="bpr-i" data-pd="${p.id}"${BP.profiles.length < 2 ? ' disabled title="Единственный профиль удалить нельзя"' : ' title="Удалить профиль"'} aria-label="Удалить профиль ${p.name}"><svg class="i" aria-hidden="true"><use href="#i-bin"/></svg></button></div></div>`; }).join('');
+  // the same cards are left as they are: the server's answer to a deleted profile cut its motion short
+  const list = $('#blist'); if (list._html !== cards) { list._html = cards; list.innerHTML = cards; }
 }
 // a value the form has no option for (the backtest's «≥ 12%», a profile from a link) gets one of its own: the field came out
 // empty and «Сохранить» quietly put «любая» or 0 in its place (21.12)
@@ -1202,7 +1205,7 @@ $('#blist').onclick = async e => {
       text:`Сделки в журнале останутся.${inUse ? ` Бот сейчас использует этот профиль — вместо него возьмёт «${next.name}».` : ''}`}))) return;
     const rest = BP.profiles.filter(x => x.id !== p.id); if (!rest.length) return;   // another tab deleted the others while the question was open
     const at = BP.profiles.findIndex(x => x.id === p.id), had = ['active', 'flat', 'impulse'].filter(k => BP[k] === p.id), heir = (rest.find(x => x.id === next.id) || rest[0]).id;
-    const show = () => { saveBP(); renderBotPanel(); if (!$('#journal').classList.contains('hidden')) renderJournal(); syncServerBot(); };
+    const show = () => { saveBP(); relist($('#blist'), 'data-pick', renderBotPanel); if (!$('#journal').classList.contains('hidden')) renderJournal(); syncServerBot(); };
     BP.profiles = rest;
     for (const k of had) BP[k] = heir;
     show();
