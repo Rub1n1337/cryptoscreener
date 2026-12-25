@@ -183,7 +183,7 @@ function setTool(t) {
 function toolAct(z, btn) {
   const p = act();
   if (z === 'undo') undo(); if (z === 'redo') redo();
-  if (z === 'clear') { if (!drw(p.sym).length) { K.toast('Построений нет', `На ${K.base(p.sym)} нечего убирать.`, 'info'); return; } const was = drw(p.sym).slice(); mutate(p.sym, a => a.length = 0); K.toast('Построения убраны', '', 'info', () => putBack(p.sym, was), 5000, 'Вернуть'); }
+  if (z === 'clear') { if (!drw(p.sym).length) { K.toast('Построений нет', `На ${K.base(p.sym)} нечего убирать.`, 'info'); return; } const was = drw(p.sym).slice(); mutate(p.sym, a => a.length = 0); K.toast('Построения убраны', '', 'info', () => putBack(p.sym, was), 5000, 'Вернуть', false); }
   if (z === 'mag') setPref('mag', !prefs.mag);
   if (z === 'hide') setPref('hide', !prefs.hide);
   if (z === 'snap') snapshot();
@@ -515,9 +515,9 @@ const putBack = (sym, list) => mutate(sym, a => { for (const o of list) if (!a.s
 function delObj() {
   const {p, edit} = noteDraft || {}; if (!edit) return;
   const sym = p.sym;
-  if (edit.type === 'level') { setLevels(p.sym, lvOf(p.sym).filter(v => v !== edit.p)); closePop(); noteDraft = null; K.toast(`Уровень ${K.fp(edit.p)} удалён`, '', 'info', () => { const L = lvOf(sym); if (!L.includes(edit.p)) setLevels(sym, [...L, edit.p]); }, 5000, 'Вернуть'); return; }
+  if (edit.type === 'level') { setLevels(p.sym, lvOf(p.sym).filter(v => v !== edit.p)); closePop(); noteDraft = null; K.toast(`Уровень ${K.fp(edit.p)} удалён`, '', 'info', () => { const L = lvOf(sym); if (!L.includes(edit.p)) setLevels(sym, [...L, edit.p]); }, 5000, 'Вернуть', false); return; }
   mutate(p.sym, a => { const i = a.indexOf(edit); if (i >= 0) a.splice(i, 1); }); closePop(); noteDraft = null;
-  K.toast({note:'Заметка удалена', frvp:'Профиль участка удалён', fib:'Уровни Фибоначчи удалены', raff:'Канал Раффа удалён', trend:'Трендовая линия удалена', ray:'Луч удалён', rect:'Прямоугольник удалён'}[edit.type] || 'VWAP удалён', '', 'info', () => putBack(sym, [edit]), 5000, 'Вернуть');
+  K.toast({note:'Заметка удалена', frvp:'Профиль участка удалён', fib:'Уровни Фибоначчи удалены', raff:'Канал Раффа удалён', trend:'Трендовая линия удалена', ray:'Луч удалён', rect:'Прямоугольник удалён'}[edit.type] || 'VWAP удалён', '', 'info', () => putBack(sym, [edit]), 5000, 'Вернуть', false);
 }
 function wirePop() {
   const pop = $('#bPop');

@@ -102,7 +102,9 @@ const coinList = syms => { const L = [...new Set(syms)].map(base); return L.leng
 // in-app toasts (canvas «Окна и сообщения»): kind = ok | bad | warn (gold: a signal, a trade, a warning) | info. onClick runs by the word
 // on the right only (act), a press elsewhere closes the message. It stays while the pointer is on the stack; a failure stays
 // until it is closed or something succeeds after it
-function toast(title, body = '', kind = 'info', onClick, ms = 5000, act = onClick ? 'Открыть' : '') {
+// undo (owner 25.12, п. 28): a «Вернуть» shows the time left as a line that runs out, and Ctrl+Z presses it; false — the charts' own
+// Ctrl+Z takes that step back (beta.js)
+function toast(title, body = '', kind = 'info', onClick, ms = 5000, act = onClick ? 'Открыть' : '', undo = act === 'Вернуть') {
   // the same message twice at once is noise: keep the one already on screen
   const key = title + '\n' + body;
   const dup = [...$('#toasts').children].find(t => t.dataset.key === key && !t.classList.contains('out'));
@@ -111,7 +113,7 @@ function toast(title, body = '', kind = 'info', onClick, ms = 5000, act = onClic
   const el = document.createElement('div');
   el.dataset.key = key;
   el.className = 'toast ' + kind;
-  el.innerHTML = `<i class="t-d"></i><div class="t-b"><b>${plainHtml(title)}</b>${body ? `<div class="mute">${moneyHtml(oneStyle(body))}</div>` : ''}</div>${act ? `<button class="t-act">${plainHtml(act)}</button>` : ''}${kind === 'bad' ? '<button class="t-x" aria-label="Закрыть сообщение">Закрыть</button>' : ''}`;
+  el.innerHTML = `<i class="t-d"></i><div class="t-b"><b>${plainHtml(title)}</b>${body ? `<div class="mute">${moneyHtml(oneStyle(body))}</div>` : ''}</div>${act ? `<button class="t-act"${undo ? ' aria-keyshortcuts="Control+Z" title="Ctrl+Z"' : ''}>${plainHtml(act)}</button>` : ''}${kind === 'bad' ? '<button class="t-x" aria-label="Закрыть сообщение">Закрыть</button>' : ''}`;
   const box = $('#toasts'), kill = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 200); };
   /** @type {any} */ (el).kill = kill;
   el.onclick = e => { const go = /** @type {Element} */ (e.target).closest('.t-act') && !el.classList.contains('out'); kill(); if (go) onClick?.(); };
@@ -121,9 +123,25 @@ function toast(title, body = '', kind = 'info', onClick, ms = 5000, act = onClic
   // the oldest goes first, a failure last
   while (box.children.length > 4) ([...box.children].reverse().find(t => !t.classList.contains('bad') && t !== el) || box.lastChild).remove();
   const held = () => matchMedia('(hover:hover)').matches && box.matches(':hover') || el.contains(document.activeElement);
+  if (act === 'Вернуть') {   // the line is the clock itself: it stands while the message is held, and the message goes with its end
+    if (undo) el.dataset.undo = '';
+    const bar = document.createElement('i'), off = new AbortController(); bar.className = 't-left'; bar.setAttribute('aria-hidden', 'true'); el.append(bar);
+    const run = bar.animate({transform:['scaleX(1)', 'scaleX(0)']}, {duration:ms, easing:noMotion.matches ? 'steps(10)' : 'linear', fill:'forwards'});
+    const sync = () => { if (!el.isConnected || el.classList.contains('out')) off.abort(); else if (run.playState !== 'finished') held() ? run.pause() : run.play(); };
+    run.onfinish = () => { off.abort(); kill(); };
+    for (const k of ['pointerenter', 'pointerleave']) box.addEventListener(k, sync, {signal:off.signal});
+    for (const k of ['focusin', 'focusout']) el.addEventListener(k, () => setTimeout(sync), {signal:off.signal});
+    sync(); return;
+  }
   const due = () => held() ? setTimeout(due, 1200) : kill();
   if (kind !== 'bad') setTimeout(due, ms);
 }
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.repeat || e.code !== 'KeyZ') return;
+  const t = /** @type {HTMLElement} */ (e.target), b = /** @type {HTMLElement | null} */ ($('#toasts')?.querySelector('.toast[data-undo]:not(.out) .t-act'));
+  if (!b || t.closest?.('textarea,[contenteditable],input:not([type=checkbox],[type=radio],[type=range])')) return;   // in a field it takes back the typing
+  e.preventDefault(); e.stopImmediatePropagation(); b.click();
+}, true);
 
 const BASES = ['https://data-api.binance.vision', 'https://api.binance.com'];
 // the first load longer than this: the placeholders stay and a line says what is awaited (canvas «Загрузка», 15.12)
