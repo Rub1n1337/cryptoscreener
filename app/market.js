@@ -520,6 +520,17 @@ function setTab(t) {
 const bigUsd = v => !isFinite(v) ? '—' : '$' + (v >= 1e9 ? (v / 1e9).toFixed(1) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : v.toFixed(0));
 // the table's price as on the canvas: a faint «$», thousands apart («$64 922»)
 const pxHtml = p => { const s = fp(p); return s[0] === '$' ? '<span class="cur">$</span>' + s.slice(1).replace(/^\d{4,}/, d => d.replace(/\B(?=(\d{3})+$)/g, ' ')) : s; };
+// the way of the price: the closes of the last SPK_N candles as one quiet line (owner 25.12, п. 23). The scan already holds the candles;
+// drawn once for each set of them
+const SPK_N = 30, spkOf = new WeakMap();
+function spark(sym) {
+  const K = cache[sym]; if (!K || K.length < 5) return '';
+  let h = spkOf.get(K); if (h) return h;
+  const c = K.slice(-SPK_N).map(k => +k[4]), mn = Math.min(...c), mx = Math.max(...c), H = 16;
+  h = `<svg class="spk" viewBox="0 0 48 ${H}" aria-hidden="true"><path d="M${c.map((v, i) => `${(1 + i / (c.length - 1) * 46).toFixed(1)},${(mx > mn ? 1 + (mx - v) / (mx - mn) * (H - 2) : H / 2).toFixed(1)}`).join('L')}"/></svg>`;
+  spkOf.set(K, h); return h;
+}
+const chHtml = r => isFinite(r.ch) ? `<span class="${r.ch > 0 ? 'ch-u' : r.ch < 0 ? 'ch-d' : ''}">${(r.ch > 0 ? '+' : r.ch < 0 ? '−' : '') + Math.abs(r.ch).toFixed(1)}%</span>` : '—';
 // one cell per column; data-l names it in the phone's two-line row
 function cell(c, r) {
   if (c === 'pB') return `<td class="num" data-l="диапазон">${gauge(r.pB)}</td>`;
@@ -537,7 +548,7 @@ function cell(c, r) {
   }
   if (c === 'vol') return `<td class="num" data-l="объём" style="color:${r.volZ >= 1 ? 'var(--acc)' : r.volZ <= -1 ? 'var(--faint)' : 'inherit'}" title="z объёма ${r.volZ.toFixed(2)}">${r.volX != null ? '×' + r.volX.toFixed(2) : '—'}</td>`;
   if (c === 'qv') return `<td class="num mute" data-l="за 24ч">${bigUsd(r.qv)}</td>`;
-  if (c === 'ch') return `<td class="num mute" data-l="24ч">${isFinite(r.ch) ? `<span class="${r.ch > 0 ? 'ch-u' : r.ch < 0 ? 'ch-d' : ''}">${(r.ch > 0 ? '+' : r.ch < 0 ? '−' : '') + Math.abs(r.ch).toFixed(1)}%</span>` : '—'}</td>`;
+  if (c === 'ch') return `<td class="num mute" data-l="24ч">${chHtml(r)}</td>`;
   return '<td></td>';
 }
 // a new set of rows goes in cell by cell: an unchanged row and an unchanged cell stay the same nodes (a tick changes the price
@@ -596,10 +607,10 @@ function renderTableNow() {
     if (pos.size) { list.sort((a, b) => (pos.get(a.sym) ?? 1e9) - (pos.get(b.sym) ?? 1e9)); resortDue = true; }
   }
   document.querySelectorAll('#mhead th').forEach(th => { const on = th.dataset.s === sortKey; th.classList.toggle('sorted', on); th.dataset.dir = on ? (sortDir > 0 ? 'asc' : 'desc') : ''; th.setAttribute('aria-sort', on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
-  const cols = TABS[tabNow()].cols;
+  const cols = TABS[tabNow()].cols, day = !cols.includes('ch');   // the other two tabs have a column for the day's change
   const html = list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
-    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px ${tickCls(r.sym, r.price)}">${pxHtml(r.price)}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
+    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px${day ? ' px2' : ''} ${tickCls(r.sym, r.price)}">${spark(r.sym)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
   if ($('#tb tr.sk')) dataIn($('#tb'));
   const full = !!$('#tb tr.row'); html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
   if (!html && full) dataIn($('#tb td'));   // the last row gone (the last favourite, a filter): the words in its place come up softly, once

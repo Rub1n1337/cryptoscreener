@@ -3,7 +3,7 @@
 // called by the page at the same place as before. The journals themselves (J, SJ, SB_MINE), closing by hand and the reset are with
 // the bot, app/bot.js; the page hands them over in start(): an import here would close a circle (bot.js imports this module).
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, noMotion, dataIn, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop} from './core.js';
+import {$, noMotion, dataIn, SLOW_MS, SLOW_TXT, netErr, firstShow, TFL, isPhone, keepFocus, PC, fp, usd, rr, cl, dt, dur, pair, tfOf, coin, money, curH, plural, METHOD_NAME, api, winOpen, winClosed, winTop, load, save} from './core.js';
 import './account.js';   // the closed trades' saved sort (sr_jsort, read in start()) comes after the profile's values are there
 import {renderChart, hoverIndex, viewRange, perFrame, attachZoom, barAt} from './chart.js';
 import {tradesPanel, sheetShow, sheetHide} from './trades.js';
@@ -40,11 +40,12 @@ const balH = v => { const [a, c] = money(v).split('.'); return curH('$' + a) + (
 const EQ = new Map(), EQH = {key:null, t:null, sticky:false};
 // the backtest adds (canvas «Бэктест»): band {t, lo, hi} — where most random-entry runs held their balance; cut — where the held-out
 // part starts. Its scale takes the band in
-function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
+// from: the journal shows a week or a month (balOver): the line starts at that moment, D.start is the balance then
+function equityChart(D, tEnd, key = 'j', {band = null, cut = null, from = null} = {}) {
   const cl2 = [...D.closed].sort((a, b) => a.tclose - b.tclose);
-  if (!cl2.length) { EQ.delete(key); return ''; }   // «Сделок пока нет» is said once, in the list (the board; owner 23.12)
+  if (!cl2.length && from == null) { EQ.delete(key); return ''; }   // «Сделок пока нет» is said once, in the list (the board; owner 23.12)
   // a phone's journal keeps 4 % after «now»: the last point and its balance stand clear of the edge (JournalPhone)
-  const t0 = Math.min(...cl2.map(x => x.time)), tL = tEnd ?? Date.now(), t1 = key === 'j' && isPhone() ? tL + (tL - t0) * .04 : tL;
+  const t0 = from ?? Math.min(...cl2.map(x => x.time)), tL = tEnd ?? Date.now(), t1 = key === 'j' && isPhone() ? tL + (tL - t0) * .04 : tL;
   const pts = [{t:t0, b:baseOf(D), dd:0}]; let b = baseOf(D);
   for (const x of cl2) { b += x.pnl; pts.push({t:x.tclose, b, x}); }
   // the deepest fall from a peak, measured as M.journalStats measures «Макс. просадка» (same order, same sums, so the band
@@ -62,17 +63,17 @@ function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
   const pad = (mx - mn) * 0.18 || Math.max(1, mx * 0.002), j = key === 'j';
   mn -= pad * 0.5; mx += pad * (isPhone() ? 2 : 1);   // room at the top for its one line of words (canvas: 26 px of 190, 14 at the foot)
   const W = 1000, H = 150, X = t => (t - t0) / Math.max(1, t1 - t0) * W, Y = v => (mx - v) / (mx - mn) * H, f = v => v.toFixed(1);
-  EQ.set(key, {pts, t0, t1, mn, mx, start:D.start, live:!tEnd});
+  EQ.set(key, {pts, t0, t1, mn, mx, start:D.start, live:!tEnd, from});
   // as on the canvases «Журнал» and «Бэктест»: one plain line from close to close, the start dashed, the deepest drawdown a pale
   // band, both named in one line at the top (the backtest: on a phone only, app.css); the point under the pointer — eqShow
   const ln = 'M' + pts.map(p => `${f(X(p.t))},${f(Y(p.b))}`).join(' L'), a = X(pts[ddPk].t), c = X(pts[ddTr].t), p = (dd * 100).toFixed(1);
   const rnd = band ? `<path class="jq-rnd" d="M${band.t.map((t, i) => `${f(X(t))},${f(Y(band.hi[i]))}`).join(' L')} L${band.t.map((t, i) => `${f(X(t))},${f(Y(band.lo[i]))}`).reverse().join(' L')} Z"/>` : '';
-  const ph = j && isPhone() ? eqWords(D, pts, t0, t1, X, Y, H) : '';
+  const ph = j && isPhone() ? eqWords(D, pts, t0, t1, X, Y, H, from != null) : '';
   return `<div class="hchart jq${ph ? ' jq-ph' : ''}" data-eq="${key}"${firstShow(j ? 'eq-j' : `eq-bt-${tEnd}-${cl2.length}`)} tabindex="0" role="group" aria-label="График баланса по закрытым сделкам: старт $${money(D.start)}, ${tEnd ? 'в конце' : 'сейчас'} $${money(b)}${dd >= 0.0005 ? `, макс. просадка ${p}%` : ''}. Стрелки влево и вправо — по сделкам">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${rnd}${j ? '' : `<path class="jq-ar" d="${ln} L${f(X(tL))},${H} L0,${H} Z"/>`}${dd >= 0.0005 ? `<rect class="jq-dd" x="${f(a)}" y="0" width="${f(Math.max(3, c - a))}" height="${H}"/>` : ''}
       <line class="jq-st" x1="0" x2="${W}" y1="${f(Y(D.start))}" y2="${f(Y(D.start))}" vector-effect="non-scaling-stroke"/><path class="jq-ln jq-gh" d="${ln}" vector-effect="non-scaling-stroke"/>${cut != null && cut > t0 && cut < t1 ? `<line class="jq-cut" x1="${f(X(cut))}" x2="${f(X(cut))}" y1="0" y2="${H}" vector-effect="non-scaling-stroke"/>` : ''}</svg>
       <svg class="jq-top" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="jq-ln" d="${ln}" vector-effect="non-scaling-stroke"/></svg>
-      <span class="jq-t">старт ${bal0(D.start)}${dd >= 0.0005 ? ` · макс. просадка −${p}%<span> подсвечена</span>` : ''}</span>
+      <span class="jq-t">${from == null ? 'старт' : 'в начале'} ${bal0(D.start)}${dd >= 0.0005 ? ` · макс. просадка −${p}%<span> подсвечена</span>` : ''}</span>
       ${ph}${cut != null && cut > t0 && cut < t1 ? `<span class="jq-ct" style="left:${f(X(cut) / 10)}%">отложенный</span>` : ''}
       <span class="hcross" hidden></span><span class="hdot" hidden></span><div class="htip" hidden></div><span class="sr" aria-live="polite"></span></div>
     <div class="haxis"><span>${dt(t0)}</span><span>${dt((t0 + t1) / 2)}</span><span>${tEnd ? dt(t1) : 'сейчас'}</span></div>`;
@@ -82,7 +83,7 @@ function equityChart(D, tEnd, key = 'j', {band = null, cut = null} = {}) {
 const MON3 = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 // the page's width comes from an observer: asked in the middle of drawing, it made the browser lay out the half-drawn journal
 let docW = 0; new ResizeObserver(e => { docW = Math.round(e[0].contentRect.width); }).observe(document.documentElement);
-function eqWords(D, pts, t0, t1, X, Y, H) {
+function eqWords(D, pts, t0, t1, X, Y, H, first0) {
   const x = t => X(t) / 10, y = b => Y(b) / H * 128, last = pts[pts.length - 1], lo = pts.reduce((m, p) => p.b < m.b ? p : m), ys = y(D.start), yl = y(last.b), yn = y(lo.b);
   const at = (c, l, t, s) => `<span class="jq-w ${c}" style="left:${l.toFixed(1)}%;top:${t.toFixed(1)}px">${s}</span>`, d0 = new Date(t0), ticks = [];
   for (let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); +m < t1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) { const p = x(+m); if (p > (ticks.at(-1)?.[0] ?? 0) + 14 && p < 80) ticks.push([p, MON3[m.getMonth()]]); }
@@ -101,7 +102,7 @@ function eqWords(D, pts, t0, t1, X, Y, H) {
   const sNow = '$' + Math.round(last.b).toLocaleString('ru'), nx = x(last.t), ny = yl < 18 ? yl + 6 : yl - 20; used.push([nx / 100 * PW + 4 - cw(sNow), ny, cw(sNow)]);
   const sLo = 'мин $' + Math.round(lo.b).toLocaleString('ru'), lx = x(lo.t) / 100 * PW, lw = cw(sLo), mid = clamp(lx - lw / 2, 2, PW - lw - 2);
   const ln = low && last.t - lo.t >= (t1 - t0) * .02 ? put(lw, [yn + 5, yn - 20], [mid, clamp(lx + 6, 2, PW - lw - 2), clamp(lx - lw - 6, 2, PW - lw - 2)]) : null;
-  const sSt = 'старт ' + bal0(D.start), st = put(cw(sSt), [ys - 17, ys + 4], Array.from({length:Math.ceil(PW / 8)}, (_, i) => 6 + i * 8)) || [6 / PW * 100, ys < 18 ? ys + 4 : ys - 17];
+  const sSt = (first0 ? 'было ' : 'старт ') + bal0(D.start), st = put(cw(sSt), [ys - 17, ys + 4], Array.from({length:Math.ceil(PW / 8)}, (_, i) => 6 + i * 8)) || [6 / PW * 100, ys < 18 ? ys + 4 : ys - 17];
   return `${at('st', ...st, sSt)}${low ? at('lo', x(lo.t), yn, '') + (ln ? at('ln', ...ln, sLo) : '') : ''}`
     + `${at('no', x(last.t), yl, '')}${at('nl', nx, ny, sNow)}<span class="jq-ax"><i style="left:0">${first}</i>${ticks.filter((_, i) => !(i % step)).map(([p, s]) => `<i style="left:${p.toFixed(1)}%">${s}</i>`).join('')}<i>сегодня</i></span>`;
 }
@@ -135,6 +136,15 @@ function rollBal(hv, v, still = false) {
 // the pointer along the balance; the note is of one size with the same rows for every point, stands beside the line and goes with it, on
 // its other side near the right edge; its height on the chart is chosen once, off the balance. The words are the nearest close's; say: also
 // read out (keyboard) — on every mouse move a screen reader would never stop talking. t: the pointer's moment, without it — the point's own
+// The closes hold the point a little (owner 25.12: «появился пустой ход»): nearer than PULL to one, at most half the way to the next, the
+// point lies closer to it than the pointer, by the cube; no step anywhere, and between far closes it goes freely
+const PULL = 26;
+function eqPull(E, i, x, W) {
+  const P = E.pts, X = q => (q.t - E.t0) / Math.max(1, E.t1 - E.t0) * W, c = X(P[i]), d = x - c, s = Math.sign(d); if (!s) return x;
+  let j = i + s; while (P[j] && Math.abs(X(P[j]) - c) < .01) j += s;
+  const r = Math.min(PULL, P[j] ? Math.abs(X(P[j]) - c) / 2 : PULL);
+  return Math.abs(d) < r ? c + d * (d / r) ** 2 : x;
+}
 const EQM = new WeakMap();   // chart → {x: where the line is, to, off: the note from it, side, w, h, i}
 function eqShow(el, i, say = false, t = null, still = false) {
   const E = EQ.get(el.dataset.eq); if (!E) return;
@@ -146,20 +156,20 @@ function eqShow(el, i, say = false, t = null, still = false) {
     clearTimeout(m?.off0); m = {W, H:el.querySelector('svg').clientHeight || el.clientHeight, i:-1}; EQM.set(el, m);
     m.nar = W < 460; m.w = m.nar ? Math.min(164, Math.floor(W / 2) - 20) : 214;
     tip.className = 'htip' + (m.nar ? ' nar' : '') + (still ? ' still' : ''); tip.style.width = m.w + 'px';
-    tip.innerHTML = `<div><span class="tk"></span><b class="rl"></b></div><div><span>от старта</span><span class="rl"></span></div>${m.nar ? '' : '<div><span>от пика</span><span class="rl"></span></div>'}<div><span class="tk"></span><span class="rl"></span></div>`;
+    tip.innerHTML = `<div><span class="tk"></span><b class="rl"></b></div><div><span>${E.from == null ? 'от старта' : 'за срок'}</span><span class="rl"></span></div>${m.nar ? '' : '<div><span>от пика</span><span class="rl"></span></div>'}<div><span class="tk"></span><span class="rl"></span></div>`;
     for (const s of ['.hcross', '.hdot', '.htip']) el.querySelector(s).hidden = false;
     // the note's place in height: at the foot, or at the top when the balance runs lower where the note lies over it (left of the line, the right part)
     const P = E.pts.filter(q => (q.t - E.t0) / Math.max(1, E.t1 - E.t0) * W > W - 2 * m.w), mid = P.reduce((a, q) => a + (E.mx - q.b) / (E.mx - E.mn), 0) / Math.max(1, P.length);
     tip.classList.toggle('up', mid > .5);
     const top = el.querySelector('.jq-top'); if (top) { top.style.transition = ''; el.classList.add('peek'); }
   }
-  m.W = W; m.to = (at - E.t0) / Math.max(1, E.t1 - E.t0) * W;
+  m.W = W; m.to = eqPull(E, i, (at - E.t0) / Math.max(1, E.t1 - E.t0) * W, W);
   const fitR = q => m.to + 14 + m.w <= W - 4 - q, fitL = m.to - 14 - m.w >= 4;
   if (fresh) m.side = fitR(0) || !fitL ? 1 : -1; else if (m.side > 0 ? !fitR(0) && fitL : fitR(40) || !fitL && fitR(0)) m.side *= -1;
   if (fresh || noMotion.matches) { m.x = m.to; m.off = m.side > 0 ? 14 : -14 - m.w; }
   if (m.i !== i) {
     m.i = i; const tr = p.x, d = new Date(p.t), R = tip.querySelectorAll('.rl'), K = tip.querySelectorAll('.tk'), pct = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
-    const day = i === 0 ? 'старт' : p.end ? (E.live ? 'сейчас' : 'конец') : E.live ? d.toLocaleDateString('ru', {day:'numeric', month:'short'}).replace('.', '') : m.nar ? d.toLocaleDateString('ru', {day:'2-digit', month:'2-digit', year:'2-digit'}) : d.toLocaleDateString('ru', {day:'numeric', month:'short', year:'numeric'}).replace(' г.', '').replace('.', '');
+    const day = i === 0 && E.from == null ? 'старт' : p.end ? (E.live ? 'сейчас' : 'конец') : E.live ? d.toLocaleDateString('ru', {day:'numeric', month:'short'}).replace('.', '') : m.nar ? d.toLocaleDateString('ru', {day:'2-digit', month:'2-digit', year:'2-digit'}) : d.toLocaleDateString('ru', {day:'numeric', month:'short', year:'numeric'}).replace(' г.', '').replace('.', '');
     const pnl = R[R.length - 1];
     K[0].textContent = day; R[0].textContent = m.nar ? bal0(p.b) : '$' + money(p.b); R[1].textContent = pct(p.b / E.start - 1); if (!m.nar) R[2].textContent = (p.dd >= .0005 ? '−' + (p.dd * 100).toFixed(1) + '%' : '0.0%');
     K[1].textContent = tr ? `${pair(tr.sym).split('/')[0]}${m.w < 150 ? '' : ' ' + tr.side}${m.nar ? '' : ' · ' + (tr.reason || '—')}` : 'без сделки'; pnl.textContent = tr ? usd(tr.pnl) : '—'; pnl.className = 'rl ' + (tr ? cl(tr.pnl) : '');
@@ -242,7 +252,11 @@ function journalInsight(D, st) {
   }
   return txt ? `<div class="insight"><svg class="i"><use href="#i-info"/></svg><span>${txt}</span></div>` : '';
 }
-function renderJournal() { const r = keepFocus(renderJournalNow); eqRestore('j'); return r; }
+function renderJournal() {
+  const at = document.activeElement, r = keepFocus(renderJournalNow);
+  if (at instanceof HTMLElement && at !== document.activeElement && perEl?.contains(at)) at.focus({preventScroll:true});   // the same node put into the new drawing: keepFocus sees it in its place
+  eqRestore('j'); return r;
+}
 // no journal yet (canvas «Сделки: загрузка и пустые экраны»): its labels stand, what is on the way shimmers in its own place; a failed
 // request is said with «Повторить» (main.js), the next poll tries by itself too. Drawn once per state: a redraw would restart the wave
 let slowT = 0;
@@ -261,6 +275,33 @@ function waitJournal(shared, err) {
     if (!err) slowT = setTimeout(() => { const el = $('#jclosed .jslow td'); if (el) el.textContent = 'Дольше обычного. Ждём ответ сервера…'; }, SLOW_MS);
   }
   if (!shared) $('#jcards .htop').append($('#bhero'));
+}
+// the balance chart's period (owner 25.12, п. 25): a week, a month or everything; the numbers under the chart are of the same period.
+// The switch is one node put into each new drawing, so its choice can glide (app/motion.js) and the keyboard stays on it
+const PER = {w:[7, 'Неделя', 'за неделю'], m:[30, 'Месяц', 'за месяц'], all:[0, 'Всё', '']};
+let jper = 'all', perEl = /** @type {HTMLElement | null} */ (null);
+function balOver(D) {
+  const now = Date.now(), first = Math.min(...D.closed.map(x => x.time)), has = Object.keys(PER).filter(k => !PER[k][0] || now - first > PER[k][0] * 864e5), k = has.includes(jper) ? jper : 'all';
+  if (k === 'all') return {k, has, D, from:null};
+  const from = now - PER[k][0] * 864e5, closed = D.closed.filter(x => x.tclose >= from), start = baseOf(D) + D.closed.reduce((s, x) => x.tclose < from ? s + x.pnl : s, 0);
+  return {k, has, D:{...D, start, cut:null, closed}, from};
+}
+function perRow(P) {
+  if (P.has.length < 2) return null;
+  if (!perEl) {
+    perEl = document.createElement('div'); perEl.id = 'jper'; perEl.className = 'seg'; perEl.setAttribute('role', 'group'); perEl.setAttribute('aria-label', 'Срок графика и чисел под ним');
+    perEl.onclick = e => { const b = e.target instanceof Element && e.target.closest('button'); if (!(b instanceof HTMLElement) || b.dataset.per === jper) return; jper = b.dataset.per; save('sr_jper', jper); renderJournal(); b.focus({preventScroll:true}); };
+  }
+  if (perEl.dataset.has !== P.has.join()) { perEl.dataset.has = P.has.join(); perEl.innerHTML = P.has.map(k => `<button class="tab" data-per="${k}">${PER[k][1]}</button>`).join(''); }
+  perEl.querySelectorAll('button').forEach(b => { const on = b.dataset.per === P.k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  return perEl;
+}
+// where the price stands between the stop (left) and the take (right), for a long and a short alike; the mark — the entry (owner 25.12, п. 24)
+function posBar(p, last, u) {
+  const at = v => clamp((v - p.sl) / (p.tp - p.sl), 0, 1) * 100, e = at(p.entry), c = at(last), far = v => Math.abs(v / last - 1) * 100;
+  if (!isFinite(e) || !isFinite(c)) return '';
+  const t = `До стопа ${far(p.sl).toFixed(1)}%, до тейка ${far(p.tp).toFixed(1)}%`;
+  return `<span class="pb ${u < 0 ? 'neg' : 'pos'}" role="img" aria-label="${t}" title="${t}"><i class="pb-f" style="left:${Math.min(e, c).toFixed(1)}%;width:${Math.abs(c - e).toFixed(1)}%"></i><i class="pb-e" style="left:${e.toFixed(1)}%"></i><i class="pb-c" style="left:${c.toFixed(1)}%"></i></span>`;
 }
 function renderJournalNow() {
   const {renderServer, profSet, activeProfile, sharedNoEdge, sharedIdle, sharedProf, profPlain, profSummary, liveTag, tickLive, openPnl} = hooks;
@@ -283,6 +324,7 @@ function renderJournalNow() {
     if (ph) { $('#jopenP').after(mine); $('#journal').append(srv); (shared ? $('#jclosedP') : $('#jopenP')).after($('#jdesc')); } else { $('#pimp').before(srv); $('#jcards').after($('#jdesc')); $('#journal').append(mine); } }
   if (!D) { waitJournal(shared, hooks.loadErr()); return; }
   const st = M.journalStats(baseOf(D), D.closed);
+  const P = balOver(D), sp = P.from == null ? st : M.journalStats(P.D.start, P.D.closed), span = P.from == null ? 'за всё время' : PER[P.k][2];   // st — all of it, sp — the chart's period
   // v4 (wave 7): the answer first — the balance, and beside it, at the same level and weight, that the shared bot's rules have no
   // edge; not a banner above the answer, not hidden under it. A phone stacks them: the balance, then the warning
   const noEdge = !(shared && sharedNoEdge()) ? '' : ph ? `<button class="hne" data-jwhy aria-haspopup="dialog"><b>У правил этого бота нет преимущества: три года в минусе на честной проверке.</b><svg class="i go-i" aria-hidden="true"><use href="#i-next"/></svg></button>` : `<div class="banner warn noedge hne"><svg class="i"><use href="#i-warn"/></svg><div class="hne-b"><b>У правил этого бота не найдено преимущества</b>
@@ -321,16 +363,18 @@ function renderJournalNow() {
          </div>
          ${noEdge}
        </div>
-       ${equityChart(D)}
+       ${equityChart(P.D, undefined, 'j', {from:P.from})}
+       ${P.has.length > 1 ? `<div class="jper"><span>${P.from == null ? '' : sp.n ? `<b class="num ${cl(sp.net)}">${usd(sp.net)}</b> · ${sp.net >= 0 ? '+' : '−'}${Math.abs(sp.net / P.D.start * 100).toFixed(2)}% ${span} · ${sp.n} ${plural(sp.n, ['сделка', 'сделки', 'сделок'])}` : `${span} сделок не было`}</span></div>` : ''}
      </div>
      ${st.n ? `<div class="statrow">
-       ${card('Сделок', st.n.toLocaleString('ru') + (more ? '+' : ''), `открыто ${D.open.length} из ${slots}`, '', (cutN ? `Всего закрыто ${st.n + cutN}, в браузере хранятся последние ${JMAX}. ` : more ? `Показаны последние ${st.n}: числа ниже графика — по ним, баланс и итог — по всем. ` : '') + 'Сколько сделок закрыто за всё время и сколько позиций открыто сейчас из возможных')}
-       ${card('Винрейт', st.wr == null ? '—' : st.wr.toFixed(0) + '%', `${st.win} в плюс · ${st.loss} в минус`, '', 'Доля прибыльных сделок')}
-       ${card(ph ? 'Средний' : 'Средний результат', rr(st.expR) + trend, other ? `у общего бота ${rr(other.expR)}` : 'на сделку', cl(st.expR), lately + 'Средний итог сделки в R после комиссий. R — риск одной сделки: сумма, которую она теряет, если сработал стоп; +1R — заработали столько же. Больше 0 — у стратегии есть преимущество. Главная цифра журнала')}
-       ${card('Profit factor', st.pf == null ? '—' : st.pf.toFixed(2), 'прибыли / убытки', '', 'Сумма прибылей, делённая на сумму убытков. Больше 1 — в плюсе')}
-       ${card(ph ? 'Комиссии' : 'Комиссии и заём', usd(-st.fees), `до них ${usd(st.gross)}`, '', 'Сколько забрала биржа: комиссия и проценты за заём под шорты и плечо. Если это больше прибыли до них — стратегия работает на биржу')}
-       ${card('Просадка', st.maxDD.toFixed(1) + '%', 'максимальная', '', `Наибольший баланс — $${money(peakOf(D))}. ` + 'Самое большое падение баланса от предыдущего пика, а не от старта. На графике баланса оно подсвечено')}
+       ${card('Сделок', sp.n.toLocaleString('ru') + (more && P.from == null ? '+' : ''), `открыто ${D.open.length} из ${slots}`, '', (cutN ? `Всего закрыто ${st.n + cutN}, в браузере хранятся последние ${JMAX}. ` : more ? `Показаны последние ${st.n}: числа ниже графика — по ним, баланс и итог — по всем. ` : '') + `Сколько сделок закрыто ${span} и сколько позиций открыто сейчас из возможных`)}
+       ${card('Винрейт', sp.wr == null ? '—' : sp.wr.toFixed(0) + '%', `${sp.win} в плюс · ${sp.loss} в минус`, '', 'Доля прибыльных сделок')}
+       ${card(ph ? 'Средний' : 'Средний результат', rr(sp.expR) + (P.from == null ? trend : ''), other ? `у общего бота ${rr(other.expR)}` : 'на сделку', cl(sp.expR), lately + 'Средний итог сделки в R после комиссий. R — риск одной сделки: сумма, которую она теряет, если сработал стоп; +1R — заработали столько же. Больше 0 — у стратегии есть преимущество. Главная цифра журнала')}
+       ${card('Profit factor', sp.pf == null ? '—' : sp.pf.toFixed(2), 'прибыли / убытки', '', 'Сумма прибылей, делённая на сумму убытков. Больше 1 — в плюсе')}
+       ${card(ph ? 'Комиссии' : 'Комиссии и заём', usd(-sp.fees), `до них ${usd(sp.gross)}`, '', 'Сколько забрала биржа: комиссия и проценты за заём под шорты и плечо. Если это больше прибыли до них — стратегия работает на биржу')}
+       ${card('Просадка', sp.maxDD.toFixed(1) + '%', 'максимальная', '', `Наибольший баланс — $${money(peakOf(P.D))}. ` + 'Самое большое падение баланса от предыдущего пика, а не от старта. На графике баланса оно подсвечено')}
      </div>` : ''}`;
+  const per = perRow(P); if (per) $('#jcards .jper').prepend(per);
   // the balance rolls to its new value instead of jumping (only when it actually changed)
   if (lastBal[jMode] != null) rollFrom($('#jcards .hv'), money(lastBal[jMode]));
   lastBal[jMode] = D.balance;
@@ -347,8 +391,8 @@ function renderJournalNow() {
       <td class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</td><td>${fp(p.entry)}</td><td>${fp(last)}</td><td class="hm">$${(p.qty * p.entry).toFixed(0)}</td><td class="hm">${fp(p.tp)}</td><td class="hm">${fp(p.sl)}</td>
       <td class="${cl(u)}" data-u="u${p.id}">${usd(u)}</td><td class="${cl(u)}" data-u="r${p.id}">${rr(risk ? u / risk : null)}</td><td>${scoreOf(p)}</td>
       <td class="jx">${jMode === 'mine' ? `<button data-close="${p.id}"${p.closeReq ? ' disabled' : ''} title="Закрыть позицию по рынку">${p.closeReq ? 'закрывается…' : 'Закрыть'}</button>` : ''}</td>
-      <td class="jm2" title="Открыта ${dt(p.time)}"><span>вход ${fp(p.entry)}</span> <span>тейк ${fp(p.tp)}</span> <span>стоп ${fp(p.sl)}</span> <span>$${Math.round(p.qty * p.entry).toLocaleString('ru')}</span> <span>сила ${scoreOf(p)}</span> <span>${dur(now - p.time)}</span></td></tr>`;
-  }).join('') || `<tr><td colspan="13" class="mute">Позиций нет${shared || D.on !== false ? '<span class="jw-w"> — бот ждёт подтверждённого сигнала</span>' : ''}. ${idleIn ? idle : ''}</td></tr>`;
+      <td class="jm2" title="Открыта ${dt(p.time)}"><span>вход ${fp(p.entry)}</span> <span>тейк ${fp(p.tp)}</span> <span>стоп ${fp(p.sl)}</span> <span>$${Math.round(p.qty * p.entry).toLocaleString('ru')}</span> <span>сила ${scoreOf(p)}</span> <span>${dur(now - p.time)}</span></td><td class="jbar">${posBar(p, last, u)}</td></tr>`;
+  }).join('') || `<tr><td colspan="14" class="mute">Позиций нет${shared || D.on !== false ? '<span class="jw-w"> — бот ждёт подтверждённого сигнала</span>' : ''}. ${idleIn ? idle : ''}</td></tr>`;
   $('#jopen').querySelectorAll('[data-u]').forEach(x => rollFrom(x, was.get(x.dataset.u)));   // the result of an open position rolls to the new one
   if (!shared && idleIn) $('#jopen td').append($('#bwhy'));
   $('#jcloseAll').classList.toggle('hidden', jMode !== 'mine' || D.open.filter(p => !p.closeReq).length < 2);
@@ -541,6 +585,7 @@ function closeModal() {
 // ---------- what ran at load (the page calls start() where the journal section used to be) ----------
 function start(h) {
   Object.assign(hooks, h);
+  const k = load('sr_jper', 'all'); if (PER[k]) jper = k;
 document.addEventListener('pointermove', e => {
   const el = eqOf(e); if (!el || (e.pointerType !== 'mouse' && !eqTap)) return;
   if (e.pointerType !== 'mouse') EQH.sticky = true;

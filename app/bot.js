@@ -1201,14 +1201,16 @@ $('#blist').onclick = async e => {
   if (del && BP.profiles.length > 1) {
     const p = profById(del.dataset.pd), next = BP.profiles.find(x => x.id !== p.id);
     const inUse = ['active', 'flat', 'impulse'].some(k => BP[k] === p.id);
-    if (!(await ask({title:`Удалить профиль «${p.name}»?`, ok:'Удалить', danger:true,
-      text:`Сделки в журнале останутся.${inUse ? ` Бот сейчас использует этот профиль — вместо него возьмёт «${next.name}».` : ''}`}))) return;
+    // «Вернуть» is enough for a profile that lies unused (owner 25.12, п. 26); the one the bot trades by is asked about
+    if (inUse && !(await ask({title:`Удалить профиль «${p.name}»?`, ok:'Удалить', danger:true,
+      text:`Сделки в журнале останутся. Бот сейчас использует этот профиль — вместо него возьмёт «${next.name}».`}))) return;
     const rest = BP.profiles.filter(x => x.id !== p.id); if (!rest.length) return;   // another tab deleted the others while the question was open
     const at = BP.profiles.findIndex(x => x.id === p.id), had = ['active', 'flat', 'impulse'].filter(k => BP[k] === p.id), heir = (rest.find(x => x.id === next.id) || rest[0]).id;
     const show = () => { saveBP(); relist($('#blist'), 'data-pick', renderBotPanel); if (!$('#journal').classList.contains('hidden')) renderJournal(); syncServerBot(); };
     BP.profiles = rest;
     for (const k of had) BP[k] = heir;
     show();
+    if (!inUse) /** @type {HTMLElement | null} */ (document.querySelector(`#blist [data-pe="${CSS.escape(BP.profiles[Math.min(at, BP.profiles.length - 1)].id)}"]`))?.focus({preventScroll:true});   // its button is gone: the keyboard goes on from the neighbour
     // back to its place and its role, unless another profile was chosen for the role meanwhile
     toast(`Профиль «${p.name}» удалён`, '', 'info', () => {
       if (BP.profiles.some(x => x.id === p.id)) return;
