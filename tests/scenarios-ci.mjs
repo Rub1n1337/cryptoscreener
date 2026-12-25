@@ -1473,6 +1473,21 @@ scenario('undo-key', async () => {
   await click(A, `#blist [data-pd="${id}"]`); await A.waitForTimeout(500); await A.evaluate(() => { document.querySelector('.t-left').getAnimations()[0].currentTime = 9900; }); await A.waitForTimeout(700); eq([await has(), await left()], [false, null], 'the end of the line: gone for good');
 });
 
+// one hint for the whole site (owner 25.12, п. 31): it comes up, goes over to the button beside, comes up anew at a far one, fades when the
+// pointer leaves (`hidden` is there at once); with «reduce motion» nothing moves
+scenario('hint-glide', async () => {
+  const A = await tab(await context(fakeServer(), {}), '#market'); await quiet(A);
+  const over = async k => { await A.locator(`.top .tab[data-t=${k}]`).hover(); await A.waitForSelector('#tt:not([hidden])'); return ran(); };
+  // what the hint was told to do, read as it starts: a finished motion leaves nothing on the element
+  await A.evaluate(() => { window.__an = []; const w = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (this.id === 'tt') window.__an.push([o.duration, k.opacity, k.translate ? Math.round(parseFloat(k.translate[0].split(' ')[1])) : null]); return w.call(this, k, o); }; });
+  const ran = () => A.evaluate(() => window.__an.splice(0)), at = () => A.evaluate(() => Math.round(parseFloat(document.querySelector('#tt').style.top))), drawn = () => A.evaluate(() => { const t = document.querySelector('#tt'); return [t.hidden, !!t.getClientRects().length]; });
+  eq(await over('help'), [[240, [0, 1], null]], 'the first one comes up'); const y = await at(); await A.waitForTimeout(400);
+  const b = (await over('changes')).at(-1), y2 = await at(); eq([b[0], b[1][1], Math.abs(b[2] - (y - y2)) < 2, y !== y2], [160, 1, true, true], 'to the button beside it slides: ' + JSON.stringify([b, y, y2])); await A.waitForTimeout(300);
+  eq((await over('learn')).at(-1), [240, [0, 1], null], 'a far one comes up anew'); await A.waitForTimeout(400);
+  await A.mouse.move(900, 890); eq(await ran(), [[160, [1, 0], null]], 'it fades'); await A.waitForTimeout(400); eq(await drawn(), [true, false], 'and is gone');
+  await A.emulateMedia({ reducedMotion: 'reduce' }); eq(await over('help'), [], 'at once'); await A.mouse.move(900, 890); eq([await ran(), await drawn()], [[], [true, false]], 'gone at once');
+});
+
 // the point holds at a close (owner 25.12): near it the point lies closer than the pointer, it never goes back while the pointer goes on,
 // and between far closes it is under the pointer
 scenario('eq-magnet', async () => {
