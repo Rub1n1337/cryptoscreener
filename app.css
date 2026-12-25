@@ -4207,6 +4207,8 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 #journal #jopen tr.row td.jbar:not(:empty){display:block;padding:6px 0 4px}
 @media(min-width:701px){#journal #jopen tr.row td.jbar{grid-column:1/-1;grid-row:3}}
 @media(max-width:700px){#journal #jopen tr.row{grid-template-areas:"coin side . pnl x" "m m m r x" "b b b b b"}#journal #jopen tr.row td.jbar{grid-area:b}.pb-c{box-shadow:0 0 0 2px var(--bg)}}
+/* the time left to press «Вернуть» */
+.toast:has(.t-left){position:relative;overflow:hidden}.t-left{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--acc);opacity:.7;transform-origin:0 50%;pointer-events:none}
 /* the balance chart's period and its result */
 #jcards .jper{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;font-size:var(--fs-12);color:var(--mute)}
 #jcards .jper .num{font-weight:400}

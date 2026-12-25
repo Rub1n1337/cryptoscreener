@@ -1289,8 +1289,11 @@ function qSync() {
 }
 function fillQ(s) {
   $('#qPopT').textContent = QN[s][1];
-  $('#qPopB').innerHTML = opRows(s);
+  $('#qPopB').innerHTML = opRows(s, cntOf(s));
 }
+// how many of the market's coins a value takes, as everywhere in the filters (the other filters are not counted in)
+const ZONE = {lo:r => r.pB < 0.1, hi:r => r.pB > 0.9, out:r => r.pB < 0 || r.pB > 1, in:r => r.pB >= 0 && r.pB <= 1};
+const cntOf = s => s === '#fz' ? ZONE : s === '#fmin' || s === '#fside' ? Object.fromEntries([...$(s).options].filter(o => +o.value || s === '#fside' && o.value).map(o => [o.value, s === '#fmin' ? r => r.score >= +o.value : r => r.side === o.value])) : {};
 // a select's values as a list, the chosen one with a tick (canvas Popovers: «Сила», «Сторона», «Фильтры» on a computer)
 const opRows = (s, cnt) => [...$(s).options].map(o => { const on = $(s).value === o.value;
   return `<button class="mk-op" data-fs="${s}" data-v="${o.value}" aria-pressed="${on}">${o.textContent}${on ? '<svg class="i"><use href="#i-check"/></svg>' : cnt?.[o.value] && rows.length ? `<span class="cnt">${rows.filter(cnt[o.value]).length}</span>` : ''}</button>`; }).join('');
@@ -1298,14 +1301,13 @@ const opRows = (s, cnt) => [...$(s).options].map(o => { const on = $(s).value ==
 const FGROUPS = [['#fl', 'Показать'], ['#fmin', 'Сила сигнала'], ['#fside', 'Сторона'], ['#fz', 'Зона'], ['#fhl', 'T½ — как быстро возвращается к центру'], ['#top', 'Сколько монет проверять']];
 const chipName = t => t.replace(/^Любая (сила|зона)$/, 'Любая').replace(/^Любой T½$/, 'Любой').replace(/^Сила /, '').replace(/^T½ /, '').replace(/ границы$/, '').replace(/^Внутри диапазона$/, 'Внутри');
 function renderFilters() {
-  const zone = {lo:r => r.pB < 0.1, hi:r => r.pB > 0.9, out:r => r.pB < 0 || r.pB > 1, in:r => r.pB >= 0 && r.pB <= 1};
   const n = $('#tb').querySelectorAll('tr.row').length;
   if (!isPhone()) {
     // a computer (canvas Popovers): the zone as a list. «Сила», «Сторона», «Избранное» stand beside the button, the order — in the
     // table's head; what has no other place there — «Показать» and how many coins — as two short rows of chips under them
     const grp = (h, b, c = '') => `<div class="mk-og${c}" role="group" aria-label="${h}"><div class="mk-oh">${h}</div>${b}</div>`, fl = $('#fl').value;
     // (T½ too is one row of chips, as on a phone, and «Сколько монет» stands beside its name: owner 23.12, a shorter window)
-    $('#fGroups').innerHTML = grp('Зона', opRows('#fz', zone))
+    $('#fGroups').innerHTML = grp('Зона', opRows('#fz', ZONE))
       + grp('T½ — как быстро возвращается к центру', [...$('#fhl').options].map(o => `<button class="mk-chip" data-fs="#fhl" data-v="${o.value}" aria-pressed="${$('#fhl').value === o.value}">${chipName(o.textContent)}</button>`).join(''), ' mk-oc')
       + grp('Показать только', ['touch', 'sq', 'bot'].map(v => `<button class="mk-chip" data-fs="#fl" data-v="${v}" aria-pressed="${fl === v}">${$('#fl').querySelector(`[value=${v}]`).textContent} <span class="cnt">${rows.length ? rows.filter(QUICK[v]).length : ''}</span></button>`).join(''), ' mk-oc')
       + grp('Проверять монет', [...$('#top').options].map(o => `<button class="mk-chip" data-fs="#top" data-v="${o.value}" aria-pressed="${$('#top').value === o.value}">${o.value}</button>`).join(''), ' mk-oc mk-o1');
@@ -1319,9 +1321,9 @@ function renderFilters() {
       return `<button class="mk-chip" data-sort="${k}" aria-pressed="${on}"${on && k !== 'ext' ? ` aria-label="${sName(k)}: ${sortDir > 0 ? 'по возрастанию' : 'по убыванию'}, нажмите — наоборот"` : ''}>${sName(k)}${arr}</button>`; }).join('') + '</div></div>';
   // a phone: the canvas's four groups first (FiltersSheetPhone), then what only the site has — «Показать», «Порядок», «Сколько монет»
   const own = ([s]) => s === '#fl' || s === '#top', G = [...FGROUPS.filter(g => !own(g)), ...FGROUPS.filter(own)];
-  const groups = G.map(([s, h]) => `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
-    + [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}${s === '#fz' && zone[o.value] && rows.length ? ` <span class="cnt">${rows.filter(zone[o.value]).length}</span>` : ''}</button>`).join('')
-    + '</div></div>');
+  const groups = G.map(([s, h]) => { const cnt = cntOf(s); return `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
+    + [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}${cnt[o.value] && rows.length ? ` <span class="cnt">${rows.filter(cnt[o.value]).length}</span>` : ''}</button>`).join('')
+    + '</div></div>'; });
   groups.splice(5, 0, sortG);
   // «Что в строке» (owner 24.12): the computer's column tabs, with what their numbers mean — there are no headings to explain them
   const half = 'T½ — за сколько монета обычно проходит половину пути к обычной цене.', what = {sig:`Процент — место в обычном диапазоне: 0% — нижняя граница, 100% — верхняя. Сила сигнала — от 0 до 100. ${half}`,

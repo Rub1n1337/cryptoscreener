@@ -1454,6 +1454,25 @@ for (const phone of [false, true]) scenario(phone ? 'eq-note-phone' : 'eq-note',
   eq(r.bad, [], 'the point is in sight everywhere'); eq(r.size, 1, 'one size, one height'); ok(/^\$\d+\s\d{3}\.\d\d$/.test(r.peek), 'the rolling balance reads as a number: ' + r.peek); ok(r.same, 'the balance is back');
 });
 
+// «Вернуть» (owner 25.12): the line runs out and stands under the mouse, Ctrl+Z brings the profile back but not from a field; the counts
+// of «Сила» and «Сторона» are the rows they leave
+scenario('undo-key', async () => {
+  const A = await tab(await context(fakeServer(), {}), '#market'); await until(A, () => !!document.querySelector('#tb tr.row'), null, 'the table');
+  for (const s of ['#fmin', '#fside']) {
+    await click(A, `#mkQs [data-qp="${s}"]`); await quiet(A); const c = await A.evaluate(s => [...document.querySelectorAll(`#qPopB [data-fs="${s}"]`)].filter(b => b.querySelector('.cnt')).map(b => [b.dataset.v, +b.querySelector('.cnt').textContent]), s);
+    eq(c.length, s === '#fmin' ? 5 : 2, s + ': every value has its count'); const [v, n] = c[0]; await click(A, `#qPopB [data-v="${v}"]`); await quiet(A); eq(await A.evaluate(() => document.querySelectorAll('#tb tr.row').length), n, s + ': as many rows');
+    await A.evaluate(s => { const x = document.querySelector(s); x.selectedIndex = 0; x.dispatchEvent(new Event('change')); }, s); await quiet(A);
+  }
+  await A.keyboard.press('Escape'); await A.evaluate(() => { location.hash = '#journal'; }); await quiet(A); await click(A, '.jm[data-m=mine]'); await A.evaluate(() => { document.querySelector('#bprof').open = true; });
+  const id = await A.evaluate(async () => { const { BP } = await import('/app/bot.js'); return BP.profiles.map(p => p.id).find(x => !['active', 'flat', 'impulse'].some(k => BP[k] === x)); }), has = () => A.evaluate(id => !!document.querySelector(`#blist [data-pd="${id}"]`), id);
+  const left = () => A.evaluate(() => { const b = document.querySelector('.t-left'); return b && new DOMMatrix(getComputedStyle(b).transform).a; });
+  await click(A, `#blist [data-pd="${id}"]`); await quiet(A); const a = await left(); await A.waitForTimeout(500); const b = await left(); ok(a < 1 && b < a, 'it runs out: ' + [a, b]);
+  await A.hover('.toast'); await quiet(A); const c = await left(); await A.waitForTimeout(500); eq(await left(), c, 'it stands under the mouse'); await A.mouse.move(5, 5); await quiet(A); ok(await left() < c, 'and goes on');
+  await A.evaluate(() => { const i = document.createElement('input'); i.id = 'tmpin'; document.body.append(i); i.focus(); }); await A.keyboard.press('Control+z'); eq(await has(), false, 'not from a field');
+  await A.evaluate(() => document.querySelector('#tmpin').remove()); await A.keyboard.press('Control+z'); await quiet(A); eq([await has(), await left()], [true, null], 'Ctrl+Z: back, the message is gone');
+  await click(A, `#blist [data-pd="${id}"]`); await A.waitForTimeout(500); await A.evaluate(() => { document.querySelector('.t-left').getAnimations()[0].currentTime = 9900; }); await A.waitForTimeout(700); eq([await has(), await left()], [false, null], 'the end of the line: gone for good');
+});
+
 // the point holds at a close (owner 25.12): near it the point lies closer than the pointer, it never goes back while the pointer goes on,
 // and between far closes it is under the pointer
 scenario('eq-magnet', async () => {
