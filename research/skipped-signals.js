@@ -259,7 +259,8 @@ function report(prof) {
 }
 
 const [cmd, a, b] = process.argv.slice(2);   // b: one year only
-if (cmd === 'load') for (const [y, y0, y1] of YEARS.filter(x => !b || +b === x[0])) { const H = await histOf(a, y0, y1); console.log(a, y, 'pool', H.pool, 'loaded', Object.keys(H.hist).length); }
+if (!process.argv[1]?.endsWith('skipped-signals.js')) { /* imported: nothing to run */ }
+else if (cmd === 'load') for (const [y, y0, y1] of YEARS.filter(x => !b || +b === x[0])) { const H = await histOf(a, y0, y1); console.log(a, y, 'pool', H.pool, 'loaded', Object.keys(H.hist).length); }
 else if (cmd === 'run') await run(a);
 else if (cmd === 'cut') await cut(a);
 else if (cmd === 'live') {
