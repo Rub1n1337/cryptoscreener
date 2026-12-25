@@ -25,7 +25,7 @@
 | `learn.js` | тексты уроков (`docs/PLAN-LEARN.md`) |
 | `changelog.js` | старые записи «Что нового» (всё, что старше записей `CHANGELOG`), грузится при открытии |
 | `fonts/` | свои шрифты: Onest, JetBrains Mono и греческие буквы Manrope (σ, Σ, Δ) |
-| `vercel.json`, `.vercelignore` | заголовки и что не выкладывать (`.claude/`, исходник функции `auth`) |
+| `vercel.json`, `.vercelignore`, `build-css.mjs` | заголовки и что не выкладывать (`.claude/`, исходник функции `auth`); единственный шаг выкладки: `app.css` уходит на сервер без комментариев |
 
 Цвета — только CSS-токены (`:root` тёмная, `:root[data-theme=light]`), холст читает их через `pal()` → `PC`.
 Правила дизайна — `docs/DESIGN-RULES.md` (чек-лист — раздел 12).
