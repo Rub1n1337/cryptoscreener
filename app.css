@@ -2599,7 +2599,7 @@ html[data-sec=backtest]:not(#_)::-webkit-scrollbar{display:none}
   .btform .btsec{padding:0 0 20px;border-top:0}.btform .btsec+.btsec:not(.btfold){border-top:1px solid var(--line)}.btsec+.btsec h4{padding-top:14px}.btpre+.btsec+.btsec{padding-top:4px}
   .btform .fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}
   .btform .fields>*{min-width:0}.btform .btsec:nth-of-type(4) .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
-  @media(max-width:1439px){.btform .btsec:nth-of-type(4) .fields.edge{grid-template-columns:minmax(0,.95fr) minmax(0,.85fr) minmax(0,1.2fr)}}   /* «к границе» whole */
+  @media(max-width:1439px){.btform .btsec:nth-of-type(4) .fields.edge #btRR{padding:0 0 0 8px}.btform .btsec:nth-of-type(4) .fields.edge #btRRL#btRRL::after{right:5px}}   /* «к границе» whole, and the fields beside it stay where they are */
   .btform label:not(.inline){gap:6px;line-height:normal}.btform label.inline{margin:0}
   .btform .fields :is(select,input:not([type=checkbox]),.pk-date){width:100%!important;height:36px;padding:0 12px;background-color:var(--s1);border:1px solid var(--line2);border-radius:6px;font-size:var(--fs-14)}
   .btform select{-webkit-appearance:none;appearance:none;background-image:none;text-overflow:ellipsis}.btform .fields select{padding-right:28px}
