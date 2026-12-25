@@ -97,19 +97,26 @@ jobs:
         run: node tests/smoke-ci.mjs http://localhost:8000/index.html
   # two tabs of one browser, a reload, sign-out / sign-in, the bot's buttons — asserted on storage, the fake server's requests
   # and the page's text (tests/scenarios-ci.mjs; docs/PLAN-DEV-QUALITY.md item 7)
+  # in two parts side by side: 82 scenarios one after another ran into the ten minutes (25.12)
   scenarios:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/playwright
         with:
           engine: chromium
       - name: Scenarios (tabs, reload, sign-in, bot buttons)
-        run: node tests/scenarios-ci.mjs http://localhost:8000/index.html
+        run: node tests/scenarios-ci.mjs --part=${{ matrix.part }}/2 http://localhost:8000/index.html
       - name: Chart fixes (log scale, stale and failed loads, a dead stream)
+        if: matrix.part == 1
         run: node tests/chart-fixes.mjs
       - name: Error reports (a module that did not load)
+        if: matrix.part == 1
         run: node tests/errlog.mjs
   # the v4 canvas check (tests/canvas-diff.mjs, docs/DESIGN-V4-GUIDE.md §5): the site on the fixture against the boards' numbers kept
   # in tests/canvas-map/<screen>.board.json — places, sizes, fonts, colours, radii of the elements each map pairs. Red on a difference

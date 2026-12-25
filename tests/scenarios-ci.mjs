@@ -1,4 +1,4 @@
-// node tests/scenarios-ci.mjs [--only=name,name] <url>: scenario tests of the bug kinds that kept coming back and that smoke and the
+// node tests/scenarios-ci.mjs [--only=name,name] [--part=1/2] <url>: scenario tests of the bug kinds that kept coming back and that smoke and the
 // screenshots don't see (docs/LESSONS.md «Состояние, вкладки, асинхронность»; docs/PLAN-DEV-QUALITY.md item 7):
 //   - two tabs of one browser (one context: shared localStorage, storage events, Web Locks): a change in one shows in the other,
 //     and the other's next save doesn't write its older copy back (favourites, settings, events read, sound, the browser bot's
@@ -13,7 +13,7 @@ import { chromium } from 'playwright';
 import { appendFileSync, readFileSync } from 'node:fs';
 
 const base = process.argv.slice(2).find(a => !a.startsWith('--')) || 'http://localhost:8000/index.html';
-const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
+const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7), [PART, PARTS] = (process.argv.find(a => a.startsWith('--part=')) || '--part=1/1').slice(7).split('/').map(Number);
 const summary = process.env.GITHUB_STEP_SUMMARY;
 const note = s => { console.log(s); if (summary) appendFileSync(summary, s + '\n'); };
 const FX = JSON.parse(readFileSync(new URL('./fixtures/binance.json', import.meta.url), 'utf8'));
@@ -2146,7 +2146,7 @@ scenario('small-motions', async () => {
 let bad = 0;
 const T0 = Date.now();
 note('### Scenarios (two tabs, reload, sign-in, bot buttons)');
-for (const s of SC.filter(s => !ONLY || ONLY.split(',').includes(s.name))) {
+for (const s of SC.filter((s, i) => (!ONLY || ONLY.split(',').includes(s.name)) && i % PARTS === PART - 1)) {
   const t = Date.now(); let err = null;
   try { await s.fn(); } catch (e) { err = e; }
   // the scenario's contexts (a failed one returns none): their page errors fail it too, and are said with its failure
