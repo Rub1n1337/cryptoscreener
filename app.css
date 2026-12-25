@@ -949,15 +949,15 @@ tr.row.newsig td{animation:rowflash 2.4s var(--ease)}
    fadein / sheetin; with fadein, a journal page entering on a slow phone counted as «entrance inside an entrance», 14.12) */
 @keyframes eqdot{from{opacity:0}}
 [data-first] .er-bar i{transform-origin:left;animation:erfill var(--dur-3) var(--ease)}
-@media(max-width:700px){body.sheet #cpanel{animation:sheetin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
+@media(max-width:700px){body.sheet #cpanel{animation:sheetin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--sd,var(--dur-1)) var(--ease)}
   body.sheet-out #cpanel{opacity:0;transform:translateY(24px);pointer-events:none}   /* closeSheet: leaves quicker than it came */
   /* the half sheet leaves down, from where the finger let it go (its inline transform, hence !important); a transition, so a coin tapped meanwhile turns it back */
   body.sheet-out:not(.sheet-full) #cpanel{opacity:1;transform:translateY(100%)!important}
   body.sheet::after{transition:opacity var(--dur-1) var(--ease);animation:fadein var(--dur-2) var(--ease)}body.sheet-out::after{opacity:0}
   /* the other sheets the same way: the box goes down, only the dim around it fades. No `from`: it starts at the finger's place */
   :is(#dlg,#authDlg,#tcalSheet,#modal,#bInd,.drw)[data-closing]{animation-name:veilout!important}
-  :is(#dlg,#authDlg,#tcalSheet)[data-closing] .dlgbox,#modal[data-closing] .mbox,#bInd[data-closing] .indbox,.drw[data-closing] .drwbox{animation:sheetdown var(--dur-1) var(--ease) forwards!important}
-  :is(.mkp,.bpop,.bside)[data-closing]{animation-name:sheetdown!important}
+  :is(#dlg,#authDlg,#tcalSheet)[data-closing] .dlgbox,#modal[data-closing] .mbox,#bInd[data-closing] .indbox,.drw[data-closing] .drwbox{animation:sheetdown var(--sd,var(--dur-1)) var(--ease) forwards!important}
+  :is(.mkp,.bpop,.bside)[data-closing]{animation-name:sheetdown!important;animation-duration:var(--sd,var(--dur-1))!important}
   :is(.mk-veil,.bveil){animation:fadein var(--dur-2) var(--ease)}}
 @keyframes sheetdown{to{transform:translateY(100%)}}
 @keyframes veilout{to{background-color:transparent}}

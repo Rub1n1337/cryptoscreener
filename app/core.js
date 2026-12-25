@@ -81,7 +81,7 @@ const ROUND = new Set('1inch a aave ach ada adx ai algo alice ankr ape apt ar ar
 const PIX = new Set('0g 1mbabydoge 2z ace acm act aero aevo agld aigensyn aixbt allo alpine alt amp anime api3 arb arkm asr aster astr at avnt awe baby banana bananas31 bank bar bard bb beamx bera bfusd bico bigtime bio bmt bnsol bome bonk brev broccoli714 bttc c cati chip city cookie cvx dogs dolo dym eden eigen ena enso era esp ethfi euri f ff floki ftt genius giggle gps gram gun haedal hei hemi hmstr holo home huma hype hyper init io jto juv kaia kaito kat kernel kgst kite kmno la layer linea lista lumia magic manta mantra me mega met mira mito mmt mon morpho move mubarak neiro newt night nil nom not nxpc og ondo open opg opn orca parti pengu plume pnut porto predict prove psg pump qi re red resolv rez rlusd robo ronin rwusd s saga sahara santos sapien scr sent shell sign sky solv somi soph spk sto super sxt syn syrup tnsr towns tree trump tst turbo turtle tut u usd1 usds usual vana virtual w wal wct wif wld wlfi woo xai xpl xusd yb zama zbt zk zkc zkp zro 币安人生 牛来'.split(' '));
 const PIXF = {'牛来': 'niulai', '币安人生': 'binancelife'};   // plain file names for the two Chinese tickers
 const coin = sym => { const b = base(sym), l = b.toLowerCase(); let h = 0; for (const ch of b) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return `<span class="coin"><i style="--h:${h}">${b.replace(/^1000+/, '')[0] || '?'}${LOGOS.has(l) || ROUND.has(l) || PIX.has(l) ? `<img${ROUND.has(l) || PIX.has(l) ? ' class="r"' : ''} src="coins/${PIX.has(l) ? (PIXF[l] || l) + '.webp' : l + '.svg'}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</i><b>${b}</b></span>`; };
+  return `<span class="coin"><i style="--h:${h}">${b.replace(/^1000+/, '')[0] || '?'}${LOGOS.has(l) || ROUND.has(l) || PIX.has(l) ? `<img${ROUND.has(l) || PIX.has(l) ? ' class="r"' : ''} src="coins/${PIX.has(l) ? (PIXF[l] || l) + '.webp' : l + '.svg'}" alt="" loading="lazy" decoding="async">` : ''}</i><b>${b}</b></span>`; };
 // title and body are plain text (the same go to the browser's Notification): escaped here, so a server's error message can't
 // put markup on the page. A function declaration, not esc: toast may run before esc is defined further down
 function plainHtml(s) { return String(s).replace(/[<>&"]/g, c => ({"<":"&lt;", ">":"&gt;", "&":"&amp;", '"':"&quot;"}[c])); }
@@ -315,26 +315,42 @@ function winClosed(el, then) {
   if (w.h && !w.popped) setTimeout(() => { if (history.state?.n === w.n) { winSkip++; winThen = then || null; history.back(); } else then?.(); }, 0);
   else then?.();
 }
-// the handle: a strip on top of the sheet (shown on a phone only); a drag down past a third of the sheet or a quick flick closes
+// the handle: a strip on top of the sheet (shown on a phone only); a drag down past a third of the sheet or a quick flick closes.
+// The flick is the finger's speed at the end (the last 100 ms), not of the whole drag; a flick back up keeps the sheet. A quicker flick
+// takes it off quicker (--sd, app.css sheetdown; never longer than --dur-1). Upwards it stretches a little and springs back: it is
+// scaled from its bottom edge, a sheet moved up would show a gap under it
 function grab(box, head, close, when = () => true) {
   const g = document.createElement('div'); g.className = 'grab'; g.setAttribute('aria-hidden', 'true');
   head.prepend(g);
-  let y0 = 0, t0 = 0, dy = 0, id = null;
+  let y0 = 0, dy = 0, id = null, last = [];
   const down = e => {
     if (!isPhone() || !when() || e.button > 0 || (e.target !== g && e.target.closest('button, a, input, select, textarea, [tabindex]'))) return;
-    id = e.pointerId; y0 = e.clientY; t0 = performance.now(); dy = 0;
-    head.setPointerCapture?.(id); box.style.transition = 'none';
+    // caught on its way back up: it goes on from where it is (while it is still coming in, its animation has the place)
+    const m = new DOMMatrixReadOnly(getComputedStyle(box).transform), at = box.getAnimations().some(a => 'animationName' in a) ? 0 : Math.max(0, m.m42);
+    id = e.pointerId; y0 = e.clientY - at; dy = at; last = [[performance.now(), e.clientY]];
+    head.setPointerCapture?.(id); box.style.transition = 'none'; draw();
   };
-  const move = e => { if (e.pointerId !== id) return; dy = Math.max(0, e.clientY - y0); box.style.transform = dy ? `translateY(${dy}px)` : ''; };
+  const draw = () => {
+    const h = box.offsetHeight || 1, up = dy < 0 ? 14 * (1 - 1 / (1 - dy / 90)) : 0;   // up: 14 px at the very most, harder the further
+    if (up) box.style.transformOrigin = '50% 100%';
+    box.style.transform = dy > 0 ? `translateY(${dy}px)` : up ? `scaleY(${1 + up / h})` : '';
+  };
+  const move = e => {
+    if (e.pointerId !== id) return;
+    const t = performance.now(); dy = e.clientY - y0; last.push([t, e.clientY]); while (last.length > 2 && t - last[0][0] > 100) last.shift();
+    draw();
+  };
   const up = e => {
     if (e.pointerId !== id) return; id = null;
-    const fast = dy > 24 && dy / (performance.now() - t0) > .6;
+    // px a ms at the end; a finger that stopped before letting go has none
+    const t = performance.now(), [a, b] = [last[0], last.at(-1)], v = t - b[0] < 80 && b[0] - a[0] > 4 ? (b[1] - a[1]) / (b[0] - a[0]) : 0, h = box.offsetHeight;
     box.style.transition = '';
-    if (dy <= Math.min(140, box.offsetHeight / 3) && !fast) { box.style.transform = ''; return; }
+    if (e.type === 'pointercancel' || dy <= 0 || !(v > .5 && dy > 16) && (dy <= Math.min(140, h / 3) || v < -.3)) { box.style.transform = ''; return; }
+    box.style.setProperty('--sd', Math.round(Math.max(90, Math.min(LV_MS, v > .5 ? (h - dy) / v : LV_MS))) + 'ms');
     // closed by the finger: the sheet goes on down from where it was let go (app.css sheetdown). Put back at once, it ran up again while
     // it was leaving; opened again sooner, it starts clean
-    const clean = e => { if (e && !(e.target === box && e.animationName === 'sheetup')) return; clearTimeout(t); box.removeEventListener('animationstart', clean); box.style.transform = ''; };
-    const t = setTimeout(clean, LV_MS * 3); box.addEventListener('animationstart', clean); close();
+    const clean = e => { if (e && !(e.target === box && e.animationName === 'sheetup')) return; clearTimeout(ct); box.removeEventListener('animationstart', clean); box.style.transform = ''; box.style.removeProperty('--sd'); };
+    const ct = setTimeout(clean, LV_MS * 3); box.addEventListener('animationstart', clean); close();
   };
   head.addEventListener('pointerdown', down);
   head.addEventListener('pointermove', move);
@@ -369,8 +385,12 @@ function foldStart() {
     d.dataset.un = ''; setTimeout(() => { delete d.dataset.un; }, 400);
   });
 }
+// a coin's logo that didn't load leaves its letter. One listener for all, not onerror in the markup: the page's CSP runs no inline code
+function logoStart() {
+  document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement && e.target.closest('.coin')) e.target.remove(); }, true);   // an image's error doesn't bubble
+}
 function winStart() {
-  foldStart();
+  foldStart(); logoStart();
   document.querySelectorAll('.modal, .cmdk, .evp, .guard, .bpop, .mkp, .bside').forEach(fadeWin);
   // before the market's own listener (core's start() runs first): «Назад» meant for a window doesn't also close the coin's sheet
   addEventListener('popstate', e => {

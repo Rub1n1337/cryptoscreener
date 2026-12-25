@@ -9,9 +9,9 @@ name: Tests
 
 on:
   push:   # every branch: a session's or Lovable's branch is checked before it is merged
-    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css', 'docs/design-v4/src/**']
+    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'scripts/csp-hash.mjs', 'build-css.mjs', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css', 'docs/design-v4/src/**']
   pull_request:
-    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css', 'docs/design-v4/src/**']
+    paths: ['supabase/functions/**', 'scripts/check-functions.sh', 'scripts/check-types.sh', 'scripts/csp-hash.mjs', 'build-css.mjs', 'eslint.config.mjs', 'tsconfig.json', 'server/*.js', 'tests/**', '.github/workflows/tests.yml', '.github/actions/**', 'index.html', 'beta.js', 'learn.js', 'changelog.js', 'history.js', 'app/**', '**.css', 'docs/design-v4/src/**']
   # Actions → Tests → Run workflow (or `gh workflow run tests.yml --ref v4 -f update_baselines=true`): with the box ticked the
   # visual jobs write new baselines and the job «baselines» commits them to the branch — only after a visual change made on purpose
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed   # v2; by commit: a tag can be moved
         with:
           deno-version: 2.9.8
       - name: Edge Functions syntax and imports
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed   # v2; by commit: a tag can be moved
         with:
           deno-version: 2.9.8
       # setup-node's problem matcher turns each finding into an annotation (scripts/ci-result.sh prints them)
@@ -54,6 +54,9 @@ jobs:
       - name: Types
         if: always()
         run: bash scripts/check-types.sh
+      - name: The inline scripts' hashes in the CSP, the styles without comments (the Vercel step)
+        if: always()
+        run: node scripts/csp-hash.mjs --check && node build-css.mjs --check
       - name: Release scripts (a failed deploy is never «ready»)
         if: always()
         run: bash tests/release-scripts.sh

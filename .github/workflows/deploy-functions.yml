@@ -23,13 +23,13 @@ jobs:
       - uses: actions/checkout@v4
       # all three before the first deploy: code that doesn't parse (2.133) stops the run with nothing deployed, so it cannot leave
       # bot, tg and auth on different versions. What is checked: scripts/check-functions.sh. Deno is pinned like the CLI below
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed   # v2; by commit: a tag can be moved
         with:
           deno-version: 2.9.8
       - name: Check that the functions parse and their imports resolve
         run: bash scripts/check-functions.sh
       # pinned: «latest» became the 3.0 major on 02.11.2026 and the deploy failed; move up only after a manual run passes
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb   # v1; by commit: a tag can be moved, and this one runs beside the deploy key
         with:
           version: 2.122.0
       # both share supabase/functions/_shared, so both go out together; called by pg_cron and Telegram, hence no JWT check

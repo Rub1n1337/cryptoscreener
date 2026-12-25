@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node build-css.mjs",
+  "outputDirectory": ".",
   "headers": [
     {
       "source": "/(.*)",

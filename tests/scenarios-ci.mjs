@@ -2070,6 +2070,54 @@ scenario('soft-motion', async () => {
   eq(fades, [true, 0], 'another coin comes up once, the minute\'s numbers do not');
 });
 
+// 4.1: a phone's sheet and the finger: the speed at the end closes it, not the drag's average; a flick back up or a stop keeps it; up it
+// stretches by a few px without a gap under it; caught on its way back, it goes on from where it is
+scenario('sheet-finger', async () => {
+  const P = await tab(await context(fakeServer(), {}, UID1, true)); await quiet(P);
+  const go = async steps => {
+    if (!await P.evaluate(() => document.body.classList.contains('sheet'))) { await P.locator('#tb tr.row').first().tap(); await P.waitForTimeout(600); }
+    const r = await P.evaluate(async steps => {
+      const box = document.querySelector('#cpanel'), g = box.querySelector('.grab'), r = g.getBoundingClientRect(), at = [], y0 = r.y + 8; g.parentElement.setPointerCapture = () => {};
+      const ev = (t, y) => g.dispatchEvent(new PointerEvent(t, {pointerId:1, isPrimary:true, bubbles:true, cancelable:true, clientX:r.x + 100, clientY:y0 + y, pointerType:'touch'}));
+      const till = async ms => { const t = performance.now(); while (performance.now() - t < ms) await new Promise(requestAnimationFrame); };
+      let y = 0; ev('pointerdown', 0);
+      for (const [to, ms] of steps) { const from = y, t0 = performance.now(); for (let t; (t = performance.now() - t0) < ms;) { ev('pointermove', y = from + (to - from) * t / ms); await new Promise(requestAnimationFrame); } ev('pointermove', y = to); const b = box.getBoundingClientRect(); at.push([Math.round(b.top - r.top), Math.round(b.bottom - innerHeight)]); }
+      ev('pointerup', y); const sd = box.style.getPropertyValue('--sd'); await till(500);
+      return {at, sd, open:document.body.classList.contains('sheet'), left:box.style.transform + box.style.getPropertyValue('--sd')};
+    }, steps);
+    await P.waitForTimeout(200); return r;
+  };
+  const top = await go([[60, 300]]);
+  ok(top.open && !top.left, 'a short slow drag: it comes back');
+  ok((await go([[200, 300], [120, 60]])).open, 'past a third and flicked back up: it stays');
+  const up = await go([[-300, 200]]); ok(up.open && !up.left, 'up: it stays'); ok(up.at[0][1] === 0, 'no gap under it: ' + up.at[0]);
+  const slow = await go([[10, 700], [80, 70]]); ok(!slow.open, 'a slow start and a quick end: closed'); ok(parseInt(slow.sd) <= 160, 'not longer than --dur-1: ' + slow.sd);
+  const far = await go([[220, 500], [221, 200]]); ok(!far.open && !far.left, 'let go past a third: closed, nothing left on it');
+  // caught while it springs back
+  await P.locator('#tb tr.row').first().tap(); await P.waitForTimeout(600);
+  const jump = await P.evaluate(async () => {
+    const box = document.querySelector('#cpanel'), g = box.querySelector('.grab'), y = g.getBoundingClientRect().y + 8, f = () => new Promise(requestAnimationFrame), top = () => box.getBoundingClientRect().top;
+    const ev = (t, dy) => g.dispatchEvent(new PointerEvent(t, {pointerId:1, isPrimary:true, bubbles:true, cancelable:true, clientX:120, clientY:y + dy, pointerType:'touch'}));
+    ev('pointerdown', 0); ev('pointermove', 100); await new Promise(r => setTimeout(r, 120)); ev('pointerup', 100); await f(); await f(); const a = top(); ev('pointerdown', 100); const b = top(); ev('pointerup', 100); return Math.round(Math.abs(a - b));
+  });
+  ok(jump <= 3, 'no jump when caught: ' + jump);
+});
+
+// 4.1: the page's CSP runs no inline code but its own two scripts; a logo that didn't load leaves its letter without onerror in the markup
+scenario('csp', async () => {
+  const c = await context(fakeServer(), {}, UID1); await c.addInitScript(() => localStorage.setItem('sr_theme', 'light')); await c.route('**/coins/btc.svg', r => r.abort());
+  const A = await tab(c); await quiet(A);
+  eq(await A.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('meta[name=theme-color]').content !== '#0c0d0f']), ['light', true], 'both inline scripts ran');
+  const r = await A.evaluate(async () => {
+    const seen = []; document.addEventListener('securitypolicyviolation', e => seen.push(e.effectiveDirective));
+    const d = document.createElement('div'); d.innerHTML = '<img src="data:," onerror="window.__bad = 1">'; document.body.append(d); const s = document.createElement('script'); s.textContent = 'window.__bad = 2'; document.body.append(s);
+    const {coin} = await import('/app/core.js'), k = document.createElement('p'); k.innerHTML = coin('BTCUSDT'); document.body.append(k); k.querySelector('img').loading = 'eager';
+    await new Promise(r => setTimeout(r, 600)); const out = [window.__bad ?? null, seen.length >= 2, k.querySelector('img') === null, k.querySelector('i').textContent]; d.remove(); s.remove(); k.remove(); return out;
+  });
+  eq(r, [null, true, true, 'B'], 'foreign inline code is stopped, the letter stays');
+  const mine = /ERR_FAILED|violates the following Content Security Policy/; c.errors.splice(0, c.errors.length, ...c.errors.filter(e => !mine.test(e)));   // the ones made here on purpose
+});
+
 // ---------- run ----------
 let bad = 0;
 const T0 = Date.now();
