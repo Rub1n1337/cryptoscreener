@@ -185,6 +185,15 @@ for (const strategy of ['revert', 'breakout', 'switch', 'fib', 'smc_ob', 'smc_fv
   check('случайный вход: топ на каждый момент, как у бэктеста', T1.every(x => { const T = Math.floor((x.time - TFMS + 1) / 36e5) * 36e5; return Object.keys(hist).sort((p, q) => turn(q, T) - turn(p, T))[0] === x.sym; }));
 }
 
+// ---------- coins that follow the dollar or another currency are no market to trade: every one of them stays out of the coins of the scan and the bots ----------
+{
+  // RWUSD, USDS and KGST (the som) added 25.12.2026: a day's range of 0.04 / 0.08 / 0.44 % on Binance (median of 90 days), closes within 0.05 / 0.27 % of a dollar
+  const peg = ['USDC', 'USDE', 'RWUSD', 'USDS', 'KGST', 'EURI'], coins = ['BTC', 'USDEB', 'SUI'], now = Date.now();
+  const tk = [...peg, ...coins].map((b, i) => ({symbol:b + 'USDT', quoteVolume:1e9 - i, closeTime:now}));
+  check('привязанные монеты не попадают в список, похожие по имени остаются', M.pickSymbols(tk, 50, [], now).join() === coins.map(b => b + 'USDT').join(), M.pickSymbols(tk, 50, [], now).join());
+  check('открытая позиция по привязанной монете остаётся под присмотром', M.pickSymbols(tk, 2, ['USDSUSDT'], now).includes('USDSUSDT'));
+}
+
 // ---------- 4.4: the take at the other border of the channel (tpEdge), 1:4 and 1:5, the limits of a number of one's own ----------
 {
   const E = {...BASE, tpEdge:true, timeStop:0}, sgOf = x => x.side === 'LONG' ? 1 : -1;
