@@ -152,7 +152,7 @@ function foldStart() {
   });
 }
 // the choice of a switch glides to the new place: a copy of its fill under the words, for as long as the way takes
-const SEG = '.jhd .seg, #jres, #jview, #btRes, #btView, #cmode, #bmode, #bwhere, .pr-seg';
+const SEG = '.jhd .seg, #jres, #jview, #jper, #btRes, #btView, #cmode, #bmode, #bwhere, .pr-seg';
 function segStart() {
   document.addEventListener('click', e => {
     const b = e.target instanceof Element && e.target.closest('button'), seg = /** @type {HTMLElement | null} */ (b && b.closest(SEG)); if (!seg || off()) return;

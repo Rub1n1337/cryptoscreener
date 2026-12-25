@@ -1454,6 +1454,18 @@ for (const phone of [false, true]) scenario(phone ? 'eq-note-phone' : 'eq-note',
   eq(r.bad, [], 'the point is in sight everywhere'); eq(r.size, 1, 'one size, one height'); ok(/^\$\d+\s\d{3}\.\d\d$/.test(r.peek), 'the rolling balance reads as a number: ' + r.peek); ok(r.same, 'the balance is back');
 });
 
+// the point holds at a close (owner 25.12): near it the point lies closer than the pointer, it never goes back while the pointer goes on,
+// and between far closes it is under the pointer
+scenario('eq-magnet', async () => {
+  const day = 864e5, t = Date.now(), ctx = await context(fakeServer(), { sr_jmode: 'mine', sr_jon: false, sr_journal: { balance: 10070, start: 10000, on: false, open: [], closed: [[30, 100], [18, -50], [6, 20]].map(([d, pnl], i) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t - d * day - day, tclose: t - d * day })) } }), A = await tab(ctx, '#journal');
+  await A.waitForSelector('#jcards .hchart'); await quiet(A);
+  const r = await A.evaluate(async () => {
+    const e = document.querySelector('#jcards .hchart'), R = e.getBoundingClientRect(), W = R.width, c = W * 13 / 31, out = [];   // the second close: 13 days of 31
+    for (const dx of [-60, -30, -20, -10, -5, 0, 5, 10, 20, 30, 60]) { e.dispatchEvent(new PointerEvent('pointermove', { clientX: R.left + c + dx, clientY: R.top + 40, bubbles: true, pointerType: 'mouse' })); await new Promise(q => setTimeout(q, 300)); out.push(+(new DOMMatrix(getComputedStyle(e.querySelector('.hcross')).transform).e - c).toFixed(1)); }
+    return out; });
+  ok(r.every((x, i) => !i || x >= r[i - 1]), 'never back: ' + r); ok([3, 4, 5, 6, 7].every(i => Math.abs(r[i]) < 2), 'held at the close: ' + r); ok(Math.abs(r[0] + 60) < 1 && Math.abs(r[1] + 30) < 1 && Math.abs(r[10] - 60) < 1, 'free further on: ' + r);
+});
+
 // «Пока вас не было»: after a long absence one line with both bots; the cross closes it, and a reload doesn't bring it back
 scenario('away-line', async () => {
   const ctx = await context(fakeServer(), { sr_seen: Date.now() - 14 * 36e5 }), A = await tab(ctx), seen = () => A.evaluate(() => document.querySelector('#away').getClientRects().length > 0);
@@ -2092,6 +2104,28 @@ scenario('small-motions', async () => {
   await A.evaluate(() => { window.hits = 0; document.addEventListener('click', e => { if (e.target.closest('button.primary')) window.hits++; e.preventDefault(); e.stopImmediatePropagation(); }, true); });
   const sc = []; for (const x of [1, r.width / 2, r.width - 1]) { await A.mouse.move(r.x + x, r.y + r.height / 2); await A.mouse.down(); await A.waitForTimeout(180); sc.push(await run.evaluate(e => getComputedStyle(e).scale)); await A.mouse.up(); await A.waitForTimeout(180); }
   eq([sc, await A.evaluate(() => window.hits), await run.evaluate(e => getComputedStyle(e).scale)], [['none', '0.97', 'none'], 3, 'none'], 'sinks in the middle, no click lost at the edge');
+});
+
+// the owner's picks of 25.12: the price's line and the day's change in the coin's row, the scale of an open position, the balance chart's
+// period, a profile nobody uses deleted without a question
+scenario('row-lines', async () => {
+  const day = 864e5, t = Date.now(), tr = (i, d, pnl) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t - d * day - 36e5, tclose: t - d * day });
+  const P = (id, sym, side, ...k) => { const p = PRICE(sym), [entry, sl, tp] = k.map(x => p * x); return { ...pos(id, sym), side, entry, sl, tp, last: p }; };
+  const ctx = await context(fakeServer(), { sr_jmode: 'mine', sr_jon: false, sr_journal: { balance: 10070, start: 10000, on: false, open: [P('a', 'BTCUSDT', 'LONG', .9, .8, 1.1), P('b', 'ETHUSDT', 'SHORT', .95, 1.05, .75)], closed: [tr(1, 50, 100), tr(2, 20, -50), tr(3, 2, 20)] } }), A = await tab(ctx); await until(A, () => !!document.querySelector('#tb tr.row'), null, 'the table'); await quiet(A);
+  /* three test coins have no numbers of the day */ const row = () => A.evaluate(() => { const n = document.querySelectorAll('#tb tr.row').length, k = s => document.querySelectorAll('#tb tr.row ' + s).length; return [n > 0, k('.spk path') === n, k('.px-d') >= n - 3, k('.px-d') === 0]; });
+  eq(await row(), [true, true, true, false], 'every coin has its line and its day'); await click(A, '#mtabs [data-mt=rng]'); eq(await row(), [true, true, false, true], 'the day has its own column there');
+  await click(A, '.tab[data-t=journal]'); await quiet(A);
+  eq(await A.evaluate(() => [...document.querySelectorAll('#jopen .pb')].map(b => [b.className, b.querySelector('.pb-e').style.left, b.querySelector('.pb-c').style.left])), [['pb pos', '33.3%', '66.7%'], ['pb neg', '33.3%', '16.7%']], 'stop on the left, take on the right');
+  const now = () => A.evaluate(() => [document.querySelector('#jper .on').dataset.per, document.querySelector('.jper>span').textContent.replace(/[^\d.−+$% а-я]/g, ''), document.querySelector('#jcards .statrow .v').textContent, document.querySelector('.hbal .hv')?.textContent.replace(/[^\d.]/g, '')]);
+  const bal = (await now())[3]; eq((await now()).slice(0, 3), ['all', '', '3'], 'everything');
+  await click(A, '#jper [data-per=m]'); let n = await now(); ok(/30\.00.*за месяц.*2 сделки/.test(n[1]) && n[2] === '2' && n[3] === bal, 'a month: ' + n);
+  await click(A, '#jper [data-per=w]'); n = await now(); ok(/20\.00.*за неделю.*1 сделка/.test(n[1]) && n[2] === '1' && n[3] === bal, 'a week: ' + n);
+  await A.evaluate(async () => { document.querySelector('#jper .on').focus(); (await import('/app/journal.js')).renderJournal(); }); eq(await A.evaluate(() => document.activeElement.dataset.per), 'w', 'the keyboard stays after a redraw');
+  await A.reload(); await ready(A); await quiet(A); eq((await now())[0], 'w', 'kept after a reload');
+  await A.evaluate(() => { document.querySelector('#bprof').open = true; }); const ids = async () => (await ls(A, 'sr_bot')).profiles.map(p => p.id);
+  const id = await A.evaluate(async () => { const { BP } = await import('/app/bot.js'); return BP.profiles.map(p => p.id).find(x => !['active', 'flat', 'impulse'].some(k => BP[k] === x)); }), was = (await A.evaluate(() => [...document.querySelectorAll('#blist [data-pd]')].map(b => b.dataset.pd)));
+  await click(A, `#blist [data-pd="${id}"]`); await quiet(A); eq([await A.evaluate(() => document.querySelector('#dlg').classList.contains('hidden')), (await ids()).includes(id), await A.evaluate(() => !!document.activeElement.dataset.pe)], [true, false, true], 'deleted at once, the keyboard on the neighbour');
+  await A.locator('.toast button', { hasText: 'Вернуть' }).last().click(); await quiet(A); eq(await ids(), was, 'and back in its place');
 });
 
 // ---------- run ----------

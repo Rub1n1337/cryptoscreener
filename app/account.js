@@ -72,6 +72,7 @@ const KEYS = {
   // the browser bot's journal: two open devices would both trade one journal; the bot for several devices is the server one,
   // and the server knows which is the profile's (see profileBot)
   // sr_jon — that bot's «Пауза» / «Продолжить», apart from the journal (app/bot.js readOn)
+  sr_jper:'device',   // the balance chart's period (app/journal.js): what this screen looks at
   sr_journal:'device', sr_jon:'device', sr_ubot:'device', sr_ubot_old:'device',
   // change on every open: another device would get a notice each time
   sr_recent:'device', sr_chart:'device', sr_seen:'device', sr_seenv:'device', sr_events:'device', sr_evread:'device',
