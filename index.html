@@ -212,8 +212,8 @@
     </section>
     <section class="drws"><h4>Канал <span>· как на «Рынке», если не менять</span></h4>
       <div class="g3"><label class="pff">Модель<select id="pfMethod"><option value="log">Лог-канал</option><option value="classic">Классика</option><option value="robust">Робастная</option><option value="ewma">EWMA</option></select></label>
-        <label class="pff">N<input type="number" id="pfN" inputmode="numeric" enterkeyhint="done" min="20" max="300"></label>
-        <label class="pff" title="Ширина канала в σ">k<input type="number" id="pfK" enterkeyhint="done" min="1" max="5" step="0.1"></label></div>
+        <label class="pff">N<input type="number" id="pfN" data-chan="N" inputmode="numeric" enterkeyhint="done"></label>
+        <label class="pff" title="Ширина канала в σ">k<input type="number" id="pfK" data-chan="k" inputmode="decimal" enterkeyhint="done"></label></div>
     </section>
     <section class="drws"><h4>Когда входить</h4>
       <div class="g2"><label class="pff">Идея входа<select id="pfStrat"><option value="revert">Отскок от границы</option><option value="revert_trend">Отскок по тренду</option><option value="breakout">Пробой границы</option><option value="switch">Переключатель по режиму</option></select></label>
@@ -411,8 +411,8 @@
               <button role="radio" data-m="log">Лог-канал (в ln цены)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button><button role="radio" data-m="classic">Классика (SMA ± σ)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button>
               <button role="radio" data-m="robust">Робастная (медиана ± MAD)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button><button role="radio" data-m="ewma">EWMA (экспон. σ)<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button></div>
             <div class="ch-n">
-              <div class="cf" title="Длина окна: по скольким последним свечам считается канал"><label for="Nv">N — свечей, 20–300<input type="number" id="Nv" inputmode="numeric" enterkeyhint="done" min="20" max="300" step="1"></label><input type="range" id="N" min="20" max="300" step="1" aria-label="N: длина окна, свечей"></div>
-              <div class="cf" title="Ширина канала в σ. 2 — классические полосы Боллинджера, 3 — только редкие выходы"><label for="kv">k — ширина в σ, 1–5<input type="number" id="kv" inputmode="decimal" enterkeyhint="done" min="1" max="5" step="0.1"></label><input type="range" id="k" min="1" max="5" step="0.1" aria-label="k: ширина канала в σ"></div>
+              <div class="cf" title="Длина окна: по скольким последним свечам считается канал"><label for="Nv">N — свечей, 20–300<input type="number" id="Nv" data-chan="N" inputmode="numeric" enterkeyhint="done"></label><input type="range" id="N" data-chan="N" aria-label="N: длина окна, свечей"></div>
+              <div class="cf" title="Ширина канала в σ. 2 — классические полосы Боллинджера, 3 — только редкие выходы"><label for="kv">k — ширина в σ, 1–5<input type="number" id="kv" data-chan="k" inputmode="decimal" enterkeyhint="done"></label><input type="range" id="k" data-chan="k" aria-label="k: ширина канала в σ"></div>
             </div>
             <div class="ch-sw" role="group" aria-label="Что показать на графике">
               <label title="Верхняя граница, середина и нижняя граница канала — ценниками на шкале, как текущая цена">Цены канала на шкале<input type="checkbox" class="tog" id="cChp"></label>
@@ -639,8 +639,8 @@
         <label class="btch" title="Модель канала: как считаются центр и границы">Канал <select id="btMethod">
           <option value="log">Лог-канал</option><option value="classic">Классика</option><option value="robust">Робастная</option><option value="ewma">EWMA</option>
         </select></label>
-        <label class="btch" title="Длина окна канала, свечей">N <input type="number" id="btN" inputmode="numeric" enterkeyhint="done" min="20" max="300" style="width:80px"></label>
-        <label class="btch" title="Ширина канала в σ">k <input type="number" id="btK" enterkeyhint="done" min="1" max="5" step="0.1" style="width:72px"></label>
+        <label class="btch" title="Длина окна канала, свечей">N <input type="number" id="btN" data-chan="N" inputmode="numeric" enterkeyhint="done" style="width:80px"></label>
+        <label class="btch" title="Ширина канала в σ">k <input type="number" id="btK" data-chan="k" inputmode="decimal" enterkeyhint="done" style="width:72px"></label>
       </div><p class="bthint" id="btStratHint"></p></div>
       <div class="btsec"><h4>На чём</h4><div class="fields">
         <div class="btduo"><label title="Сколько самых ликвидных монет взять — или свой список"><span>Монеты</span> <select id="btTop"><option value="20">Топ-20</option><option value="50">Топ-50</option><option value="100">Топ-100</option><option value="200">Топ-200</option><option value="custom">Свой список…</option></select></label>

@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, glide, dataIn, firstShow, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, fieldBad, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, glide, dataIn, firstShow, CHAN, chanNum, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, fieldBad, money, plural, errText, numWord, coinList, METHOD_NAME, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {relist} from './motion.js';
 import {parseCoins, profToBacktest} from './backtest.js';
@@ -44,7 +44,7 @@ function openPnl(p) { const sg = p.side === 'LONG' ? 1 : -1, last = p.last ?? p.
 // ---------- my bot (browser): profiles ----------
 // A profile = which coins + which rules. "Auto" picks the flat or the impulse profile from the BTC/ETH/SOL regime.
 const cleanName = s => String(s || '').replace(/[<>&"'`]/g, '').trim().slice(0, 60) || 'Профиль';
-const PROFILE_DEF = {method:'log', N:210, k:3, tf:'15m', minScore:60, strategy:'revert', rr:0, risk:0.02, lev:1, minWidth:0, maxHL:0, longOnly:false, coinErMax:0, regimeOnly:'any', timeStop:48, maxOpen:3};
+const PROFILE_DEF = {method:'log', N:CHAN.N.def, k:CHAN.k.def, tf:'15m', minScore:60, strategy:'revert', rr:0, risk:0.02, lev:1, minWidth:0, maxHL:0, longOnly:false, coinErMax:0, regimeOnly:'any', timeStop:48, maxOpen:3};
 // p-sw4h: the shared bot's rules since 11.10.2026 (top-50, 4h, channel 3.5σ, T½ ≤ 20, flat if ER < 0.25). They were picked on
 // today's top-50 traded all year (+0.38R a trade); on the top-50 of each moment, delisted coins included, they lose in each of
 // three years (−0.30…−0.42R), so the preset is no longer called tested (docs/RESEARCH-2026-10.md, 19.10)
@@ -387,7 +387,7 @@ const near = (v, opts, d) => { v = +v; return isFinite(v) ? opts.reduce((a, b) =
 function cleanProfile(p) {
   const s = p?.set || {}, D = PROFILE_DEF, c = p?.coins || {};
   const pick = (v, ok, d) => ok.includes(v) ? v : d;
-  const set = {method:pick(s.method, ['log', 'classic', 'robust', 'ewma'], D.method), N:Math.round(num(s.N, 20, 300, D.N)), k:num(s.k, 1, 5, D.k),
+  const set = {method:pick(s.method, ['log', 'classic', 'robust', 'ewma'], D.method), N:Math.round(num(s.N, CHAN.N.min, CHAN.N.max, D.N)), k:num(s.k, CHAN.k.min, CHAN.k.max, D.k),
     tf:pick(s.tf, ['5m', '15m', '1h', '4h', '1d'], D.tf), minScore:Math.round(num(s.minScore, 0, 100, D.minScore)),
     // values offered as lists in the form snap to the nearest option, so editing an imported profile never shows an empty field
     strategy:pick(s.strategy, Object.keys(M.STRATEGIES), D.strategy), rr:near(s.rr, [0, 1.5, 2, 3], 0), risk:near(s.risk, [0.005, 0.01, 0.02, 0.03, 0.04, 0.05], D.risk),
@@ -786,7 +786,7 @@ function formProfile() {
   if (listMode && !list.length) { fieldBad($('#pfList'), 'впишите хотя бы одну'); return null; }
   const p = {id:editId || 'p' + Date.now(), name:cleanName($('#pfName').value),
     coins:listMode ? {mode:'list', list} : {mode:'top', top:+$('#pfCoins').value},
-    set:{method:$('#pfMethod').value, N:clamp(+$('#pfN').value || 210, 20, 300), k:clamp(+$('#pfK').value || 3, 1, 5), tf:$('#pfTf').value,
+    set:{method:$('#pfMethod').value, N:chanNum('N', $('#pfN').value), k:chanNum('k', $('#pfK').value), tf:$('#pfTf').value,
          minScore:clamp(+$('#pfMin').value || 0, 0, 100), strategy:$('#pfStrat').value, rr:+$('#pfRR').value || 0, risk:(+$('#pfRisk').value || 2) / 100,
          lev:+$('#pfLev').value || 1, minWidth:+$('#pfW').value || 0, maxHL:+$('#pfHL').value || 0, coinErMax:+$('#pfCoinER').value || 0, longOnly:$('#pfSide').value === 'long', ...($('#pfSide').value === 'short' ? {shortOnly:true} : {}),
          regimeOnly:$('#pfReg').value, timeStop:+$('#pfTS').value, maxOpen:+$('#pfSlots').value || 3, ...($('#pfComp').checked ? {} : {fixedRisk:true})}};

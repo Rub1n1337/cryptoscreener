@@ -9,7 +9,8 @@
 import * as M from './supabase/functions/_shared/math.js';
 import {ui, put, K, $, clamp, TFMS, TFL, RANGES, MAXBARS, PHONE, sel, hidden, labels, PARAMS, ALLP,
   DOM_STEPS, cfg, C, fmtUsd, niceNum, durTxt, PART, undoS, redoS, drw, mutate, undo, redo, panes, active, layout, link,
-  tool, ruler, loopOn, under, act, redrawAll, Pane, calc, prefs, LINES, MAXOLD, lvOf, setLevels} from './app/chart-pane.js';
+  tool, ruler, loopOn, under, act, redrawAll, Pane, calc, prefs, LINES, MAXOLD, lvOf, setLevels, volProfile} from './app/chart-pane.js';
+import {axPx} from './app/core.js';
 
 // four charts don't fit a phone, upright or on its side (the "4" button is hidden by the same rule in app.css)
 const SMALL = matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)');
@@ -203,7 +204,6 @@ function coinMk(st) {
   const t = bad || (p.mkt === 'fut' ? `фьючерсы${st === 'live' ? ' · вживую' : ''}` : 'спот Binance');
   if (el.textContent !== t) el.textContent = t; el.classList.toggle('bad', !!bad);
 }
-const scalePx = v => K.fp(v).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2');   // «64 358», as on the scale
 // the header's price and change over 24 hours (the market scan's ticker; a coin outside the scan — the price only)
 function coinPx() {
   const p = act(), d = p?.d, cb = $('#bCoinBtn .bc-c');
@@ -213,7 +213,7 @@ function coinPx() {
   // futures aren't in the scan: their change is counted from the chart's own candles, when these go a day back
   const r = K.rows.find(x => x.sym === p.sym), n = d.c.length, k = p.mkt === 'fut' ? K.barAt(d.t, d.t[n - 1] + TFMS[p.tf] - 864e5) : -1;
   const ch = p.mkt === 'spot' ? (r && isFinite(r.ch) ? r.ch : null) : k > 0 ? (d.c[n - 1] / d.o[k] - 1) * 100 : null;
-  const h = `<b>${scalePx(d.c[d.c.length - 1])}</b>${ch != null ? `<span>${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%<i> · 24ч</i></span>` : `<span title="Изменение за сутки не посчитать: на графике меньше суток">\u00a0\u00a0\u00a0\u00a0—<i> · 24ч</i></span>`}`;
+  const h = `<b>${axPx(d.c[d.c.length - 1])}</b>${ch != null ? `<span>${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%<i> · 24ч</i></span>` : `<span title="Изменение за сутки не посчитать: на графике меньше суток">\u00a0\u00a0\u00a0\u00a0—<i> · 24ч</i></span>`}`;
   if ($('#bCoinPx').innerHTML !== h) $('#bCoinPx').innerHTML = h;
   $('#bCoinPx').classList.toggle('long', h.indexOf('</b>') > 11);   // 0.000003810: no room for «· 24ч» below 1440
 }
@@ -316,7 +316,7 @@ function helpPop(btn) {
     + row('R · V · T · P', 'линейка · VWAP от свечи · заметка · профиль участка')
     + row('G · K', 'уровни Фибоначчи · канал Раффа')
     + row('Ctrl+Z · Esc', 'отменить · выйти из инструмента')
-    + row('Клик по заметке', 'изменить или удалить; так же VWAP и профиль')
+    + row('Клик по построению · Delete', 'его окно · удалить')
     + '</div>', 'help');
 }
 // a phone's «Ещё» → «Жесты» (owner 24.12, П9): the same for a finger
@@ -328,7 +328,7 @@ function gestPop() {
     + row('Вести по шкале цены', 'растянуть или сжать свечи; потом график ходит и вверх-вниз')
     + row('Два касания', 'вернуть обычный вид')
     + row('Касание свечи', 'её цены: открытие, максимум, минимум, закрытие')
-    + row('Касание подписи', 'свой уровень, заметка, VWAP и профиль: изменить или удалить')
+    + row('Касание подписи или края', 'окно построения: изменить или удалить')
     + '</div>', 'help gest');
 }
 function tfPop() {
@@ -457,8 +457,9 @@ function rangePop() {
 // sliders with the value on the right; changes apply at once
 const ctl = p => p.opts
   ? `<div class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}</span><div class="cf-s" role="group" aria-label="${p.name}">${p.opts.map(([v, l, t]) => `<button data-k="${p.k}" data-val="${v}" class="${C(p.k) === v ? 'on' : ''}" aria-pressed="${C(p.k) === v}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('')}</div></div>`
-  : `<label class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}${cfgV(p)}</span><input type="range" data-k="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${C(p.k)}" style="--k:${cfgK(p)}" aria-valuetext="${p.u(C(p.k))}"><span class="cf-e">${[p.min, p.max].map(v => `<i${/\d/.test(p.u(v)) ? '' : ' class="w"'}>${p.u(v)}</i>`).join('')}</span></label>`;
-const cfgV = p => { const v = p.u(C(p.k)); return `<b data-v="${p.k}"${/\d/.test(v) ? '' : ' class="w"'}>${v}</b>`; };   // «авто — по масштабу» is words, not a number: no mono
+  : `<div class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}${cfgV(p)}</span><input type="range" data-k="${p.k}" aria-label="${p.name}" min="${p.min}" max="${p.max}" step="${p.step}" value="${C(p.k)}" style="--k:${cfgK(p)}" aria-valuetext="${p.u(C(p.k))}"><span class="cf-e">${[p.min, p.max].map(v => `<i${/\d/.test(p.u(v)) ? '' : ' class="w"'}>${p.u(v)}</i>`).join('')}</span></div>`;
+const cfgVal = p => p.num ? `<button type="button" class="cf-v" data-num="${p.k}" title="Ввести число: ${p.min}–${p.max}" aria-label="${p.name}: ${p.u(C(p.k))}. Ввести число">${p.u(C(p.k))}</button>` : p.u(C(p.k));
+const cfgV = p => `<b data-v="${p.k}"${/\d/.test(p.u(C(p.k))) ? '' : ' class="w"'}>${cfgVal(p)}</b>`;   // «авто — по масштабу» is words, not a number: no mono
 const cfgK = p => ((C(p.k) - p.min) / (p.max - p.min)).toFixed(3);
 // v4 (IndicatorSettings, IndicatorAll): the window of one indicator — its name in short words, the eye, the numbers, «По умолчанию» and
 // «Убрать с графика». An indicator without settings has the same window: the eye and the removal
@@ -480,9 +481,26 @@ function cfgPop(id, anchor) {
   cfgAnchor = anchor; cfgId = id; renderChips();
 }
 let cfgAnchor = null;
+// a setting's new value: the slider, the number and the chart
+function setCfg(k, v) {
+  cfg[k] = v; const q = ALLP.find(x => x.k === k), tx = q.u(v), r = $(`#bPop input[type=range][data-k="${k}"]`);
+  document.querySelectorAll(`#bPop [data-v="${k}"]`).forEach(b => { b.innerHTML = cfgVal(q); b.classList.toggle('w', !/\d/.test(tx)); });
+  if (r) { if (+r.value !== v) r.value = v; r.style.setProperty('--k', cfgK(q)); r.setAttribute('aria-valuetext', tx); }
+  applyCfg();
+}
+// the number itself typed in its place: Enter or leaving the field — the nearest allowed one, Esc — as it was
+function typeCfg(btn) {
+  const q = ALLP.find(x => x.k === btn.dataset.num), box = btn.parentElement, f = document.createElement('input'); let done = false;
+  Object.assign(f, {type:'text', inputMode:q.step % 1 ? 'decimal' : 'numeric', className:'cf-in', value:C(q.k), autocomplete:'off', enterKeyHint:'done'}); f.setAttribute('aria-label', q.name);
+  const end = (ok, back) => { if (done) return; done = true; const v = parseFloat(f.value.replace(',', '.'));
+    setCfg(q.k, ok && isFinite(v) ? +clamp(v, q.min, q.max).toFixed(q.step % 1 ? 1 : 0) : C(q.k)); if (back) box.querySelector('button')?.focus(); };
+  f.onblur = () => end(true, false); f.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(e.key === 'Enter', true); } };
+  box.replaceChildren(f); f.focus(); f.select();
+}
 const SHAPE = {trend:'Трендовая линия', ray:'Луч', rect:'Прямоугольник'};
 const COLS = [['acc', 'жёлтый'], ['lo', 'зелёный'], ['up', 'красный'], ['rsi', 'синий'], ['trade', 'фиолетовый']];
 let noteDraft = null;
+const frvpTx = (p, x) => { const R = p.d && p.span(x), V = R && volProfile(p.d, ...R); return V ? ` VAH ${K.fp(V.vah)}, POC ${K.fp(V.poc)}, VAL ${K.fp(V.val)}.` : ''; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
 const colsHtml = cur => `<div class="pcols" role="radiogroup" aria-label="Цвет">${COLS.map(([c, n]) => `<button data-col="${c}" style="background:var(--c-${c})" aria-label="${n}" class="${c === cur ? 'on' : ''}"></button>`).join('')}</div>`;
 function notePop(p, pt, x, y) {
@@ -500,7 +518,7 @@ function objPop(p, obj, x, y) {
   else if (obj.type === 'fib') openPop(at, head('Уровни Фибоначчи') + `<p class="phint" style="margin:0">От ${K.fp(obj.p0)} до ${K.fp(obj.p1)}. Толще — 0.5 и 0.618: к ним цена откатывает чаще всего.</p><div class="pact"><button data-del>Удалить</button></div>`);
   else if (obj.type === 'raff') openPop(at, head('Канал Раффа') + `<p class="phint" style="margin:0">С ${K.dt(obj.t0)} по ${K.dt(obj.t1)}. Середина — линия регрессии по закрытиям, границы — по самому дальнему отклонению; пунктир — продолжение вперёд.</p><div class="pact"><button data-del>Удалить</button></div>`);
   else if (LINES.includes(obj.type)) openPop(at, head(SHAPE[obj.type]) + `<p class="phint" style="margin:0">${obj.type === 'rect' ? `От ${K.fp(Math.min(obj.p0, obj.p1))} до ${K.fp(Math.max(obj.p0, obj.p1))}, с ${K.dt(Math.min(obj.t0, obj.t1))} по ${K.dt(Math.max(obj.t0, obj.t1))}.` : `От ${K.fp(obj.p0)} (${K.dt(obj.t0)}) ${obj.type === 'ray' ? 'через' : 'до'} ${K.fp(obj.p1)} (${K.dt(obj.t1)}).`}</p><div class="pact"><button data-del>Удалить</button></div>`);
-  else if (obj.type === 'frvp') openPop(at, head('Профиль участка') + `<p class="phint" style="margin:0">С ${K.dt(obj.t0)} по ${K.dt(obj.t1)}. Пунктир — POC: цена, где за этот участок прошло больше всего объёма.</p><div class="pact"><button data-del>Удалить</button></div>`);
+  else if (obj.type === 'frvp') openPop(at, head('Профиль участка') + `<p class="phint" style="margin:0">С ${K.dt(obj.t0)} по ${K.dt(obj.t1)}.${frvpTx(p, obj)} POC — цена, где прошло больше всего объёма; между VAH и VAL — 70% объёма.</p><div class="pact"><button data-del>Удалить</button></div>`);
   else openPop(at, head('VWAP от свечи') + `<p class="phint" style="margin:0">Считается с ${K.dt(obj.t)} — средняя цена с учётом объёма от этой свечи.</p><div class="pact"><button data-del>Удалить</button></div>`);
 }
 function saveNote() {
@@ -525,6 +543,7 @@ function wirePop() {
     const b = e.target.closest('button'); if (!b) return;
     const p = act(), ds = b.dataset;
     if ('close' in ds) closePop();
+    if (ds.num) typeCfg(b);
     if (ds.tool) { closePop(); setTool(tool === ds.tool ? null : ds.tool); }   // «Рисование»: the hint above the chart says what to do next
     if (ds.act) { if (ds.act === 'snap') closePop(); toolAct(ds.act, $('#bDrawBtn')); }
     if (ds.day) goDay(+ds.day);
@@ -555,8 +574,7 @@ function wirePop() {
   // sliders: the chart follows while dragging
   pop.addEventListener('input', e => {
     const k = e.target.dataset?.k; if (!k) return;
-    cfg[k] = +e.target.value; const q = ALLP.find(x => x.k === k);
-    pop.querySelectorAll(`[data-v="${k}"]`).forEach(b => { b.textContent = q.u(cfg[k]); b.classList.toggle('w', !/\d/.test(b.textContent)); }); e.target.style.setProperty('--k', cfgK(q)); e.target.setAttribute('aria-valuetext', q.u(cfg[k])); applyCfg();
+    setCfg(k, +e.target.value);
   });
   pop.addEventListener('change', e => {
     const {mark, part} = e.target.dataset, on = e.target.checked; if (mark) setMark(mark, on);
@@ -656,7 +674,7 @@ function renderList() {
   const ch = r => { if (isFinite(r.ch)) return r.ch / 100; const k = K.cache[r.sym]; if (!k) return 0; const b = Math.min(bars(k), k.length - 1); return b > 0 ? +k[k.length - 1][4] / +k[k.length - 1 - b][4] - 1 : 0; };
   const where = r => r.rev ? [r.side === 'low' ? 'сигнал LONG' : 'сигнал SHORT', r.side === 'low' ? 'pos' : 'neg'] : isFinite(r.z) ? [r.z > .5 ? 'выше средней' : r.z < -.5 ? 'ниже средней' : 'у средней', ''] : ['', ''];
   const item = r => { const c = ch(r) * 100, cc = c > 0 ? 'pos' : c < 0 ? 'neg' : '', k = K.cache[r.sym], [st, sc] = where(r);
-    return [r.sym, `bli${r.sym === cur ? ' on' : ''}`, `<span class="bl-s ${sc}">${st}${layout > 1 && shown.has(r.sym) ? `${st ? ' · ' : ''}график ${shown.get(r.sym)}` : ''}</span><span class="bl-g ${cc}">${spark(k?.slice(-bars(k) - 1).map(x => +x[4]))}</span><span class="bl-p">${scalePx(r.price)}</span><span class="bl-c ${cc}">${c > 0 ? '+' : c < 0 ? '−' : ''}${Math.abs(c).toFixed(1)}%</span>`]; };
+    return [r.sym, `bli${r.sym === cur ? ' on' : ''}`, `<span class="bl-s ${sc}">${st}${layout > 1 && shown.has(r.sym) ? `${st ? ' · ' : ''}график ${shown.get(r.sym)}` : ''}</span><span class="bl-g ${cc}">${spark(k?.slice(-bars(k) - 1).map(x => +x[4]))}</span><span class="bl-p">${axPx(r.price)}</span><span class="bl-c ${cc}">${c > 0 ? '+' : c < 0 ? '−' : ''}${Math.abs(c).toFixed(1)}%</span>`]; };
   let list = rows, before = '';   // «Все»: in the market's order
   if (listMode === 'up' || listMode === 'down') { const s = listMode === 'up' ? 1 : -1; list = rows.map(r => [r, ch(r) * s]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0]); }
   if (listMode === 'fav') { list = rows.filter(r => K.favs.has(r.sym)); if (!list.length && !q) { list = rows.filter(r => M.MAJORS.includes(r.sym)); before = '<div class="bl-e">Избранного пока нет: отметьте монету звёздочкой на «Рынке». Пока здесь главные.</div>'; } }
@@ -803,13 +821,14 @@ function wire() {
   $('#bListQ').onkeydown = e => { if (e.key === 'Enter') { const b = $('#bList [data-sym]'); if (b) { setSym(b.dataset.sym); closeSide(); } } if (e.key === 'Escape' && listQ) { e.stopPropagation(); e.target.value = listQ = ''; renderList(); } };   // Enter opens the first match, Esc clears the search first
   $('#bList').onclick = e => { const b = e.target.closest('[data-sym]'); if (b) { setSym(b.dataset.sym); closeSide(); } };
   // the ruler / range is finished on release, wherever the pointer is; a range becomes a fixed-range profile
+  const stretch = (p, a, b) => { const t1 = Math.max(a.t, b.t); return {t0:Math.min(a.t, b.t), t1, e:t1 + TFMS[p.tf]}; };   // e: where the last candle ends (Pane.span)
   const finish = () => {
     if (!ruler?.live) return;
     ruler.live = false;
     if (ruler.kind === 'fib' || ruler.kind === 'raff') {
       const {pane, a, b, kind} = ruler; put({ruler:null});
       if (kind === 'fib' && Math.abs(b.p - a.p) / a.p > 0.0005 && a.i !== b.i) mutate(pane.sym, x => x.push({type:'fib', t0:a.t, p0:a.p, t1:b.t, p1:b.p}));
-      else if (kind === 'raff' && Math.abs(b.i - a.i) >= 4) mutate(pane.sym, x => x.push({type:'raff', t0:Math.min(a.t, b.t), t1:Math.max(a.t, b.t)}));
+      else if (kind === 'raff' && Math.abs(b.i - a.i) >= 4) mutate(pane.sym, x => x.push({type:'raff', ...stretch(pane, a, b)}));
       else K.toast('Слишком коротко', kind === 'fib' ? 'Протяните от одного экстремума к другому.' : 'Протяните хотя бы через 5 свечей.', 'info');
     }
     if (LINES.includes(ruler?.kind)) {   // v4 Г4: a line or a rectangle needs two different points (a rectangle — in time and in price)
@@ -820,7 +839,7 @@ function wire() {
     }
     if (ruler?.kind === 'frvp') {
       const {pane, a, b} = ruler; put({ruler:null});
-      if (Math.abs(b.i - a.i) >= 2) mutate(pane.sym, x => x.push({type:'frvp', t0:Math.min(a.t, b.t), t1:Math.max(a.t, b.t)}));
+      if (Math.abs(b.i - a.i) >= 2) mutate(pane.sym, x => x.push({type:'frvp', ...stretch(pane, a, b)}));
       else K.toast('Слишком короткий участок', 'Протяните хотя бы через 3 свечи.', 'info');
     }
     setTool(null);
@@ -836,6 +855,8 @@ function wire() {
       return;
     }
     if (typing) return;
+    // the window of a drawing is open: Delete removes the drawing, as its «Удалить» does
+    if ((e.key === 'Delete' || e.key === 'Backspace') && $('#bPop:not(.hidden) [data-del]')) { e.preventDefault(); delObj(); return; }
     const k = e.key.toLowerCase();
     // F and L in the full screen work wherever the focus is (with the focus on a chart its own keys answer first — attachZoom)
     if (!(e.ctrlKey || e.metaKey || e.altKey)) {

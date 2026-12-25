@@ -10,7 +10,13 @@ const $ = s => document.querySelector(s);
 // while the block is on screen, so one rendered in a closed tab plays when the tab opens); later re-renders come without it
 const seenFirst = new Set();
 const firstShow = key => seenFirst.has(key) ? '' : ` data-first="${key}"`;
-const DEF ={method:'log', N:210, k:3, tf:'4h', candles:540, top:150, minScore:60, v:4};   // 4h — the same timeframe the shared bot trades, so the market shows what it acts on
+// the channel's limits, step and default (N — candles, k — width in σ) for every place that sets them: the card's «Канал», the full chart's
+// window, the backtest's and the bot's form. The fields marked data-chan in index.html get them here; the server checks a profile with
+// numbers of its own (bot/index.ts, _shared/alerts.js) — the scenario «channel-limits» compares all of them
+const CHAN = {N:{min:20, max:300, step:1, def:210}, k:{min:1, max:5, step:0.1, def:3}};
+const chanNum = (key, v) => { const c = CHAN[key], x = parseFloat(v); return x ? Math.min(c.max, Math.max(c.min, x)) : c.def; };   // empty or not a number — the default
+for (const e of document.querySelectorAll('input[data-chan]')) { const {min, max, step} = CHAN[/** @type {HTMLElement} */ (e).dataset.chan]; Object.assign(e, {min, max, step}); }
+const DEF ={method:'log', N:CHAN.N.def, k:CHAN.k.def, tf:'4h', candles:540, top:150, minScore:60, v:4};   // 4h — the same timeframe the shared bot trades, so the market shows what it acts on
 const SCAN_MS = 60000;
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 // a full browser storage used to fail silently (a long journal would simply stop being saved): say it once
@@ -30,7 +36,8 @@ function pal() {
   PC.canvas = v('--canvas');
 }
 const fpRaw = p => { if (p == null || !isFinite(p)) return '—'; const a = Math.abs(p); return '$' + (a >= 1000 ? p.toFixed(0) : a >= 100 ? p.toFixed(2) : a >= 1 ? p.toFixed(3) : p.toPrecision(4)); };
-const fp = p => fpRaw(p).replace(/^-?\$\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, '\u00a0'));   // «$64 358» everywhere but the charts' scales, which space theirs by the board (fpRaw)
+const fp = p => fpRaw(p).replace(/^-?\$\d{4,}/, x => x.replace(/\B(?=(\d{3})+$)/g, '\u00a0'));   // «$64 358» everywhere but the charts' scales (axPx)
+const axPx = p => fpRaw(p).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2');   // a price on a chart's scale, in its tags and its О М Н З: «64 358»
 const TFL = {'5m':'5м', '15m':'15м', '1h':'1ч', '4h':'4ч', '1d':'1д', '1w':'1н'};   // a timeframe as the site writes it
 const usd = (x, sign = true) => x == null || !isFinite(x) ? '—' : (sign && x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&\u00a0');   // «$10 809.73»
 const rr = x => x == null || !isFinite(x) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2) + 'R';
@@ -636,5 +643,5 @@ function tickLive() {
   });
 }
 
-export {$, glide, dataIn, firstShow, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
+export {$, glide, dataIn, firstShow, CHAN, chanNum, axPx, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, setOnSaved, PC, pal, fp, fpRaw, TFL, usd, rr, cl, hm, dt, dur, base, pair, tfOf, coin, plainHtml, moneyHtml, errText, numWord, coinList,
   money, curH, plural, reasonTag, METHOD_NAME, hlOpts, isPhone, isSheet, placeWas, SHEET_MQ, layoutFix, coinQ, normQ, savedSort, keepFocus, bump, bumpAt, ago, liveTag, tickLive, toast, BASES, api, heldFor, tickers, PAIRS, KST, klines, pool, slots, esc, sleep, beep, ask, fieldBad, winOpen, winClosed, winTop, fadeWin, LV_MS, noMotion, grab, start, startTips};

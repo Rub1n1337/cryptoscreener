@@ -4,7 +4,7 @@
 // its touch marks and RSI, the bots' positions with their zones, the user's own levels, the candle tooltip. The page (app/market.js)
 // keeps what is not the chart's: the title and numbers, the level alerts (once a minute, as before). Loaded by market.js's startCharts; nothing runs at load.
 import {Pane, put, K, C, calc, niceStep, fmtUsd, boardFonts, boardColors, sigMark, chTags} from './chart-pane.js';
-import {SLOW_MS, SLOW_TXT} from './core.js';
+import {SLOW_MS, SLOW_TXT, axPx} from './core.js';
 const TOUCH = matchMedia('(pointer:coarse)');
 
 export function start(api) {
@@ -83,7 +83,7 @@ export function start(api) {
       return `<div class="bk-r ${side}${big ? ' big' : ''}"><i style="width:${(v / max * 100).toFixed(1)}%"></i><span>${px(at * step)}</span><span>$${fmtUsd(v)}</span></div>`; };
     const sh = im ? Math.round(im.share * 100) : 50;
     return `<div class="bk-im" title="Заявки на покупку и продажу в пределах ±${C('imbRange')}% от цены"><span class="bk-b">покупатели ${sh}%</span><span class="bk-bar"><i style="width:${sh}%"></i></span><span class="bk-s">${100 - sh}% продавцы</span></div>`
-      + `<div class="bk-l mono" title="Сколько долларов в заявках от одной цены до следующей: выше цены — на продажу, ниже — на покупку">${ask.map((v, i) => row(v, ka + i, 'ask')).reverse().join('')}<div class="bk-r at"><span>${K.fp(m).replace('$', '').replace(/^(\d{2,})(\d{3})$/, '$1 $2')}</span><span>цена</span></div>${bid.map((v, i) => row(v, kb - i, 'bid')).join('')}</div>`;
+      + `<div class="bk-l mono" title="Сколько долларов в заявках от одной цены до следующей: выше цены — на продажу, ниже — на покупку">${ask.map((v, i) => row(v, ka + i, 'ask')).reverse().join('')}<div class="bk-r at"><span>${axPx(m)}</span><span>цена</span></div>${bid.map((v, i) => row(v, kb - i, 'bid')).join('')}</div>`;
   }
   function book() {
     const p = P1, el = $('#cBook'); if (!api.ob()) { if (el.innerHTML) el.innerHTML = ''; return; }
