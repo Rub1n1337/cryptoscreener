@@ -2,6 +2,7 @@
 // colours, sound, the own dialog, tooltips on touch screens. Nothing here reads the browser storage at load: a module that does
 // imports ./account.js (directly or through a chain), so its top-level await of the profile keeps that read after it.
 import {TFMS} from '../supabase/functions/_shared/math.js';
+import {tipAt, tipIn, tipOut} from './motion.js';
 
 // ---------- utils ----------
 const $ = s => document.querySelector(s);
@@ -513,8 +514,9 @@ function startTips() {
 // the words are taken off the element while the pointer is there (title="" also stops the parent's) and put back when it leaves
 function hoverTips(tip) {
   let el = null, words = '', t = 0, done = false, named = false, x = 0, y = 0, seen = -1e9;   // seen: when the pointer left a thing with its hint open
-  const hide = () => { clearTimeout(t); t = 0; if (!tip.hidden) { tip.hidden = true; el?.removeAttribute('aria-describedby'); } };
+  const hide = () => { clearTimeout(t); t = 0; if (!tip.hidden) { tipOut(tip); el?.removeAttribute('aria-describedby'); } };
   const show = () => {
+    const was = tipAt(tip);
     if (!el?.isConnected || !words || el.getAttribute('aria-expanded') === 'true' || !tipFill(tip, el, words)) return hide();
     tip.hidden = false; el.setAttribute('aria-describedby', 'tt');
     const r = el.getBoundingClientRect(), W = document.documentElement.clientWidth, w = tip.offsetWidth, h = tip.offsetHeight, big = r.height > 90;   // a card, a chart: by the pointer
@@ -522,6 +524,7 @@ function hoverTips(tip) {
     const over = el.matches('label') ? up >= 8 : bot + h > innerHeight - 8;   // a field's hint stands above its name: the field is under it
     tip.style.left = Math.max(8, Math.min(wide ? x - 16 : r.left, W - 8 - w)) + 'px'; tip.style.top = Math.max(8, over ? up : bot) + 'px';
     if (r.width <= 48 && r.left < 60 && r.right + 8 + w < W) { tip.style.left = r.right + 8 + 'px'; tip.style.top = Math.max(8, Math.min(r.top + (r.height - h) / 2, innerHeight - 8 - h)) + 'px'; }   // an icon of an upright bar: beside it, its neighbours stay open
+    tipIn(tip, was, true);
   };
   const obs = new MutationObserver(() => { const now = el.getAttribute('title'); words = now || ''; if (now) { el.title = ''; obs.takeRecords(); } if (!tip.hidden) show(); });   // the page wrote other words meanwhile
   const leave = () => { if (!tip.hidden) seen = performance.now(); hide(); if (!el) return; obs.disconnect(); if (words && el.getAttribute('title') === '') el.title = words; if (named) el.removeAttribute('aria-label'); el = null; };
@@ -550,14 +553,14 @@ function hoverTips(tip) {
 function tapTips(tip) {
   const ACT = 'button, a, select, input, textarea, summary, [role=button], [role=radio], [tabindex], th[data-s], tr[data-sym], [data-fav], [data-act], [data-pick], canvas';
   let shownFor = null, lp = null, lpShown = false;
-  const hide = () => { tip.hidden = true; shownFor = null; };
+  const hide = () => { tipOut(tip); shownFor = null; };
   const show = el => {
     const t = el.getAttribute('title'); if (!t || !tipFill(tip, el, t)) return false;
     tip.hidden = false; shownFor = el;
     const r = el.getBoundingClientRect(), W = document.documentElement.clientWidth;
     const x = Math.min(Math.max(16, r.left + r.width / 2 - tip.offsetWidth / 2), W - 16 - tip.offsetWidth);
     let y = r.bottom + 8; if (y + tip.offsetHeight > innerHeight - 8) y = Math.max(8, r.top - tip.offsetHeight - 8);
-    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    tip.style.left = x + 'px'; tip.style.top = y + 'px'; tipIn(tip, null);
     return true;
   };
   document.addEventListener('click', /** @param {any} e */ e => {

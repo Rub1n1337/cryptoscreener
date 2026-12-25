@@ -38,8 +38,8 @@ function rollFrom(el, was) {
   if (!el || off() || !el.getClientRects().length) return;
   const old = String(was ?? '').replace(/\D/g, ''), all = el.textContent.replace(/\D/g, '');
   if (!old || old === all) return;
-  const nodes = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (walk.nextNode()) if (/\d/.test(walk.currentNode.nodeValue)) nodes.push(walk.currentNode);
-  const drums = [], back = []; let k = 0;
+  const /** @type {Text[]} */ nodes = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (walk.nextNode()) if (/\d/.test(walk.currentNode.nodeValue)) nodes.push(/** @type {Text} */ (walk.currentNode));
+  const /** @type {any[]} */ drums = [], /** @type {[HTMLElement, Text][]} */ back = []; let k = 0;
   for (const t of nodes) {
     const w = digitWidths(t.parentElement), box = document.createElement('span'); box.className = 'rl';
     for (const c of t.nodeValue) {
@@ -53,6 +53,25 @@ function rollFrom(el, was) {
   void el.offsetWidth;
   for (const [n, c, w] of drums) { n.style.setProperty('--d', c); if (w) n.style.width = w[c]; }
   setTimeout(() => { for (const [box, t] of back) if (box.isConnected) box.replaceWith(t); }, 420);
+}
+
+// ---------- a hint: it comes up and fades, and goes over to the next button instead of starting anew (owner 25.12, п. 31) ----------
+// tipOut(el) hides it: `hidden` is there at once, so the rest of the page sees it gone; [data-out] only keeps it drawn while it fades.
+// was = tipAt(el), then its new words and place, then tipIn(el, was, glide): near the old place it slides, from afar it comes up anew
+const GLIDE = 200, tipA = new WeakMap();   // px between two places a hint still slides over
+const tipAt = el => { if (!el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return {x:r.left, y:r.top, o:+getComputedStyle(el).opacity}; };
+function tipIn(el, was, glide = false) {
+  tipA.get(el)?.cancel(); tipA.delete(el); delete el.dataset.out; el.hidden = false; if (off()) return;
+  const r = el.getBoundingClientRect(), dx = was ? was.x - r.left : 0, dy = was ? was.y - r.top : 0, d = Math.hypot(dx, dy), near = glide && was && d <= GLIDE;
+  if (was && d < 1 && was.o > .99) return;   // other words in the same place
+  tipA.set(el, el.animate({opacity:[near || d < 1 ? was?.o ?? 0 : 0, 1], ...(near ? {translate:[`${dx}px ${dy}px`, '0 0']} : {})}, {id:'tip', duration:near ? D1 : D2, easing:EASE}));
+}
+function tipOut(el) {
+  if (el.hidden) return;
+  const was = tipAt(el); tipA.get(el)?.cancel(); tipA.delete(el); el.hidden = true; if (!was || off()) return;
+  el.dataset.out = '';
+  const a = el.animate({opacity:[was.o, 0]}, {id:'tip', duration:D1, easing:EASE, fill:'forwards'}); tipA.set(el, a);
+  a.onfinish = () => { delete el.dataset.out; a.cancel(); tipA.delete(el); };
 }
 
 // ---------- the side a new page comes from: d = 1 — the next one, from the right; −1 — the previous one ----------
@@ -172,4 +191,4 @@ function segStart() {
 }
 function start() { growStart(); pressStart(); foldStart(); segStart(); }
 
-export {start, roll, rollFrom, digitWidths, sideIn, iconIn, grow, relist};
+export {start, roll, rollFrom, digitWidths, sideIn, iconIn, grow, relist, tipAt, tipIn, tipOut};

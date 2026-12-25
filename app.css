@@ -526,7 +526,7 @@ i.wv{display:block;height:10px}
 
 /* the hint of a table heading (canvas Popovers) */
 .thtip{position:fixed;z-index:95;box-sizing:border-box;width:320px;max-width:calc(100vw - 32px);padding:12px 14px;border-radius:var(--r);background:var(--s3);color:var(--mute);box-shadow:0 0 0 1px var(--line2),var(--shadow);font-size:var(--fs-13);line-height:1.5;text-wrap:pretty}
-:root[data-theme=light] .thtip{background:var(--sheet)}.thtip[hidden]{display:none}.thtip b{font-weight:500;color:var(--text)}.thtip a{display:block;width:max-content;margin-top:8px;color:var(--acc-t);font-size:var(--fs-12);text-decoration:none}@media(hover:hover){.thtip a:hover{text-decoration:underline}}
+:root[data-theme=light] .thtip{background:var(--sheet)}.thtip[hidden]{display:none}.thtip[data-out]{display:block;pointer-events:none}.thtip b{font-weight:500;color:var(--text)}.thtip a{display:block;width:max-content;margin-top:8px;color:var(--acc-t);font-size:var(--fs-12);text-decoration:none}@media(hover:hover){.thtip a:hover{text-decoration:underline}}
 /* every other hint (title="…", core.js tipFill): the same look, as wide as its words; .s — one short line, its key as a key */
 .thtip.tt{width:max-content;max-width:min(320px,calc(100vw - 32px));white-space:pre-line;pointer-events:none}.thtip.tt.s{padding:7px 11px;line-height:18px;color:var(--text)}
 .thtip.tt kbd{margin-left:8px;padding:1px 6px;border:0;border-radius:5px;background:var(--hov);color:var(--mute);font:var(--fs-12)/16px var(--mono);white-space:nowrap}

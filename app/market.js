@@ -9,7 +9,7 @@ import {$, glide, dataIn, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_
 import {nextEvents} from './events.js';
 import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
 import {priceAt, perFrame, barAt} from './chart.js';
-import {rollFrom, iconIn} from './motion.js';
+import {rollFrom, iconIn, tipAt, tipIn, tipOut} from './motion.js';
 import {renderJournal, drawCardSoon} from './journal.js';
 import {SJ, BP, activeProfile, myOpen, runBot, mktReg} from './bot.js';
 const { TFMS, clamp, median, bands, rsi, parse } = M;
@@ -488,10 +488,10 @@ const COLS = {
 // the title (startTips): there is no hover, and a tap sorts
 const HTERM = {pB:'range', z:'sigma', score:'score', hl:'hl', vol:'vol'}, hovers = matchMedia('(hover:hover)');
 let hTip = null, hTipFor = null, hTipT = 0;
-function headTipHide() { clearTimeout(hTipT); hTipFor?.removeAttribute('aria-describedby'); hTipFor = null; if (hTip) hTip.hidden = true; }
+function headTipHide() { clearTimeout(hTipT); hTipFor?.removeAttribute('aria-describedby'); hTipFor = null; if (hTip) tipOut(hTip); }
 function headTipShow(th) {
   clearTimeout(hTipT); if (!th.isConnected || hTipFor === th) return;
-  headTipHide(); const c = COLS[th.dataset.s], id = HTERM[th.dataset.s]; if (!c) return;
+  const was = hTip && tipAt(hTip); headTipHide(); const c = COLS[th.dataset.s], id = HTERM[th.dataset.s]; if (!c) return;
   if (!hTip) { hTip = document.createElement('div'); hTip.className = 'thtip'; hTip.id = 'hTip'; hTip.setAttribute('role', 'tooltip'); document.body.append(hTip);
     hTip.onmouseenter = () => clearTimeout(hTipT); hTip.onmouseleave = () => headTipLater(null, 200); hTip.onclick = e => { if (e.target.closest('a')) headTipHide(); }; }
   const own = c.t.startsWith(c.h + ' — ') ? c.t.slice(c.h.length + 3) : c.t;
@@ -499,6 +499,7 @@ function headTipShow(th) {
   hTip.hidden = false; hTipFor = th; th.setAttribute('aria-describedby', 'hTip');
   const r = th.getBoundingClientRect(), W = document.documentElement.clientWidth, w = hTip.offsetWidth;
   hTip.style.left = Math.max(16, Math.min(c.num ? r.right - w : r.left, W - 16 - w)) + 'px'; hTip.style.top = r.bottom + 6 + 'px';
+  tipIn(hTip, was, true);
 }
 const headTipLater = (th, ms) => { clearTimeout(hTipT); hTipT = setTimeout(() => th ? headTipShow(th) : headTipHide(), ms); };
 // the header of the open tab: built when the tab changes (and at start); sorting only moves its marks
