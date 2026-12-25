@@ -65,7 +65,7 @@ async function poolOf(y0, y1) {
   }
   return HS.topEver(QV, Math.max(FROM, y0 - 2 * DAY), y1, 75, M.MAJORS);
 }
-async function histOf(tf, y0, y1, cut = Infinity, only = null) {
+export async function histOf(tf, y0, y1, cut = Infinity, only = null) {
   const end = Math.min(END, y1 + TAIL), warm = 450 * M.TFMS[tf], syms = only || await poolOf(y0, end), hist = {}, miss = [];
   await pool(syms, 6, async s => { try { const K = await HS.candles(s, tf, Math.max(FROM, y0 - warm), end, { api }); if (K.length) hist[s] = cut < Infinity ? K.filter(k => k[0] + M.TFMS[tf] <= cut) : K; } catch (e) { miss.push(s + ': ' + (e.message || e)); } });
   if (miss.length) console.error('not loaded', miss.length, miss.slice(0, 5));
