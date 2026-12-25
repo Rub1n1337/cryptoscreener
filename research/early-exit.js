@@ -8,7 +8,9 @@ import { PROFILES, YEARS, histOf, boot } from './skipped-signals.js';
 
 export const EXITS = { 'База': {}, 'В1 безубыток с +1R': { be: 1 }, 'В2 безубыток с +0.5R': { be: 0.5 }, 'В3 половина на +1R': { half: 1 }, 'В4 трейлинг 1R с +1R': { trail: 1 },
   'В5 тейк на +1R': { tp: 1 }, 'В6 выход на −0.5R': { cut: 0.5 }, 'В7 12 свечей': { bars: 12 } };
-const N = 277, mean = a => a.reduce((s, x) => s + x, 0) / a.length, f2 = x => (x < 0 ? '−' : '+') + Math.abs(x).toFixed(2);
+// asked for after the results, one more attempt (docs, the addendum): node research/early-exit.js run P7 be2
+if (process.argv[4] === 'be2') { for (const k of Object.keys(EXITS)) if (k !== 'База') delete EXITS[k]; EXITS['В8 безубыток с +2R'] = { be: 2 }; }
+const N = process.argv[4] === 'be2' ? 278 : 277, mean = a => a.reduce((s, x) => s + x, 0) / a.length, f2 = x => (x < 0 ? '−' : '+') + Math.abs(x).toFixed(2);
 
 // one signal followed with exit X: {r, reason, j}, or null when it is not over by the end of the data. Decisions use the bar's close
 // and act from the next bar; inside a bar the stop comes first. With X = {} it is walk() of skipped-signals.js
