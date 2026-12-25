@@ -443,7 +443,7 @@ for (const phone of [false, true]) scenario(phone ? 'card-draw-phone' : 'card-dr
   if (phone) await A.tap('#tb tr.row[data-sym=BTCUSDT] .coin b');
   await until(A, () => !!window.__sr.chx?.panes()[0]?.geo && !!document.querySelector('#csig .tag'), null, 'the card\'s chart drew');
   const got = () => A.evaluate(async () => {
-    const p = window.__sr.chx.panes()[0], g = p.geo, C = (await import('/app/core.js')).PC, B = p.d.B, n = p.d.c.length - 1, K = window.__sr.kit, bare = v => K.fp(v).replace('$', ''), D = window.__draw;
+    const p = window.__sr.chx.panes()[0], g = p.geo, C = (await import('/app/core.js')).PC, B = p.d.B, n = p.d.c.length - 1, K = window.__sr.kit, bare = v => K.fp(v).replace(/[$\s]/g, ''), D = window.__draw;
     const hex = c => { const x = document.createElement('canvas').getContext('2d'); x.strokeStyle = c; return x.strokeStyle; }, squash = t => t.replace(/\s/g, '');
     return { bars: g.e - g.s + 1, up: D.st.includes(hex(C.up) + ' 0.5 1.2'), lo: D.st.includes(hex(C.lo) + ' 0.5 1.2'), solid: D.st.some(s => [C.up, C.lo].some(c => s === hex(c) + ' 1 1.3')),
       border: D.tx.some(t => [B.up[n], B.lo[n]].some(v => squash(t).replace(/^[↑↓]/, '') === bare(v))), mark: D.tx.filter(t => t === '▲' || t === '▼'), own: D.tx.some(t => squash(t) === bare(K.levels('BTCUSDT')[0])),
@@ -474,7 +474,7 @@ scenario('chart-shows', async () => {
   const A = await tab(ctx), drew = () => until(A, () => !!window.__sr.chx?.panes()[0]?.geo && window.__t.cv.length > 5, null, 'the card\'s chart drew');
   const got = async (full = false) => { await A.waitForTimeout(400); return A.evaluate(async full => {
     const m = await import('/app/chart-pane.js'), p = full ? m.act() : window.__sr.chx.panes()[0], n = p.d.c.length - 1, B = p.d.B, T = window.__t[full ? 'bcv' : 'cv'].map(t => t.replace(/[\s↑↓]/g, ''));
-    return [[B.up, B.mid, B.lo].map(x => T.includes(m.K.fp(x[n]).replace('$', ''))), T.some(t => t.startsWith('Объём')), T.some(t => t.startsWith('RSI14')), p.geo.pH]; }, full); };
+    return [[B.up, B.mid, B.lo].map(x => T.includes(m.K.fp(x[n]).replace(/[$\s]/g, ''))), T.some(t => t.startsWith('Объём')), T.some(t => t.startsWith('RSI14')), p.geo.pH]; }, full); };
   await drew(); const a = await got(); eq(a.slice(0, 3), [[false, false, false], false, false], 'at first: the candles alone');
   await click(A, '#cset'); eq(await A.evaluate(() => ['#cChp', '#cVol', '#cRsi'].map(s => document.querySelector(s).checked)), [false, false, false], 'the switches');
   await click(A, '#cChp'); eq((await got())[0], [true, true, true], 'the three prices on the scale');
@@ -490,6 +490,64 @@ scenario('chart-shows', async () => {
     try { return [run(false), run(true)]; } finally { for (const k of ['on', 'drawFootprint', 'drawMarkers', 'drawBubbles']) delete p[k]; }
   }), [['fp', 'mk', 'bub'], ['fp']], 'numbers on the screen: no markers, no bubbles');
 });
+// one definition of the channel's length and width (app/core.js CHAN) for every place: the market, «Канал» of the card, the bot's form,
+// the backtest, the full chart — and the server's own check of what the site sends. A place with limits of its own fails here
+scenario('channel-limits', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx);
+  await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp'); await until(A, () => !!document.querySelector('#bPanes .bcv') && !!document.querySelector('#bCoinPx b'), null, 'the full screen'); await A.waitForTimeout(500);
+  const r = await A.evaluate(async () => { const { CHAN, chanNum } = await import('/app/core.js'), m = await import('/app/chart-pane.js'), of = o => [+o.min, +o.max, +o.step];
+    const text = i => (i.closest('.cf,.fld,label,div')?.textContent || '').match(/(\d+)–(\d+)/)?.slice(1).map(Number);
+    return { CHAN, clamp: [chanNum('k', 9), chanNum('k', '0'), chanNum('N', 5), chanNum('N', ''), chanNum('k', '')], fields: ['pfN', 'pfK', 'Nv', 'N', 'kv', 'k', 'btN', 'btK'].map(id => { const i = document.getElementById(id); return [id, i.dataset.chan, of(i), text(i) || null]; }),
+      full: m.PARAMS.bb.map(q => [q.k, of(q), q.def]) }; });
+  const N = r.CHAN.N, k = r.CHAN.k, lim = o => [o.min, o.max, o.step]; eq([lim(N), lim(k), N.def, k.def], [[20, 300, 1], [1, 5, 0.1], 210, 3], 'the definition'); eq(r.clamp, [5, 1, 20, 210, 3], 'a value outside is taken to the nearest allowed, an empty one to the default');
+  for (const [id, key, got, text] of r.fields) { eq(got, lim(r.CHAN[key]), '#' + id); if (text) eq(text, lim(r.CHAN[key]).slice(0, 2), '#' + id + ': the limits in its name'); }
+  eq(r.full, [['bbN', lim(N), N.def], ['bbK', lim(k), k.def]], 'the full chart');
+  // the server's files can't import the site's module: their numbers are read here
+  const src = f => readFileSync(new URL(f, import.meta.url), 'utf8');
+  for (const f of ['../supabase/functions/bot/index.ts', '../supabase/functions/_shared/alerts.js']) { const t = src(f), L = [...t.matchAll(/\bnum\(\w+\.(N|k), ([\d.]+), ([\d.]+)/g)]; ok(L.length >= 2, f + ': the check of N and k is found'); for (const [, key, a, b] of L) eq([+a, +b], lim(r.CHAN[key]).slice(0, 2), f + ' ' + key); }
+  // the width by one step of the slider, then an exact number typed; both kept over a reload
+  const bb = () => A.evaluate(() => { const c = JSON.parse(localStorage.getItem('sr_bcfg') || '{}'); return [c.bbN, c.bbK]; });
+  await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(500); await click(A, '#bPanes [data-lchip=bb]'); await until(A, () => !!document.querySelector('#bPop [data-k=bbK]'), null, 'the channel’s window');
+  await A.focus('#bPop input[data-k=bbK]'); await A.keyboard.press('ArrowRight'); eq((await bb())[1], 3.1, 'one step is 0.1');
+  const type = async (k, v, end = 'Enter') => { await click(A, `#bPop .cf-v[data-num=${k}]`); await A.keyboard.press('Control+a'); await A.keyboard.type(v); await A.keyboard.press(end); await A.waitForTimeout(60); };
+  await type('bbK', '2,7'); await type('bbN', '137'); eq(await bb(), [137, 2.7], 'typed'); await type('bbK', '9'); eq((await bb())[1], 5, 'the nearest allowed'); await type('bbN', '50', 'Escape'); eq((await bb())[0], 137, 'Esc keeps the value'); ok(await A.evaluate(() => !document.querySelector('#bPop').classList.contains('hidden')), 'and the window');
+  await type('bbK', '2.7'); await A.reload(); await ready(A); await click(A, '#cExp'); await until(A, () => /Канал 137 \/ 2\.7/.test(document.querySelector('#bPanes .bchips')?.textContent || ''), null, 'kept over a reload');
+});
+// the range profile drawn by hand and the indicator «Профиль объёма»: one count (volProfile), the same marks; the range opens at a click
+// and goes by its window, Delete, the eraser and undo; the indicator switched off leaves it (it is the person's drawing)
+scenario('range-profile', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {});
+  await ctx.addInitScript(() => { const P = CanvasRenderingContext2D.prototype, clear = P.clearRect, text = P.fillText; window.__tx = [];
+    P.clearRect = function (...a) { if (this.canvas.classList.contains('bcv')) window.__tx = []; return clear.apply(this, a); }; P.fillText = function (t, ...a) { if (this.canvas.classList.contains('bcv')) window.__tx.push(String(t)); return text.call(this, t, ...a); }; });
+  const A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp'); await until(A, () => !!document.querySelector('#bPanes .bcv') && !!document.querySelector('#bCoinPx b'), null, 'the full screen');
+  await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(1200);
+  const n = () => A.evaluate(async () => { const m = await import('/app/chart-pane.js'); return (m.drawings[m.act().sym] || []).length; }), pop = () => A.evaluate(() => { const p = document.querySelector('#bPop'); return p.classList.contains('hidden') ? '' : p.textContent; });
+  const marks = () => A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); window.__tx = []; p.draw(); return ['VAH', 'POC', 'VAL'].map(t => window.__tx.filter(x => x === t).length); });
+  const box = await A.locator('#bPanes .bpane.on .bcv').boundingBox(), at = (x, y) => [box.x + box.width * x, box.y + box.height * y];
+  eq(await marks(), [0, 0, 0], 'no profile yet');
+  await click(A, '#bTools [data-tool=frvp]'); await A.mouse.move(...at(0.3, 0.3)); await A.mouse.down(); await A.mouse.move(...at(0.6, 0.6), { steps: 6 }); await A.mouse.up(); await A.waitForTimeout(200);
+  eq([await n(), await marks()], [1, [1, 1, 1]], 'drawn, with VAH, POC and VAL');
+  // the same candles: one count, whatever the scale; 70% of the volume between VAL and VAH, POC among them
+  const v = await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), x = m.drawings[p.sym][0], a = m.volProfile(p.d, ...p.span(x)); p.setY?.({ mn: p.geo.mn * 0.9, mx: p.geo.mx * 1.1 }); p.draw(); const b = m.volProfile(p.d, ...p.span(x)); p.setY?.(null); p.draw();
+    let sum = 0; for (let i = 0; i < a.vp.length; i++) { const c = a.lo + (i + 0.5) * a.sz; if (c > a.val && c < a.vah) sum += a.vp[i]; } return { same: a.poc === b.poc && a.vah === b.vah && a.val === b.val, order: a.lo <= a.val && a.val < a.poc && a.poc < a.vah && a.vah <= a.hi + 1e-6, share: sum / a.tot }; });
+  ok(v.same, 'POC, VAH and VAL don’t follow the price scale'); ok(v.order, 'VAL < POC < VAH'); ok(v.share >= 0.69 && v.share < 0.8, 'about 70% of the volume: ' + v.share);
+  // a click inside opens its window with the three prices; a drag from the same place moves the chart
+  const mid = await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(), h = p.hits.find(h => h.soft && h.obj.type === 'frvp'), c = p.cv.getBoundingClientRect(); return [c.x + (h.x0 + h.x1) / 2, c.y + (h.y0 + h.y1) / 2]; });
+  await A.mouse.move(...mid); await A.mouse.down(); await A.mouse.move(mid[0] + 60, mid[1], { steps: 4 }); await A.mouse.move(...mid, { steps: 4 }); await A.mouse.up(); await A.waitForTimeout(300); eq(await pop(), '', 'a drag opens nothing');
+  const open = async () => { await A.waitForTimeout(700); await A.mouse.click(...mid);   // two clicks close together are a double click: the whole chart, no window
+    await until(A, () => !!document.querySelector('#bPop:not(.hidden) [data-del]'), null, 'its window'); };
+  await open(); ok(/VAH \$.+POC \$.+VAL \$/.test(await pop()), 'the three prices in the window: ' + await pop()); await A.keyboard.press('Delete'); eq([await n(), await pop()], [0, ''], 'Delete removes it');
+  await A.keyboard.press('Control+z'); eq(await n(), 1, 'undo brings it back'); await open(); await click(A, '#bPop [data-del]'); eq(await n(), 0, '«Удалить»'); await A.keyboard.press('Control+z');
+  // the window of a drawing taken away by undo closes: «Удалить» there would report what isn't on the chart
+  await click(A, '#bTools [data-act=clear]'); eq(await n(), 0, 'the eraser'); await click(A, '#bTools [data-act=undo]'); await open(); await A.keyboard.press('Control+Shift+z'); eq([await n(), await pop()], [0, ''], 'redone: gone together with its window'); await A.keyboard.press('Control+z');
+  await open(); await A.evaluate(() => { localStorage.setItem('sr_bdraw', '{}'); window.dispatchEvent(new StorageEvent('storage', { key: 'sr_bdraw' })); }); eq([await n(), await pop()], [0, ''], 'gone in another tab: the window closes');
+  // the indicator on and off beside a range
+  await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), t = p.d.t, k = t.length; m.mutate(p.sym, a => a.push({ type: 'frvp', t0: t[k - 30], t1: t[k - 10], e: t[k - 9] })); }); const ind = () => A.evaluate(() => { document.querySelector('#bIndBtn').click(); document.querySelector('#bCats [data-tog=vp]').click(); document.querySelector('#bIndClose').click(); });
+  await ind(); await A.waitForTimeout(200); const two = await marks(); eq([two[0], two[2]], [2, 2], 'both profiles are marked'); await ind(); await A.waitForTimeout(200); eq([await n(), (await marks())[0]], [1, 1], 'the indicator off: the drawn range stays');
+  // the same stretch of time on other candles
+  const span = () => A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), x = m.drawings[p.sym][0], [i, j] = p.span(x), tf = p.d.t[1] - p.d.t[0]; return [p.d.t[i], p.d.t[j] + tf, x.t0, x.e]; });
+  await click(A, '#bTfs [data-tf="1h"]'); await until(A, async () => (await import('/app/chart-pane.js')).act().d?.t.length > 100, null, '1 hour'); await A.waitForTimeout(500); const [a, b, t0, e] = await span(); eq([a, b], [t0, e], 'the same time on another timeframe');
+});
 // the full screen's chart by its board (ChartFull): the candles' number, the last one at the edge, the signal in words, no prices at the
 // channel's borders; the change over 24 hours is one number in the table, the card and the full screen
 scenario('full-draw', async () => {
@@ -502,7 +560,7 @@ scenario('full-draw', async () => {
   const A = await tab(ctx); await until(A, () => !!document.querySelector('#csig .tag') && !!document.querySelector('#cpx .cpx-ch'), null, 'the card');
   const card = await A.evaluate(() => [document.querySelector('#cpx .cpx-ch').textContent, document.querySelector('#csig .tag').textContent.trim()]);
   await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#bPanes .bcv') && window.__tx.length > 5, null, 'the full screen'); await click(A, '#bSetBtn'); await click(A, '#bPop [data-set="ch"]'); await A.waitForTimeout(1200);
-  const s = await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), g = p.geo, n = p.d.c.length - 1, B = p.d.B, bare = v => m.K.fp(v).replace('$', '');
+  const s = await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), g = p.geo, n = p.d.c.length - 1, B = p.d.B, bare = v => m.K.fp(v).replace(/[$\s]/g, '');
     return { bars: g.e - g.s + 1, edge: g.e === n && Math.abs(g.f + g.pw / g.bw - 1 - n) < 0.01, want: Math.round(110 * innerWidth / 1440), border: window.__tx.some(t => [B.up[n], B.lo[n]].some(v => t.replace(/[\s↑↓]/g, '') === bare(v))), sig: window.__tx.filter(t => /LONG|SHORT/.test(t)), ch: document.querySelector('#bCoinPx span')?.textContent.split('%')[0] + '%' }; });
   eq([s.bars, s.edge, s.border], [s.want, true, false], 'candles as on the board, to the edge; no prices at the borders');
   eq(s.sig, /LONG|SHORT/.test(card[1]) ? [card[1].match(/[▲▼] (LONG|SHORT)/)[0]] : [], 'the signal in words'); eq(s.ch, card[0], 'the same change over 24 hours');

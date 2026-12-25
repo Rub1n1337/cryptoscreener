@@ -216,6 +216,7 @@ class Pane {
     cv.addEventListener('mouseleave', () => { this.bookY = null; });
     // a click (not a drag) on a candle opens its footprint details
     cv.addEventListener('mousedown', e => { this.downAt = [e.clientX, e.clientY]; });
+    cv.addEventListener('mousemove', e => { if (e.buttons && this.downAt && Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4) this.downAt = null; });   // a drag, even one that came back: no click
     cv.addEventListener('click', e => {   // on a drawing itself: its window (the edges and labels answer the press already, pick)
       const h = !tool && !this.hitAt(e) && this.downAt && Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) <= 4 && this.hitAt(e, true); if (!h) return;
       if (e.detail > 1) { closePop(); return; }   // a double click brings the usual view back

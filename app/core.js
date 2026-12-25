@@ -14,7 +14,7 @@ const firstShow = key => seenFirst.has(key) ? '' : ` data-first="${key}"`;
 // window, the backtest's and the bot's form. The fields marked data-chan in index.html get them here; the server checks a profile with
 // numbers of its own (bot/index.ts, _shared/alerts.js) — the scenario «channel-limits» compares all of them
 const CHAN = {N:{min:20, max:300, step:1, def:210}, k:{min:1, max:5, step:0.1, def:3}};
-const chanNum = (key, v) => { const c = CHAN[key], x = parseFloat(v); return x ? Math.min(c.max, Math.max(c.min, x)) : c.def; };   // empty or not a number — the default
+const chanNum = (key, v) => { const c = CHAN[key], x = parseFloat(v); return isNaN(x) ? c.def : Math.min(c.max, Math.max(c.min, x)); };   // empty or not a number — the default
 for (const e of document.querySelectorAll('input[data-chan]')) { const {min, max, step} = CHAN[/** @type {HTMLElement} */ (e).dataset.chan]; Object.assign(e, {min, max, step}); }
 const DEF ={method:'log', N:CHAN.N.def, k:CHAN.k.def, tf:'4h', candles:540, top:150, minScore:60, v:4};   // 4h — the same timeframe the shared bot trades, so the market shows what it acts on
 const SCAN_MS = 60000;

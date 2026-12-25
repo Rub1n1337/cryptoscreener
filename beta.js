@@ -238,6 +238,14 @@ function shell() {
 function syncSteps() {
   for (const [k, s, l, key] of [['undo', undoS, 'Отменить', 'Ctrl+Z'], ['redo', redoS, 'Повторить', 'Ctrl+Shift+Z']])
     document.querySelectorAll(`#bWork [data-act=${k}]`).forEach(b => { b.disabled = !s.length; b.title = s.length ? `${l} (${key})` : `${l}: пока нечего`; });
+  objSync();
+}
+// the drawing whose window is open: a step undone (or another tab) makes the list anew — the window takes its copy there, and
+// closes when the drawing is gone, or its «Удалить» would report what isn't there
+function objSync() {
+  const {sym, edit} = noteDraft || {}; if (!edit || !document.querySelector('#bPop:not(.hidden) [data-del]')) return;
+  const now = edit.type === 'level' ? lvOf(sym).includes(edit.p) && edit : drw(sym).find(x => JSON.stringify(x) === JSON.stringify(edit));
+  if (now) noteDraft.edit = now; else { closePop(); noteDraft = null; }
 }
 function syncDrawActs() {
   document.querySelectorAll('[data-act=mag]').forEach(b => { b.classList.toggle('on', prefs.mag); b.setAttribute('aria-pressed', prefs.mag); });
@@ -504,13 +512,13 @@ const frvpTx = (p, x) => { const R = p.d && p.span(x), V = R && volProfile(p.d, 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
 const colsHtml = cur => `<div class="pcols" role="radiogroup" aria-label="Цвет">${COLS.map(([c, n]) => `<button data-col="${c}" style="background:var(--c-${c})" aria-label="${n}" class="${c === cur ? 'on' : ''}"></button>`).join('')}</div>`;
 function notePop(p, pt, x, y) {
-  noteDraft = {p, pt, col:K.load('sr_bnotec', 'acc')};
+  noteDraft = {p, sym:p.sym, pt, col:K.load('sr_bnotec', 'acc')};
   openPop({left:x, bottom:y, top:y}, head('Заметка') + `<textarea id="bNoteT" maxlength="80" placeholder="Например: отбой от стены"></textarea>`
     + colsHtml(noteDraft.col) + `<div class="pact"><button data-close>Отмена</button><button class="primary" data-save>Добавить</button></div>`);
 }
 // a press on an existing note or VWAP anchor opens it: change the text / colour, or delete
 function objPop(p, obj, x, y) {
-  noteDraft = {p, edit:obj, col:obj.col};
+  noteDraft = {p, sym:p.sym, edit:obj, col:obj.col};   // sym: the chart may show another coin by the time of the answer
   const at = {left:x, bottom:y, top:y};
   if (obj.type === 'note') openPop(at, head('Заметка') + `<textarea id="bNoteT" maxlength="80">${esc(obj.text)}</textarea>` + colsHtml(obj.col)
     + `<div class="pact"><button data-del>Удалить</button><button class="primary" data-save>Сохранить</button></div>`);
@@ -523,18 +531,17 @@ function objPop(p, obj, x, y) {
 }
 function saveNote() {
   const text = $('#bNoteT').value.trim(); if (!text || !noteDraft) { $('#bNoteT').focus(); return; }
-  const {p, pt, col, edit} = noteDraft; K.save('sr_bnotec', col);
-  if (edit) mutate(p.sym, a => { const i = a.indexOf(edit); if (i >= 0) a[i] = {...edit, text, col}; });
-  else mutate(p.sym, a => a.push({type:'note', t:pt.t, p:pt.p, text, col}));
+  const {sym, pt, col, edit} = noteDraft; K.save('sr_bnotec', col);
+  if (edit) mutate(sym, a => { const i = a.indexOf(edit); if (i >= 0) a[i] = {...edit, text, col}; });
+  else mutate(sym, a => a.push({type:'note', t:pt.t, p:pt.p, text, col}));
   closePop(); noteDraft = null;
 }
 // «Вернуть» in a message: what was removed comes back beside whatever was drawn since (undo would take the latest step instead)
 const putBack = (sym, list) => mutate(sym, a => { for (const o of list) if (!a.some(x => JSON.stringify(x) === JSON.stringify(o))) a.push(o); });
 function delObj() {
-  const {p, edit} = noteDraft || {}; if (!edit) return;
-  const sym = p.sym;
-  if (edit.type === 'level') { setLevels(p.sym, lvOf(p.sym).filter(v => v !== edit.p)); closePop(); noteDraft = null; K.toast(`Уровень ${K.fp(edit.p)} удалён`, '', 'info', () => { const L = lvOf(sym); if (!L.includes(edit.p)) setLevels(sym, [...L, edit.p]); }, 5000, 'Вернуть', false); return; }
-  mutate(p.sym, a => { const i = a.indexOf(edit); if (i >= 0) a.splice(i, 1); }); closePop(); noteDraft = null;
+  const {sym, edit} = noteDraft || {}; if (!edit) return;
+  if (edit.type === 'level') { setLevels(sym, lvOf(sym).filter(v => v !== edit.p)); closePop(); noteDraft = null; K.toast(`Уровень ${K.fp(edit.p)} удалён`, '', 'info', () => { const L = lvOf(sym); if (!L.includes(edit.p)) setLevels(sym, [...L, edit.p]); }, 5000, 'Вернуть', false); return; }
+  mutate(sym, a => { const i = a.indexOf(edit); if (i >= 0) a.splice(i, 1); }); closePop(); noteDraft = null;
   K.toast({note:'Заметка удалена', frvp:'Профиль участка удалён', fib:'Уровни Фибоначчи удалены', raff:'Канал Раффа удалён', trend:'Трендовая линия удалена', ray:'Луч удалён', rect:'Прямоугольник удалён'}[edit.type] || 'VWAP удалён', '', 'info', () => putBack(sym, [edit]), 5000, 'Вернуть', false);
 }
 function wirePop() {
@@ -888,7 +895,7 @@ function wire() {
   window.addEventListener('offline', () => { if (loopOn) { setLive(); redrawAll(); } });
   // another tab of the site drew or removed something: take its drawings, or the next one drawn here would save this
   // tab's older copy over them (the steps to undo were made on that older copy, so they go)
-  window.addEventListener('storage', e => { if (e.key === 'sr_bdraw') { put({drawings:K.load('sr_bdraw', {}) || {}, undoS:[], redoS:[]}); syncSteps(); redrawAll(); } if (e.key === 'sr_bsets') syncSet(); if (e.key === 'sr_lv') setTimeout(redrawAll); });   // sr_lv: after market.js has taken them
+  window.addEventListener('storage', e => { if (e.key === 'sr_bdraw') { put({drawings:K.load('sr_bdraw', {}) || {}, undoS:[], redoS:[]}); syncSteps(); redrawAll(); } if (e.key === 'sr_bsets') syncSet(); if (e.key === 'sr_lv') setTimeout(() => { objSync(); redrawAll(); }); });   // sr_lv: after market.js has taken them
   wirePop();
 }
 function pickTf(tf) { const p = act(); if (!p || p.tf === tf) return; p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; savePanes(); syncBar(); p.restart(); }
