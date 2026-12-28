@@ -20,7 +20,7 @@ import * as MOTION from './motion.js';
 import * as PICK from './pick.js';
 import {renderChart, hoverIndex, priceAt, viewRange, wheelPx, wheelZoom, attachZoom, barAt} from './chart.js';   // wave 4 (for beta.js's kit)
 import * as BOT from './bot.js';   // wave 6
-import {tgLinked, J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
+import {tgLinked, SJ, jMode, setJMode, BP, SB_MINE, UB, mineJ, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
   sharedProf, sharedIdle, openPnl, pickProfile, parseShared, showImport, importByLink, openForm, formDirty, drwLeave, syncServerBot, fetchServerBot,
   profileBot, botGone, fetchShared, loadErr, retryJournal, renderBotPanel, renderGuard, renderServer, tgName} from './bot.js';
 import * as JOURNAL from './journal.js';   // wave 5
@@ -28,7 +28,7 @@ import {SHOWN} from './trades.js';
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
 import * as POS from './pos-live.js';
-import {fullCoin, S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
+import {fullCoin, S, favs, rows, cache, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
   tgSettings, setLevelMode, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, marketLeave, coinBt, labelOf, pxHtml} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
@@ -39,7 +39,7 @@ CORE.start();   // what the shared helpers ran at load: the entrance animations'
 
 // «Пока вас не было» (see renderAway): declared here, before any journal can arrive and draw it
 const AWAY_MS = 2 * 36e5;
-let awaySince = 0, awayFresh = true;   // fresh: the page was just opened (not a tab coming back from the background)
+let awaySince = 0;
 let sound = false;
 
 // ---------- the market: app/market.js (wave 7); what it ran at load starts here and further down, at the same places ----------
@@ -52,14 +52,14 @@ MK.start({page:() => page, sound:() => sound, go:(...a) => go(...a), setHash:(..
 ACC.start({evClose:() => evClose(), closeGuard:() => closeGuard(), syncProfileNtf:() => syncProfileNtf(), botGone:() => botGone()})
   .then(() => profileBot());
 // ---------- my bot, the shared bot, Telegram: app/bot.js (wave 6); their listeners start here ----------
-BOT.start({S:() => S, cache:() => cache, cacheTag:() => cacheTag, chart:() => chart, barsFor:(...a) => barsFor(...a), go:(...a) => go(...a),
+BOT.start({S:() => S, chart:() => chart, go:(...a) => go(...a),
   notifyUser:(...a) => notifyUser(...a), renderAway:() => renderAway(), drawChart:() => drawChart(), renderDetail:() => renderDetail(), ago:ms => ago(ms),
   liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(), syncInputs:() => syncInputs(), loadChart:() => loadChart(), renderCards:() => MK.renderCards(),
   rescanNow() { clearTimeout(scanTimer); scan(); }});
 
 // ---------- journal, trade card: app/journal.js (wave 5); their listeners start here ----------
 POS.start({page:() => page});   // the open positions' numbers, once a second
-JOURNAL.start({onChart:(...a) => MK.onChart(...a), nearSig:() => MK.nearSig(), openCoin:s => openCoin(s), J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot, loadErr:() => loadErr(),
+JOURNAL.start({onChart:(...a) => MK.onChart(...a), nearSig:() => MK.nearSig(), openCoin:s => openCoin(s), S:() => S, SJ:() => SJ, jMode:() => jMode, mineJ:() => mineJ(), tgBot:() => tgBot, loadErr:() => loadErr(),
   renderServer:() => renderServer(), profSet:p => profSet(p), activeProfile:() => activeProfile(), sharedNoEdge:() => sharedNoEdge(), sharedIdle:() => sharedIdle(),
   sharedProf:() => sharedProf(), profPlain:p => profPlain(p), profSummary:p => profSummary(p), liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(),
   openPnl:p => openPnl(p), toBacktest:() => { if (SJ) profToBacktest(sharedProf(), 'общий бот'); }, compsHtml:(...a) => compsHtml(...a), chartTop:() => chartTop()});
@@ -530,7 +530,7 @@ renderChangelog();
 if (!LOCKED) {   // signed out, the bot panel would fetch the market regime for a page nobody can see
   renderBotPanel();
   tgName().then(b => { if (b && !$('#journal').classList.contains('hidden')) renderJournal(); });
-  if (BP.where === 'server') fetchServerBot();   // it also sends the profiles, if the server has others (see cfgChecked)   // profileBot then moves this device to the profile's bot, if it was on another
+  if (UB) fetchServerBot();   // it also sends the profiles, if the server has others (see cfgChecked)   // profileBot then moves this device to the profile's bot, if it was on another
 }
 // ---------- the first visit (canvas «Первый визит») ----------
 // Wider than a phone: a window beside the table's first row, the rest of the page dimmed but live — a press on a coin works, as the
@@ -602,9 +602,8 @@ const CMD_SETTINGS = [
   {label:'Таймфрейм профиля', kw:['таймфрейм', 'timeframe', 'tf', 'свеч', '15m', '1h', '4h'], run:() => editActive('#bform [data-for=pfTf] .on')},
   {label:'Когда входить: боковик или импульс', kw:['боковик', 'флэт', 'flat', 'импульс', 'impulse', 'режим', 'тренд'], run:() => editActive('#pfReg')},
   {label:'Граница боковика (ER)', kw:['er', 'граница', 'порог', 'боковик', 'флэт'], run:() => openMore('#bER')},
-  {label:'Где работает бот: сервер или браузер', kw:['сервер', 'server', 'браузер', 'browser', '24/7', 'вкладк'], run:() => openMore('#bwhere')},
-  {label:'Сбросить журнал моего бота', kw:['сброс', 'reset', 'заново', 'очистить'], run:() => openMore('#jreset')},
-  {label:'Удалить моего бота с сервера', kw:['удалить', 'delete', 'сервер', 'данные'], run:() => UB ? openMore('#ubdel') : go('legal')},
+  {label:'Сбросить журнал моего бота', kw:['сброс', 'reset', 'заново', 'очистить'], run:() => UB ? openMore('#jreset') : openMine()},
+  {label:'Удалить моего бота', kw:['удалить', 'delete', 'сервер', 'данные'], run:() => UB ? openMore('#ubdel') : go('legal')},
   {label:'Новый профиль', kw:['новый', 'создать', 'new', 'профиль', 'profile'], run:async () => { if (!await openMine()) return; openForm(null); focusEl('#pfName'); }},
   {label:'Добавить профиль по ссылке', kw:['импорт', 'import', 'ссылк', 'добавить', 'поделить', 'share'], run:async () => { if (await openMine()) importByLink(); }},
   {label:'Настройки канала: модель, N, k', kw:['объём', 'rsi', 'цены канала', 'шкала', 'модель', 'канал', 'боллинджер', 'bollinger', 'сигма', 'sigma', 'ширина'], run:() => { showCh(); if (!$('#chPop').classList.contains('open')) $('#cset').click(); }},
@@ -734,31 +733,29 @@ setInterval(loadWalls, 5000);   // the coin card's walls: a fresh book every 30 
 
 // ---------- «Пока вас не было» ----------
 // Back after more than 2 hours (a new visit, or a tab left in the background): one note on what the bots did meanwhile. The
-// shared bot and «Мой бот» «На сервере 24/7» trade while the site is closed; the browser one doesn't, and on a new visit the note
-// says so. Nothing extra is fetched: the note is written once the journals the site loads anyway are in.
+// shared bot and «Мой бот» trade while the site is closed. Nothing extra is fetched: the note is written once the journals the
+// site loads anyway are in.
 // sr_seen: the last minute any tab of the site was in view
 function seenTick() {
   if (document.hidden) return;
   const last = load('sr_seen', 0), now = Date.now();
-  if (last && now - last > AWAY_MS) { awaySince = last; if (!awayFresh) delete $('#away').dataset.fresh; renderAway(); }
-  save('sr_seen', now); awayFresh = false;
+  if (last && now - last > AWAY_MS) { awaySince = last; renderAway(); }
+  save('sr_seen', now);
 }
 function renderAway() {
   const el = $('#away');
-  if (!awaySince || !SJ?.closed || (BP.where === 'server' && UB && !SB_MINE)) { el.classList.add('hidden'); return; }   // until the journals are in
+  if (!awaySince || !SJ?.closed || (UB && !SB_MINE)) { el.classList.add('hidden'); return; }   // until the journals are in
   const since = awaySince, sum = (D, who) => {
     const done = D.closed.filter(x => x.tclose > since), opened = (D.open || []).filter(p => p.time > since), net = done.reduce((a, x) => a + x.pnl, 0);
     return `<b>${who}</b>: ${done.length ? `${done.length} ${plural(done.length, ['сделка закрыта', 'сделки закрыты', 'сделок закрыто'])}, итог <span class="num ${cl(net)}">${usd(net)}</span>` : 'сделок не закрывал'}${opened.length ? `, открыл ${opened.length}` : ''}`;
   };
   const lines = [sum(SJ, 'Общий бот')];
-  if (BP.where === 'server' && SB_MINE) lines.push(sum(SB_MINE, 'Мой бот'));
-  else if (el.dataset.fresh && J.on) lines.push('<span title="Чтобы бот торговал всегда — «Мой бот» → «На сервере 24/7»"><b>Мой бот</b> в браузере не торговал, пока сайт был закрыт</span>');
+  if (SB_MINE) lines.push(sum(SB_MINE, 'Мой бот'));
   el.innerHTML = `<svg class="i"><use href="#i-info"/></svg><div>${[`<b>Пока вас не было</b> <span class="faint">${dur(Date.now() - since)}</span>`, ...lines].map(l => `<span class="away-l">${l}</span>`).join('<span class="away-s"> · </span>')}`
     + `</div><button class="away-x" data-away aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button>`;
   el.classList.remove('hidden');
 }
 $('#away').onclick = e => { const b = e.target.closest('[data-away]'); if (!b) return; awaySince = 0; renderAway(); };
-if (awayFresh) $('#away').dataset.fresh = '1';
 seenTick(); setInterval(seenTick, 6e4); document.addEventListener('visibilitychange', seenTick);
 
 CORE.startTips();   // the hints of title="…" (app/core.js), at their old place among the page's listeners
@@ -809,7 +806,7 @@ async function checkUpdate() {
 }
 setInterval(checkUpdate, 3 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
-window.__sr = {get rows() { return rows; }, get J() { return J; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
+window.__sr = {get rows() { return rows; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
 // the toolkit the Beta module (beta.js) builds on — the same chart, zoom, data and helpers as the rest of the site
 window.__sr.kit = {coinHere:() => MK.coinHere(), openPos:x => openTrade(x.closed ? 'closed' : 'open', x.p.id, null, x.who === 'общий' ? 'shared' : 'mine'), renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, iconIn:MOTION.iconIn, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, positions:MK.positionsOf, get cardTf() { return S.tf; }, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), chan:set => MK.chan(set), setLevels:(sym, L) => MK.setLv(L, sym),
   PC, winOpen:CORE.winOpen, grab:CORE.grab, favTgl:sym => MK.favTgl(sym), winClosed:CORE.winClosed, get rows() { return MK.pastAt ? [] : rows; }, get favs() { return favs; }, get cache() { return cache; }};

@@ -69,11 +69,10 @@ const KEYS = {
   sr_binds:'profile', sr_bsets:'profile',
   // the session and the sync's own bookkeeping
   sr_auth:'device', sr_sync:'device',
-  // the browser bot's journal: two open devices would both trade one journal; the bot for several devices is the server one,
-  // and the server knows which is the profile's (see profileBot)
-  // sr_jon — that bot's «Пауза» / «Продолжить», apart from the journal (app/bot.js readOn)
   sr_jper:'device',   // the balance chart's period (app/journal.js): what this screen looks at
-  sr_journal:'device', sr_jon:'device', sr_ubot:'device', sr_ubot_old:'device',
+  // sr_ubot — the profile's server bot (the server knows which it is, see profileBot in app/bot.js). sr_journal, sr_jon — left by the
+  // bot that ran in the browser until 4.5: only shown, saved to a file or deleted by the person (oldJ there); sr_jold — its note is read
+  sr_journal:'device', sr_jon:'device', sr_jold:'device', sr_ubot:'device', sr_ubot_old:'device',
   // change on every open: another device would get a notice each time
   sr_recent:'device', sr_chart:'device', sr_seen:'device', sr_seenv:'device', sr_events:'device', sr_evread:'device',
   // how this screen looks: a phone wants other than a computer (the number of Beta charts, hidden panels, open sections)
@@ -97,7 +96,7 @@ const KEYS = {
 };
 const SYNC = new Set(Object.keys(KEYS).filter(k => KEYS[k] === 'profile'));
 // keys of the previous account in this browser: everything that follows the profile, plus its journals, bot secret and notes
-const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf', 'sr_btform', 'sr_last'];
+const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_jold', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf', 'sr_btform', 'sr_last'];
 // the storage still holds another profile's data: its rows haven't been read yet (no connection), so nothing was cleared
 const foreignData = () => { const u = load('sr_sync', null)?.uid; return !!u && u !== authUid(); };
 const wipeLocal = () => { for (const k of [...SYNC, ...LOCAL_KEYS]) try { localStorage.removeItem(k); } catch { /* storage unavailable: nothing to clear */ } };

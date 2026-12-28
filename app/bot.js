@@ -1,50 +1,49 @@
-// The bot (docs/PLAN-UNTANGLE-modules.md, wave 6): the journals themselves (J, SJ, SB_MINE) and which one is shown (jMode), the
-// profiles, the browser bot's step, the profile's server bot, sharing a profile, the «Мой бот» panel and the profile form, Telegram,
+// The bot (docs/PLAN-UNTANGLE-modules.md, wave 6): the journals themselves (SJ, SB_MINE) and which one is shown (jMode), the
+// profiles, the profile's server bot (the only «Мой бот» since 4.5, docs/PLAN-UNTANGLE-browser-bot.md), sharing a profile, the «Мой бот» panel and the profile form, Telegram,
 // the shared bot, closing by hand and the reset. What ran at load in the page is start(), startForm() and startPanel(), called by the
-// page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
+// page at the same places as before. The journal (app/journal.js) does not import this module: it gets SJ, mineJ… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, glide, dataIn, firstShow, CHAN, chanNum, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, fieldBad, plural, errText, numWord, coinList, METHOD_NAME, takeTxt, stopTxt, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
-import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
+import {$, glide, dataIn, firstShow, CHAN, chanNum, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, toast, klines, esc, ask, fieldBad, plural, errText, numWord, coinList, METHOD_NAME, takeTxt, stopTxt, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: BP and UB read the storage below, when this module loads
 import {relist} from './motion.js';
 import {ownField, ownSet, ownAsk, stopPair} from './pick.js';
 import {parseCoins, profToBacktest} from './backtest.js';
-import {renderJournal, capJournal, baseOf, cutOf, openTrade} from './journal.js';
+import {renderJournal, baseOf, cutOf, openTrade} from './journal.js';
+import {csvSave} from './trades.js';
 import {pxNow} from './live-px.js';
 const { TFMS, clamp } = M;
 
 // the page's own functions and values this code needs: given by start() as wrappers, since some are declared further down the page
-// and cache, chart are assigned anew there. The functions are called by their own names through these
+// and chart is assigned anew there. The functions are called by their own names through these
 const hooks = {};
-const barsFor = (...a) => hooks.barsFor(...a), go = (...a) => hooks.go(...a), notifyUser = (...a) => hooks.notifyUser(...a),
+const go = (...a) => hooks.go(...a), notifyUser = (...a) => hooks.notifyUser(...a),
   renderAway = () => hooks.renderAway(), drawChart = () => hooks.drawChart(), renderDetail = () => hooks.renderDetail(), ago = ms => hooks.ago(ms),
   liveTag = (...a) => hooks.liveTag(...a), tickLive = () => hooks.tickLive(), syncInputs = () => hooks.syncInputs(), loadChart = () => hooks.loadChart();
 
-// the journals: J the browser bot's (kept in this browser), SJ the shared bot's, SB_MINE (below) the server bot's; jMode — the one
-// the journal shows: 'mine' or 'shared', written by the page through setJMode
-let J = load('sr_journal', null) || {balance:10000, start:10000, open:[], closed:[], on:true};
-// «Пауза» / «Продолжить» of the browser bot: a key of its own (sr_jon), written by those buttons only. Inside the journal the flag
-// was saved back by whatever wrote the journal from another tab, and a step there undid the pause. J.on mirrors it
-const readOn = () => { J.on = load('sr_jon', J.on); };
-readOn();
-// every write of the browser journal: read from storage, changed and saved under one short lock, so a step, a manual close and a
-// reset in different tabs go one after another. change() works on J and must not await; null = nothing to save
-const lockJ = fn => navigator.locks?.request ? navigator.locks.request('sr_journal', fn) : Promise.resolve().then(fn);
-const editJ = change => lockJ(() => {
-  J = load('sr_journal', J); readOn();
-  const r = change(); if (r !== null) save('sr_journal', J);
-  return r;
-});
+// the journals: SJ the shared bot's, SB_MINE (below) my bot's; jMode — the one the journal shows: 'mine' or 'shared', written by
+// the page through setJMode
 let SJ = null, jMode = load('sr_jmode', 'shared');
 const setJMode = m => { jMode = m; };
-// my bot's positions live in the browser or, in server mode, in the server journal
-const myOpen = () => BP.where === 'server' ? (SB_MINE?.open || []) : J.open;
-const myClosed = () => BP.where === 'server' ? (SB_MINE?.closed || []) : J.closed;
+// «Мой бот» as the page shows it: its journal; NO_BOT — the profile has none yet; null — not known yet (on its way, or the server
+// did not answer: ubErr)
+const NO_BOT = {balance:10000, start:10000, open:[], closed:[], on:false, none:true};
+const mineJ = () => UB ? SB_MINE : ubKnown ? NO_BOT : null;
+const myOpen = () => SB_MINE?.open || [];
+const myClosed = () => SB_MINE?.closed || [];
+// the journal left by the bot that ran in the browser until 4.5 (PLAN-UNTANGLE-browser-bot.md, owner 29.12): nothing trades by it
+// or writes to it; the person saves it to a file or deletes it. null — there is none, or nothing in it
+function readOldJ() {
+  const j = load('sr_journal', null), closed = Array.isArray(j?.closed) ? j.closed : [], open = Array.isArray(j?.open) ? j.open : [];
+  return closed.length || open.length ? {closed, open, n:closed.length + (+j.cut?.n || 0), net:(+j.balance || 0) - (+j.start || 0)} : null;
+}
+let oldJ = readOldJ();
+const nDeals = n => `${n.toLocaleString('ru')} ${plural(n, ['сделка', 'сделки', 'сделок'])}`;
 // an open position's result at the last price, after the entry and exit fee (the journal's «PnL сейчас» and the close dialog)
 function openPnl(p) { const sg = p.side === 'LONG' ? 1 : -1, last = pxNow(p);
   return {u:sg * (last - p.entry) * p.qty - (p.entry + last) * p.qty * M.FEE, risk:p.risk || Math.abs(p.entry - p.sl) * p.qty}; }
 
-// ---------- my bot (browser): profiles ----------
+// ---------- my bot: profiles ----------
 // A profile = which coins + which rules. "Auto" picks the flat or the impulse profile from the BTC/ETH/SOL regime.
 const cleanName = s => String(s || '').replace(/[<>&"'`]/g, '').trim().slice(0, 60) || 'Профиль';
 const PROFILE_DEF = {method:'log', N:CHAN.N.def, k:CHAN.k.def, tf:'15m', minScore:60, strategy:'revert', rr:0, risk:0.02, lev:1, minWidth:0, maxHL:0, longOnly:false, coinErMax:0, regimeOnly:'any', timeStop:48, maxOpen:3};
@@ -79,13 +78,16 @@ function fixBP(b) {
   }
   // presets that did not hold up on an honest check: drop the "проверен за год" their names were saved with
   b.profiles.forEach(p => { if ((p.id === 'p-flat1h' || p.id === 'p-sw4h') && / \(проверен за год\)$/.test(p.name)) p.name = p.name.replace(/ \(проверен за год\)$/, ''); });
-  b.where ||= 'browser';
+  // read by nobody here since 4.5: written so that a page of an older version (another tab or device) doesn't start its browser
+  // bot. Can go two releases later. srvPaused: that bot's mark, too
+  b.where = 'server'; delete b.srvPaused;
   b.profiles.forEach(p => { p.name = cleanName(p.name); });
   return b;
 }
 let BP = fixBP(load('sr_bot', null) || {profiles:[...PRESETS], mode:'single', active:'p-sw4h', flat:'p-flat1h', impulse:'p-imp', erMax:0.15});
 let UB = load('sr_ubot', null);   // {id} of the profile's server bot (see profileBot)
-let SB_MINE = null;               // the server bot's journal, when it runs on the server
+let ubKnown = !!UB;               // the server has said whether the profile has a bot (ub_mine)
+let SB_MINE = null;               // its journal, once it has arrived
 let tgAt = 0;   // Telegram turned on or off here: an answer asked for earlier doesn't turn it back
 let alertsQ = Promise.resolve(), alertsAt = 0;   // its notification settings' saves, one after another (saveAlerts)
 const saveBP = () => save('sr_bot', BP);
@@ -109,7 +111,7 @@ const profSummary = p => { const s = profSet(p);
     + (s.timeStop ? ` · тайм-стоп ${s.timeStop} ${plural(s.timeStop, ['свеча', 'свечи', 'свечей'])}` : ' · без тайм-стопа')
     + ` · позиций одновременно: ${M.slotsOf(s)}`
     + ` · ${p.coins.mode === 'list' ? p.coins.list.map(base).join(', ') : 'топ-' + p.coins.top + ' монет'}`; };
-let botRegime = null, botBusy = false, tickerCache = null, botProfile = null, botMkt = null, botErr = '';   // botMkt: the market at its last step {flat, er}; botErr: its last failed step
+let botRegime = null;   // "the market now" (1h): as the server bot measured it; without a bot — measured here (renderBotPanelNow)
 // the market regime on a timeframe, measured as the backtest and the server bots do (M.marketOn: BTC/ETH/SOL, closed candles).
 // "The market now" (the auto mode's choice of profile, the line in «Мой бот») is 1h; a profile trades by the regime of its own
 // timeframe. Kept 3 minutes per timeframe
@@ -159,40 +161,48 @@ async function rpc(fn, args, init) {
 }
 // p_secret: a leftover of the bots without a profile; the server ignores it, the signature stays for tabs opened earlier
 const ubArgs = (x = {}) => ({p_id:UB.id, p_secret:null, ...x});
-// The server knows the profile's bot; this device follows it at every start. The profile has none → the bot works in the browser
-// until «На сервере 24/7» creates one
+// The server knows the profile's bot; this device follows it at every start, and with every poll while it knows of none (another
+// device may have started one). The profile has none → «Бот не запущен» until «Запустить бота»
+let mineBusy = false;
 async function profileBot() {
-  if (!AUTH || foreignData()) return;
-  // «На сервере 24/7» pressed while the answer was on its way created the profile's bot: that is newer than the answer
-  const was = UB?.id || null, moved = () => (UB?.id || null) !== was;
+  if (!AUTH || mineBusy || foreignData()) return;
+  // «Запустить бота» pressed while the answer was on its way created the profile's bot: that is newer than the answer
+  const was = UB?.id || null, known = ubKnown, moved = () => startBusy || (UB?.id || null) !== was;
   let id;
-  try { id = (await rpc('ub_mine', {}))?.id; } catch { return; }   // offline: as it was
+  mineBusy = true;
+  try { id = (await rpc('ub_mine', {}))?.id; }
+  catch (e) {   // offline: as it was. Not known at all yet — said, with the next poll asking again
+    if (!ubKnown && !moved()) { ubErr = String(e.message || e); minePaint(); }
+    return;
+  } finally { mineBusy = false; }
   if (moved()) return;
-  UB = id ? {id} : null; save('sr_ubot', UB);
-  const lost = BP.where === 'server' && !UB;   // deleted on another device, or asleep too long and removed
-  if (lost) { botGone(); toast('Серверный бот не найден', 'бот работает в этой вкладке; «На сервере 24/7» создаст нового', 'warn'); }
-  if (lost || was !== (id || null)) { SB_MINE = null; renderBotPanel(); renderJournal(); renderGuard(); fetchServerBot(); }
+  if (was && !id) {   // deleted on another device, or asleep too long and removed
+    botGone(); toast('Бот удалён с сервера', 'его удалили на другом устройстве или им долго не пользовались; «Запустить бота» создаст нового', 'warn');
+  } else { UB = id ? {id} : null; save('sr_ubot', UB); ubKnown = true; if (!UB) ubErr = ''; }
+  if (!known || was !== (id || null)) { SB_MINE = null; minePaint(); if (UB) fetchServerBot(); }
 }
+// everything that shows my bot, after it appeared, went or could not be asked about
+const minePaint = () => { renderBotPanel(); renderGuard(); renderAway(); if (!$('#journal').classList.contains('hidden')) renderJournal(); };
 // what the server bot trades by; its Telegram settings are kept apart (alerts, see renderTg)
 const serverConfig = () => ({profiles:BP.profiles, mode:BP.mode, active:BP.active, flat:BP.flat, impulse:BP.impulse, erMax:BP.erMax});
 // on/off goes only with the person's own «Пауза» / «Продолжить» (on); other pushes leave it as the server has it: every device
-// pushes to the one profile bot, and a device's own journal flag would pause it for all of them
-let syncTimer = 0, ubOn = null, ubWas = null, cfgChecked = false;   // ubWas: the browser journal's own flag before «Пауза» / «Продолжить» (setOn)
+// pushes to the one profile bot, and a device's older copy of the flag would pause it for all of them
+let syncTimer = 0, ubOn = null, ubWas = null, cfgChecked = false;   // ubWas: what the server had before «Пауза» / «Продолжить» (setOn)
 function syncServerBot(on) {   // push profiles/mode to the server bot (debounced)
-  if (BP.where !== 'server' || !UB) return;
+  if (!UB) return;
   if (on != null) ubOn = on;
   clearTimeout(syncTimer); syncTimer = setTimeout(pushServerBot, 400);
 }
 function pushServerBot() {
   clearTimeout(syncTimer); syncTimer = 0;
   const en = ubOn, was = ubWas; ubOn = ubWas = null;
-  if (BP.where !== 'server' || !UB) return;   // the bot went meanwhile (deleted, the profile too)
+  if (!UB) return;   // the bot went meanwhile (deleted, the profile too)
   const args = ubArgs({p_config:serverConfig(), p_enabled:en});
   // keepalive: the request outlives a page closed right after the press (a body over 64 KB can't have it)
   rpc('ub_set', args, {keepalive:JSON.stringify(args).length < 2e4}).then(() => { if (ubOn == null) { ubStale(); fetchServerBot(); } }).catch(e => {
     toast('Не удалось сохранить на сервере', errText(e), 'bad', () => en != null ? setOn(en) : syncServerBot(), 0, 'Повторить');
-    // refused: the browser bot's flag goes back too (until 3.2 it stayed as pressed), unless the person has pressed again
-    if (en != null && was != null) { if (ubOn == null) { J.on = was; save('sr_jon', was); } else ubWas = was; }
+    // refused: the panel goes back to what the server had, unless the person has pressed again — then that press goes back to it
+    if (en != null && was != null) { if (ubOn != null) ubWas = was; else if (SB_MINE) { SB_MINE.on = was; minePaint(); } }
     fetchServerBot();   // the panel shows what the server has
   });
 }
@@ -216,7 +226,7 @@ function tellTrades(who, opened, closed, link) {
     {title:`${who} закрыл ${trades(closed.length)}`, body:`Итог ${usd(closed.reduce((a, t) => a + t.pnl, 0))} · ${coinList(closed.map(t => t.sym))}`});
 }
 async function fetchServerBot() {
-  if (BP.where !== 'server' || !UB) return;
+  if (!UB) return profileBot();
   const id = UB.id, sent = Date.now(), req = ++ubReq;
   try {
     const r = await rpc('ub_get', ubArgs()), b = r.bot, prev = SB_MINE;
@@ -247,120 +257,31 @@ async function fetchServerBot() {
   }
 }
 // this device no longer has the profile's server bot (deleted here or on another device, asleep and removed, or the profile
-// went): the bot carries on in this tab. One place for the three ways it happens
+// went): «Бот не запущен». One place for the three ways it happens
 function botGone() {
   dropPush();
-  UB = null; save('sr_ubot', null); SB_MINE = null;
-  if (BP.where === 'server' || BP.srvPaused != null) { BP.where = 'browser'; delete BP.srvPaused; saveBP(); }
+  UB = null; save('sr_ubot', null); SB_MINE = null; ubKnown = true; ubErr = ''; ubKey = '';
 }
-// one switch at a time: a press while the server is still answering the previous one is not taken (the buttons are off until
-// then). Two at once ended on the first press, or created two bots, or left the server bot paused under «На сервере 24/7»
-let whereBusy = false;
-const whereBtns = () => document.querySelectorAll('#bwhere .tab, #bhero [data-act="server"]').forEach(b => { b.disabled = whereBusy; });
-async function setWhere(w) {
-  if (whereBusy) return;
-  whereBusy = true; whereBtns();
-  try { await switchWhere(w); } finally { whereBusy = false; whereBtns(); }
-}
-async function switchWhere(w) {
-  let fresh = false;
-  if (w === 'server' && !UB) {
+// «Запустить бота»: the profile's bot is created and turned on. One press at a time (the buttons are off until the server has
+// answered): two at once asked for two bots. ub_create makes it paused, so it is turned on by a call of its own
+let startBusy = false;
+const startBtns = () => document.querySelectorAll('[data-act="start"], [data-nil="start"]').forEach(b => { b.disabled = startBusy; });
+async function startBot() {
+  if (startBusy || UB) return;
+  startBusy = true; startBtns();
+  try {
     let r;
     try { r = await rpc('ub_create', {p_config:serverConfig()}); }
-    catch (e) { toast('Не удалось создать серверного бота', errText(e), 'bad'); return; }
-    UB = {id:r.id}; save('sr_ubot', UB);
-    if (r.existing) toast('У профиля уже есть бот на сервере', 'здесь теперь его журнал', 'ok');   // another device created it a moment ago
-    else {
-      fresh = true;
-      // a new server bot starts at $10 000; with another start in the browser it begins from the same amount
-      let start = J.start >= 100 && J.start <= 1e7 ? Math.round(J.start) : 10000;
-      if (start !== 10000) try { await rpc('ub_reset', ubArgs({p_start:start})); }
-      catch { toast('Стартовая сумма не перенеслась', 'Задать её можно кнопкой «Сбросить журнал»', 'warn'); start = 10000; }
-      toast('Ваш бот теперь работает на сервере 24/7', `торгует по выбранному профилю, даже когда сайт закрыт. Журнал — отдельный, начинается с $${start.toLocaleString('ru')}`, 'ok');
-    }
-  }
-  // «В браузере» pauses the profile's server bot (the owner's decision, 09.11): before 2.84 it went on trading and writing to
-  // Telegram unseen, the site showed the browser journal, and 30 days later it fell asleep. srvPaused (in sr_bot, so every device
-  // knows) — it was running when paused here: «На сервере 24/7» runs it again; one the person had paused stays paused
-  let paused = null;
-  if (w === 'browser' && BP.where === 'server' && UB) {
-    // the bot's state not loaded yet (a tap in the first second): asked here, so a bot the person had paused isn't resumed later
-    paused = SB_MINE ? SB_MINE.on !== false : await rpc('ub_get', ubArgs()).then(r => r.bot?.enabled !== false, () => true);
-    dropPush();
-    try { await rpc('ub_set', ubArgs({p_config:serverConfig(), p_enabled:false})); }
-    catch (e) { toast('Не удалось поставить серверного бота на паузу', errText(e), 'bad'); renderBotPanel(); return; }   // the switch stays where it was
-  }
-  const resume = w === 'server' && !fresh && BP.srvPaused === true;
-  BP.where = w;
-  if (paused != null) BP.srvPaused = paused; else if (w === 'server') delete BP.srvPaused;
-  saveBP();
-  if (w === 'server') { syncServerBot(fresh ? J.on : resume ? true : null); fetchServerBot(); } else { SB_MINE = null; ubErr = ''; }   // a new bot starts as the browser one was
-  if (paused != null) toast('Бот работает в этой вкладке', 'серверный бот на паузе и не пишет в Telegram; «На сервере 24/7» вернёт его', 'info');
-  renderBotPanel(); renderJournal();
-}
-// Several open tabs each run the browser bot on one journal (sr_journal). Until 2.117 each traded its own copy and the last to save
-// won: trades and their P&L vanished, one coin could be entered twice. Now one tab steps at a time (Web Lock sr_bot; the others skip
-// that minute), and the step re-reads the journal from storage right before botTick, then saves it with no await between (editJ)
-async function runBot() {
-  if (BP.where === 'server') { fetchServerBot(); return; }   // the server trades; the browser only shows the journal
-  if (botBusy) return;
-  if (navigator.locks?.request) return navigator.locks.request('sr_bot', {ifAvailable:true}, lk => lk ? botStep() : null).catch(() => {});
-  return botStep();
-}
-async function botStep() {
-  if (botBusy) return; botBusy = true;
-  try {
-    const now = Date.now();
-    botRegime = await regimeOn('1h');   // "the market now": the auto mode picks the profile by it
-    const P = activeProfile(), set = profSet(P);
-    // said only when the market itself changed: a role, the border or the mode changed by hand also brings another profile. The
-    // regime unknown (BTC, ETH or SOL did not load) is not a change either
-    const reg = M.regimeOf(botRegime, {erMax:BP.erMax, regimeSrc:'majors'}), mkt = reg && {flat:reg === 'flat', er:BP.erMax};
-    if (mkt && botMkt && mkt.er === botMkt.er && mkt.flat !== botMkt.flat && botProfile && botProfile !== P.id && BP.mode === 'auto') notifyUser([{title:`Мой бот перешёл на профиль «${P.name}»`, body:`Рынок сменился: теперь ${mkt.flat ? 'боковик' : 'импульс'}`, kind:'warn', link:'j:mine'}]);
-    if (mkt) { botMkt = mkt; botProfile = P.id; }
-    let list;
-    if (P.coins.mode === 'list') list = [...P.coins.list];
-    else { if (!tickerCache || now - tickerCache.t > 5 * 6e4) tickerCache = {t:now, d:await tickers()}; list = M.pickSymbols(tickerCache.d, P.coins.top, [], now); }
-    // the market scan already has these candles when it was loaded for exactly this profile's timeframe and N; the same
-    // history length as the server bots and the collector (M.BARS), so the strength matches theirs
-    const cache = hooks.cache(), tag = hooks.cacheTag?.(), same = !!tag && tag.tf === set.tf && tag.N === set.N, own = {}, nb = barsFor(set);
-    await pool(list.filter(s => !(same && cache[s])), 8, async s => { try { own[s] = await klines(s, set.tf, nb); } catch {} });
-    const kOf = s => { const K = (same && cache[s]) || own[s]; return K && K.length > nb ? K.slice(-nb) : K; };
-    const botRows = list.map(s => { const K = kOf(s); return K ? M.analyze(s, K, set) : null; }).filter(Boolean);
-    // exits are checked on each position's own timeframe
-    const exitK = {};
-    // enough candles to cover the time since the last check: after the tab was closed for long (more than 150 candles of the
-    // position's timeframe) a stop or a take hit in the gap went unseen and was never checked again. Binance gives 1000 at most
-    await pool(J.open, 6, async p => {
-      const tf = tfOf(p.tfms) || set.tf, need = Math.min(1000, Math.ceil((now - Math.max(p.time, +J.checked || 0)) / p.tfms) + 3);
-      const have = tf === set.tf && kOf(p.sym) ? kOf(p.sym) : tag && tag.tf === tf && tag.N === set.N && cache[p.sym] ? cache[p.sym] : null;
-      exitK[p.sym] = have && have.length >= need ? have : await klines(p.sym, tf, Math.max(150, need)).catch(() => have);
-    });
-    // it trades by the regime of the profile's own timeframe, as the backtest of that profile does. Awaited before the journal
-    // is read: an await between reading J.open / J.balance and writing them back let a manual close made meanwhile be undone
-    // (the position came back and its P&L was lost). The pause after a trade counts that close too
-    const market = (await regimeOn(set.tf)) ?? undefined;
-    // in «Авто» with the market regime unknown (one of BTC/ETH/SOL did not load) no profile is the right one: no entries this minute
-    const blind = BP.mode === 'auto' && M.regimeOf(botRegime, {erMax:BP.erMax, regimeSrc:'majors'}) == null;
-    const res = await editJ(() => {   // another tab may have closed a position, paused or reset since this one read the journal
-      if (BP.where === 'server') return null;   // switched to the server meanwhile
-      const recent = J.closed.filter(x => now - x.tclose < M.COOLDOWN * TFMS[set.tf]).map(x => x.sym);
-      const r = M.botTick({rows:botRows, klines:exitK, open:J.open, recentSyms:recent, balance:J.balance, start:J.start, S:set, now, allowEntries:J.on && !blind, market});
-      for (const p of r.opened) { p.note = `«${P.name}» · ${p.note}`; p.snap.profile = P.name; }
-      J.open = [...r.stillOpen, ...r.opened];
-      J.closed = [...r.closed, ...J.closed]; capJournal();
-      J.balance = r.balance; J.checked = now; J.scanned = botRows.length;
-      return r;
-    });
-    if (!res) return;
-    tellTrades('Мой бот', res.opened, res.closed, 'j:mine');
-    renderGuard(); renderBotPanel();
-    // only «Мой бот»: this step changes nothing in the shared journal, and the scan has just drawn it
-    if (jMode === 'mine' && !$('#journal').classList.contains('hidden')) renderJournal();
-    if (hooks.chart()) drawChart();
-    if (botErr) { botErr = ''; renderGuard(); }
-  } catch (e) { console.warn('my bot', e); botErr = String(e?.message || e).slice(0, 200); renderGuard(); }   // said in the guard, not only the console
-  finally { botBusy = false; }
+    catch (e) { toast('Не удалось запустить бота', errText(e), 'bad'); return; }
+    dropPush(); UB = {id:r.id}; ubKnown = true; ubErr = ''; SB_MINE = null;
+    if (r.existing) toast('У профиля уже есть бот', 'его запустили на другом устройстве; здесь теперь его журнал', 'ok');
+    else try {
+      await rpc('ub_set', ubArgs({p_config:serverConfig(), p_enabled:true}));
+      toast('Бот запущен', `Торгует на сервере по профилю «${activeProfile().name}», даже когда сайт закрыт.`, 'ok');
+    } catch (e) { toast('Бот создан, но стоит на паузе', errText(e), 'bad', () => setOn(true), 0, 'Продолжить'); }
+    save('sr_ubot', UB);   // only now: another tab asks for its journal at once, and would show the bot still paused for a minute
+  } finally { startBusy = false; startBtns(); }
+  ubStale(); SB_MINE = null; minePaint(); fetchServerBot();   // a poll between the two calls saw it still paused
 }
 // ---------- sharing profiles: a link carries one profile; everything is re-validated on the way in ----------
 // (names end up in innerHTML, so they are stripped of markup wherever a profile enters: form, link, storage)
@@ -520,8 +441,8 @@ function sharedIdle() {
     return `<div class="bh-why">Бот смотрит на ${TF_PLAIN[s.tf] || s.tf} и входит сразу после закрытия свечи, только по подтверждённым разворотам с силой от ${s.minScore}.</div>`;
   return '';
 }
-function idleReason(act, reg, srv) {
-  const D = srv ? SB_MINE : J;
+function idleReason(act, reg) {
+  const D = SB_MINE;
   if (!D?.checked) return '';
   const open = D.open || [], closed = D.closed || [], slots = M.slotsOf(profSet(act));
   if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет после закрытия свечи, когда место освободится.</div>`;
@@ -593,22 +514,22 @@ function alertsHint(v) {
 const hourLabel = h => String(h).padStart(2, '0') + ':00';
 // the "Рынок" page's current channel settings as Telegram would keep them
 const mktNow = () => { const S = hooks.S(); return {on:true, tf:S.tf, top:S.top, minScore:Math.max(40, S.minScore || 60), method:S.method, N:S.N, k:S.k}; };
-const tgLinked = () => !!(BP.where === 'server' && UB && SB_MINE?.tg);
+const tgLinked = () => !!(UB && SB_MINE?.tg);
 // the row in «Мой бот» (what comes and where, one button) and, while it is open, the drawer with the settings
 let tgHtml = '';   // the drawer's last html: the same one is not drawn again, so a poll doesn't close an open list of hours
 function renderTg(force = false) {
   const el = $('#btg'); if (!el) return;
-  const srv = BP.where === 'server' && UB, linked = tgLinked();
+  const none = !!mineJ()?.none, linked = tgLinked();
   const who = `Telegram, через который вы вошли${ME?.tg_username ? ` (@${esc(ME.tg_username)})` : ''}`;
   const v = linked ? alertsView(SB_MINE?.alerts) : null;
-  const text = !srv ? 'Бот присылает сделки и сигналы, только когда работает на сервере 24/7.'
+  const text = none ? 'Сделки и сигналы бота в Telegram. Сначала запустите бота.'
     : !SB_MINE ? (ubErr ? 'Сервер не ответил — настройки покажем, когда связь вернётся.' : 'Загружаю настройки…')   // «Выключено» here was a guess
     : v ? `Включено: сделки бота приходят в ${who}. ${!v.sig.on ? 'Сигналы выключены' : v.sig.top ? `Сигналы — по топ-${v.sig.top}` : 'Сигналы — по монетам бота'}${v.quiet.on ? `, с ${hourLabel(v.quiet.from)} до ${hourLabel(v.quiet.to)} без звука` : ''}.`
     : `Выключено. Включите — сделки и сигналы бота профиля будут приходить в ${who}.`;
   el.innerHTML = `<span class="btg-i"><svg class="i"><use href="#i-tg"/></svg></span><div style="min-width:0;flex:1"><b>Telegram</b><p>${text}</p></div>${
-    !srv ? '<button data-tg="server">Перевести на сервер</button>' : !SB_MINE ? '' : linked ? '<button data-tg="set" aria-haspopup="dialog">Настроить</button>' : '<button data-tg="on" class="primary">Включить Telegram</button>'}`;
+    none ? '' : !SB_MINE ? '' : linked ? '<button data-tg="set" aria-haspopup="dialog">Настроить</button>' : '<button data-tg="on" class="primary">Включить Telegram</button>'}`;
   if ($('#tgDlg').classList.contains('hidden')) return;
-  if (!srv) { tgClose(); return; }   // the bot moved to the browser or was deleted, here or in another tab: nothing to set
+  if (none) { tgClose(); return; }   // the bot was deleted, here or in another tab: nothing to set
   if (!SB_MINE) return;
   // a phone's window is as tall as its lines: «Выключить» hides them, and the button fell 600 px from under the finger
   const bx = /** @type {HTMLElement} */ ($('#tgDlg').firstElementChild); bx.style.minHeight = isPhone() ? bx.offsetHeight + 'px' : '';
@@ -680,26 +601,27 @@ function renderBotPanelNow() {
   renderTg();
   ownSet('bER', BP.erMax);
   document.querySelectorAll('#bmode .tab').forEach(b => b.classList.toggle('on', b.dataset.m === BP.mode));
-  document.querySelectorAll('#bwhere .tab').forEach(b => b.classList.toggle('on', b.dataset.w === BP.where));
-  $('#bdelOpt').classList.toggle('hidden', !UB);
-  const srv = BP.where === 'server', mine = activeProfile(), act = srv && SB_MINE?.profile && mine.name !== SB_MINE.profile ? (BP.profiles.find(p => p.name === SB_MINE.profile) || mine) : mine;
-  const loading = srv && !SB_MINE;   // the server journal hasn't arrived yet: don't pass the browser journal's state for the server's
-  const on = srv ? (SB_MINE ? SB_MINE.on : null) : J.on;
-  if (srv && SB_MINE?.regime?.by) botRegime = {...M.marketOf(s => SB_MINE.regime.by[s] || null), by:SB_MINE.regime.by};
+  document.querySelectorAll('#bresetOpt, #bdelOpt').forEach(x => x.classList.toggle('hidden', !UB));   // no bot — nothing to reset or delete
+  const D0 = mineJ(), none = !!D0?.none, loading = !D0, on = !!D0?.on;
+  $('#joldOpt').classList.toggle('hidden', !oldJ);
+  if (oldJ) $('#joldT').innerHTML = `${oldJ.n ? `Закрыто: ${nDeals(oldJ.n)}, итог <span class="${cl(oldJ.net)}">${usd(oldJ.net)}</span>.` : 'Закрытых сделок нет.'}${oldJ.open.length ? ` Не закрыто: ${oldJ.open.length} ${plural(oldJ.open.length, ['позиция', 'позиции', 'позиций'])}, их больше никто не ведёт.` : ''} Бот в браузере больше не работает, журнал хранится только на этом устройстве.`;
+  if (SB_MINE?.regime?.by) botRegime = {...M.marketOf(s => SB_MINE.regime.by[s] || null), by:SB_MINE.regime.by};
+  else if (none) botRegime = regNow('1h', renderBotPanel) || botRegime;
+  const mine = activeProfile(), act = SB_MINE?.profile && mine.name !== SB_MINE.profile ? (BP.profiles.find(p => p.name === SB_MINE.profile) || mine) : mine;
   const reg = botRegime ? M.regimeOf(botRegime, {erMax:BP.erMax, regimeSrc:'majors'}) : null;   // "the market now", 1h
   // what the profile trades by: the regime of its own timeframe with its own border (the server keeps it in regime.trade)
-  const sAct = profSet(act), tr = srv && SB_MINE?.regime?.trade?.tf === sAct.tf ? SB_MINE.regime.trade : null;
+  const sAct = profSet(act), tr = SB_MINE?.regime?.trade?.tf === sAct.tf ? SB_MINE.regime.trade : null;
   const regT = tr?.state || (m => m ? M.regimeOf(m, sAct) : null)(regNow(sAct.tf, renderBotPanel));
   // status card: one sentence about what is happening + one main button
-  const checked = srv ? SB_MINE?.checked : J.checked;
-  const title = loading ? (ubErr ? 'Сервер не ответил' : 'Загружаю…') : !on ? 'Бот на паузе' : srv ? 'Торгует на сервере 24/7' : 'Торгует в этой вкладке';
+  const title = loading ? (ubErr ? 'Сервер не ответил' : 'Загружаю…') : none ? 'Бот не запущен' : !on ? 'Бот на паузе' : 'Торгует на сервере 24/7';
   const what = `Профиль «${act.name}» · риск ${+(sAct.risk * 100).toFixed(2)}% · до ${M.slotsOf(sAct)} ${plural(M.slotsOf(sAct), ['позиции', 'позиций', 'позиций'])}`;
   const sub = loading ? (ubErr ? `Не удалось загрузить состояние бота: ${esc(ubErr.slice(0, 120))}. Сайт попробует снова через минуту.` : `Профиль «${act.name}»`)
+    : none ? `Торгует на сервере круглосуточно, даже когда сайт закрыт. Деньги виртуальные, начало — $10 000. ${what}`
     : !on ? `Новых сделок не открывает. ${what}`
-    : srv ? what
-    : `${what}. Если закрыть вкладку, бот остановится. Журнал в браузере — только на этом устройстве.`;
-  const live = !loading && on ? `<div class="bh-live">${liveTag(checked, 3 * 60e3, 'Проверка рынка')}</div>` : '';   // in the bot's card: it says the bot is alive (owner 23.12)
-  const why = !loading && on ? idleReason(act, regT, srv) : '';
+    : what;
+  const live = !loading && on ? `<div class="bh-live">${liveTag(SB_MINE.checked, 3 * 60e3, 'Проверка рынка')}</div>` : '';   // in the bot's card: it says the bot is alive (owner 23.12)
+  const why = (oldJ && !load('sr_jold', false) ? `<div class="bh-why"><b>Бот в браузере больше не работает.</b> Его журнал сохранён: он в «Дополнительно».<div class="acts"><button data-act="old">Показать</button><button data-act="oldok">Понятно</button></div></div>` : '')
+    + (!loading && on ? idleReason(act, regT) : '');
   const ers = botRegime ? M.MAJORS.map(s => `${base(s)} ${botRegime.by?.[s] ? botRegime.by[s].er.toFixed(2) : '—'}`).join(', ') : '';
   // the profile decides by its own timeframe, border and source: when they differ from the line above, say what it sees
   const usesReg = sAct.strategy === 'switch' || (sAct.regimeOnly || 'any') !== 'any';
@@ -708,20 +630,19 @@ function renderBotPanelNow() {
     ? ` Профиль «${act.name}» решает по ${TF_BY[sAct.tf] || sAct.tf}${notes.length ? ` (${notes.join(', ')})` : ''}: там <b>${regPlain(regT)}</b>.` : '';
   const market = reg ? `<div class="bh-m" title="ER за 7 дней по часовым свечам: ${ers}. Боковик — когда у всех трёх меньше ${BP.erMax}">Рынок сейчас: <b>${regPlain(reg)}</b> — ${reg === 'flat' ? 'BTC, ETH и SOL ходят в коридоре' : 'крупные монеты в сильном движении'}.${BP.mode === 'auto' ? ` Поэтому бот взял профиль «${act.name}».` : ''}${own}</div>` : '';
   const btns = loading ? ''
-    : !on ? `<button class="primary" data-act="on">Продолжить торговлю</button>`
-    : srv ? '' : '<button class="primary" data-act="server">Запустить на сервере 24/7</button>';
+    : none ? '<button class="primary" data-act="start">Запустить бота</button>'
+    : !on ? `<button class="primary" data-act="on">Продолжить торговлю</button>` : '';
   const acts = btns + '<button data-act="prof" title="Правила, по которым торгует бот: выбрать, изменить, добавить">Профили</button>' + (!loading && on ? '<button class="bh-q" data-act="off" title="Новых сделок бот не откроет">Пауза</button>' : '');
-  $('#bhero').className = 'bhero' + (loading ? '' : !on ? ' warn' : srv ? ' ok' : ' warn');
-  $('#bhero').innerHTML = `<div style="min-width:0;flex:1 1 360px"><div class="bh-t"><span class="sdot ${!on ? 'idle' : srv ? '' : 'idle'}"></span>${title}</div><div class="bh-s">${sub}</div>${live}
-    ${srv && SB_MINE?.error ? `<div class="bh-err">Ошибка на сервере: ${esc(SB_MINE.error)}</div>` : ''}</div><div class="bh-a">${acts}</div>`;
+  $('#bhero').className = 'bhero' + (loading ? '' : on ? ' ok' : ' warn');
+  $('#bhero').innerHTML = `<div style="min-width:0;flex:1 1 360px"><div class="bh-t"><span class="sdot ${on ? '' : 'idle'}"></span>${title}</div><div class="bh-s">${sub}</div>${live}
+    ${SB_MINE?.error ? `<div class="bh-err">Ошибка на сервере: ${esc(SB_MINE.error)}</div>` : ''}</div><div class="bh-a">${acts}</div>`;
   // what it waits for and sees: beside the lists from 701 px, under the card on a phone (renderJournal moves both blocks)
   $('#bwhy').innerHTML = `${why}${market}`;
-  if (whereBusy) whereBtns();
+  if (startBusy) startBtns();
   tickLive();
   // profile picker: a folded row once there are trades to look at (open while there are none); the user's choice is remembered
-  const D0 = srv ? SB_MINE : J;
   $('#bprofSum').textContent = `· сейчас «${act.name}»${BP.mode === 'auto' ? ' · автоматически по рынку' : ''} · всего ${BP.profiles.length}`;
-  if (!bprofInit && (D0 || !srv)) { bprofInit = Date.now(); $('#bprof').open = load('sr_bprof', null) ?? !(D0?.closed?.length); }
+  if (!bprofInit && D0) { bprofInit = Date.now(); $('#bprof').open = load('sr_bprof', null) ?? !(D0?.closed?.length); }
   $('#bhint').textContent = BP.mode === 'auto'
     ? 'Бот сам смотрит на рынок и меняет профиль. Отметьте, какой профиль брать в боковике, а какой — в импульсе.'
     : 'Бот торгует только по выбранному профилю, что бы ни происходило на рынке. Нажмите на профиль, чтобы выбрать его.';
@@ -796,7 +717,7 @@ function saveForm() {
   formHide(false);
   saveBP(); renderBotPanel(); renderJournal(); syncServerBot();
   document.querySelector(`#blist [data-pe="${CSS.escape(p.id)}"]`)?.focus({preventScroll:true});   // the focus was on the form that just closed
-  toast(`Профиль «${p.name}» сохранён`, i >= 0 ? 'изменения применятся со следующей проверки рынка' : 'нажмите на него в списке профилей, чтобы бот торговал по нему', 'ok');
+  toast(`Профиль «${p.name}» сохранён`, i >= 0 ? (UB ? 'изменения применятся со следующей проверки рынка' : '') : 'нажмите на него в списке профилей, чтобы бот торговал по нему', 'ok');
 }
 
 // ---------- shared bot (read-only from Supabase) ----------
@@ -863,14 +784,13 @@ const srvShut = back => { const d = $('#srv details'); if (!d?.open || isPhone()
 document.addEventListener('pointerdown', e => { if (!e.target.closest?.('#srv')) srvShut(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') srvShut(!!document.activeElement?.closest('#srv')); });
 function renderGuard() {
-  const el = $('#guard'), MD = BP.where === 'server' ? SB_MINE : J, mine = MD ? M.journalStats(baseOf(MD), MD.closed) : null;
+  const el = $('#guard'), MD = mineJ(), mine = MD ? M.journalStats(baseOf(MD), MD.closed) : null;
   const kv = (l, v, bad = false) => `<span class="gkv">${l}<b${bad ? ' class="neg"' : ''}>${v}</b></span>`, gnote = t => `<span class="gnote">${t}</span>`;
-  const mineP = MD && ((BP.where === 'server' && SB_MINE?.profile) || activeProfile().name);
-  const mineTxt = '<b class="gt">Мой бот</b>' + (MD ? kv('Где работает', (BP.where === 'server' ? 'На сервере 24/7' : 'В этой вкладке') + (MD.on ? '' : ' · пауза')) + kv('Профиль', `«${esc(mineP)}»`)
+  const mineP = MD && (SB_MINE?.profile || activeProfile().name);
+  const mineTxt = '<b class="gt">Мой бот</b>' + (MD?.none ? gnote('Не запущен. Запустить его можно в «Журнале»') : MD ? kv('Где работает', 'На сервере 24/7' + (MD.on ? '' : ' · пауза')) + kv('Профиль', `«${esc(mineP)}»`)
       + kv('Открыто позиций', `<i>${MD.open.length}</i>`) + kv('Итог за 24 ч', `<i>${usd(mine.pnl24)}</i>`)
       + (MD.fetchError ? gnote(`Не удалось обновить, показано состояние ${MD.checked ? ago(Date.now() - MD.checked) + ' назад' : 'с прошлой загрузки'}`) : '')
-      + (BP.where !== 'server' && botErr ? gnote(`Последняя проверка рынка не удалась: ${esc(botErr)}`) : '')
-    : gnote('Загружаю…'));
+    : gnote(ubErr ? 'Сервер не ответил' : 'Загружаю…'));
   const head = t => `<b class="guard-heading"><i class="gdot"></i>${t}</b>`;
   const open = el.classList.contains('open') ? ' open' : '';
   // with all well only a dot is shown, so the words go to the tooltip and to screen readers
@@ -936,8 +856,8 @@ function renderServer() {
     <div class="mute" style="font-size:12px">${okN} из ${expected} проверок · в среднем ${avgMs == null ? '—' : (avgMs / 1000).toFixed(1) + ' с'} ·
       ${lastErr ? `последняя ошибка ${dt(Date.parse(lastErr.ts))}: <span class="neg">${esc(lastErr.error)}</span>` : 'ошибок нет'}${noColl ? ` · без коллектора: ${noColl}` : ''}</div></div></details>`;
 }
-// close my bot's positions by hand (one, or all with id = null), at market with the usual fee and slippage.
-// In the browser it happens at once; on the server the positions are marked and the bot closes them on its next run (within a minute)
+// close my bot's positions by hand (one, or all with id = null), at market with the usual fee and slippage: the positions are marked
+// and the bot closes them on its next run (within a minute)
 async function closeMine(id) {
   const open = myOpen().filter(p => !p.closeReq && (id == null || p.id === id)); if (!open.length) return;
   const many = id == null && open.length > 1;   // «Закрыть все» with one position open asks about that one
@@ -947,34 +867,12 @@ async function closeMine(id) {
   const at = id == null ? '' : ` по цене ${fp(open[0].last ?? open[0].entry)}`;
   const text = `Сейчас это ≈ ${usd(est.u)}${est.risk && id != null ? ` (${rr(est.u / est.risk)})` : ''} после комиссии${at}; итог — по цене в момент закрытия и с проскальзыванием. Бот не будет входить в ${many ? 'эти монеты' : 'эту монету'}, пока не пройдёт пауза после сделки.`;
   if (!(await ask({title:`Закрыть ${what}?`, text, ok:many ? 'Закрыть все' : 'Закрыть', danger:true, rows:id == null ? open.map(p => ({sym:p.sym, side:p.side, v:openPnl(p).u})) : null}))) return;
-  if (BP.where === 'server' && UB) {
-    try { await rpc('ub_close', ubArgs({p_pos:id})); }
-    catch (e) { const m = errText(e); toast('Не удалось закрыть', rpcIs(e, /ub_close|PGRST202|Could not find/) ? 'Закрытие позиций на сервере ещё не включено — скоро заработает. В браузерном режиме уже работает.' : m, 'bad'); return; }
-    ubStale(); for (const s of myOpen()) if (open.some(p => p.id === s.id)) s.closeReq = true;   // a poll may have brought new objects while it was sent
-    fetchServerBot(); renderJournal(); toast(id == null ? 'Позиции закрываются' : 'Позиция закрывается', 'Бот на сервере закроет по рынку в течение минуты.', 'info');
-    setTimeout(fetchServerBot, 65e3); return;
-  }
-  const now = Date.now(); let net = 0, done = 0, noPrice = 0;
-  for (const p0 of open) {
-    let px; try { px = +(await api(`/api/v3/ticker/price?symbol=${p0.sym}`)).price; } catch {}
-    if (!(px > 0)) { noPrice++; if (id != null) toast(`Нет цены ${base(p0.sym)}`, 'Позиция осталась открытой — попробуйте ещё раз.', 'bad'); continue; }
-    // the bot may have run while the confirmation was open or the price was loading: it may have closed this position by its
-    // stop or take already. Closing the old copy again recorded a second trade and counted its P&L twice.
-    // Read from storage: the bot may have stepped in another tab (see runBot). Saved one by one: until 15.12 «Закрыть все» saved
-    // after the loop, and each next position's read threw the previous closes away
-    const t = await editJ(() => {
-      const p = J.open.find(x => x.id === p0.id); if (!p) return null;
-      const t = M.closeTrade(p, px * (1 - (p.side === 'LONG' ? 1 : -1) * M.SLIP), 'вручную', now);
-      J.open = J.open.filter(x => x.id !== p.id); J.closed = [t, ...J.closed]; capJournal(); J.balance += t.pnl;
-      return t;
-    });
-    if (t) { net += t.pnl; done++; }
-  }
-  renderJournal(); renderBotPanel(); renderGuard();
-  // said as it went: «закрыты» only when all were, otherwise how many and why the rest stayed open (no price from Binance)
-  if (!done) { if (id == null) toast('Позиции не закрыты', 'Binance не отдал цену — проверьте связь и попробуйте ещё раз.', 'bad'); return; }
-  if (noPrice) toast(`Закрыто ${done} из ${open.length}`, `итог ${usd(net)} · по ${noPrice} ${plural(noPrice, ['монете', 'монетам', 'монетам'])} нет цены — они остались открытыми, попробуйте ещё раз`, 'warn');
-  else toast(done > 1 ? 'Позиции закрыты' : 'Позиция закрыта', `Итог ${usd(net)}`, 'ok');
+  if (!UB) return;   // deleted in another tab while the question was open
+  try { await rpc('ub_close', ubArgs({p_pos:id})); }
+  catch (e) { toast('Не удалось закрыть', errText(e), 'bad'); return; }
+  ubStale(); for (const s of myOpen()) if (open.some(p => p.id === s.id)) s.closeReq = true;   // a poll may have brought new objects while it was sent
+  fetchServerBot(); renderJournal(); toast(id == null ? 'Позиции закрываются' : 'Позиция закрывается', 'Бот на сервере закроет по рынку в течение минуты.', 'info');
+  setTimeout(fetchServerBot, 65e3);
 }
 
 // ---------- profile form: unsaved changes ----------
@@ -1026,30 +924,27 @@ async function drwLeave(force) {
   return $('#bform').classList.contains('hidden');
 }
 async function formClose() { if (formAsk) return; formAsk = true; try { if (await formLeave()) formHide(); } finally { formAsk = false; } }
-// main button of the status card: pause / resume / move to the server
-// only the flag is written, not the journal: a step or a close in another tab neither undoes it nor is undone by it
-const setOn = v => { readOn(); if (BP.where === 'server' && UB && ubOn == null) ubWas = J.on; J.on = v; save('sr_jon', v); ubStale(); if (SB_MINE) SB_MINE.on = v; renderGuard(); renderBotPanel(); renderJournal(); syncServerBot(v); };
-const pickProfile = id => { if (BP.active === id && BP.mode === 'single') return; BP.active = id; BP.mode = 'single'; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot();
-  toast(`Бот торгует по профилю «${profById(id).name}»`, BP.where === 'server' ? 'сервер подхватит его на следующей проверке — в течение минуты' : 'со следующей проверки рынка', 'ok'); };
+// main button of the status card: pause / resume. Shown at once; a refusal puts it back (pushServerBot)
+const setOn = v => { if (!UB) return; if (ubOn == null) ubWas = SB_MINE?.on ?? null; ubStale(); if (SB_MINE) SB_MINE.on = v; renderGuard(); renderBotPanel(); renderJournal(); syncServerBot(v); };
+const pickProfile = id => { if (BP.active === id && BP.mode === 'single') return; BP.active = id; BP.mode = 'single'; saveBP(); renderBotPanel(); renderJournal(); syncServerBot();
+  if (UB) toast(`Бот торгует по профилю «${profById(id).name}»`, 'сервер подхватит его на следующей проверке — в течение минуты', 'ok');
+  else toast(`Выбран профиль «${profById(id).name}»`, 'бот возьмёт его, когда вы его запустите', 'ok'); };
 // the shared bot's rules as a profile, for showing them and for the backtest
 const sharedProf = () => ({name:'Общий бот', coins:{mode:'top', top:SJ.settings.top || 150}, set:{...SJ.settings, erMax:SJ.settings.erMax ?? 0.15}});
 
 function start(h) {
   Object.assign(hooks, h);
 window.addEventListener('storage', e => {
-  // the browser bot stepped (or a position was closed, the journal reset, the bot paused) in another tab: show it here too. During
-  // a step of this tab as well: it re-reads the journal before it writes (editJ), and a step that fails would not show it at all
-  if (e.key === 'sr_journal' || e.key === 'sr_jon') {
-    J = load('sr_journal', J); readOn(); renderGuard(); renderBotPanel();
-    if (!$('#journal').classList.contains('hidden')) renderJournal();
-  }
-  // the profiles, the mode or the place changed in another tab: this one goes on from them. Until 3.2 it kept its own copy, and
-  // its next change undid the other tab's, on the server too
+  // the old browser journal deleted, or its note read, in another tab
+  if (e.key === 'sr_journal' || e.key === 'sr_jold') { oldJ = readOldJ(); renderBotPanel(); }
+  // the profiles or the mode changed, the bot started or deleted in another tab: this one goes on from them. Until 3.2 it kept its
+  // own copy, and its next change undid the other tab's, on the server too
   if (e.key === 'sr_bot' || e.key === 'sr_ubot') {
-    const where = BP.where, id = UB?.id, v = load('sr_bot', null);
+    const id = UB?.id, v = load('sr_bot', null);
     if (fits('sr_bot', v)) BP = fixBP(v);
-    UB = load('sr_ubot', null);
-    if (BP.where !== where || UB?.id !== id) { dropPush(); SB_MINE = null; fetchServerBot(); }
+    if (!startBusy) UB = load('sr_ubot', null);   // the bot being started here is not in the storage yet
+    ubKnown ||= !!UB;
+    if (UB?.id !== id) { dropPush(); SB_MINE = null; ubErr = ''; if (UB) fetchServerBot(); }
     renderBotPanel(); renderGuard();
     if (!$('#journal').classList.contains('hidden')) renderJournal();
   }
@@ -1096,7 +991,6 @@ $('#btg').onclick = $('#tgBody').onclick = async e => {
     return saveAlerts({sig:{[k]:k === 'top' ? +v || 0 : v}}, alertsHint);
   }
   const b = e.target.closest('[data-tg]'); if (!b) return;
-  if (b.dataset.tg === 'server') { setWhere('server'); return; }
   if (b.dataset.tg === 'set') { tgOpen(); return; }
   if (b.dataset.tg === 'mkt') return saveMkt();
   // on / off: only the profile's bot writes, and only to the Telegram the person signed in with (its private chat with our bot)
@@ -1142,7 +1036,12 @@ $('#bhero').onclick = $('#bwhy').onclick = e => {
   const [k, x, y] = a.split(':');
   if (k === 'on') setOn(true);
   if (k === 'off') setOn(false);
-  if (k === 'server') setWhere('server');
+  if (k === 'start') startBot();
+  if (k === 'old' || k === 'oldok') {   // the note about the old browser journal: read once, on this device
+    save('sr_jold', true); renderBotPanel();
+    if (k === 'old') { $('.bmore').open = true; $('#joldOpt').scrollIntoView({block:'center', behavior:glide()}); $('#joldGet').focus({preventScroll:true}); }
+    else $('#bhero button')?.focus({preventScroll:true});   // the pressed button is gone
+  }
   if (k === 'prof') { $('#bprof').open = true; save('sr_bprof', true); $('#bprof').scrollIntoView({block:'start', behavior:glide()}); }
   if (k === 'mkt') {   // the market tab switches to the profile's timeframe and channel, so its signals are the ones the bot weighs
     const S = hooks.S(), ps = profSet(profById(x));
@@ -1151,16 +1050,27 @@ $('#bhero').onclick = $('#bwhy').onclick = e => {
     toast(`Рынок показан как у профиля «${profById(x).name}»`, `${TFL[ps.tf] || ps.tf}, ${METHOD_NAME[ps.method]} ${ps.N}/${ps.k}. Сигнал бот возьмёт при силе от ${ps.minScore}${ps.regimeOnly === 'flat' ? ' и только в боковике' : ps.regimeOnly === 'impulse' ? ' и только в импульсе' : ''}.`, 'info');
   }
   if (k === 'use') pickProfile(x);
-  if (k === 'slot') { BP[x] = y; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot(); toast(`В ${x === 'flat' ? 'боковике' : 'импульсе'} бот берёт «${profById(y).name}»`, '', 'ok'); }
-  if (k === 'auto') { Object.assign(BP, {mode:'auto', flat:x, impulse:y}); saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot();
+  if (k === 'slot') { BP[x] = y; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); toast(`В ${x === 'flat' ? 'боковике' : 'импульсе'} бот берёт «${profById(y).name}»`, '', 'ok'); }
+  if (k === 'auto') { Object.assign(BP, {mode:'auto', flat:x, impulse:y}); saveBP(); renderBotPanel(); renderJournal(); syncServerBot();
     toast('Бот сам выбирает профиль по рынку', `боковик — «${profById(x).name}», импульс — «${profById(y).name}»`, 'ok'); }
 };
-document.querySelectorAll('#bwhere .tab').forEach(b => b.onclick = () => setWhere(b.dataset.w));
+// the old browser journal: a file with its trades and the positions left open, or gone for good
+$('#joldGet').onclick = () => { oldJ = readOldJ(); if (oldJ) csvSave([...oldJ.open.map(p => ({...p, reason:'не закрыта'})), ...oldJ.closed.map(M.normTrade)], 'sigma-radar-browser-journal'); };
+$('#joldDel').onclick = async () => {
+  if (!oldJ) return;
+  const nO = oldJ.open.length;
+  if (!await ask({title:'Удалить старый журнал?', ok:'Удалить', danger:true,
+    text:`Из этого браузера удалятся ${nDeals(oldJ.n)}${nO ? ` и ${nO} ${plural(nO, ['незакрытая позиция', 'незакрытые позиции', 'незакрытых позиций'])}` : ''} прежнего бота. Отменить это нельзя. Серверного бота это не касается.`})) return;
+  for (const k of ['sr_journal', 'sr_jon']) try { localStorage.removeItem(k); } catch { /* storage unavailable */ }
+  oldJ = readOldJ(); renderBotPanel();
+  $('.bmore summary').focus({preventScroll:true});   // the button went with its block
+  toast('Старый журнал удалён', '', 'info');
+};
 // my bot: profiles panel
 // what stands above the switch can get higher or lower with it: the page follows, the pressed button stays under the pointer
 const keepAt = (el, fn) => { const y = el.getBoundingClientRect().top; fn(); const d = el.getBoundingClientRect().top - y; if (d) scrollBy({top:d, behavior:'instant'}); };
-document.querySelectorAll('#bmode .tab').forEach(b => b.onclick = () => keepAt(b, () => { BP.mode = b.dataset.m; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot(); }));
-$('#bER').onchange = e => keepAt(e.target, () => { BP.erMax = +e.target.value; saveBP(); renderBotPanel(); syncServerBot(); runBot(); });
+document.querySelectorAll('#bmode .tab').forEach(b => b.onclick = () => keepAt(b, () => { BP.mode = b.dataset.m; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); }));
+$('#bER').onchange = e => keepAt(e.target, () => { BP.erMax = +e.target.value; saveBP(); renderBotPanel(); syncServerBot(); });
 // only the user's own toggles are remembered, not the initial open/close done by renderBotPanel
 $('#bprof').addEventListener('toggle', () => { if (bprofInit && Date.now() - bprofInit > 300) save('sr_bprof', $('#bprof').open); });
 // «Дополнительно» in «Мой бот» stays open or closed as the user left it (the backtest form's: app/backtest.js)
@@ -1181,7 +1091,7 @@ $('#blist').onclick = async e => {
   const ed = e.target.closest('[data-pe]'), del = e.target.closest('[data-pd]'), role = e.target.closest('[data-role]'), sh = e.target.closest('[data-ps]');
   if (sh) { shareProfile(profById(sh.dataset.ps)); return; }
   const tb = e.target.closest('[data-pb]'); if (tb) { const p = profById(tb.dataset.pb); profToBacktest(p, p.name); return; }
-  if (role) { BP[role.dataset.role] = role.dataset.id; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); runBot(); return; }
+  if (role) { BP[role.dataset.role] = role.dataset.id; saveBP(); renderBotPanel(); renderJournal(); syncServerBot(); return; }
   if (!ed && !del) { const c = e.target.closest('.prof.pick'); if (c) pickProfile(c.dataset.pick); return; }
   if (ed) openForm(profById(ed.dataset.pe));   // the form lies over the list: nothing else is being edited
   if (del && BP.profiles.length > 1) {
@@ -1189,7 +1099,7 @@ $('#blist').onclick = async e => {
     const inUse = ['active', 'flat', 'impulse'].some(k => BP[k] === p.id);
     // «Вернуть» is enough for a profile that lies unused (owner 25.12, п. 26); the one the bot trades by is asked about
     if (inUse && !(await ask({title:`Удалить профиль «${p.name}»?`, ok:'Удалить', danger:true,
-      text:`Сделки в журнале останутся. Бот сейчас использует этот профиль — вместо него возьмёт «${next.name}».`}))) return;
+      text:UB ? `Сделки в журнале останутся. Бот сейчас использует этот профиль — вместо него возьмёт «${next.name}».` : `Он выбран для бота — вместо него будет выбран «${next.name}».`}))) return;
     const rest = BP.profiles.filter(x => x.id !== p.id); if (!rest.length) return;   // another tab deleted the others while the question was open
     const at = BP.profiles.findIndex(x => x.id === p.id), had = ['active', 'flat', 'impulse'].filter(k => BP[k] === p.id), heir = (rest.find(x => x.id === next.id) || rest[0]).id;
     const show = () => { saveBP(); relist($('#blist'), 'data-pick', renderBotPanel); if (!$('#journal').classList.contains('hidden')) renderJournal(); syncServerBot(); };
@@ -1209,41 +1119,39 @@ $('#blist').onclick = async e => {
 $('#blist').onkeydown = e => { const c = e.target.closest('.prof.pick'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickProfile(c.dataset.pick); } };
 // starting over, from any amount: the journal and its percentages begin anew, so the start changes only with a reset
 $('#jreset').onclick = async () => {
-  const srv = BP.where === 'server' && UB, cur = (srv ? SB_MINE?.start : J.start) || 10000;
+  if (!UB) return;
+  const cur = SB_MINE?.start || 10000;
   // the dialog of an irreversible step names what goes (DESIGN-RULES п. 63); the server sends at most 1000 closed trades
-  const jj = srv ? SB_MINE : J, nC = jj?.closed?.length, nO = jj?.open?.length || 0;
-  const what = jj ? `${srv && nC >= 1000 ? 'больше 1 000' : nC} ${plural(nC, ['закрытая сделка', 'закрытые сделки', 'закрытых сделок'])}${nO ? ` и ${nO} ${plural(nO, ['открытая позиция', 'открытые позиции', 'открытых позиций'])}` : ''}` : 'все сделки';
+  const nC = SB_MINE?.closed?.length, nO = SB_MINE?.open?.length || 0;
+  const what = SB_MINE ? `${nC >= 1000 ? 'больше 1 000' : nC} ${plural(nC, ['закрытая сделка', 'закрытые сделки', 'закрытых сделок'])}${nO ? ` и ${nO} ${plural(nO, ['открытая позиция', 'открытые позиции', 'открытых позиций'])}` : ''}` : 'все сделки';
   const sum = v => Math.round(+String(v).replace(/[\s,]/g, ''));   // «25 000» and «25,000» are 25000
   const v = await ask({title:'Начать заново', ok:'Сбросить', danger:true,
     input:{value:String(Math.round(cur)), inputmode:'numeric', note:'От $100 до $10 000 000', check:v => sum(v) >= 100 && sum(v) <= 1e7 ? '' : 'Нужна сумма от $100 до $10 000 000'},
-    text:`У ${srv ? 'серверного' : 'вашего'} бота удалятся ${what}, профили останутся. Отменить это нельзя. С какой суммы начать?`});
-  if (v == null) return;
+    text:`У вашего бота удалятся ${what}, профили останутся. Отменить это нельзя. С какой суммы начать?`});
+  if (v == null || !UB) return;
   const start = sum(v);
-  if (srv) {
-    try { await rpc('ub_reset', ubArgs({p_start:start})); toast(`Журнал начат заново с $${start.toLocaleString('ru')}`, '', 'ok'); }
-    catch (e) { toast('Не удалось сбросить', errText(e), 'bad'); }
-    fetchServerBot(); return;
-  }
-  await editJ(() => { J = {balance:start, start, open:[], closed:[], on:J.on}; }); renderJournal(); renderGuard(); drawChart();
-  toast(`Журнал начат заново с $${start.toLocaleString('ru')}`, '', 'ok');
+  try { await rpc('ub_reset', ubArgs({p_start:start})); toast(`Журнал начат заново с $${start.toLocaleString('ru')}`, '', 'ok'); }
+  catch (e) { toast('Не удалось сбросить', errText(e), 'bad'); }
+  fetchServerBot();
 };
-// the server copy goes entirely (ub_delete): trades, positions, the Telegram link — for every device of the profile. The profiles
-// live here, so the bot carries on in this tab; «На сервере 24/7» later creates a new one
+// the bot goes entirely (ub_delete): trades, positions, the Telegram link — for every device of the profile. The profiles are the
+// site's own and stay; «Запустить бота» later creates a new one
 $('#ubdel').onclick = async () => {
   if (!UB) return;
   const nC = SB_MINE?.closed?.length, nO = SB_MINE?.open?.length || 0;   // п. 63: the number of what goes; at most 1000 closed come
   const what = SB_MINE ? `${nC >= 1000 ? 'больше 1 000' : nC} ${plural(nC, ['сделка', 'сделки', 'сделок'])}, ${nO} ${plural(nO, ['открытая позиция', 'открытые позиции', 'открытых позиций'])}` : 'его сделки, позиции';
-  if (!(await ask({title:'Удалить бота с сервера?', ok:'Удалить', danger:true,
-    text:`Серверный бот профиля удалится на всех ваших устройствах: ${what} и Telegram. Отменить это нельзя. Профили останутся, бот продолжит работать в этой вкладке.`}))) return;
+  if (!(await ask({title:'Удалить бота?', ok:'Удалить', danger:true,
+    text:`Бот удалится на всех ваших устройствах: ${what} и Telegram. Отменить это нельзя. Профили останутся.`}))) return;
+  if (!UB) return;
   dropPush();
   try { await rpc('ub_delete', ubArgs()); }
   catch (e) { if (!rpcIs(e, /forbidden/)) { toast('Не удалось удалить', errText(e), 'bad'); return; } }   // forbidden: it is gone already
-  botGone();
-  renderBotPanel(); renderJournal(); renderGuard();
-  toast('Бот удалён с сервера', 'Профили остались, бот работает в этой вкладке', 'info');
+  botGone(); minePaint();
+  $('#bhero [data-act="start"]')?.focus({preventScroll:true});   // the pressed button went with the bot
+  toast('Бот удалён', 'Профили остались. Нового можно запустить в любой момент.', 'info');
 };
 }
 
-export {tgLinked, J, SJ, jMode, setJMode, BP, SB_MINE, UB, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
-  shareLink, sharedProf, sharedIdle, myOpen, myClosed, openPnl, pickProfile, parseShared, showImport, importByLink, shareUrl, openForm, formDirty, drwLeave, runBot, syncServerBot, fetchServerBot,
+export {tgLinked, SJ, jMode, setJMode, BP, SB_MINE, UB, mineJ, tgBot, PROFILE_DEF, PRESETS, cleanName, saveBP, profSet, profSummary, profPlain, activeProfile, sharedNoEdge,
+  shareLink, sharedProf, sharedIdle, myOpen, myClosed, openPnl, pickProfile, parseShared, showImport, importByLink, shareUrl, openForm, formDirty, drwLeave, syncServerBot, fetchServerBot,
   profileBot, botGone, fetchShared, loadErr, retryJournal, renderBotPanel, renderGuard, renderServer, tgName, mktReg, start, startForm, startPanel};
