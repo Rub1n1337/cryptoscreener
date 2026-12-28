@@ -80,6 +80,7 @@ function fakeServer() {
       if (/^notice_/.test(fn)) {
         if (uid !== srv.owner) return json(route, { code: 'P0001', message: 'forbidden' }, 400);
         if (fn === 'notice_end') { if (srv.notice?.id === body.p_id) srv.notice = null; return json(route, null); }
+        if (body.p_id != null && body.p_id !== srv.notice?.id) return json(route, { code: 'P0001', message: 'ended' }, 400);
         const id = body.p_id ?? (srv.noticeN = (srv.noticeN || 0) + 1); srv.notice = { id, title: body.p_title, body: body.p_body, btn: body.p_btn, link: body.p_link, important: body.p_important, days: body.p_days, ends_at: body.p_days ? new Date(Date.now() + body.p_days * 864e5).toISOString() : null };
         return json(route, id);
       }
@@ -2765,7 +2766,10 @@ scenario('notice-form', async () => {
   eq(srv.rpcs('notice_put')[0].body, { p_title: 'Привет <i>', p_body: 'Текст', p_btn: 'Открыть', p_link: 'https://t.me/ci', p_important: false, p_days: 7, p_id: null }, 'what was sent');
   await other.reload(); await ready(other); await noticeIs(other, 'Привет <i>', 'and everyone'); await click(other, '#notice .nw-x');
   await until(A, () => !document.querySelector('#ntSave').disabled && !document.querySelector('#ntSave').classList.contains('hidden'), null, 'the edit'); await A.fill('#ntTitle', 'Привет'); await A.click('#ntSave'); await noticeIs(A, 'Привет', 'edited'); await other.reload(); await ready(other); await quiet(other); eq(await noticeAt(other), null, 'an edit does not come back');
-  await until(A, () => !document.querySelector('#ntEnd').disabled, null, 'ready'); await A.click('#ntEnd'); await noticeIs(A, null, 'taken down'); await until(A, () => /нет/.test(document.querySelector('#ntNow').textContent), null, 'said so'); eq(srv.notice, null, 'on the server');
+  // replaced from elsewhere while a draft is open: «Исправить это» doesn't write over the new one
+  await until(A, () => !document.querySelector('#ntEnd').disabled, null, 'ready'); await A.fill('#ntTitle', 'Черновик'); srv.notice = { ...srv.notice, id: srv.notice.id + 1, title: 'Другое' }; srv.noticeN++; await A.waitForTimeout(5200);
+  await A.evaluate(() => { const t = Date.now; Date.now = () => t() + 6 * 60e3; document.dispatchEvent(new Event('visibilitychange')); Date.now = t; }); await noticeIs(A, 'Другое', 'the new one'); eq(await A.inputValue('#ntTitle'), 'Черновик', 'the draft stays');
+  await A.click('#ntSave'); await until(A, () => [...document.querySelectorAll('#toasts .toast')].some(t => /снято или закончилось/.test(t.textContent)), null, 'refused'); eq(srv.notice.title, 'Другое', 'not written over'); await until(A, () => !document.querySelector('#ntEnd').disabled, null, 'ready'); await A.click('#ntEnd'); await noticeIs(A, null, 'taken down'); await until(A, () => /нет/.test(document.querySelector('#ntNow').textContent), null, 'said so'); eq(srv.notice, null, 'on the server');
 });
 
 // ---------- run ----------

@@ -9,7 +9,7 @@ import {CHANGELOG} from './changes.js';
 const EVERY = 5 * 60e3;   // an open page learns of a new message, or of one taken down, within this time
 const CUR = CHANGELOG[0].v.split('.').slice(0, 2).join('.');   // 4.4.1 is a part of 4.4: small releases are not announced
 const num = v => String(v || 0).split('.').map(Number), newer = (a, b) => { const [x, y] = [num(a), num(b)]; return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); };
-let msg = null, shown = null, asked = 0, ready = false, base = CUR;   // base: the update this visitor knew before sr_notice existed
+let msg = null, shown = null, asked = 0, askN = 0, ready = false, base = CUR;   // base: the update this visitor knew before sr_notice existed
 const hooks = {};
 
 const seen = () => { const s = load('sr_notice', null) || {}; return {v:s.v || base, id:+s.id || 0}; };
@@ -55,8 +55,8 @@ function render() {
 const closeIt = () => { if (shown) { mark(shown.v ? {v:shown.v} : {id:shown.id}); render(); } };
 async function ask() {
   if (LOCKED || asked && Date.now() - asked < 5e3) return;
-  asked = Date.now();
-  try { msg = (await authFetch('notices?select=id,title,body,btn,link,important,days,ends_at&order=id.desc&limit=1'))?.[0] || null; }
+  asked = Date.now(); const n = ++askN;
+  try { const rows = await authFetch('notices?select=id,title,body,btn,link,important,days,ends_at&order=id.desc&limit=1'); if (n !== askN) return; msg = rows?.[0] || null; }   // an answer overtaken by a later request is old
   catch { return; }   // no server: what is on the page stays, the next look comes by itself
   render(); fill();
 }
@@ -99,7 +99,7 @@ async function send(edit) {
   if (x.btn && !x.link) return note('У кнопки нет ссылки.', '#ntLink');
   if (x.link && !safeLink(x.link)) return note('Ссылка начинается с https:// и пишется без пробелов.', '#ntLink');
   await run(edit ? 'Не удалось сохранить' : 'Не удалось опубликовать', async () => {
-    await authFetch('rpc/notice_put', {method:'POST', body:JSON.stringify({p_title:x.title, p_body:x.body, p_btn:x.btn, p_link:x.link, p_important:x.important, p_days:x.days, p_id:edit ? msg?.id ?? 0 : null})});
+    await authFetch('rpc/notice_put', {method:'POST', body:JSON.stringify({p_title:x.title, p_body:x.body, p_btn:x.btn, p_link:x.link, p_important:x.important, p_days:x.days, p_id:edit ? filled || 0 : null})});
     toast(edit ? 'Послание исправлено' : 'Послание опубликовано', edit ? 'Кто его уже закрыл, снова не увидит.' : 'Вошедшие увидят его при заходе, открытые страницы — в течение 5 минут.', 'ok');
   });
 }
