@@ -2033,7 +2033,7 @@ scenario('market-handy', async () => {
   await A.evaluate(() => [...document.querySelectorAll('#tb tr.row')].find(r => !r.classList.contains('sel')).click()); await A.waitForTimeout(1200); eq(await fold(), [1, true], 'another coin: still open');
   // «Фильтры»: nothing is gone, the window is lower than the list of rows it was (540)
   await click(A, '#more'); await quiet(A);
-  eq(await A.evaluate(() => ['#fz', '#fhl', '#fl', '#top'].map(s => document.querySelectorAll('#fPop [data-fs="' + s + '"]').length)), [5, 3, 3, 4], 'every filter is there');
+  eq(await A.evaluate(() => ['#fz', '#fhl', '#fl', '#fset', '#top'].map(s => document.querySelectorAll('#fPop [data-fs="' + s + '"]').length)), [5, 3, 2, 1, 4], 'every filter is there');
   ok(await A.evaluate(() => document.querySelector('#fPop').offsetHeight < 460 && [...document.querySelectorAll('#fPop .mk-oc')].every(g => new Set([...g.querySelectorAll('.mk-chip')].map(c => c.offsetTop)).size === 1)), 'low, the chips of a group in one row');
   await A.locator('#fPop [data-fs="#fhl"]').nth(1).click(); await quiet(A); eq(await A.evaluate(() => [document.querySelector('#fhl').selectedIndex, document.querySelectorAll('#fPop [data-fs="#fhl"]')[1].getAttribute('aria-pressed')]), [1, 'true'], 'T½ filters');
   // a phone: the bar stays under the page's own; a chip and an order from the middle of the list give the new list from its start
@@ -2044,6 +2044,27 @@ scenario('market-handy', async () => {
   await P.evaluate(() => scrollTo({ top: 1400, behavior: 'instant' })); await quiet(P); await P.tap('#more'); await quiet(P); await P.locator('#fPop [data-sort=sym]').tap(); await quiet(P); await P.locator('#fPop #fShow').tap(); await A.waitForTimeout(600);
   b = await bar(); ok(b[0] === 8 && b[1] >= -2 && b[1] < 70, 'a new order from its start: ' + b);
   await P.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await quiet(P); eq(await cls(P, '.mk-bar', 'stk'), false, 'no ground of its own at the top');
+});
+// 4.3.1: whose coins (the bot's, the favourites) and what is with them (a signal, a squeeze) are two choices and work together
+scenario('filter-pair', async () => {
+  const list = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'], srv = fakeServer(), seed = { ...botSeed('browser', PROF({}, { coins: { mode: 'list', list } })), sr_tfilt: { '#fl': 'bot' } };
+  const P = await tab(await context(srv, seed, UID1, true)), R = () => P.evaluate(async () => (await import('/app/market.js')).rows.map(r => [r.sym, !!(r.rev || r.wasRev)])), shown = p => p.evaluate(() => [...document.querySelectorAll('#tb tr.row')].map(r => r.dataset.sym).sort());
+  const sel = p => p.evaluate(() => ['#fset', '#fl'].map(x => document.querySelector(x).value)), on = p => p.evaluate(() => [...document.querySelectorAll('#mkQs [data-q][aria-pressed=true]')].map(b => b.dataset.q));
+  await until(P, () => document.querySelectorAll('#tb tr.row').length > 0, null, 'the table'); eq(await sel(P), ['bot', ''], 'the choice kept by 4.3 is carried over'); const bot = await shown(P); ok(bot.length > 1 && bot.every(x => list.includes(x)), 'the bot\'s coins: ' + bot);
+  eq(await P.evaluate(() => !!document.querySelector('#fchips [data-unset="#fset"]')), true, 'the bot is named over the table');
+  // two of the bot's coins and one other have a signal
+  await P.evaluate(async bot => { const m = await import('/app/market.js'); m.rows.forEach(r => { r.rev = r.sym === bot[0] || r.sym === 'DOGEUSDT'; r.wasRev = r.sym === bot[1]; }); document.querySelector('#fl').dispatchEvent(new Event('change')); }, bot); await quiet(P);
+  const want = (await R()).filter(x => x[1]).map(x => x[0]); ok(want.length >= 2, 'signals: ' + want); eq(await P.evaluate(() => document.querySelector('#qSig').textContent), '2', 'the count is of the bot\'s coins');
+  await P.tap('#mkQs [data-q=sig]'); await quiet(P); eq([await sel(P), await shown(P), await on(P)], [['bot', 'sig'], bot.slice(0, 2), ['sig']], 'the signals on the bot\'s coins only');
+  await P.tap('#mkQs [data-q=sig]'); await quiet(P); eq(await shown(P), bot, 'again — the bot\'s coins are still chosen');
+  await P.tap('#mkQs [data-q=sig]'); await quiet(P); await P.reload(); await until(P, () => !!window.__sr && !!document.querySelector('#fchips [data-unset="#fset"]'), null, 'the page again'); eq(await sel(P), ['bot', 'sig'], 'both over a reload');
+  await P.tap('#fchips [data-unset="#fset"]'); await quiet(P); eq(await sel(P), ['', 'sig'], 'the chip takes off the bot alone'); await P.tap('#mkQs [data-q=""]'); await quiet(P); eq([await sel(P), await on(P)], [['', ''], ['']], '«all» — everything');
+  // the sheet: the two groups; a computer: the row of chips, a second press takes off
+  await P.tap('#more'); await quiet(P); eq(await P.evaluate(() => ['#fset', '#fl'].map(x => document.querySelectorAll('#fPop [data-fs="' + x + '"]').length)), [3, 4], 'the sheet has both');
+  const A = await tab(await context(srv, { ...seed, sr_tfilt: {} })); await A.setViewportSize({ width: 1440, height: 900 }); await until(A, () => document.querySelectorAll('#tb tr.row').length > 0, null, 'the computer'); const all = (await shown(A)).length;
+  await click(A, '#more'); await quiet(A); await click(A, '#fPop [data-v=bot]'); await click(A, '#fPop [data-v=sq]'); await quiet(A); eq(await sel(A), ['bot', 'sq'], 'a computer: both'); await click(A, '#fPop [data-v=sq]'); await quiet(A); eq((await shown(A)).every(x => list.includes(x)), true, 'the bot\'s');
+  await click(A, '#fPop [data-v=bot]'); await quiet(A); eq([await sel(A), (await shown(A)).length], [['', ''], all], 'off'); await A.keyboard.press('Escape'); await click(A, '#mkQs [data-q=fav]'); await quiet(A); eq([await sel(A), await on(A)], [['fav', ''], ['fav']], 'the favourites');
+  await click(A, '.card[data-cf=sig]'); await quiet(A); eq(await sel(A), ['', 'sig'], 'a card of the whole market shows the whole market');
 });
 // the owner, 23.12: messages and the bell. Several events of one moment — a line each, one message; only the word on the right acts;
 // a failure stays; with the list open nothing covers it

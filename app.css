@@ -1038,7 +1038,6 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
 }
 /* five quick filters on a narrow phone: «Бот» without its count (the line «Показано N из …» has it while the filter is on),
    and at 320 tighter tabs that still keep 36 px for the finger */
-@container (max-width:620px){#cntBot{display:none}}   /* a narrow list (a phone, a computer with the card beside it): the refresh button stays on the row */
 @media(max-width:359px){#flseg .tab{flex:1 0 auto;padding:0 5px;min-width:36px}#flseg .cnt{display:none}}   /* at 320 the counts are in the summary cards above */
 /* the list's filter row: on a computer the quick filters and buttons keep their size; a phone puts the filter button next to
    the search and gives the quick filters a row of their own, evenly (2.96) */
