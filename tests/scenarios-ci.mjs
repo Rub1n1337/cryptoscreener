@@ -560,6 +560,10 @@ scenario('chart-hands', async () => {
   await step('the wheel over the dates', wheel(mid, b.dates, -200), s => s.span < z.span * 0.9 && !s.own);
   await step('the chart to the right', () => drag(mid, b.y, mid + 200, b.y), s => near(s.span, z.span) && s.end > z.end + 5);
   await step('the prices down', () => drag(b.price, b.y, b.price, b.y + 80), s => s.own && s.h > z.h * 1.3 && near(s.span, z.span)); await step('the prices up', () => drag(b.price, b.y, b.price, b.y - 80), s => s.own && s.h < z.h * 0.8);
+  // the page's text selected around the chart (a double click does it in some browsers): the drag stays the chart's, not the browser's own
+  await step('the prices down with a selection', async () => { await A.evaluate(() => getSelection().selectAllChildren(document.querySelector('#bWork'))); await drag(b.price, b.y, b.price, b.y + 80); }, s => s.own && s.h > z.h * 1.3);
+  eq(await A.evaluate(() => window.__ms.filter(x => /^dragend/.test(x)).length), 0, 'no drag of the browser\'s own');
+  await A.evaluate(() => getSelection().removeAllRanges()); await reset(); eq(await A.evaluate(() => getSelection().type === 'Range'), false, 'a double click selects nothing');
   await step('the dates to the left', () => drag(mid, b.dates, mid - 200, b.dates), s => s.span > z.span * 1.2 && near(s.end, z.end) && !s.own); await step('the dates to the right', () => drag(mid, b.dates, mid + 200, b.dates), s => s.span < z.span * 0.8 && near(s.end, z.end));
   await step('the dates far beyond the edge', () => drag(b.r - 5, b.dates, b.r + 400, b.dates), s => s.span >= 7.9 && s.span < z.span);
   await A.mouse.move(mid, b.dates); eq((await at()).cur, 'ew-resize', 'the cursor over the dates'); await A.mouse.move(b.price, b.y); eq((await at()).cur, 'ns-resize', 'over the prices'); await A.mouse.move(mid, b.y); ok(!/resize/.test((await at()).cur), 'over the chart');

@@ -505,7 +505,10 @@ function attachZoom(cv, api) {
     if (g && api.yr()) yDrag = {y0:e.clientY, ...yNow(g)};
     down(e.clientX); return true;
   };
-  cv.addEventListener('mousedown', e => { if (e.button === 0 && press(e) === true) cv.style.cursor = 'grabbing'; });
+  // a double click selected the page's text around the chart, and the next drag became the browser's own drag of that selection: the
+  // scale stopped half-way, the release was lost and the chart stuck to the pointer
+  cv.addEventListener('dragstart', e => e.preventDefault());
+  cv.addEventListener('mousedown', e => { if (e.detail > 1) e.preventDefault(); if (e.button === 0 && press(e) === true) cv.style.cursor = 'grabbing'; });
   window.addEventListener('mousemove', e => { if (yDrag) yMove(e.clientY); if (tDrag) tMove(e.clientX); if (move(e.clientX) || yDrag || tDrag) { held = true; e.preventDefault(); } });
   window.addEventListener('mouseup', () => { if (drag) cv.style.cursor = ''; drag = yDrag = tDrag = null; if (held) { held = false; api.setY(api.yr()); } });   // drawn once more: the candle's prices come back
   cv.addEventListener('mousemove', e => { if (e.buttons || api.tool?.()) return; if (inScale(e)) cv.style.cursor = 'ns-resize'; else if (inDates(e)) cv.style.cursor = 'ew-resize'; else if (/^(ns|ew)-resize$/.test(cv.style.cursor)) cv.style.cursor = ''; });
