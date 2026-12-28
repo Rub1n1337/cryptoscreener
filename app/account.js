@@ -85,7 +85,7 @@ const KEYS = {
   // the card's chart: its own timeframe (null — the table's)
   sr_chtf:'device',
   // Г4: the live charts' price scale (log / %), the drawings' magnet and hidden drawings — how this screen is looked at, like sr_bhide
-  sr_bscale:'device', sr_bctype:'device', sr_bmag:'device', sr_bdhide:'device',
+  sr_bscale:'device', sr_bctype:'device', sr_bmag:'device', sr_bdhide:'device', sr_bsize:'device',
   // this browser's notification permission and sound, the intro, caches, the charts' server override
   sr_ntf:'device', sr_sound:'device', sr_intro:'device', sr_pool:'device', sr_bsrv:'device',
   // how many different backtest settings were tried here (btTries): the correction for trying many is about this person's search

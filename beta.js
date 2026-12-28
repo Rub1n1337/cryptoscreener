@@ -319,6 +319,7 @@ function helpPop(btn) {
     + row('Свайп тачпада вбок · Shift + колёсико', 'листать историю')
     + row('Тянуть шкалу цены', 'растянуть или сжать свечи; колёсико над шкалой — то же')
     + row('Тянуть шкалу дат', 'больше или меньше свечей на экране; двойной клик — обычный масштаб')
+    + row('Тянуть край нижней панели', 'её высота; край стакана — его ширина; двойной клик — обычный размер')
     + row('A · двойной клик', 'вернуть автомасштаб цены · всё сразу (по шкале — только цену)')
     + row('← → · + −', 'листать · масштаб (график в фокусе)')
     + row('F · L', 'весь экран · свой уровень')
@@ -336,6 +337,7 @@ function gestPop() {
     + row('Два пальца', 'приблизить или отдалить')
     + row('Вести по шкале цены', 'растянуть или сжать свечи; потом график ходит и вверх-вниз')
     + row('Вести по датам внизу', 'больше или меньше свечей на экране')
+    + row('Вести за край панели', 'её высота; за край стакана — его ширина')
     + row('Два касания', 'вернуть обычный вид')
     + row('Касание свечи', 'её цены: открытие, максимум, минимум, закрытие')
     + row('Касание подписи или края', 'окно построения: изменить или удалить')
@@ -978,6 +980,7 @@ export function open(kit, sym, tf = null) {
     put({drawings:K.load('sr_bdraw', {}) || {}, link:K.load('sr_blink', true), active:K.load('sr_bact', 0)});
     // v4 Г4: the price scale, the magnet and hidden drawings — this device's (sr_bscale, sr_bmag, sr_bdhide)
     const sc = K.load('sr_bscale', ''); prefs.scale = sc === 'log' || sc === 'pct' ? sc : ''; prefs.mag = !!K.load('sr_bmag', false); prefs.hide = !!K.load('sr_bdhide', false); syncDrawActs(); syncSteps();
+    const sz = K.load('sr_bsize', null) || {}, times = v => isFinite(v) && v > 0 ? clamp(+v, .2, 12) : 1; prefs.size = {w:times(sz.w), h:Object.fromEntries(Object.entries(sz.h || {}).map(([k, v]) => [k, times(v)]))};
     const ct = K.load('sr_bctype', ''); setCtype(ct === 'bars' || ct === 'line' ? ct : '');
     // older single-chart settings become the first pane
     if (!K.load('sr_bpanes', null)) K.save('sr_bpanes', [{sym:'BTCUSDT', tf:'5m', range:0}]);
