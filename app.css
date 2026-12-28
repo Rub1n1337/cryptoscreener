@@ -584,6 +584,10 @@ i.wv{display:block;height:10px}
 .lgo{display:flex;align-items:center;gap:var(--sp5);margin-bottom:var(--sp8);padding:18px 22px;border-radius:var(--r);background:var(--s1);color:var(--text);line-height:normal;text-decoration:none}
 .lgx{display:flex;flex-direction:column;gap:var(--sp1);flex:1;min-width:0}.lgc{font-size:var(--fs-12);color:var(--faint)}.lgt{font-size:var(--fs-18);font-weight:500;text-wrap:balance}
 .lgb{flex:none;display:inline-flex;align-items:center;justify-content:center;height:var(--hc-l);padding:0 18px;border-radius:var(--r-pill);background:var(--acc);color:var(--on-acc);font-size:var(--fs-14);font-weight:500}
+/* «Вспомнить»: a card as «Продолжить», quieter — its button is a plain one, the gold stays with the next lesson */
+.lrec{display:grid;gap:14px;margin-bottom:var(--sp8);padding:18px 22px;border-radius:var(--r);background:var(--s1);line-height:normal}
+.lrh{display:flex;align-items:center;gap:var(--sp5)}#learn .lrec h3{margin:0;font-size:var(--fs-18);font-weight:500;line-height:1.35;outline-offset:4px}#learn #lRecGo{flex:none;height:var(--hc-l);padding:0 18px}
+.lrf{display:flex;align-items:flex-start;gap:var(--sp5);min-height:var(--hc-l)}.lrf .lqw{flex:1;min-width:0}.lrec .lqw{margin:0;color:var(--mute)}.lrec .lqw b{color:var(--text)}
 .lcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp4)}
 .lcard{display:flex;flex-direction:column;gap:14px;min-height:170px;box-sizing:border-box;padding:var(--sp5);border-radius:var(--r);background:var(--s1);color:var(--text);line-height:normal;text-decoration:none}
 .lch{display:flex;justify-content:space-between;gap:10px;font-size:var(--fs-12);color:var(--faint);font-variant-numeric:tabular-nums}
@@ -705,6 +709,7 @@ html[data-sec=learn]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as
   #learn .phead{margin-bottom:var(--sp5)}#learn :is(.phead,.lsub) h2{font-size:var(--fs-26)}#learn .phead p{font-size:var(--fs-14)}
   .lchips{margin-left:0}.lchips a{min-height:var(--hc-touch);box-sizing:border-box}.lterms a{min-height:40px;box-sizing:border-box}
   .lgo{flex-direction:column;align-items:stretch;gap:14px;margin-bottom:var(--sp4);padding:var(--sp4)}.lgb{height:var(--hc-xl)}
+  .lrec{margin-bottom:var(--sp4);padding:var(--sp4)}.lrh,.lrf{flex-direction:column;align-items:stretch;gap:14px}.lrf{min-height:0}#learn #lRecGo{height:var(--hc-xl)}
   .lcards{grid-template-columns:minmax(0,1fr);gap:var(--sp3)}.lcard{min-height:0;gap:10px;padding:var(--sp4)}.lgs{margin-top:var(--sp6)}
 }
 @media(min-width:701px) and (max-width:1120px){.top .tab[data-t=learn] .tt{display:none}.top .tab[data-t=learn]{padding:0 10px}}
@@ -3310,7 +3315,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 /* small windows opened inside a section float over it, as every window of this step */
 :root[data-glass="3"] body:not(#_#_) :is(#srv .dbody,.ltip){background:var(--gl-win);box-shadow:var(--gl-rim),0 24px 60px -16px var(--shd);backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));-webkit-backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win))}
 /* panes */
-:root[data-glass="3"] body:not(#_#_) :is(.htop .bhero,#jcards .jq,#btChart .jq,#jopen,#jdesc>:is(.bh-why,.sprof),#bwhy>.bh-why,.pimp,#jmine :is(.btg,details.dis),#btTrust:not(.ok),#btSk .btv,.btmore2 :is(.statrow,.panel),.lgo,.lcard,.lrow,.gate,.banner.away){
+:root[data-glass="3"] body:not(#_#_) :is(.htop .bhero,#jcards .jq,#btChart .jq,#jopen,#jdesc>:is(.bh-why,.sprof),#bwhy>.bh-why,.pimp,#jmine :is(.btg,details.dis),#btTrust:not(.ok),#btSk .btv,.btmore2 :is(.statrow,.panel),.lgo,.lrec,.lcard,.lrow,.gate,.banner.away){
   border:1px solid transparent;border-radius:14px;background:var(--gl-pane-s);box-shadow:none}
 :root[data-glass="3"] body:not(#_#_) #jopen #bwhy>.bh-why{border:0;border-radius:0;background:none;box-shadow:none}
 /* a pane with a meaning keeps its colour over the glass */
@@ -3342,7 +3347,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 @media(min-width:701px) and (max-width:1099.98px){:root[data-glass="3"] body:not(#_#_) :is(.dpg,#changes,.lsub:not(:has(.llist)))::before{inset-inline:-12px}}
 @media(min-width:768px){:root[data-glass="3"][data-nav=rail]:not(.locked) body:not(#_#_) #changes::before{inset:24px 28px}}@media(min-width:768px) and (max-width:1099.98px){:root[data-glass="3"][data-nav=rail]:not(.locked) body:not(#_#_) #changes::before{inset:24px 12px}}
 @media(max-width:700px){
-  :root[data-glass="3"] body:not(#_#_) :is(.htop .bhero,#jcards .jq,#btChart .jq,#jdesc>:is(.bh-why,.sprof),#bwhy>.bh-why,#jmine :is(.btg,details.dis),#srv>details.dis,#btTrust:not(.ok),#btSk .btv,.btmore2 :is(.statrow,.panel),.lgo,.lcard,.lrow,.gate,.lfig,.lq,.lkey){
+  :root[data-glass="3"] body:not(#_#_) :is(.htop .bhero,#jcards .jq,#btChart .jq,#jdesc>:is(.bh-why,.sprof),#bwhy>.bh-why,#jmine :is(.btg,details.dis),#srv>details.dis,#btTrust:not(.ok),#btSk .btv,.btmore2 :is(.statrow,.panel),.lgo,.lrec,.lcard,.lrow,.gate,.lfig,.lq,.lkey){
     border:1px solid transparent;border-radius:14px;background:var(--gl-pane-ps);box-shadow:none}
   :root[data-glass="3"] body:not(#_#_) :is(.hne,.pimp){background:linear-gradient(var(--warn-bg),var(--warn-bg)) padding-box,var(--gl-pane-ps);box-shadow:none}
   :root[data-glass="3"] body:not(#_#_) #btTrust.ok{background:linear-gradient(var(--lo-tint),var(--lo-tint)) padding-box,var(--gl-pane-ps);box-shadow:none}

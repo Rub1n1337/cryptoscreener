@@ -1268,6 +1268,21 @@ scenario('learn', async () => {
   await until(A, () => (JSON.parse(localStorage.getItem('sr_bind') || '[]')).length > 0, null, 'the indicators are on');
   await A.evaluate(() => { location.hash = '#learn'; });
   await until(A, () => document.querySelector('.lgo')?.getAttribute('href') === '#learn/market/cost', null, 'goes on after the marked lesson');
+  // «Вспомнить»: nothing on the day of the mark; two days later three questions, one at a time; the first pick counts, a wrong one is back tomorrow
+  ok(await A.evaluate(() => !document.querySelector('#lRec')), 'nothing to recall on the first day');
+  const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  await A.evaluate(d => { const v = JSON.parse(localStorage.getItem('sr_learn')); v.done['market/book'] = d; localStorage.setItem('sr_learn', JSON.stringify(v)); location.hash = '#learn/src'; }, day(-2));
+  await at('#learn/src'); await A.evaluate(() => { location.hash = '#learn'; });
+  await click(A, '#lRecGo'); await click(A, '[data-rec="0"]'); await click(A, '[data-rec="1"]');
+  eq((await ls(A, 'sr_learn')).r, { 'market/book/0': [1, day(7)] }, 'the first pick is kept, right: in a week');
+  await A.evaluate(() => { location.hash = '#learn/market'; }); await at('#learn/market'); await A.evaluate(() => { location.hash = '#learn'; });
+  await until(A, () => !!document.querySelector('#lRec .ok') && !!document.querySelector('#lRec .lqw a'), null, 'back to the same answered question');
+  await click(A, '#lRecGo'); await until(A, () => /^Вопрос 2 из 3/.test(document.querySelector('#lRec .lgc').textContent), null, 'the second question'); await click(A, '[data-rec="0"]');
+  eq((await ls(A, 'sr_learn')).r['market/book/1'], [0, day(1)], 'a wrong one: tomorrow');
+  await click(A, '#lRecGo'); await until(A, () => /^Вопрос 3 из 3/.test(document.querySelector('#lRec .lgc').textContent), null, 'the third question'); await click(A, '[data-rec="1"]'); await click(A, '#lRecGo');
+  await until(A, () => document.querySelector('#lRecT').textContent === 'Верно: 2 из 3' && !document.querySelector('#lRecGo'), null, 'the result, nothing more is due');
+  await A.evaluate(() => { location.hash = '#learn/market/book'; }); await click(A, '#lDone'); await click(A, '#lDone');
+  eq(Object.keys((await ls(A, 'sr_learn')).r).length, 3, 'the mark keeps the answers');
   // a lesson that is not there: the list; the sources: every work once
   await A.evaluate(() => { location.hash = '#learn/nope/x'; }); await at('#learn');
   await A.evaluate(() => { location.hash = '#learn/src'; });

@@ -14,7 +14,8 @@ const hooks = {};
 // ---------- «Учёба»: #learn — the modules, #learn/<module> — its lessons, #learn/<module>/<lesson> — a lesson ----------
 // The texts are in learn.js (MODULES: {id, title, lead, lessons:[{id, title, min, body, try, check}], soon}), loaded on the first
 // open like changelog.js, so the site's first load doesn't carry them; the version in the address keeps a deploy from serving
-// the old file. Progress: sr_learn = {done:{'test/costs': 'YYYY-MM-DD'}, last:'test/costs'}, written only by «Пройдено»
+// the old file. Progress: sr_learn = {done:{'test/costs': 'YYYY-MM-DD'}, last:'test/costs', r:{'test/costs/0': [n, 'YYYY-MM-DD']}}: done and last
+// are written by «Пройдено», r by the answers of «Вспомнить» (below)
 let LEARN = null, GLOSS = null, learnLoad = null, learnPath = '', learnShown = null;
 const setLearnPath = p => { learnPath = p; };   // the page's readHash, the tab and Ctrl+K open an address; an imported let can't be assigned there
 // some browsers remember a module that failed to load: asked again by the same address it fails without a request, so a retry has its own
@@ -112,9 +113,58 @@ function learnList() {
       + `<span class="lct">${m.title}</span><span class="lcp">${m.lead}</span>${lbar(learnPct(m, P))}</a>`; };
   return (next && Object.keys(P.done).length ? `<a class="lgo" href="#learn/${next.key}"><span class="lgx"><span class="lgc">Продолжить · «${next.m.title}», урок ${next.i + 1} из ${next.m.lessons.length}</span>`
       + `<span class="lgt">${next.l.title}</span></span><span class="lgb">Открыть урок</span></a>` : '')
+    + recall()
     + `<div class="lcards">${ready.map(card).join('')}</div>`
     + `<section class="lgs" aria-labelledby="lgsH"><div class="lgh"><h3 id="lgsH">Словарь</h3><p>${GLOSS.length} ${plural(GLOSS.length, ['термин', 'термина', 'терминов'])} · у каждого — объяснение, у многих — уроки, где он встречается</p></div>`
     + `<div class="lterms">${LTERMS.map(glossBy).filter(Boolean).map(g => `<a href="#learn/gloss/${g.id}">${g.t}</a>`).join('')}</div></section>`;
+}
+// «Вспомнить» on the overview: three questions (learn.js CHECKS) of the lessons marked «пройдено», one at a time, when at least three are due.
+// sr_learn.r['module/lesson/question'] = [right answers in a row, the next day]. A lesson's questions come two days after its mark; a right
+// answer puts one off by a week, then 3 weeks, then 60 days; a wrong one brings it back the next day. The first pick counts and is saved at once
+const REC_N = 3, REC_FIRST = 2, REC_GAPS = [7, 21, 60];
+const dayAdd = (n, d = new Date().toISOString().slice(0, 10)) => { const t = Date.parse(d); return new Date((Number.isNaN(t) ? 0 : t) + n * 864e5).toISOString().slice(0, 10); };
+const recR = P => P.r && typeof P.r === 'object' ? P.r : {};
+let rec = null;   // the round under way: {qs, i, right, pick}; i −1 before the start, qs.length after the last
+function recDue() {
+  const P = learnProg(), R = recR(P), today = dayAdd(0), due = [];
+  for (const m of LEARN) for (const l of m.lessons) { const key = m.id + '/' + l.id; if (!P.done[key]) continue;
+    (l.check || []).forEach((q, qi) => { const id = key + '/' + qi, w = Array.isArray(R[id]) ? R[id] : null, at = w ? String(w[1]) : dayAdd(REC_FIRST, P.done[key]);
+      if (at <= today) due.push({id, key, l, q, miss:w && !w[0] ? 0 : 1, at}); }); }
+  due.sort((a, b) => a.miss - b.miss || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));   // the missed ones first, then the longest waiting
+  const seen = new Set(), one = due.filter(x => !seen.has(x.key) && seen.add(x.key));   // different lessons while there are any
+  return [...one, ...due.filter(x => !one.includes(x))].slice(0, REC_N);
+}
+function recall() {
+  if (!rec || rec.i < 0 || rec.i >= rec.qs.length) { const qs = recDue(); rec = qs.length < REC_N ? null : {qs, i:-1, right:0, pick:null}; }
+  return rec ? `<section class="lrec" id="lRec" aria-labelledby="lRecT">${recBody()}</section>` : '';
+}
+function recBody() {
+  const {qs, i, right, pick} = rec, N = qs.length, x = qs[i];
+  const head = (c, t, b) => `<div class="lrh"><div class="lgx"><span class="lgc">${c}</span><h3 class="lgt" id="lRecT" tabindex="-1">${t}</h3></div>${b ? `<button type="button" id="lRecGo">${b}</button>` : ''}</div>`;
+  if (i < 0) return head(`Вспомнить · ${N} вопроса из пройденных уроков`, 'Что осталось в памяти?', 'Начать');
+  if (!x) return head('Вспомнить · готово', `Верно: ${right} из ${N}`, recDue().length < N ? '' : `Ещё ${N} вопроса`)
+    + `<p class="lqw">${right < N ? 'Вопросы с ошибкой вернутся завтра, остальные — позже.' : 'Эти вопросы вернутся не раньше чем через неделю.'}</p>`;
+  return head(`Вопрос ${i + 1} из ${N} · урок «${x.l.title}»`, nbPct(x.q.q), '')
+    + `<div class="lqa" role="group" aria-labelledby="lRecT">${learnOrder(x.key + '/' + x.id.split('/')[2], x.q.a.length).map(a => `<button type="button" data-rec="${a}" aria-pressed="${a === pick}">${nbPct(x.q.a[a])}</button>`).join('')}</div>`
+    + '<div class="lrf"><p class="lqw" aria-live="polite"></p><button type="button" id="lRecGo" class="hidden">' + (i + 1 < N ? 'Дальше' : 'Итог') + '</button></div>';
+}
+function recMark() {   // the picked answer: the marks, why, the button on
+  const x = rec.qs[rec.i], box = $('#lRec'); if (rec.pick == null) return;
+  learnMarks(box, x.q, rec.pick);
+  box.querySelector('.lqw').insertAdjacentHTML('beforeend', ` <a href="#learn/${x.key}">Открыть урок</a>`);
+  $('#lRecGo').classList.remove('hidden');
+}
+function recPick(a) {
+  if (rec?.pick !== null) return;   // the first one counts
+  const x = rec.qs[rec.i], ok = a === x.q.ok, P = learnProg(), R = recR(P), n = ok ? (Array.isArray(R[x.id]) ? +R[x.id][0] || 0 : 0) + 1 : 0;
+  rec.pick = a; if (ok) rec.right++;
+  save('sr_learn', {...P, r:{...R, [x.id]:[n, dayAdd(ok ? REC_GAPS[Math.min(n, REC_GAPS.length) - 1] : 1)]}});
+  recMark();
+}
+function recNext() {
+  if (rec.i >= rec.qs.length) { const qs = recDue(); if (qs.length < REC_N) { renderLearn(); return; } rec = {qs, i:0, right:0, pick:null}; }   // answered in another tab meanwhile: none left
+  else { rec.i++; rec.pick = null; }
+  $('#lRec').innerHTML = recBody(); $('#lRecT').focus({preventScroll:true});
 }
 // #learn/<module>: its lessons with their length and marks — where a module's card and a phone lesson's «‹» lead
 function learnModule(m) {
@@ -144,8 +194,11 @@ const learnCheck = (l, key) => l.check?.length ? `<section class="lchk" aria-lab
     + learnOrder(key + '/' + qi, q.a.length).map(ai => `<button type="button" data-a="${ai}" aria-pressed="false">${nbPct(q.a[ai])}</button>`).join('')
     + '</div><p class="lqw" aria-live="polite"></p></fieldset>').join('') + '</section>' : '';
 function learnAnswer(b, x) {
-  const fs = b.closest('.lq'), q = x.l.check[+fs.dataset.q], a = +b.dataset.a, ok = a === q.ok;
-  fs.querySelectorAll('[data-a]').forEach(y => { const i = +y.dataset.a; y.setAttribute('aria-pressed', String(i === a)); y.classList.toggle('ok', i === q.ok); y.classList.toggle('no', i === a && !ok); });
+  const fs = b.closest('.lq'); learnMarks(fs, x.l.check[+fs.dataset.q], +b.dataset.a);
+}
+function learnMarks(fs, q, a) {   // a question of a lesson or of «Вспомнить»
+  const ok = a === q.ok;
+  fs.querySelectorAll('.lqa button').forEach(y => { const i = +(y.dataset.a ?? y.dataset.rec); y.setAttribute('aria-pressed', String(i === a)); y.classList.toggle('ok', i === q.ok); y.classList.toggle('no', i === a && !ok); });
   fs.querySelector('.lqw').innerHTML = `<b>${ok ? 'Верно.' : 'Не совсем.'}</b> ${ok ? '' : `Правильный ответ — «${q.a[q.ok]}». `}${q.why}`;
 }
 // «Словарь» (#learn/gloss, #learn/gloss/<term>): every term of GLOSS by the alphabet, a filter, the lessons that use it
@@ -231,7 +284,7 @@ function renderLearn() {
   if (box.querySelector('.lsk')) dataIn(box);
   box.innerHTML = gl ? learnGloss() : src ? learnSources() : x ? learnPage(x) : mod ? learnModule(mod) : learnList();
   $('#learn').dataset.v = document.documentElement.dataset.lv = x ? 'lesson' : learnPath ? 'sub' : 'list';   // the page's own head is the overview's; a phone's lesson takes the whole screen
-  learnTerms(box); learnPlace();
+  learnTerms(box); learnPlace(); if ($('#lRec') && rec.i >= 0) recMark();   // back to a round under way: its answer as it was
   hooks.setTitle();
   // a new lesson opened from a link inside the page: the keyboard goes on from its title, not from the top of the document;
   // a term of the dictionary (#learn/gloss/<id>, from a hint or the search): scrolled to, focused and flashed
@@ -311,10 +364,13 @@ $('#learnBody').addEventListener('click', e => {
   if (e.target.closest('#lDone') && x) {
     const P = learnProg(), done = {...P.done};
     if (done[x.key]) delete done[x.key]; else done[x.key] = new Date().toISOString().slice(0, 10);
-    save('sr_learn', {done, last:done[x.key] ? x.key : P.last});
+    save('sr_learn', {...P, done, last:done[x.key] ? x.key : P.last});
     renderLearn(); $('#lDone').focus(); iconIn($('#lDone svg'), true);
     return;
   }
+  if (e.target.closest('#lRecGo')) { recNext(); return; }
+  const ra = e.target.closest('[data-rec]');
+  if (ra) { recPick(+ra.dataset.rec); return; }
   const b = e.target.closest('[data-ltry]');
   if (b && x) learnTry(x.l.try[+b.dataset.ltry], x);
   const qa = e.target.closest('.lq [data-a]');

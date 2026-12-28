@@ -2023,7 +2023,8 @@ export const GLOSS = [
 
 // «Проверьте себя»: 2–3 questions per lesson, keyed 'module/lesson'. a — the answers (the page shuffles their order, the
 // same way every time), ok — the index of the right one in a, why — the short explanation shown after an answer. Every
-// answer comes from the lesson's own text; nothing is stored.
+// answer comes from the lesson's own text. In the lesson nothing is stored; «Вспомнить» keeps its answers by the question's number
+// (sr_learn.r, app/learn-ui.js), so don't reorder a lesson's questions — add new ones at its end.
 const CHECKS = {
   'market/book':[
     {q:'Что такое спред?', a:['Разница между лучшей ценой продажи и лучшей ценой покупки', 'Комиссия биржи за сделку', 'Разница между открытием и закрытием свечи'], ok:0,

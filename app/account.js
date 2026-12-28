@@ -59,7 +59,7 @@ const KEYS = {
   // v4 Г3: the live charts' settings were moved once (the channel on, one background; docs/PLAN-V4.md §3.4) — in the profile, so a
   // second device doesn't do it again after the user changed them
   sr_v4mv:'profile',
-  // the lessons marked «пройдено» (renderLearn): written only by that button, so reading lessons sends nothing
+  // the lessons marked «пройдено» and the answers of «Вспомнить» (app/learn-ui.js): written only by them, so reading lessons sends nothing
   sr_learn:'profile',
   // v4 wave 4: the market table's column tab (Сигналы / Диапазон / Объём) and each tab's own sorting, {t, sig, rng, vol}. Replaces
   // sr_msort (one sorting for one set of columns), which is read once as «Сигналы» and kept two releases for a rollback
