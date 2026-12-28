@@ -62,12 +62,23 @@ const CATS = [
     {id:'rsi', name:'RSI', hint:'нижняя панель: перекупленность и перепроданность'},
   ]},
 ];
-const LOWER = ['delta', 'cvd', 'trades', 'oi', 'funding', 'longs', 'rsi'];   // two lower panes (v4 Г4): a third chosen replaces the one chosen first
-// v4 Г3 (IndicatorRules): one background — two can't be read; choosing one of these replaces the other, as the lower panes do
+const LOWER = ['delta', 'cvd', 'trades', 'oi', 'funding', 'longs', 'rsi'];   // the panes under the price: as many as chosen, some folded to a line (Pane.stack; owner 28.12)
+// v4 Г3 (IndicatorRules): one background — two can't be read; choosing one of these replaces the other
 const FUT = ['liq', 'liqheat', 'oi', 'funding', 'longs'];   // nothing to draw on spot
 const BACK = ['heat', 'liqheat', 'dtint'];
-// t just chosen: the others of its group (lower pane, background) leave the set; returns those that left (a lesson's undo puts them back)
-const oneOf = t => { const g = [LOWER, BACK].find(x => x.includes(t)); if (!g || !sel.has(t)) return []; const was = [...sel].filter(x => x !== t && g.includes(x)), out = g === LOWER ? was.slice(0, -1) : was; out.forEach(x => { sel.delete(x); hidden.delete(x); }); return out; };
+// t just chosen: the other backgrounds leave the set, a lower pane opens; returns those that left (a lesson's undo puts them back)
+const oneOf = t => { if (!sel.has(t)) return []; const p = act(); if (LOWER.includes(t) && p?.low) p.low = [...p.low.filter(x => x !== t), t]; if (!BACK.includes(t)) return []; const out = [...sel].filter(x => x !== t && BACK.includes(x)); out.forEach(x => { sel.delete(x); hidden.delete(x); }); return out; };
+// the buttons of the lower panes' captions (Pane.heads). What is open now is written down before a change: which panes fit depends on the
+// screen, and folding one must not open another by itself
+const lowKeep = p => { const D = (p.panesNow || []).map(x => x.id); p.low = (p.low || [...p.sel].filter(x => LOWER.includes(x))).filter(x => p.sel.has(x) && (!D.includes(x) || p.lowNow.includes(x))); };
+const lowAct = p => { setActive(panes.indexOf(p)); lowKeep(p); };
+const lowDone = () => { saveBinds(); renderInd(); renderChips(); redrawAll(); };
+const lowFold = (p, id) => { lowAct(p); const was = p.lowNow.includes(id); p.low = p.low.filter(x => x !== id); if (!was) p.low.push(id); lowDone(); };
+const lowMove = (p, id, d) => {
+  lowAct(p); const L = p.panesNow.map(x => x.id).filter(x => x !== 'vol'), o = L[L.indexOf(id) + d]; if (!o) return;
+  const a = [...p.sel].map(x => x === id ? o : x === o ? id : x); p.sel.clear(); a.forEach(x => p.sel.add(x)); lowDone();
+};
+const lowOff = (p, id) => { lowAct(p); takeOff(id); saveInd(); };
 const ITEMS = CATS.flatMap(c => c.items);
 // PART (chart-pane.js): the book's strips and the two POC lines are no rows of the window — they are switched in the settings of the book and
 // of the volume profile, go and come back with them, and count as one indicator with them (owner 23.12)
@@ -133,17 +144,17 @@ function syncSet() {
 const savePanes = () => { const was = K.load('sr_bpanes', []), w = Array.isArray(was) ? was : [];
   const own = pool.map((p, i) => ({sym:p.sym, tf:p.tf, range:p.range, mkt:p.autoSpot ? 'fut' : p.mkt}));
   K.save('sr_bpanes', own.concat(w.slice(own.length, 4))); };
-// v4 Г4 (§3.4): the indicators of each chart — sr_binds (profile) [{ind, set}], apart from sr_bpanes, which an older version rewrites
+// v4 Г4 (§3.4): the indicators of each chart — sr_binds (profile) [{ind, set, low: the open lower panes, kept once changed by hand}], apart from sr_bpanes, which an older version rewrites
 // whole. sr_bind goes on holding the first chart's (a rollback and an older tab read and write it, so it wins for that chart).
 // What is hidden by the eye stays this device's: sr_bhide — the first chart's, sr_bhides — every chart's
 function indConf(i) {
   const B = K.load('sr_binds', []), b = (Array.isArray(B) && B[i]) || {}, H = K.load('sr_bhides', []), h = i && Array.isArray(H) ? H[i] : null;
-  return {ind:known(i ? b.ind || K.load('sr_bind', []) : K.load('sr_bind', [])), hid:known(h || K.load('sr_bhide', [])), set:b.set || null};
+  return {ind:known(i ? b.ind || K.load('sr_bind', []) : K.load('sr_bind', [])), hid:known(h || K.load('sr_bhide', [])), set:b.set || null, low:Array.isArray(b.low) ? known(b.low) : null};
 }
 function saveBinds() {
   // only the active chart's entry is written over what is stored: another tab may have changed the other charts
   const p = act(); if (!p) return; const B = K.load('sr_binds', []), H = K.load('sr_bhides', []), b = Array.isArray(B) ? B : [], h = Array.isArray(H) ? H : [];
-  K.save('sr_binds', Array.from({length:4}, (_, i) => i === active ? {ind:[...p.sel], set:p.set} : b[i] || {ind:[...(pool[i] || p).sel], set:pool[i]?.set || null}));
+  K.save('sr_binds', Array.from({length:4}, (_, i) => i === active ? {ind:[...p.sel], set:p.set, ...(p.low && {low:p.low})} : b[i] || {ind:[...(pool[i] || p).sel], set:pool[i]?.set || null, ...(pool[i]?.low && {low:pool[i].low})}));
   K.save('sr_bhides', Array.from({length:4}, (_, i) => i === active ? [...p.hid] : h[i] || [...(pool[i]?.hid || [])]));
   if (!active) { K.save('sr_bind', [...p.sel]); K.save('sr_bhide', [...p.hid]); }
 }
@@ -351,6 +362,8 @@ function gestPop() {
     + row('Вести по шкале цены', 'растянуть или сжать свечи; потом график ходит и вверх-вниз')
     + row('Вести по датам внизу', 'больше или меньше свечей на экране')
     + row('Вести за край панели', 'её высота; за край стакана — его ширина')
+    + row('Касание названия панели', 'свернуть в строку или раскрыть')
+    + row('Держать название панели', 'и вести — переставить выше или ниже')
     + row('Два касания', 'вернуть обычный вид')
     + row('Касание свечи', 'её цены: открытие, максимум, минимум, закрытие')
     + row('Касание подписи или края', 'окно построения: изменить или удалить')
@@ -374,7 +387,7 @@ function setPop() {
       : cur ? '' : '<div class="pschg"><span>На графике свой состав индикаторов</span><button data-setsave>Сохранить как свой</button></div>')
     + `<p class="phint">${layout > 1 ? 'Для выделенного графика. ' : ''}${ph ? 'Набор ставит свечу, рынок и индикаторы; дальше можно включать любые.' : 'Набор ставит свечу, рынок, индикаторы и вкладку справа. Дальше можно включать любые индикаторы и менять свечу.'}</p>`, 'sets');
 }
-const putSet = (p, s) => { p.sel.clear(); known(s.ind).forEach(x => p.sel.add(x)); p.hid.clear(); };
+const putSet = (p, s) => { p.sel.clear(); known(s.ind).forEach(x => p.sel.add(x)); p.hid.clear(); p.low = null; };
 function useSet(id) {
   const s = setOf(id), p = act(); closePop(); if (!s || !p) return;
   putSet(p, s); p.set = s.id; if (SMALL.matches && s.id === 'ob') ['act', 'tape'].forEach(x => p.hid.add(x));   // no room in a phone's column (ChartPhoneBook); ticked in the list, they show
@@ -1027,7 +1040,7 @@ export function setInd(ids) {
   return new Promise(res => {
     const f = () => {
       const n = ids.filter(i => !sel.has(i) || hidden.has(i)).map(i => ({id:i, hid:sel.has(i)}));
-      // one background, one lower pane: what the lesson's choice replaced comes back with «убрать» ({id, gone})
+      // one background: what the lesson's choice replaced comes back with «убрать» ({id, gone})
       for (const {id} of [...n]) { sel.add(id); hidden.delete(id); n.push(...oneOf(id).filter(x => !ids.includes(x)).map(x => ({id:x, gone:true}))); }
       if (n.length) saveInd();
       res(n);
@@ -1059,4 +1072,4 @@ export const activeSym = () => { const p = act(); return p ? {sym:p.sym, mkt:p.m
 // The crosshair goes too: a tap leaves it with no mouseleave, and it stood at the old place on «Стакан» again
 export function pause() { if (!loopOn) return; put({loopOn:false}); bookOn(); clearInterval(sampler); panes.forEach(p => { p.disconnect(); p.hoverI = p.hoverY = null; }); put({hoverT:null, under:null}); closePop(); closeInd(); closeSide(); if (tool) setTool(null); }
 // the engine (app/chart-pane.js, app/chart-live.js) calls the page's functions through these
-Object.assign(ui, {syncSteps, setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, syncFoot, expand:() => $('#bCollapse').click(), full:() => true, popFor:() => popFor});
+Object.assign(ui, {lowFold, lowMove, lowOff, syncSteps, setActive, setTool, syncBar, savePanes, renderList, renderChips, applyCfg, closePop, helpPop, cfgPop, objPop, notePop, openPop, head, setScale, syncFoot, expand:() => $('#bCollapse').click(), full:() => true, popFor:() => popFor});

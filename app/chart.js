@@ -33,7 +33,7 @@ function renderChart(cv, d, o = {}) {
   const tagW = Math.max(...[...(o.levels || []).filter(L => !L.noTag).map(L => `${L.tag || ''} ${ax(L.v)}`), ...(o.tags || []).map(T => (T.pin ? '↑ ' : '') + T.text), ...(o.ulevels || []).map(v => BD ? ax(v) : `ур. ${fp(v)}`), ...(CD ? [] : [ax(B.up[e]), ax(B.lo[e])]), ax(c[n - 1]) + (o.priceSub ? ' · ' + o.priceSub : '')].map(x => g.measureText(x).width));
   // o.rightCol: a column between the plot and the price tags (Beta: the order book at the price scale)
   // panes: price, volume, lower (RSI or o.sub); o.vol === false / o.lower === false give their height back to the price
-  // v4 Г4, o.stack: [{h, kind:'vol' | 'rsi' | 'bars' | 'line', label, values, fmt}] — panes of a given height one under another, each
+  // v4 Г4, o.stack: [{h, kind:'vol' | 'rsi' | 'bars' | 'line', label, values, fmt, fold, pad}] — panes of a given height one under another, each
   // with a line on top, the time axis at the very bottom (ChartFull, ChartBook); o.vol / o.lower / o.sub are not read then
   const ST = o.stack, showV = !ST && o.vol !== false, showR = !ST && o.lower !== false;
   const RC = o.rightCol || 0, padL = BD ? 0 : 8, padR = BD?.padR ? BD.padR : BD?.plain ? !CD && (o.levels?.length || o.ulevels?.length) ? Math.max(52, Math.ceil(tagW) + 18) : BD.price ? Math.max(52, Math.ceil(tagW) + 18) : 12 : clamp(Math.ceil(tagW) + 18, BD ? BD.gut || 64 : 56, BD ? 180 : 130) + RC, axH = BD?.plain ? 6 : BD?.ax || 24;
@@ -290,19 +290,22 @@ function renderChart(cv, d, o = {}) {
   if (ST) {
     let y0 = pH;
     for (const p of ST) {
-      const yT = y0 + 16, yB = y0 + p.h - 2, ph2 = yB - yT; y0 += p.h;
+      // fold: a pane folded to a line — its name and value, the drawing small and pale after them; pad: room for the caption's arrow
+      const yT = y0 + (p.fold ? 5 : 16), yB = y0 + p.h - (p.fold ? 5 : 2), ph2 = yB - yT, tY = p.fold ? y0 + p.h / 2 : yT - 7, tX = padL + (BD ? 8 : 2) + (p.pad || 0); y0 += p.h;
       g.setLineDash([]); g.fillStyle = BD ? BD.line : PC.grid; g.fillRect(0, y0 - p.h, W, 1);
       const inT = BD?.rsiIn && p.kind === 'rsi' && isFinite(R[e]), sv = p.kind === 'vol' ? v : p.kind === 'rsi' ? R : p.values, bars = p.kind === 'vol' || p.kind === 'bars';
-      const say = p.fmt || (x => x.toFixed(0)), at = hv == null ? inT ? say(R[e]) : '' : !isFinite(sv[hv]) ? 'нет данных' : p.at ? p.at(hv) : say(sv[hv]), lab = (hv != null && p.name || p.label) + (at ? ' · ' : '');
-      g.font = BD ? '11px ' + BD.sans : AF; g.fillStyle = PC.label; g.fillText(lab, padL + (BD ? 8 : 2), yT - 7);
-      if (at) { const x = padL + (BD ? 8 : 2) + g.measureText(lab).width; g.font = AF; g.fillStyle = hv == null ? PC.mute : PC.price; g.fillText(at, x, yT - 7); }
+      const say = p.fmt || (x => x.toFixed(0)), vi = hv == null && p.fold ? e : hv; let at = vi == null ? inT ? say(R[e]) : '' : !isFinite(sv[vi]) ? 'нет данных' : p.at ? p.at(vi) : say(sv[vi]);
+      const lab = (vi != null && p.name || p.label) + (at ? ' · ' : '');
+      g.font = BD ? '11px ' + BD.sans : AF; g.fillStyle = PC.label; g.fillText(lab, tX, tY);
+      let tE = tX + g.measureText(lab).width; p.capW = tE; g.font = AF;
+      if (at) { if (p.fold && isFinite(sv[vi]) && tE + g.measureText(at).width > padL + pw * 0.75) at = (p.brief || say)(sv[vi]); g.fillStyle = vi == null ? PC.mute : PC.price; g.fillText(at, tE, tY); tE += g.measureText(at).width; }
       g.font = AF;
       let a = Infinity, b = -Infinity;
       for (let i = s; i <= e; i++) if (isFinite(sv[i])) { a = Math.min(a, sv[i]); b = Math.max(b, sv[i]); }
       if (bars) { a = Math.min(a, 0); b = Math.max(b, 0); }
       if (p.kind === 'rsi') { a = 0; b = 100; }
       const SY = x => yT + (b - x) / ((b - a) || 1) * ph2;
-      if (p.kind === 'rsi' && CD?.op) {
+      if (p.fold) ; else if (p.kind === 'rsi' && CD?.op) {
         g.globalAlpha = 0.025; g.fillStyle = CD.text; g.fillRect(padL, SY(70), W - padL - padR, SY(30) - SY(70)); g.globalAlpha = 0.35; g.lineWidth = 1; g.setLineDash([2, 4]);
         for (const [x, col] of [[30, PC.lo], [70, PC.up]]) { g.strokeStyle = col; g.beginPath(); g.moveTo(padL, SY(x)); g.lineTo(W - padR, SY(x)); g.stroke(); }
         g.setLineDash([]); g.globalAlpha = 1;
@@ -311,7 +314,7 @@ function renderChart(cv, d, o = {}) {
         for (const x of [30, 70]) { g.beginPath(); g.moveTo(padL, SY(x)); g.lineTo(W - padR, SY(x)); g.stroke(); }
         g.setLineDash([]);
       }
-      clip();
+      clip(); if (p.fold) { g.beginPath(); g.rect(tE + 10, y0 - p.h, W, p.h); g.clip(); g.globalAlpha = 0.45; }
       if (bars) for (let i = s, top = -1; i <= e; i++) {
         if (!isFinite(sv[i])) continue;
         // several candles on one pixel: the largest of them stands for all
@@ -323,7 +326,7 @@ function renderChart(cv, d, o = {}) {
         for (let i = s0; i <= e0; i++) { if (!isFinite(sv[i])) continue; g[st ? 'lineTo' : 'moveTo'](X(i), SY(sv[i])); st = true; }
         g.strokeStyle = PC.rsi; g.lineWidth = 1.3; g.stroke();
       }
-      g.restore();
+      g.restore(); if (p.fold) continue;
       const yv = p.kind !== 'vol' && !inT && isFinite(sv[e]) ? clamp(SY(sv[e]), yT, yB - 5) : null;
       if (hv != null && isFinite(a) && b > a) {
         LP.push({y0:yT, y1:yB, val:y => b - (y - yT) / ph2 * (b - a), say});
