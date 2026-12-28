@@ -542,15 +542,18 @@ scenario('volume-exact', async () => {
   const n = asked.filter(x => x[0] === '1m').length; ok(n >= 1 && n <= 8, `minutes asked ${n} times`); await A.waitForTimeout(2500); eq(asked.filter(x => x[0] === '1m').length, n, 'not asked again while nothing changed');
 });
 // every way to move and size the full chart: the mouse on the chart, on the price scale and on the dates, the wheel, the keys
+// what the mouse did, for the message of a failed gesture: the last events with their target, and what is selected on the page
+const mouseLog = ctx => ctx.addInitScript(() => { window.__ms = []; for (const n of ['mousedown', 'mousemove', 'mouseup', 'dblclick', 'wheel', 'dragstart', 'dragend']) window.addEventListener(n, e => { if (e.isTrusted) window.__ms.push(`${n}@${Math.round(e.clientX)},${Math.round(e.clientY)}:${e.target.id || e.target.className?.baseVal || e.target.className || e.target.nodeName}`); }, true); });
+const mouseSaid = A => A.evaluate(() => { const s = getSelection(), n = x => x && (x.className || x.nodeName) + '<' + (x.parentNode?.className || x.parentNode?.id); return ' | ' + window.__ms.slice(-14).join(' ') + ` | ${s.type} ${n(s.anchorNode)} … ${n(s.focusNode)} «${s.toString().slice(0, 40)}»`; });
 scenario('chart-hands', async () => {
-  const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp');
+  const srv = fakeServer(), ctx = await context(srv, {}); await mouseLog(ctx); const A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp');
   await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return document.querySelector('#market').classList.contains('bx') && p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); await A.waitForTimeout(800);
   const at = () => A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), g = p.geo, c = p.cv.getBoundingClientRect(), v = m.K.viewRange(p.d.c.length, p.d.N - 1, p.view, p.defSpan(), p.flush());
     return { span: v.span, end: v.endOff, h: g.mx - g.mn, mn: g.mn, own: !!p.yr, box: { x: c.x + g.padL, r: c.x + g.padL + g.pw, y: c.y + g.pH / 2, dates: c.y + g.H - 10, price: c.x + g.W - 12 }, cur: p.cv.style.cursor }; });
   const b = (await at()).box, mid = (b.x + b.r) / 2, wait = () => A.waitForTimeout(450), reset = async () => { await A.mouse.dblclick(mid, b.y); await wait(); };
   const drag = async (x, y, x1, y1) => { await A.mouse.move(x, y); await A.mouse.down(); await A.mouse.move((x + x1) / 2, (y + y1) / 2); await A.mouse.move(x1, y1); await A.mouse.up(); await wait(); };
   await reset(); const z = await at(), near = (a, c) => Math.abs(a - c) < 0.02 * Math.max(1, Math.abs(c));
-  const step = async (what, act, good) => { await act(); const s = await at(); ok(good(s), `${what}: ${JSON.stringify([z.span, z.end, z.h, z.own])} → ${JSON.stringify([s.span, s.end, s.h, s.own])}`); await reset(); const q = await at(); ok(near(q.span, z.span) && near(q.end, z.end) && !q.own, what + ': a double click brings the usual view back'); };
+  const step = async (what, act, good) => { await act(); const s = await at(); ok(good(s), `${what}: ${JSON.stringify([z.span, z.end, z.h, z.own])} → ${JSON.stringify([s.span, s.end, s.h, s.own])}${good(s) ? '' : await mouseSaid(A)}`); await reset(); const q = await at(); ok(near(q.span, z.span) && near(q.end, z.end) && !q.own, what + ': a double click brings the usual view back'); };
   const wheel = (x, y, d, key) => async () => { await A.mouse.move(x, y); if (key) await A.keyboard.down(key); await A.mouse.wheel(0, d); if (key) await A.keyboard.up(key); await wait(); };
   await step('the wheel up', wheel(mid, b.y, -200), s => s.span < z.span * 0.9); await step('the wheel down', wheel(mid, b.y, 200), s => s.span > z.span * 1.1);
   await step('Shift and the wheel', wheel(mid, b.y, -200, 'Shift'), s => near(s.span, z.span) && s.end > z.end + 5); await step('the wheel over the prices', wheel(b.price, b.y, 200), s => s.own && s.h > z.h * 1.1 && near(s.span, z.span));
@@ -1965,7 +1968,7 @@ scenario('full-timeframe', async () => {
 // one way to handle every chart (owner 24.12): the coin's card, the full screen and the trade's card answer the same gestures — the wheel at
 // once, the price scale by a drag and by the wheel, then up and down with the chart, A / «авто» / a double click back; the trade's pages older candles
 for (const w of ['card', 'full', 'trade']) scenario('one-chart-' + w, async () => {
-  const ctx = await context(fakeServer(), { sr_jmode: 'shared' }), A = await tab(ctx), cv = { card: '#cv', full: '#bPanes .bcv', trade: '#tcv' }[w], older = [], t0 = Date.now() - 864e5, p0 = PRICE('BTCUSDT');
+  const ctx = await context(fakeServer(), { sr_jmode: 'shared' }); await mouseLog(ctx); const A = await tab(ctx), cv = { card: '#cv', full: '#bPanes .bcv', trade: '#tcv' }[w], older = [], t0 = Date.now() - 864e5, p0 = PRICE('BTCUSDT');
   if (w === 'trade') await ctx.route(/rest\/v1\/trades/, r => json(r, [{ id: 't1', sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: p0, exit: p0 * 1.01, sl: p0 * 0.95, tp: p0 * 1.1, qty: 1, risk: 10, fees: 0.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, topen: t0, tclose: t0 + 36e5 }]));
   await until(A, () => !!window.__sr.chx?.panes()[0]?.geo, null, 'the card\'s chart drew');
   if (w === 'full') { await A.focus('#cv'); await A.keyboard.press('f'); await A.waitForSelector(cv); await A.waitForTimeout(1200); }
@@ -1984,7 +1987,7 @@ for (const w of ['card', 'full', 'trade']) scenario('one-chart-' + w, async () =
   await drag(at(0.4, 0.3), at(0.4, 0.45)); await A.mouse.move(2, 2); await A.waitForTimeout(200); ok(await pic() !== was, 'then the chart goes up and down'); for (let i = 0; i < 6; i++) await drag(at(0.4, 0.1), at(0.4, 0.95));
   ok(await A.evaluate(async w => { const g = w === 'trade' ? null : w === 'card' ? window.__sr.chx.panes()[0].geo : (await import('/app/chart-pane.js')).act().geo; return !g || Math.min(g.mx, g.seen.hi) > Math.max(g.mn, g.seen.lo); }, w), 'the candles can\'t be dragged out of sight');
   await key('a'); eq(await st(), [false, false], 'A — automatic again');
-  await A.mouse.move(...sc(0.4)); await A.mouse.wheel(0, -200); await A.waitForTimeout(250); eq(await st(), [false, true], 'the wheel over the scale');
+  await A.mouse.move(...sc(0.4)); await A.mouse.wheel(0, -200); await A.waitForTimeout(250); { const s = await st(); eq(s, [false, true], 'the wheel over the scale' + (s[0] ? await mouseSaid(A) : '')); }
   await A.mouse.dblclick(...sc(0.4)); await A.waitForTimeout(250); eq(await st(), [false, false], 'a double click on the scale');
   if (w === 'trade') { for (let i = 0; i < 12 && !older.length; i++) await drag(at(0.1, 0.4), at(0.8, 0.4)); ok(older.length > 0, 'older candles are asked for'); ok((await st())[0], '«к последней свече»'); await key('0'); eq(await st(), [false, false], '0 — back at the trade'); }
 });
