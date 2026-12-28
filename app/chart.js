@@ -414,6 +414,10 @@ function attachZoom(cv, api) {
   // chart moves it up and down too. «A», «авто» or a double click on the scale — back to the automatic one
   let yDrag = null;   // {y0, mn, mx, scale}
   const inScale = e => { const g = api.state()?.geo; if (!g) return false; const x = e.clientX - cv.getBoundingClientRect().left; return x > g.W - g.padR + (api.rc?.() || 0) && x < g.W; };
+  // the dates under the chart: a drag to the left fits more candles, to the right fewer; the newest one in sight stays at its edge
+  let tDrag = null;   // {x0, L: px for ×e, the same both ways, span, endOff}
+  const inDates = e => { const g = api.state()?.geo; if (!g) return false; const b = cv.getBoundingClientRect(), x = e.clientX - b.left; return e.clientY - b.top > g.H - 24 && x >= g.padL && x <= g.padL + g.pw; };
+  const tMove = x => { const st = api.state(); if (st) api.set({span:clamp(tDrag.span * Math.exp((tDrag.x0 - x) / tDrag.L), Math.min(MIN_SPAN, maxSpan(st)), maxSpan(st)), endOff:tDrag.endOff}); };
   const sc = g => g.lg ? [Math.log, Math.exp] : [x => x, x => x];   // on a log scale by the logarithm of the price
   const putY = r => { api.setY(r); sync(); };
   // a manual range never loses the candles: a tenth of them (or of the chart) stays in sight, 1/20 … 20 times their own height
@@ -485,25 +489,26 @@ function attachZoom(cv, api) {
   const down = x => { ez = null; const st = api.state(); if (!st?.geo) return; const r = range(st); drag = {x, endOff:r.endOff, span:r.span, bw:st.geo.pw / r.span}; };
   const move = x => { if (!drag) return false; api.set({span:drag.span, endOff:drag.endOff + (x - drag.x) / drag.bw}); return true; };
   // api.pick(e) gets the first say on a press (e.g. placing a level); when it takes it, there is no drag
-  // → 'scale' — the price scale took it, true — a drag of the chart
+  // → 'scale' — the price scale took it, 'dates' — the dates, true — a drag of the chart
   const press = e => {
-    const g = api.state()?.geo; yDrag = ay = null;
+    const g = api.state()?.geo; yDrag = tDrag = ay = null;
     if (g && inScale(e)) { yDrag = {y0:e.clientY, ...yNow(g), scale:true}; return 'scale'; }
+    if (g && inDates(e)) { ez = null; const r = range(api.state()); tDrag = {x0:e.clientX, L:g.pw * .4, span:r.span, endOff:r.endOff}; return 'dates'; }
     if (api.pick?.(e)) return false;
     if (g && api.yr()) yDrag = {y0:e.clientY, ...yNow(g)};
     down(e.clientX); return true;
   };
   cv.addEventListener('mousedown', e => { if (e.button === 0 && press(e) === true) cv.style.cursor = 'grabbing'; });
-  window.addEventListener('mousemove', e => { if (yDrag) yMove(e.clientY); if (move(e.clientX) || yDrag) { held = true; e.preventDefault(); } });
-  window.addEventListener('mouseup', () => { if (drag) cv.style.cursor = ''; drag = yDrag = null; if (held) { held = false; api.setY(api.yr()); } });   // drawn once more: the candle's prices come back
-  cv.addEventListener('mousemove', e => { if (e.buttons || api.tool?.()) return; if (inScale(e)) cv.style.cursor = 'ns-resize'; else if (cv.style.cursor === 'ns-resize') cv.style.cursor = ''; });
+  window.addEventListener('mousemove', e => { if (yDrag) yMove(e.clientY); if (tDrag) tMove(e.clientX); if (move(e.clientX) || yDrag || tDrag) { held = true; e.preventDefault(); } });
+  window.addEventListener('mouseup', () => { if (drag) cv.style.cursor = ''; drag = yDrag = tDrag = null; if (held) { held = false; api.setY(api.yr()); } });   // drawn once more: the candle's prices come back
+  cv.addEventListener('mousemove', e => { if (e.buttons || api.tool?.()) return; if (inScale(e)) cv.style.cursor = 'ns-resize'; else if (inDates(e)) cv.style.cursor = 'ew-resize'; else if (/^(ns|ew)-resize$/.test(cv.style.cursor)) cv.style.cursor = ''; });
   // touch: one finger pans, two fingers pinch-zoom (the canvas allows only vertical page scroll, so the browser doesn't zoom the page)
   // around the point between the fingers: the bar under it at the start stays under it, also when both fingers move
   let pinch = null, way = '', tap = null, tapped = null;   // way: '' — not known yet, 'free' — the chart's, 'page' — the page scrolls
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => (t[0].clientX + t[1].clientX) / 2;
   cv.addEventListener('touchstart', e => {
-    if (e.touches.length === 1) { const q = e.touches[0], on = press(q); way = on === true && !yDrag ? '' : 'free'; tap = on ? {x:q.clientX, y:q.clientY, scale:on === 'scale', t:e.timeStamp} : null; }
-    if (e.touches.length === 2) { yDrag = tap = null; const st = api.state(); if (!st?.geo) return; const r = range(st); pinch = {d:dist(e.touches), span:r.span, pos:posAt(st, r, mid(e.touches)), pw:st.geo.pw, padL:st.geo.padL}; drag = null; }
+    if (e.touches.length === 1) { const q = e.touches[0], on = press(q); way = on === 'dates' || on === true && !yDrag ? '' : 'free'; tap = on ? {x:q.clientX, y:q.clientY, scale:on, t:e.timeStamp} : null; }
+    if (e.touches.length === 2) { yDrag = tDrag = tap = null; const st = api.state(); if (!st?.geo) return; const r = range(st); pinch = {d:dist(e.touches), span:r.span, pos:posAt(st, r, mid(e.touches)), pw:st.geo.pw, padL:st.geo.padL}; drag = null; }
   }, {passive:true});
   cv.addEventListener('touchmove', e => {
     if (pinch && e.touches.length === 2) {
@@ -515,21 +520,22 @@ function attachZoom(cv, api) {
     const q = e.touches[0];
     if (tap && Math.hypot(q.clientX - tap.x, q.clientY - tap.y) > 10) { if (!way) way = Math.abs(q.clientY - tap.y) > Math.abs(q.clientX - tap.x) ? 'page' : 'free'; tap = null; }
     if (!way) return;
-    if (way === 'page') { drag = null; return; }   // up or down over the chart: the sheet or the page scrolls, as beside it
+    if (way === 'page') { drag = tDrag = null; return; }   // up or down over the chart: the sheet or the page scrolls, as beside it
     if (yDrag) yMove(q.clientY);
-    if (move(q.clientX) || yDrag) e.preventDefault();
+    if (tDrag) tMove(q.clientX);
+    if (move(q.clientX) || yDrag || tDrag) e.preventDefault();
   }, {passive:false});
   // a double tap by our own count: iOS gives no dblclick on a canvas
   cv.addEventListener('touchend', e => {
     if (e.touches.length < 2) pinch = null;
     if (e.touches.length) return;
-    drag = yDrag = null;
+    drag = yDrag = tDrag = null;
     if (!tap || e.timeStamp - tap.t > 300) { tapped = null; return; }
     if (tapped && tap.t - tapped.t < 350 && Math.hypot(tap.x - tapped.x, tap.y - tapped.y) < 30) { whole(tap.scale); tapped = null; } else tapped = tap;
   });
-  cv.addEventListener('touchcancel', () => { drag = yDrag = pinch = tap = null; });
-  const whole = scale => { if (scale) autoY(); else { setY(null); api.set(null); } };
-  cv.addEventListener('dblclick', e => whole(inScale(e)));
+  cv.addEventListener('touchcancel', () => { drag = yDrag = tDrag = pinch = tap = null; });
+  const whole = at => { if (at === 'scale') autoY(); else if (at === 'dates') api.set(null); else { setY(null); api.set(null); } };
+  cv.addEventListener('dblclick', e => whole(inScale(e) ? 'scale' : inDates(e) && 'dates'));
   // the same actions as buttons (for people who don't know about the wheel) and keys
   const ctl = {
     zoom: f => { const st = api.state(); if (!st?.geo) return; const r = range(st); api.set({span:clamp(r.span * f, MIN_SPAN, maxSpan(st)), endOff:r.endOff}); },

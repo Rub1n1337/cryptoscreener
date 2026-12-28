@@ -541,6 +541,50 @@ scenario('volume-exact', async () => {
   const low = 50000 + 400 * Math.sin(Math.floor(got.t / H) / 5); ok(isFinite(got.dpoc) && got.dpoc < low + 500, 'the developing POC');
   const n = asked.filter(x => x[0] === '1m').length; ok(n >= 1 && n <= 8, `minutes asked ${n} times`); await A.waitForTimeout(2500); eq(asked.filter(x => x[0] === '1m').length, n, 'not asked again while nothing changed');
 });
+// every way to move and size the full chart: the mouse on the chart, on the price scale and on the dates, the wheel, the keys
+scenario('chart-hands', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp');
+  await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return document.querySelector('#market').classList.contains('bx') && p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); await A.waitForTimeout(800);
+  const at = () => A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), g = p.geo, c = p.cv.getBoundingClientRect(), v = m.K.viewRange(p.d.c.length, p.d.N - 1, p.view, p.defSpan(), p.flush());
+    return { span: v.span, end: v.endOff, h: g.mx - g.mn, mn: g.mn, own: !!p.yr, box: { x: c.x + g.padL, r: c.x + g.padL + g.pw, y: c.y + g.pH / 2, dates: c.y + g.H - 10, price: c.x + g.W - 12 }, cur: p.cv.style.cursor }; });
+  const b = (await at()).box, mid = (b.x + b.r) / 2, wait = () => A.waitForTimeout(450), reset = async () => { await A.mouse.dblclick(mid, b.y); await wait(); };
+  const drag = async (x, y, x1, y1) => { await A.mouse.move(x, y); await A.mouse.down(); await A.mouse.move((x + x1) / 2, (y + y1) / 2); await A.mouse.move(x1, y1); await A.mouse.up(); await wait(); };
+  await reset(); const z = await at(), near = (a, c) => Math.abs(a - c) < 0.02 * Math.max(1, Math.abs(c));
+  const step = async (what, act, good) => { await act(); const s = await at(); ok(good(s), `${what}: ${JSON.stringify([z.span, z.end, z.h, z.own])} → ${JSON.stringify([s.span, s.end, s.h, s.own])}`); await reset(); const q = await at(); ok(near(q.span, z.span) && near(q.end, z.end) && !q.own, what + ': a double click brings the usual view back'); };
+  const wheel = (x, y, d, key) => async () => { await A.mouse.move(x, y); if (key) await A.keyboard.down(key); await A.mouse.wheel(0, d); if (key) await A.keyboard.up(key); await wait(); };
+  await step('the wheel up', wheel(mid, b.y, -200), s => s.span < z.span * 0.9); await step('the wheel down', wheel(mid, b.y, 200), s => s.span > z.span * 1.1);
+  await step('Shift and the wheel', wheel(mid, b.y, -200, 'Shift'), s => near(s.span, z.span) && s.end > z.end + 5); await step('the wheel over the prices', wheel(b.price, b.y, 200), s => s.own && s.h > z.h * 1.1 && near(s.span, z.span));
+  await step('the wheel over the dates', wheel(mid, b.dates, -200), s => s.span < z.span * 0.9 && !s.own);
+  await step('the chart to the right', () => drag(mid, b.y, mid + 200, b.y), s => near(s.span, z.span) && s.end > z.end + 5);
+  await step('the prices down', () => drag(b.price, b.y, b.price, b.y + 80), s => s.own && s.h > z.h * 1.3 && near(s.span, z.span)); await step('the prices up', () => drag(b.price, b.y, b.price, b.y - 80), s => s.own && s.h < z.h * 0.8);
+  await step('the dates to the left', () => drag(mid, b.dates, mid - 200, b.dates), s => s.span > z.span * 1.2 && near(s.end, z.end) && !s.own); await step('the dates to the right', () => drag(mid, b.dates, mid + 200, b.dates), s => s.span < z.span * 0.8 && near(s.end, z.end));
+  await step('the dates far beyond the edge', () => drag(b.r - 5, b.dates, b.r + 400, b.dates), s => s.span >= 7.9 && s.span < z.span);
+  await A.mouse.move(mid, b.dates); eq((await at()).cur, 'ew-resize', 'the cursor over the dates'); await A.mouse.move(b.price, b.y); eq((await at()).cur, 'ns-resize', 'over the prices'); await A.mouse.move(mid, b.y); ok(!/resize/.test((await at()).cur), 'over the chart');
+  // a double click on a scale puts back only its own
+  await drag(b.price, b.y, b.price, b.y + 80); await drag(mid, b.dates, mid - 200, b.dates); await A.mouse.dblclick(mid, b.dates); await wait(); let s = await at(); ok(near(s.span, z.span) && s.own, 'the dates: the prices stay by hand');
+  await drag(mid, b.dates, mid - 200, b.dates); await A.mouse.dblclick(b.price, b.y); await wait(); s = await at(); ok(s.span > z.span * 1.2 && !s.own, 'the prices: the span stays'); await reset();
+  // the keys, with the chart in focus
+  const key = k => async () => { await A.focus('#bPanes .bcv'); await A.keyboard.press(k); await wait(); };
+  await step('←', key('ArrowLeft'), s => s.end > z.end + 5); await step('+', key('+'), s => s.span < z.span * 0.8); await step('−', key('-'), s => s.span > z.span * 1.2);
+  await key('ArrowLeft')(); await key('ArrowLeft')(); const l = await at(); await key('ArrowRight')(); ok((await at()).end < l.end, '→'); await key('End')(); ok(near((await at()).end, z.end), 'End: the latest candle');
+  await key('+')(); await key('0')(); ok(near((await at()).span, z.span), '0: the usual view'); await drag(b.price, b.y, b.price, b.y + 80); await key('a')(); ok(!(await at()).own, 'A: the automatic scale');
+  const tool = () => A.evaluate(async () => (await import('/app/chart-pane.js')).tool);
+  for (const [k, id] of [['l', 'level'], ['r', 'ruler'], ['v', 'avwap'], ['t', 'note'], ['p', 'frvp'], ['k', 'raff'], ['g', 'fib']]) { await key(k)(); eq(await tool(), id, 'the key ' + k); await A.keyboard.press('Escape'); await A.waitForTimeout(80); eq(await tool(), null, 'Esc after ' + k); }
+  // the card's own chart is moved by the same hand
+  await key('f')(); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'F: back to the card');
+});
+// the defaults (owner 28.12 «Поставить»): VWAP's start fits the candle, the notice of a new wall fits the coin; one's own choice stays
+scenario('ind-defaults', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp');
+  await until(A, async () => (await import('/app/chart-pane.js')).act?.()?.d?.c.length > 100, null, 'the full chart');
+  const got = await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), out = {}; await m.loadLive();
+    const starts = async (tf, per) => { if (per == null) delete m.cfg.vwapPer; else m.cfg.vwapPer = per; p.sel.add('vwap'); p.tf = tf; await p.restart(); for (let k = 0; k < 40 && !p.d?.vwapNew; k++) await new Promise(r => setTimeout(r, 100)); const t = p.d.t.filter((x, i) => i && p.d.vwapNew[i]).map(x => new Date(x));
+      return !t.length ? 'none' : t.every(x => x.getUTCDate() === 1) ? 'month' : t.every(x => x.getUTCDay() === 1) ? 'week' : 'day'; };
+    out.vwap = [await starts('1h'), await starts('4h'), await starts('1d'), await starts('4h', 0)]; delete m.cfg.vwapPer;
+    out.def = ['oiUnit', 'bubPct', 'wallAlert', 'vwapPer'].map(k => m.C(k)); m.cfg.oiUnit = 0; m.cfg.wallAlert = 5e6; out.own = ['oiUnit', 'wallAlert'].map(k => m.C(k)); delete m.cfg.oiUnit; delete m.cfg.wallAlert;
+    const q = { far: 1, book: { ok: true, minB: 99, maxA: 101 }, fullBuckets: r => ({ bid: new Map([[1, 1e6 * r / .01]]), ask: new Map([[2, 1e6 * r / .01]]) }) }, A = p.autoWall; out.auto = [A.call(q, 100), A.call({ ...q, far: null, book: { minB: 99.75, maxA: 100.25 } }, 100), A.call({ ...q, fullBuckets: () => ({ bid: new Map([[1, 9e4]]), ask: new Map() }) }, 100)].map(Math.round); return out; });
+  eq(got.vwap, ['day', 'week', 'month', 'day'], 'VWAP starts with'); eq(got.def, [1, 0.5, -1e6, 3], 'the defaults'); eq(got.own, [0, 5e6], "one's own"); eq(got.auto, [1e5, 1e5, 2e4], 'the notice: 5 % of the zone, a short snapshot, a thin coin');
+});
 // every indicator says its number under the mouse: the lower panes in their label (with the highest and the lowest on the scale and the
 // value at the cursor), the lines, the profile, the walls and the trades in a note at the cursor. Open interest: at the candle's close,
 // the forming candle's from «now», in $ or in coins, paged back past 500 points; the imbalance counts only what is known of the book
@@ -565,13 +609,13 @@ scenario('read-values', async () => {
     const y = { oi: G.H - 40, vwap: G.Y(p.d.vwap[i]), up: G.Y(p.d.B.up[i]), poc: G.Y(p.d.c[i]) }[name]; return [c.x + (name === 'poc' ? G.padL + 40 : X), c.y + y]; }, name);
   const say = async name => { await A.mouse.move(...await place(name)); await A.waitForTimeout(250); return A.evaluate(() => window.__tx); };
   const has = (tx, re, what) => ok(tx.some(t => re.test(t)), `${what}: ${tx.join(' | ').slice(0, 700)}`);
-  let tx = await say('oi'); has(tx, /^\$5\.00B · 100\.0K BTC$/, 'open interest of the candle'); has(tx, /^\$500K · 10\.00 BTC$/, 'its volume'); has(tx, /^\+\$200K · 40% объёма$/, 'its delta');
-  ok(tx.filter(t => /^\d\.\d\dB$/.test(t)).length >= 2, 'the scale of open interest: ' + tx.join(' | '));
+  let tx = await say('oi'); has(tx, /^100\.0K BTC · \$5\.00B$/, 'open interest of the candle, in coins by default'); has(tx, /^\$500K · 10\.00 BTC$/, 'its volume'); has(tx, /^\+\$200K · 40% объёма$/, 'its delta');
+  ok(tx.filter(t => /^\d+\.\dK$/.test(t)).length >= 2, 'the scale of open interest: ' + tx.join(' | '));
   has(await say('vwap'), /^VWAP сессии: 50 000$/, 'VWAP under the mouse'); has(await say('poc'), /^объём \$.+ · \d+\.\d% · /, 'a row of the profile');
-  await A.mouse.move(5, 5); await A.waitForTimeout(250); tx = await A.evaluate(() => window.__tx); ok(!tx.some(t => /BTC$|VWAP сессии:|^объём \$/.test(t)), 'the mouse is away: nothing of it stays');
-  // in coins
-  await A.evaluate(async () => { const m = await import('/app/chart-pane.js'); m.cfg.oiUnit = 1; m.act().draw(); });
-  has(await say('oi'), /^100\.0K BTC · \$5\.00B$/, 'in coins');
+  await A.mouse.move(5, 5); await A.waitForTimeout(250); tx = await A.evaluate(() => window.__tx); ok(!tx.some(t => /\d\S* BTC$|VWAP сессии:|^объём \$/.test(t)), 'the mouse is away: nothing of it stays: ' + tx.join(' | '));
+  // in $
+  await A.evaluate(async () => { const m = await import('/app/chart-pane.js'); m.cfg.oiUnit = 0; m.act().draw(); });
+  has(await say('oi'), /^\$5\.00B · 100\.0K BTC$/, 'in $');
   // back past the first 500 points: asked once more, and no further than there is
   await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); await p.loadOlder(); p.setView({ span: 60, endOff: 900 }); }); await until(A, async () => (await import('/app/chart-pane.js')).act().oiH.end, null, 'older open interest');
   await A.waitForTimeout(600); const older = asked.filter(Boolean).length; ok(older >= 1 && older <= 2, `older points asked ${older} times`);

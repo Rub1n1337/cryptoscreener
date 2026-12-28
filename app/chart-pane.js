@@ -55,21 +55,21 @@ const PARAMS = {
     {k:'heatFloor', num:1, name:'Порог отсечения: слабее — не рисовать', min:0, max:50, step:1, def:12, tip:'В процентах от самых плотных уровней', u:v => v + '%'},
     {k:'heatCut', num:1, name:'Контраст: самые яркие — верхние', min:0.5, max:20, step:0.5, def:3, u:v => v + '% уровней'}, stepParam],
   walls:[{k:'domRange', num:1, name:'Искать стены в пределах', min:0.5, max:15, step:0.5, def:M.WALL.range, u:v => '±' + v + '%'},
-    {k:'wallAlert', name:'Уведомлять о новой стене от', min:0, max:50e6, step:1e6, def:5e6, u:v => v ? '$' + fmtUsd(v).replace('.0', '') : 'не уведомлять'},
+    {k:'wallAlert', name:'Уведомлять о новой стене от', tip:'Авто — от 5% всех заявок в пределах ±1% от цены; следующее деление — не уведомлять', min:-1e6, max:50e6, step:1e6, def:-1e6, u:v => v > 0 ? '$' + fmtUsd(v).replace('.0', '') : v ? 'авто' : 'не уведомлять'},
     {k:'wallX', num:1, name:'Стена — во сколько раз больше обычного уровня', min:2, max:20, step:1, def:M.WALL.x, u:v => v + '×'},
     {k:'wallMin', name:'И не меньше', min:5e3, max:2e6, step:5e3, def:M.WALL.min, u:v => '$' + fmtUsd(v).replace('.0', '')},
     {k:'wallN', num:1, name:'Стен с каждой стороны', min:1, max:5, step:1, def:M.WALL.n, u:v => v}],   // the defaults: math.js WALL (the coin card uses them too)
-  bubbles:[{k:'bubPct', num:1, name:'Показывать самые крупные сделки', min:0.2, max:5, step:0.1, def:1.5, u:v => v + '% от всех'},
+  bubbles:[{k:'bubPct', num:1, name:'Показывать самые крупные сделки', min:0.2, max:5, step:0.1, def:0.5, u:v => v + '% от всех'},
     {k:'bubMin', name:'И не меньше', min:1e3, max:1e6, step:1e3, def:5e3, u:v => '$' + fmtUsd(v)}],
   mk:[{k:'mkMode', name:'Что отмечать', def:0, opts:[[0, 'стороны', 'Крупные покупки и продажи'], [1, 'перевес', 'Перевес одной стороны на уровне'], [2, 'объём', 'Общий объём уровня']]},
     {k:'mkTop', num:1, name:'Отмечать самые крупные уровни', min:0.5, max:10, step:0.5, def:2, u:v => v + '% от видимых'},
     {k:'mkLines', name:'Линии вправо, пока цена не вернётся', def:1, opts:[[0, 'выкл'], [1, 'вкл']]}],
   fp:[{k:'fpImb', name:'Подсвечивать перевес', tip:'Покупки к продажам уровнем ниже и наоборот', def:3, opts:[[0, 'выкл'], [2, '2×'], [3, '3×'], [4, '4×']]},
     {k:'fpStep', name:'Шаг строк', tip:'Авто — средний размах свечи, делённый на 10', min:0, max:12, step:1, def:0, u:v => { const p = act(); return v ? (p?.base ? '$' + niceNum(p.base * BOOK_STEPS[v - 1]) : BOOK_STEPS[v - 1] + '×') : 'авто'; }}],   // the steps fpStepFor uses
-  oi:[{k:'oiUnit', name:'Считать', tip:'В монетах линия не зависит от цены: видно, открывают позиции или закрывают', def:0, opts:[[0, 'в $'], [1, 'в монетах']]}],
+  oi:[{k:'oiUnit', name:'Считать', tip:'В монетах линия не зависит от цены: видно, открывают позиции или закрывают', def:1, opts:[[0, 'в $'], [1, 'в монетах']]}],
   vp:[{k:'vpPx', num:1, name:'Толщина строки профиля', min:2, max:10, step:1, def:4, u:v => v + ' px'},
     {k:'vpW', num:1, name:'Ширина профиля', min:10, max:50, step:5, def:22, u:v => v + '% графика'}],
-  vwap:[{k:'vwapPer', name:'С начала', def:0, opts:[[0, 'дня'], [1, 'недели'], [2, 'месяца']]},
+  vwap:[{k:'vwapPer', name:'С начала', def:3, opts:[[3, 'авто', 'До 1ч — дня, на 4ч — недели, на 1д и 1н — месяца'], [0, 'дня'], [1, 'недели'], [2, 'месяца']]},
     {k:'vwapBand', name:'Полосы отклонения', tip:'σ считается по объёму', def:0, opts:[[0, 'выкл'], [1, '±1σ'], [2, '±1σ, ±2σ']]}],
   bb:[{k:'bbN', num:1, name:'Длина канала', tip:'Общая с «Рынком»: от неё зависят и его сигналы', ...CHAN.N, u:v => v + ' свечей'},
     {k:'bbK', num:1, name:'Ширина канала', tip:'Общая с «Рынком»: от неё зависят и его сигналы', ...CHAN.k, u:v => v + 'σ'}],
@@ -91,6 +91,7 @@ const durTxt = ms => { const m = Math.round(ms / 6e4); return m < 60 ? m + ' м�
 // price buckets of a "nice" size ≈ share of the price, fixed per coin so heatmap columns line up over time
 const {niceStep} = M;
 // when the session a candle belongs to began (UTC): 0 — its day, 1 — its week (from Monday), 2 — its month
+const vwapPer = ms => { const v = C('vwapPer'); return v === 3 ? ms >= 864e5 ? 2 : ms >= 144e5 ? 1 : 0 : v; };   // «авто»: a day's VWAP on day candles is the candle itself
 const sessStart = (t, per) => per === 1 ? (Math.floor((t / 864e5 + 3) / 7) * 7 - 3) * 864e5 : per === 2 ? Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth()) : Math.floor(t / 864e5) * 864e5;
 
 // ---------- drawings (Smart VWAP anchors, text notes): per coin, saved, with undo / redo ----------
@@ -559,7 +560,7 @@ class Pane {
   // calc() runs them before the chart's. Until they are here the unfinished first session is not drawn
   async loadPre() {
     const d = this.d; const sel = this.sel; if (!d || this.preBusy || !(sel.has('vwap') || sel.has('dpoc'))) return;
-    const t0 = d.t[0], from = Math.min(sel.has('vwap') ? sessStart(t0, C('vwapPer')) : t0, sel.has('dpoc') ? sessStart(t0, TFMS[this.tf] >= 144e5 ? 1 : 0) : t0);
+    const t0 = d.t[0], from = Math.min(sel.has('vwap') ? sessStart(t0, vwapPer(TFMS[this.tf])) : t0, sel.has('dpoc') ? sessStart(t0, TFMS[this.tf] >= 144e5 ? 1 : 0) : t0);
     if (from >= t0 || d.pre?.from <= from) return;
     this.preBusy = true;
     try {
@@ -1017,7 +1018,7 @@ function calc(d, p) {
   // The chart's first session usually began before its first candle: the candles from there (d.pre, Pane.loadPre) are
   // counted first. Without them that session is left out — a line "from the start of the day" that starts at the first
   // loaded candle shows another number (BTC 1m: 0.5 % off the day's VWAP)
-  const per = C('vwapPer'), pre = d.pre?.rows || [], whole = s => s >= d.t[0] || d.pre?.from <= s;
+  const per = vwapPer(d.t[1] - d.t[0]), pre = d.pre?.rows || [], whole = s => s >= d.t[0] || d.pre?.from <= s;
   let day = -1, pv = 0, vv = 0, p2 = 0, ok = whole(sessStart(d.t[0], per)); d.vwapSd = []; d.vwapNew = [];
   // a candle's average price is exact: its turnover over its volume
   const add = (t, v, q) => { const dd = sessStart(t, per), nw = dd !== day; if (nw) { day = dd; pv = 0; vv = 0; p2 = 0; } if (v) { pv += q; vv += v; p2 += q * q / v; } return nw; };

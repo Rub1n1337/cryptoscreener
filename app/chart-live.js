@@ -124,11 +124,18 @@ class Live {
     if (mm && bk.cov && Date.now() - (this.lastSync || 0) > (this.mkt === 'fut' ? 15e3 : 60e3) && Math.min(mm - bk.minB, bk.maxA - mm) < bk.cov * 0.4) { this.lastSync = Date.now(); this.resyncNow?.(); return true; }
     return false;
   }
+  // «авто»: 5 % of all the orders within ±1 % of the price, so it fits a coin of any size ($5M never came on SOL, on BTC futures dozens
+  // of levels hold more). Without the server's book the snapshot is shorter than 1 %: its part is stretched to the zone
+  autoWall(m) {
+    const b0 = this.book, r = this.far ? .01 : Math.min(.01, 1 - (b0.minB || 0) / m, (b0.maxA || Infinity) / m - 1), bk = r > 0 && this.fullBuckets(r); if (!bk) return 0;
+    let s = 0; for (const x of [bk.bid, bk.ask]) for (const v of x.values()) s += v;
+    return s ? Math.max(M.WALL.min, s * .01 / r * .05) : 0;
+  }
   scanWalls() {
     const bk = this.book; if (this.nearEdge()) return;
     if (!this.book?.ok || !this.d) return;
     this.wc = this.walls();
-    const thr = C('wallAlert'), m = this.mid(); if (!thr || !m) return;
+    const m = this.mid(), thr = C('wallAlert') < 0 ? this.autoWall(m) : C('wallAlert'); if (!thr || !m) return;
     // a notice is about an order that was just placed: the exact changes of the last 1.5 s (levels we already knew, or inside the
     // snapshot) add up to the alert amount in one bin, and not because an order moved over from the next bin;
     // beyond what the browser knows, the server's far book: a bin it already had grew between two of its updates.
