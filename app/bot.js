@@ -4,7 +4,7 @@
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets J, BP… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
 import {TOPS as AL_TOPS, alertsView} from '../supabase/functions/_shared/alerts.js';
-import {$, glide, dataIn, firstShow, CHAN, chanNum, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, fieldBad, money, plural, errText, numWord, coinList, METHOD_NAME, takeTxt, stopTxt, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
+import {$, glide, dataIn, firstShow, CHAN, chanNum, TFL, load, save, fp, usd, rr, cl, hm, dt, dur, base, pair, tfOf, toast, api, tickers, klines, pool, esc, ask, fieldBad, plural, errText, numWord, coinList, METHOD_NAME, takeTxt, stopTxt, hlOpts, isPhone, keepFocus, bumpAt, sleep, winOpen, winClosed, winTop} from './core.js';
 import {SB_URL, SB_KEY, AUTH, ME, syncReady, canon, fits, foreignData, authedFetch} from './account.js';   // it also keeps the order: J, BP and UB read the storage below, when this module loads
 import {relist} from './motion.js';
 import {ownField, ownSet, ownAsk, stopPair} from './pick.js';
@@ -84,7 +84,7 @@ function fixBP(b) {
   return b;
 }
 let BP = fixBP(load('sr_bot', null) || {profiles:[...PRESETS], mode:'single', active:'p-sw4h', flat:'p-flat1h', impulse:'p-imp', erMax:0.15});
-let UB = load('sr_ubot', null);   // {id} of the profile's server bot (see profileBot); {id, secret} — a bot no profile has yet
+let UB = load('sr_ubot', null);   // {id} of the profile's server bot (see profileBot)
 let SB_MINE = null;               // the server bot's journal, when it runs on the server
 let tgAt = 0;   // Telegram turned on or off here: an answer asked for earlier doesn't turn it back
 let alertsQ = Promise.resolve(), alertsAt = 0;   // its notification settings' saves, one after another (saveAlerts)
@@ -137,19 +137,6 @@ function activeProfile() {
   const st = botRegime ? M.regimeOf(botRegime, {erMax:BP.erMax, regimeSrc:'majors'}) : 'flat';
   return profById(st === 'flat' ? BP.flat : BP.impulse);
 }
-// this device's own server bot, replaced by the profile's: asked once, with its result. Kept, it trades on unseen and never
-// writes to Telegram (only a profile's bot does); it falls asleep 30 days after it was last opened
-async function oldBotAsk() {
-  const old = load('sr_ubot_old', null); if (!old?.id || old.id === UB?.id) return save('sr_ubot_old', null);
-  let r; try { r = await rpc('ub_get', {p_id:old.id, p_secret:old.secret || null}); }
-  catch (e) { if (rpcIs(e, /forbidden/)) save('sr_ubot_old', null); return; }   // gone, or another profile's: nothing to ask; offline: the next start
-  const b = r.bot, n = r.closed?.length || 0, pos = r.open?.length || 0, pnl = b.balance - b.start_balance;
-  const del = await ask({title:'Удалить прежний серверный бот?', ok:'Удалить', no:'Оставить', danger:true,
-    text:`На этом устройстве был свой бот на сервере, теперь здесь бот профиля. Итог прежнего: баланс $${money(b.balance)} (${usd(pnl)}), сделок ${n}, открытых позиций ${pos}. Оставленный, он продолжит торговать без Telegram; удалённый — вместе со сделками и позициями. Отменить удаление нельзя.`});
-  if (del) { try { await rpc('ub_delete', {p_id:old.id, p_secret:old.secret || null}); toast('Прежний бот удалён', '', 'info'); } catch (e) { if (!rpcIs(e, /forbidden/)) return toast('Не удалось удалить прежний бот', errText(e), 'bad'); } }
-  save('sr_ubot_old', null);
-}
-
 // ---------- my bot on the server: the profile's bot (accounts stage 5), one for all its devices ----------
 // signed in, calls go as the person (the profile's Telegram, the Beta, owner rights); a stale token is refreshed once
 // PostgREST answers an error as {code, message, hint, details}: the person reads a sentence (RPC_TEXT), the code tells errors
@@ -170,29 +157,21 @@ async function rpc(fn, args, init) {
   }
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
-// the server bot's id and, for a bot no profile has claimed yet, its secret (a profile's bot answers to the person's token)
-const ubArgs = (x = {}) => ({p_id:UB.id, p_secret:UB.secret || null, ...x});
-// The server knows the profile's bot; this device follows it at every start. The profile has one → it is shown here, and the
-// device's own bot, if it had another, is offered for deletion once (oldBotAsk). The profile has none → the device's own bot
-// becomes the profile's (the first device wins). Neither → the bot works in the browser until «На сервере 24/7» creates one
+// p_secret: a leftover of the bots without a profile; the server ignores it, the signature stays for tabs opened earlier
+const ubArgs = (x = {}) => ({p_id:UB.id, p_secret:null, ...x});
+// The server knows the profile's bot; this device follows it at every start. The profile has none → the bot works in the browser
+// until «На сервере 24/7» creates one
 async function profileBot() {
-  if (!AUTH || foreignData()) return;   // the bot's secret in this browser is another profile's: not claimed, not asked about
+  if (!AUTH || foreignData()) return;
   // «На сервере 24/7» pressed while the answer was on its way created the profile's bot: that is newer than the answer
   const was = UB?.id || null, moved = () => (UB?.id || null) !== was;
   let id;
   try { id = (await rpc('ub_mine', {}))?.id; } catch { return; }   // offline: as it was
   if (moved()) return;
-  if (!id && UB?.secret) {
-    try { id = (await rpc('ub_claim', {p_id:UB.id, p_secret:UB.secret}))?.id; }
-    catch (e) { if (!rpcIs(e, /forbidden/)) return; }   // forbidden: this device's bot is gone, or another profile's
-    if (moved()) return;
-  }
-  if (id && UB?.secret && UB.id !== id) save('sr_ubot_old', UB);
   UB = id ? {id} : null; save('sr_ubot', UB);
   const lost = BP.where === 'server' && !UB;   // deleted on another device, or asleep too long and removed
   if (lost) { botGone(); toast('Серверный бот не найден', 'бот работает в этой вкладке; «На сервере 24/7» создаст нового', 'warn'); }
   if (lost || was !== (id || null)) { SB_MINE = null; renderBotPanel(); renderJournal(); renderGuard(); fetchServerBot(); }
-  oldBotAsk();
 }
 // what the server bot trades by; its Telegram settings are kept apart (alerts, see renderTg)
 const serverConfig = () => ({profiles:BP.profiles, mode:BP.mode, active:BP.active, flat:BP.flat, impulse:BP.impulse, erMax:BP.erMax});
@@ -289,7 +268,7 @@ async function switchWhere(w) {
     let r;
     try { r = await rpc('ub_create', {p_config:serverConfig()}); }
     catch (e) { toast('Не удалось создать серверного бота', errText(e), 'bad'); return; }
-    UB = r.secret ? {id:r.id, secret:r.secret} : {id:r.id}; save('sr_ubot', UB);
+    UB = {id:r.id}; save('sr_ubot', UB);
     if (r.existing) toast('У профиля уже есть бот на сервере', 'здесь теперь его журнал', 'ok');   // another device created it a moment ago
     else {
       fresh = true;
@@ -532,20 +511,20 @@ function sharedIdle() {
   if (!SJ?.checked) return '';
   const s = {...SJ.settings, regimeSrc:SJ.settings.regimeSrc || 'majors'};
   const reg = sharedReg(() => renderJournal()), open = SJ.open || [], slots = M.slotsOf(s);
-  if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет, когда закроется одна из текущих.</div>`;
+  if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет после закрытия свечи, когда место освободится.</div>`;
   const only = s.regimeOnly || (s.flatOnly ? 'flat' : 'any');
   if (reg && ((only === 'flat' && reg !== 'flat') || (only === 'impulse' && reg === 'flat') || (s.strategy === 'switch' && reg === 'down')))
     return `<div class="bh-why"><b>Бот ждёт:</b> ${only === 'flat' ? `он торгует только в боковике, а сейчас ${regPlain(reg)}` : only === 'impulse' ? 'он торгует только в импульсе, а сейчас боковик' : 'в падающем рынке он в сделки не входит'}. Новых сделок не будет, пока рынок не сменится — так правила и задуманы.${SJ.regime?.tf === s.tf ? erScale(SJ.regime.by, s) : ''}</div>`;
   const last = (SJ.closed || []).reduce((m, x) => Math.max(m, x.tclose || 0), 0);
   if (!open.length && (!last || Date.now() - last > 6 * 36e5))
-    return `<div class="bh-why">Бот смотрит на ${TF_PLAIN[s.tf] || s.tf} и входит только по подтверждённым разворотам с силой от ${s.minScore}.</div>`;
+    return `<div class="bh-why">Бот смотрит на ${TF_PLAIN[s.tf] || s.tf} и входит сразу после закрытия свечи, только по подтверждённым разворотам с силой от ${s.minScore}.</div>`;
   return '';
 }
 function idleReason(act, reg, srv) {
   const D = srv ? SB_MINE : J;
   if (!D?.checked) return '';
   const open = D.open || [], closed = D.closed || [], slots = M.slotsOf(profSet(act));
-  if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет, когда закроется одна из текущих.</div>`;
+  if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет после закрытия свечи, когда место освободится.</div>`;
   if (reg && !allowsReg(act, reg)) {
     const s = profSet(act), now = regPlain(reg);
     const text = s.strategy === 'switch' && s.shortOnly && reg !== 'flat' ? `профиль «${act.name}» берёт только SHORT, а «Переключатель» открывает их лишь в боковике. Сейчас ${now}`
@@ -568,7 +547,7 @@ function idleReason(act, reg, srv) {
   }
   const last = closed.reduce((m, x) => Math.max(m, x.tclose || 0), 0);
   if (!open.length && (!last || Date.now() - last > 6 * 36e5))
-    return `<div class="bh-why">Профиль смотрит на ${TF_PLAIN[profSet(act).tf] || profSet(act).tf} и входит только по подтверждённым разворотам с силой от ${profSet(act).minScore} — такие бывают не каждый час. ${last ? `Последняя сделка закрылась ${ago(Date.now() - last)} назад.` : ''}
+    return `<div class="bh-why">Профиль смотрит на ${TF_PLAIN[profSet(act).tf] || profSet(act).tf} и входит сразу после закрытия свечи, только по подтверждённым разворотам с силой от ${profSet(act).minScore} — такие бывают не каждый час. ${last ? `Последняя сделка закрылась ${ago(Date.now() - last)} назад.` : ''}
       <div class="acts"><button data-act="mkt:${act.id}">Показать рынок глазами профиля</button></div></div>`;
   return '';
 }

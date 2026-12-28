@@ -919,9 +919,9 @@ function renderDetail() {
     const bs = SJ?.settings, same = bs && bs.tf === S.tf && bs.method === S.method && bs.N === S.N && bs.k === S.k;
     bot = same ? (r.score < bs.minScore ? `Сила ниже порога общего бота (${bs.minScore}): он не войдёт.`
           : SJ.open.some(p => p.sym === chartSym) ? 'Общий бот уже в сделке по этой монете.'
-          : SJ.open.length >= M.slotsOf(bs) ? `Сигнал проходит, но у общего бота заняты все места (${M.slotsOf(bs)}) — войдёт, когда одно освободится.`
+          : SJ.open.length >= M.slotsOf(bs) ? `Сигнал проходит, но у общего бота заняты все места (${M.slotsOf(bs)}). Если место освободится, решит на закрытии свечи.`
           // bots decide on a closed candle, as the backtest does (math.js tradeRow)
-          : M.tradeRow(r)?.rev ? 'Общий бот войдёт в сделку на ближайшей проверке рынка.'
+          : M.tradeRow(r)?.rev && M.entryOpen(S.tf, Date.now()) ? 'Общий бот войдёт в сделку на ближайшей проверке рынка.'
           : `Общий бот решит по закрытию этой свечи (через ${dur(chartK[chartK.length - 1][0] + TFMS[S.tf] - Date.now())}): войдёт, если цена удержится в канале.`)
         : `Боты торгуют по своим настройкам${bs ? ` (общий — ${tfS(bs.tf)}, k = ${bs.k})` : ''}, поэтому могут не взять этот сигнал.`;
   } else if (r.wasRev && r.kind === 'touch') {

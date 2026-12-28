@@ -476,6 +476,11 @@ export function closeTrade(p, exit, reason, now) {
   return { id: p.id, sym: p.sym, side: p.side, entry: p.entry, exit, tp: p.tp, sl: p.sl, qty: p.qty, time: p.time, tclose: now,
            reason, fee, fin, gross, pnl, r: risk ? pnl / risk : null, note: p.note, snap: p.snap ?? null };
 }
+// The bots enter only in a candle's first minutes (owner 29.12.2026): the backtest enters at the close and nowhere else, while a
+// bot also took a slot freed (or a pause ended) mid-candle — 10–14 % of its entries on 1h, which no backtest describes
+// (docs/archive/AUDIT-FABLE-C.md, no. 2). Several minutes, not one: a run can fail or be late. Exits go on every minute
+export const ENTRY_MS = 10 * 6e4;
+export const entryOpen = (tf, now) => { const ms = TFMS[tf]; return (now - (tf === '1w' ? 4 * 864e5 : 0)) % ms < Math.min(ENTRY_MS, ms / 3); };
 // one bot step: manage exits, then open new positions. Pure — the caller persists the result.
 // start: the starting balance, the stake of S.fixedRisk (without it the stake is the balance, see planEntry)
 // market and start matter only with entries: an exits-only step (allowEntries false) leaves them out
@@ -494,7 +499,7 @@ export function botTick({ rows, klines, open, recentSyms, balance, S, now, allow
     balance += t.pnl; closed.push(t);
   }
   const opened = [];
-  if (allowEntries) {
+  if (allowEntries && entryOpen(S.tf, now)) {
     // market regime for every signal: passed in by the caller (marketOn on the profile's timeframe), or else from the BTC/ETH/SOL
     // rows — at their last closed bar, as the backtest and the entries themselves (tradeRow)
     const mkt = market !== undefined ? market : marketOf(s => { const x = tradeRow(rows.find(r => r.sym === s)); return x ? { er: x.er, ch: x.erCh } : null; });
@@ -857,7 +862,8 @@ export function dsr(s, N, V = s ? 1 / (s.n - 1) : 0) {
 // The same coins (at each moment the same top by 24 h turnover as backtest(), refreshed hourly), the same period, as many trades
 // as the strategy made and its exits — its stop (stopDist), the take at the strategy's own take : stop (S.rr, or else
 // the ratio of one of its trades drawn at random), the time stop, size by risk and leverage, fee, slippage and borrowing
-// (closeTrade) — but the moment, the coin and the side are drawn at random. Random trades are independent: no slots, cooldown or
+// (closeTrade) — and its share of LONGs (else a LONG-only strategy in a rising market beats coin tosses by the market alone; until
+// 4.5 the sides were half and half) — but the moment and the coin are drawn at random. Random trades are independent: no slots, cooldown or
 // compounding (the stake is the start; R does not depend on the balance). run(k) is repeatable: run k of a seed draws the same
 // trades whatever order the runs go in, so a caller may count them in chunks. backtest(), botTick and the analysis are untouched.
 // Returns null when there is nothing to compare (no trades with R, no coin with candles in the period)
@@ -867,6 +873,7 @@ export function randomSetup(hist, S, trades, { from = 0, only = null, top = 0, s
   const rs = trades.map(x => x.r).filter(r => r != null && isFinite(r));
   if (!rs.length) return null;
   const tfms = TFMS[S.tf], slots = slotsOf(S), risk = S.risk ?? RISK, lev = S.lev ?? 1, ts = S.timeStop ?? TIME_STOP;
+  const longs = trades.filter(x => x.side === 'LONG').length / trades.length;   // 1: every random trade is a LONG, 0: a SHORT
   const ratios = trades.map(x => Math.abs(x.tp - x.entry) / Math.abs(x.entry - x.sl)).filter(x => x > 0 && isFinite(x));
   // a study idea's stops are those of its own trades — its levels (0.786 of an impulse, the edge of a block in «zone» or of a gap),
   // or the usual stop for a block traded as a bounce (planEntry): its random trades take
@@ -919,7 +926,7 @@ export function randomSetup(hist, S, trades, { from = 0, only = null, top = 0, s
       for (let k = 0; k < 20; k++) { const s = a[Math.floor(R() * a.length)], q = C[s], j = at(q, T); if (q.ok && j >= S.N + 19 && isFinite(q.A[j])) { Q = q; i = j; sym = s; break; } }
     }
     if (i == null) return null;
-    const sg = R() < 0.5 ? 1 : -1, e = Q.c[i] * (1 + sg * SLIP), o = own?.length ? own[Math.floor(R() * own.length)] : null;
+    const sg = R() < longs ? 1 : -1, e = Q.c[i] * (1 + sg * SLIP), o = own?.length ? own[Math.floor(R() * own.length)] : null;
     const slD = o ? o[0] : stopDist(Q.A[i], e, S);
     const tpD = (o ? o[1] : S.rr > 0 ? S.rr : ratios.length ? ratios[Math.floor(R() * ratios.length)] : 1) * slD;
     const sl = e * (1 - sg * slD), tp = e * (1 + sg * tpD), qty = Math.min(start * risk / (e * slD), start * lev / slots / e);

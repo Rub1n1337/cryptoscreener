@@ -180,6 +180,11 @@ for (const strategy of ['revert', 'breakout', 'switch', 'fib', 'smc_ob', 'smc_fv
   check('случайный вход: случайная «стратегия» лучше ~50 % прогонов', avgPct > 40 && avgPct < 60, avgPct.toFixed(1) + ' %');
   check('randomRank: ничья — половина', M.randomRank(0, [-1, 0, 1, 2]).pct === 37.5);
   // top 1: every random trade is on the coin with the largest 24 h turnover at the first bar of its hour
+  // the strategy's share of LONGs: a one-sided strategy is compared with one-sided luck
+  const side = s => M.randomSetup(hist, S, base.trades.map(x => ({...x, side:s})), opts).run(0, true).trades;
+  check('случайный вход: у стратегии только LONG и случайные только LONG, так же SHORT', side('LONG').every(x => x.side === 'LONG') && side('SHORT').every(x => x.side === 'SHORT'));
+  { const sh = base.trades.filter(x => x.side === 'LONG').length / base.trades.length, many = Array.from({length:40}, (_, k) => X.run(k, true).trades).flat(), got = many.filter(x => x.side === 'LONG').length / many.length;
+    check('случайный вход: доля LONG — как у стратегии', Math.abs(got - sh) < 0.03, `${got.toFixed(3)} против ${sh.toFixed(3)}`); }
   const T1 = M.randomSetup(hist, S, base.trades, {...opts, top:1}).run(0, true).trades, day = 24;
   const turn = (s, T) => { const K = hist[s], i = K.findIndex(k => k[0] === T); let v = 0; for (let j = Math.max(0, i - day + 1); j <= i; j++) v += K[j][5] * K[j][4]; return v; };
   check('случайный вход: топ на каждый момент, как у бэктеста', T1.every(x => { const T = Math.floor((x.time - TFMS + 1) / 36e5) * 36e5; return Object.keys(hist).sort((p, q) => turn(q, T) - turn(p, T))[0] === x.sym; }));
@@ -401,6 +406,15 @@ function replay(S, start, from = T0 + (BARS - 600) * TFMS) {
     else diff.push([x, a.reason, a.tclose, c.reason ?? 'открыта', c.tclose ?? null]);
   }
   return {bt: A.size, bot: trades.length, both: both.length, onlyBt: A.size - both.length, onlyBot: trades.filter(t => !A.has(kbot(t))).length, sameExit, gap, diff};
+}
+// entries only in a candle's first minutes; the same row a little later opens nothing
+{
+  const H = 36e5, day = Date.UTC(2026, 11, 29), on = (tf, ms) => M.entryOpen(tf, day + ms);
+  check('вход открыт только в начале свечи', on('1h', 0) && on('1h', 9 * 6e4) && !on('1h', 10 * 6e4) && on('4h', 4 * H + 6e4) && !on('4h', H) && on('15m', 4 * 6e4) && !on('15m', 5 * 6e4) && on('1d', 6e4) && !on('1d', H)
+    && M.entryOpen('1w', Date.UTC(2026, 11, 28, 0, 5)) && !M.entryOpen('1w', day));
+  const row = {sym:'XUSDT', price:100, side:'low', rev:true, score:90, mid:104, up:108, lo:99, atr:1, er:0.1, slope:0, hl:5};
+  const at = now => M.botTick({rows:[{...row}], klines:{}, open:[], recentSyms:[], balance:1000, S:{...BASE, tf:'1h', minScore:60, strategy:'revert'}, now, market:null}).opened.length;
+  check('бот: тот же сигнал после закрытия — вход, посреди свечи — нет', at(day + 6e4) === 1 && at(day + 20 * 6e4) === 0, `${at(day + 6e4)} и ${at(day + 20 * 6e4)}`);
 }
 const REPLAY = {}, t0 = performance.now();
 VARIANTS['к другой границе, тайм-стоп 30'] = {...BASE, tpEdge:true, timeStop:30}; VARIANTS['тейк 1 : 5, без тайм-стопа'] = {...BASE, rr:5, timeStop:0};
