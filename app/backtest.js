@@ -527,8 +527,8 @@ function btChecks(r, {sf, so, name, overfit, dsr}) {
     dsr ? `${N} ${plural(N, ['вариант', 'варианта', 'вариантов'])} настроек` : !s || s.n < 30 ? 'мало сделок для оценки' : 'нет плюса — проверять нечего');
   return `<div class="btchecks">${rand}${hold}${tries}</div>`;
 }
-// random entries (M.randomSetup in math.js): the same coins, period, number of trades and exits as the result on screen, the
-// moments, coins and sides at random, RAND_RUNS runs with a fixed seed — the same result gives the same line. Counted in slices
+// random entries (M.randomSetup in math.js): the same coins, period, number of trades, exits and share of LONGs as the result on screen,
+// the moments and coins at random, RAND_RUNS runs with a fixed seed — the same result gives the same line. Counted in slices
 // of ~40 ms between timers, so the page keeps answering; «Прервать» stops it, «Сравнить» starts it again. The state lives on
 // the result (r.rand): a redraw (the theme, #btHold) keeps it, a new result stops the old job
 const RAND_BAR = 95, RAND_RUNS = M.RANDOM_RUNS;   // %: below it a result is not told apart from luck; runs (300)
@@ -539,7 +539,7 @@ function btRandLine(r) {
   const pre = '<div class="btrand">';
   if (x.rank) return pre + `Лучше <b>${Math.floor(x.rank.pct)}%</b> случайных прогонов (средний R случайных — ${rr(x.rank.mean)}).`
     + (x.rank.pct < RAND_BAR ? ' <b>Результат не отличить от случая.</b>' : ' Случайно так получается редко.')
-    + ` <span class="mute">Те же монеты, период, число сделок и выходы, но моменты и стороны входа случайные; ${x.rank.runs} прогонов.</span></div>`;
+    + ` <span class="mute">Те же монеты, период, число сделок, выходы и доля LONG, но моменты входа случайные; ${x.rank.runs} прогонов.</span></div>`;
   if (x.stopped) return pre + `Сравнение со случайным входом прервано. <button data-rgo>Сравнить</button></div>`;
   return pre + `Сравниваю со случайным входом: <span id="btRandN">${x.done}</span> из ${x.runs}… <button data-rstop>Прервать</button></div>`;
 }
@@ -579,7 +579,7 @@ function btChartShow() {
   if (!r.trades.length) { $('#btChart').innerHTML = `<div class="hempty">${noTrades()}</div>`; return; }
   const kb = $('#btChart').contains(document.activeElement);
   $('#btChart').innerHTML = equityChart({start:r.start, balance:r.balance, closed:r.trades}, end, 'bt', {band:r.rand?.band, cut:end - hold * (end - r.from)})
-    + `<div class="btleg"><span><i class="l1"></i>баланс стратегии</span>${r.rand === null ? '' : `<span title="В этих границах держались 90% случайных прогонов: те же монеты, число сделок и выходы, но моменты и стороны входа случайные${r.rand?.stopped ? '. Сравнение прервано' : ''}"><i class="l2"></i>разброс ${RAND_RUNS} случайных входов</span>`}<span><i class="l3"></i>отложенный период (${btParts(r).name[1]})</span></div>`;
+    + `<div class="btleg"><span><i class="l1"></i>баланс стратегии</span>${r.rand === null ? '' : `<span title="В этих границах держались 90% случайных прогонов: те же монеты, число сделок, выходы и доля LONG, но моменты входа случайные${r.rand?.stopped ? '. Сравнение прервано' : ''}"><i class="l2"></i>разброс ${RAND_RUNS} случайных входов</span>`}<span><i class="l3"></i>отложенный период (${btParts(r).name[1]})</span></div>`;
   if (kb) $('#btChart .hchart').focus({preventScroll:true});
   eqRestore('bt');
 }

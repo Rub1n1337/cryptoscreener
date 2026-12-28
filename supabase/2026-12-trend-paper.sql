@@ -1,4 +1,4 @@
--- «Тренд BTC и ETH» on paper (docs/PLAN-BOT-RULES.md, section 11). NOT APPLIED: waits for the owner's «да» on the launch.
+-- «Тренд BTC и ETH» on paper (docs/PLAN-BOT-RULES.md, section 11). Applied 28.12.2026 (migration trend_paper), the owner's «Да, запускай».
 -- Adds three tables, one function and one cron job; touches nothing of the shared bot. Apply first, then deploy the function `trend`.
 -- To pause: update public.trend_state set enabled = false; to remove the job: select cron.unschedule('trend-paper');
 

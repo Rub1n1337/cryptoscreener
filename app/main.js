@@ -227,11 +227,13 @@ $('#snd').onchange = toggleSound;
 const syncSound = () => { $('#snd').checked = sound; };
 sound = load('sr_sound', false); syncSound();
 // browser notifications (opt-in): new signals, my bot's trades, shared bot's trades
-const ntfOn = () => load('sr_ntf', false) && 'Notification' in window && Notification.permission === 'granted';
+// Android: the API is there and asks for permission, but `new Notification` throws (it wants a Service Worker, declined): not offered
+const ANDROID = /Android/.test(navigator.userAgent), NTF_CAN = 'Notification' in window && !ANDROID;
+const ntfOn = () => load('sr_ntf', false) && NTF_CAN && Notification.permission === 'granted';
 function syncProfileNtf() {   // the same switch as in the bell's list, with the browser's real permission
-  const b = $('#profileNtf'), can = 'Notification' in window, blocked = can && Notification.permission === 'denied', on = ntfOn();
+  const b = $('#profileNtf'), can = NTF_CAN, blocked = can && Notification.permission === 'denied', on = ntfOn();
   b.checked = on; b.disabled = !can || blocked;
-  $('#profileNtfNote').textContent = !can ? 'Этот браузер не поддерживает уведомления.' : blocked ? 'Разрешите уведомления в настройках сайта в браузере.'
+  $('#profileNtfNote').textContent = ANDROID ? 'На Android сайт не может показывать уведомления. Сигналы и сделки бота приходят в Telegram: «Журнал», «Мой бот» → Telegram.' : !can ? 'Этот браузер не поддерживает уведомления.' : blocked ? 'Разрешите уведомления в настройках сайта в браузере.'
     : 'Приходят, пока сайт открыт, в том числе в свёрнутой вкладке. Сигналы и сделки бота в Telegram — в «Журнале», «Мой бот» → Telegram.';
 }
 const syncNtf = () => { $('#ntf').classList.toggle('on', ntfOn()); syncProfileNtf(); };
@@ -239,7 +241,7 @@ $('#profileNtf').onchange = async e => { const b = e.currentTarget; b.disabled =
   const n = $('#profileNtfNote'); n.style.minHeight = n.offsetHeight + 'px';   // a shorter answer doesn't move the switch in a window scrolled to its end
   await toggleNtf(); syncProfileNtf(); b.focus(); };   // a double click would ask and toast twice
 async function toggleNtf() {
-  if (!('Notification' in window)) { toast('Браузер не поддерживает уведомления', '', 'warn'); return; }
+  if (!NTF_CAN) { toast(ANDROID ? 'На Android уведомлений сайта нет' : 'Браузер не поддерживает уведомления', ANDROID ? 'Сигналы и сделки бота приходят в Telegram.' : '', 'warn'); return; }
   if (ntfOn()) { save('sr_ntf', false); syncNtf(); return; }
   const p = await Notification.requestPermission();
   if (p === 'granted') save('sr_ntf', true);
@@ -297,7 +299,7 @@ function eventsPhone(list, unread, on, can) {
   $('#evp .evpl').scrollTop = top;
 }
 function renderEvents() {
-  const on = ntfOn(), can = 'Notification' in window, list = evShown(), unread = list.filter(e => !evRead.has(e.id)).length;
+  const on = ntfOn(), can = NTF_CAN, list = evShown(), unread = list.filter(e => !evRead.has(e.id)).length;
   if (isPhone()) return eventsPhone(list, unread, on, can);
   // a computer and a tablet: the board Market with the bell open
   const top = $('#evp .evl')?.scrollTop || 0, sw = (t, k, b, p) => `<div class="evf"><span>${t}</span><button data-ev="${k}"${p == null ? '' : ` aria-pressed="${p}"`}>${b}</button></div>`;
