@@ -478,7 +478,7 @@
              a coin is found with Ctrl K («/» opens it too), the segment's filters are in «Фильтры», the scan refreshes itself -->
         <div class="filters hidden">
           <div class="search" style="flex:1 1 110px"><svg class="i"><use href="#i-search"/></svg><input id="fs" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" title="Горячая клавиша: /"><kbd class="skey" aria-hidden="true">/</kbd></div>
-          <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button><button class="tab" data-fl="bot" title="Монеты, которыми торгует «Мой бот»: свой список его профиля или топ монет из профиля">Бот <span class="cnt" id="cntBot"></span></button><button class="tab" data-fl="fav" title="Избранное" aria-label="Избранное"><svg class="i st-i" aria-hidden="true"><use href="#i-star"/></svg> <span class="cnt" id="cntFav"></span></button></div>
+          <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button></div>
           <button id="refresh" class="icon" title="Обновить сейчас" aria-label="Обновить сейчас"><svg class="i"><use href="#i-refresh"/></svg></button>
         </div>
         <!-- the filters' values live in these selects (sr_tfilt, filtersChanged); the «Фильтры» window shows them as chips -->
@@ -487,7 +487,8 @@
           <select id="fmin" title="Только монеты с силой сигнала не ниже"><option value="0">Любая сила</option><option value="40">Сила от 40</option><option value="50">Сила от 50</option><option value="60">Сила от 60</option><option value="70">Сила от 70</option><option value="80">Сила от 80</option></select>
           <select id="fhl" title="Только монеты, которые быстро возвращаются к центру: T½ в свечах выбранного таймфрейма"><option value="0">Любой T½</option><option value="20">T½ ≤ 20 свечей</option><option value="40">T½ ≤ 40 свечей</option></select>
           <select id="fside" title="Сторона касания: LONG — у нижней границы, SHORT — у верхней"><option value="">LONG и SHORT</option><option value="low">Только LONG</option><option value="up">Только SHORT</option></select>
-          <select id="fl" class="hidden"><option value="">Все</option><option value="sig">Сигналы</option><option value="touch">Касания</option><option value="sq">Затишье</option><option value="bot">Бот</option><option value="fav">Избранное</option></select>
+          <select id="fset" class="hidden"><option value="">Все монеты</option><option value="bot">Бот</option><option value="fav">Избранное</option></select>
+          <select id="fl" class="hidden"><option value="">Все</option><option value="sig">Сигналы</option><option value="touch">Касания</option><option value="sq">Затишье</option></select>
           <select id="top" title="Сколько самых ликвидных монет проверять"><option value="100">100 монет</option><option value="150">150 монет</option><option value="250">250 монет</option><option value="400">400 монет</option></select>
         </div>
         <div class="fchips hidden" id="fchips" aria-live="polite"></div>

@@ -153,11 +153,14 @@ function renderChart(cv, d, o = {}) {
     }
   } else {
     line(c, PC.price, 1.2);
-    const tri = (x, y, dir, col) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y - dir*8); g.lineTo(x + 5, y - dir*8); g.closePath(); g.fillStyle = col; g.fill(); };
-    if (!o.noMarks) for (let i = Math.max(f0, s, 1); i <= e; i++) {   // o.noMarks: no band-touch triangles (Beta)
-      if (h[i] >= B.up[i] && !(h[i-1] >= B.up[i-1])) tri(X(i), Y(B.up[i]) - 8, -1, PC.up);
-      if (l[i] <= B.lo[i] && !(l[i-1] <= B.lo[i-1])) tri(X(i), Y(B.lo[i]) + 8, 1, PC.lo);
+    // the line has no wicks, and a border is touched by a wick: the touching candle's wick is drawn, with a dot at the furthest point of the
+    // excursion. A dot, not ▲ / ▼: those are the signal's (the badge below), and a touch isn't one. o.noMarks: no touches (Beta)
+    const wick = (i, y, col, dot) => { g.globalAlpha = 0.55; g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(X(i), Y(c[i])); g.lineTo(X(i), y); g.stroke(); g.globalAlpha = 1;
+      if (dot) { g.beginPath(); g.arc(X(i), y, 2.5, 0, 7); g.fillStyle = col; g.fill(); } };
+    if (!o.noMarks) for (const [a, b, col, sg] of [[h, B.up, PC.up, 1], [l, B.lo, PC.lo, -1]]) for (let i = Math.max(f0, s), at = -1; i <= e + 1; i++) {
+      if (i <= e && (a[i] - b[i]) * sg >= 0) { if (at < 0 || (a[i] - a[at]) * sg > 0) at = i; } else if (at >= 0) { wick(at, Y(a[at]), col, true); at = -1; }
     }
+    const q = BD?.sig; if (q && q.i >= s && q.i <= e) wick(q.i, Y(q.price), q.low ? PC.lo : PC.up);
   }
   // levels (entry / TP / SL): dashed line over the trade's span, price tag in the right gutter
   const tags = [];

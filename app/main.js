@@ -171,7 +171,10 @@ function placeBack() {
   const end = () => { clearInterval(tm); EV.forEach(e => removeEventListener(e, end, true)); placeKept = true; };
   if (!(y > 0)) return end();
   EV.forEach(e => addEventListener(e, end, {capture:true, passive:true}));
-  const look = () => { if (page !== placeWas.p || performance.now() - t0 > 10000) return end(); if (document.documentElement.scrollHeight - innerHeight >= y) { scrollTo({top:y, behavior:'instant'}); end(); } };
+  const look = () => { if (page !== placeWas.p || performance.now() - t0 > 10000) return end(); if (document.documentElement.scrollHeight - innerHeight >= y) {
+    // the blocks above the list are filled a moment later, and the browser's scroll anchoring moved the page with them by a row (4.3)
+    const st = document.documentElement.style; st.overflowAnchor = 'none'; setTimeout(() => { st.overflowAnchor = ''; }, 1500);
+    scrollTo({top:y, behavior:'instant'}); end(); } };
   tm = setInterval(look, 100); look();
 }
 let placeKept = false;   // before that a second reload keeps the place it was given

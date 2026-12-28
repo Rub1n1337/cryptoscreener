@@ -322,8 +322,8 @@ function radTap(e) {   // which coins are under the finger: the nearest one, or 
 }
 function radTable() {   // «В таблице»: the zone as the table's filter
   const z = radZone; radClose(() => {
-    if (z === 'sig') { $('#fz').value = ''; if ([...$('#fmin').options].some(o => +o.value === S.minScore)) $('#fmin').value = String(S.minScore); setFl('sig'); }
-    else { setFl(''); $('#fz').value = z; }
+    if (z === 'sig') { $('#fz').value = ''; if ([...$('#fmin').options].some(o => +o.value === S.minScore)) $('#fmin').value = String(S.minScore); oneFl('sig'); }
+    else { oneFl(''); $('#fz').value = z; }
     filtersChanged();
   });
 }
@@ -457,7 +457,8 @@ const hlTip = hl => !isFinite(hl) || hl * TFMS[S.tf] >= 30 * 864e5 ? 'Монет
   : `${hl.toFixed(0)} свечей ${tfS(S.tf)}. ${hl <= 20 ? 'Быстро возвращается к центру — фильтр T½ ≤ 20 проходит' : hl <= 40 ? 'Возвращается медленно — проходит только фильтр T½ ≤ 40' : 'Почти не возвращается к центру — отскок рискован'}. Норма зависит от таймфрейма: 20 свечей — это ${dur(20 * TFMS[S.tf])} на ${tfS(S.tf)}`;
 // ---------- table filters ----------
 // quick filter (the segment above the table), position, strength, T½ and side; with the search they all combine
-const TF_FILTERS = ['#fl', '#fz', '#fmin', '#fhl', '#fside'];
+// #fset — whose coins (the bot's, the favourites), #fl — what is with them (a signal, a touch, a squeeze): they work together
+const TF_FILTERS = ['#fset', '#fl', '#fz', '#fmin', '#fhl', '#fside'];
 const QUICK = {sig:r => r.rev || r.wasRev, touch:r => r.touch || r.kind === 'out', sq:r => r.squeeze, bot:r => botSet().has(r.sym), fav:r => favs.has(r.sym)};
 // «Бот»: the coins «Мой бот» trades now — the active profile's own list, or its top-N by volume picked as the bot picks it
 // (math.js pickSymbols, from the scan's ticker). In «Авто» the profile follows the market, and the filter follows the profile
@@ -467,7 +468,7 @@ let scanTk = null, scanAsked = new Set(), botMemo = null, scanCtx = '';   // sca
 function botRefresh() {
   const P = activeProfile();
   if (rows.length && !pastAt && P?.coins.mode === 'list' && P.coins.list.some(s => !scanAsked.has(s))) scan();
-  else if ($('#fl').value === 'bot') renderTable();
+  else if ($('#fset').value === 'bot') renderTable();
 }
 function botSet() {
   const P = activeProfile(); if (!P) return new Set();
@@ -485,20 +486,21 @@ function botHint() {
     + (P.coins.mode !== 'list' && P.coins.top > S.top ? ` В таблице — только из ${S.top} проверяемых.` : '');
 }
 // every filter but the quick one (the segment counts show how many each quick filter would leave)
+const setOf = () => QUICK[$('#fset').value] || (() => true);
 function baseFilter() {
-  const fz = $('#fz').value, q = normQ($('#fs').value), fmin = +$('#fmin').value, fhl = +$('#fhl').value, fside = $('#fside').value;
-  return r => !(q && !base(r.sym).includes(q)) && !(fmin && !(r.score >= fmin)) && !(fhl && !(isFinite(r.hl) && r.hl <= fhl))
+  const inSet = setOf(), fz = $('#fz').value, q = normQ($('#fs').value), fmin = +$('#fmin').value, fhl = +$('#fhl').value, fside = $('#fside').value;
+  return r => inSet(r) && !(q && !base(r.sym).includes(q)) && !(fmin && !(r.score >= fmin)) && !(fhl && !(isFinite(r.hl) && r.hl <= fhl))
     && !(fside && r.side !== fside)
     && !(fz === 'lo' && r.pB >= 0.1) && !(fz === 'hi' && r.pB <= 0.9) && !(fz === 'out' && r.pB >= 0 && r.pB <= 1) && !(fz === 'in' && (r.pB < 0 || r.pB > 1));
 }
 // the row above the table: «Показано 2 из 148» and one chip per active filter (a click removes it)
 function renderChips(shown) {
   const sel = s => $(s).options[$(s).selectedIndex].textContent, q = $('#fs').value.trim();
-  const chips = [...['#fz', '#fmin', '#fhl', '#fside'].filter(s => $(s).selectedIndex > 0).map(s => [s, sel(s)]), ...(q ? [['#fs', `«${q}»`]] : [])];
+  const chips = [...['#fset', '#fz', '#fmin', '#fhl', '#fside'].filter(s => $(s).selectedIndex > 0).map(s => [s, sel(s)]), ...(q ? [['#fs', `«${q}»`]] : [])];
   const def = TABS[tabNow()].def, sortTh = (sortKey !== def[0] || sortDir !== def[1]) && [...document.querySelectorAll("#mhead th")].find(th => th.dataset.s === sortKey);
   // a filter a summary card stands for is said in words: on a phone the card's tooltip needs a long press nobody knows of
   const hint = [$('#fz').value, $('#fl').value].map(v => v && document.querySelector(`.card[data-cf="${v}"]`)?.title.replace(/\s*Нажмите.*$/, '')).filter(Boolean)
-    .concat($('#fl').value === 'bot' ? [botHint()] : []).join(' ');
+    .concat($('#fset').value === 'bot' ? [botHint()] : []).join(' ');
   const on = chips.length || $('#fl').value || sortTh;
   $('#fchips').classList.toggle('hidden', !on);
   if (!on) return;
@@ -511,7 +513,7 @@ function renderChips(shown) {
 // why the table is empty: a searched coin hidden by the filters is named, so it never looks missing from the market
 function emptyRow() {
   const q = normQ($('#fs').value), hit = q ? rows.filter(r => base(r.sym).includes(q)).length : 0;
-  const msg = !q && $('#fl').value === 'fav' && !favs.size ? 'В избранном пока пусто — откройте монету и нажмите звёздочку ☆ рядом с её названием, и она будет здесь и вверху списка'
+  const msg = !q && $('#fset').value === 'fav' && !favs.size ? 'В избранном пока пусто — откройте монету и нажмите звёздочку ☆ рядом с её названием, и она будет здесь и вверху списка'
     : q && !hit ?`Монеты «${esc($('#fs').value.trim())}» нет среди ${rows.length} проверяемых — добавьте больше монет в фильтрах или откройте её через поиск над графиком`
     : hit ? `«${esc($('#fs').value.trim())}»: ${hit} в списке, но не проходит фильтры.<button data-fclear>Сбросить фильтры</button>`
     : 'Нет монет под эти фильтры.<button data-fclear>Сбросить фильтры</button>';   // the button stands on its own line (td.tbl-empty button): no dash left hanging
@@ -633,7 +635,7 @@ function renderTableNow() {
   const fz = $('#fz').value, fl = $('#fl').value, pass = baseFilter();
   // segment counts follow the other filters: «Сигналы 2» means two rows will show, not two in the whole market
   const base0 = rows.filter(pass);
-  $('#cntSig').textContent = base0.filter(QUICK.sig).length || ''; $('#cntSq').textContent = base0.filter(QUICK.sq).length || ''; $('#cntBot').textContent = base0.filter(QUICK.bot).length || ''; $('#cntFav').textContent = base0.filter(QUICK.fav).length || '';
+  $('#cntSig').textContent = base0.filter(QUICK.sig).length || ''; $('#cntSq').textContent = base0.filter(QUICK.sq).length || '';
   document.querySelectorAll('.card[data-cf]').forEach(c => c.classList.toggle('on', c.dataset.cf === fz || c.dataset.cf === fl));
   // filters behind the sliders button: a dot and their number on it
   const extra = ['#fz', '#fmin', '#fhl', '#fside'].filter(s => $(s).selectedIndex > 0);
@@ -1153,7 +1155,9 @@ function holdCard(fn) {
 }
 function restoreFilters() {
   const f = load('sr_tfilt', {}) || {}; for (const s of TF_FILTERS) if (f[s] != null && [...$(s).options].some(o => o.value === f[s])) $(s).value = f[s];
-  document.querySelectorAll('#flseg .tab').forEach(x => x.classList.toggle('on', x.dataset.fl === $('#fl').value));
+  // up to 4.3 the coins were a value of #fl
+  if (f['#fset'] == null && (f['#fl'] === 'bot' || f['#fl'] === 'fav')) { $('#fset').value = f['#fl']; $('#fl').value = ''; }
+  setFl($('#fl').value);
 }
 // another tab of the site changed the favourites, the channel settings, the levels, the table's filters or its sorting (by hand, or
 // the profile's sync there): this one takes them, so its next save doesn't write its own older copy back, to the profile too.
@@ -1168,6 +1172,7 @@ function otherTab(e) {
 // the search redraws the table once typing pauses, not on every letter (each redraw rebuilds every row)
 let fsT = 0;
 const setFl = v => { $('#fl').value = v; document.querySelectorAll('#flseg .tab').forEach(x => x.classList.toggle('on', x.dataset.fl === v)); };
+const oneFl = v => { $('#fset').value = ''; setFl(v); };   // a summary card, the radar, the bot's «market»: they count the whole market, so do the rows
 function clearFilters() { for (const s of TF_FILTERS) $(s).selectedIndex = 0; $('#fs').value = ''; setFl(''); filtersChanged(); }
 function setSort(k, d) { MS = {...MS, [tabNow()]:[k, d]}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow(); renderTable(); }
 
@@ -1364,14 +1369,14 @@ function popShow(btn, pop, fill) {
   }
 }
 // the quick chips over the table (canvas «Рынок», 07.12): «Все N» — no quick filter and no zone; «Сигналы N» / «Дешевле N» (a phone)
-// — the #fl «sig» filter and the «lo» zone; «★ Избранное» — #fl «fav»; «Сила ▾» / «Сторона ▾» open one small window with that
+// — the #fl «sig» filter and the «lo» zone; «★ Избранное» — #fset «fav»; «Сила ▾» / «Сторона ▾» open one small window with that
 // select's values and say the chosen one. The selects keep the values (sr_tfilt), as before
 const QN = {'#fmin':['Сила', 'Сила сигнала'], '#fside':['Сторона', 'Сторона']};
 function qSync() {
-  const fl = $('#fl').value, fz = $('#fz').value;
-  for (const [id, n] of [['#qAll', rows.length], ['#qSig', rows.filter(QUICK.sig).length], ['#qLo', rows.filter(r => r.pB < 0.1).length]]) {
-    $(id).textContent = n || ''; if (rows.length) bump($(id), n, scanCtx); }   // a count that changed glows once (core.js bump)
-  document.querySelectorAll('#mkQs [data-q]').forEach(b => { const q = b.dataset.q; b.setAttribute('aria-pressed', String(q === '' ? !fl && !fz : q === 'lo' ? fz === 'lo' : fl === q)); });
+  const fl = $('#fl').value, fz = $('#fz').value, set = $('#fset').value, own = rows.filter(setOf());   // the counts are of the coins chosen
+  for (const [id, n] of [['#qAll', rows.length], ['#qSig', own.filter(QUICK.sig).length], ['#qLo', own.filter(r => r.pB < 0.1).length]]) {
+    $(id).textContent = n || ''; if (rows.length) bump($(id), n, scanCtx + set); }   // a count that changed glows once (core.js bump)
+  document.querySelectorAll('#mkQs [data-q]').forEach(b => { const q = b.dataset.q; b.setAttribute('aria-pressed', String(q === '' ? !fl && !fz && !set : q === 'lo' ? fz === 'lo' : q === 'fav' ? set === q : fl === q)); });
   document.querySelectorAll('#mkQs [data-qp]').forEach(b => { const s = $(b.dataset.qp), on = s.selectedIndex > 0;
     b.classList.toggle('on', on); b.querySelector('.mk-ql').textContent = !on ? QN[b.dataset.qp][0] : b.dataset.qp === '#fmin' ? '≥ ' + s.value : s.value === 'low' ? 'LONG' : 'SHORT';   // short words: the chips beside don't move
     b.setAttribute('aria-label', on ? `${QN[b.dataset.qp][1]}: ${s.options[s.selectedIndex].textContent}` : QN[b.dataset.qp][1]); });
@@ -1387,18 +1392,18 @@ const cntOf = s => s === '#fz' ? ZONE : s === '#fmin' || s === '#fside' ? Object
 const opRows = (s, cnt) => [...$(s).options].map(o => { const on = $(s).value === o.value;
   return `<button class="mk-op" data-fs="${s}" data-v="${o.value}" aria-pressed="${on}">${o.textContent}${on ? '<svg class="i"><use href="#i-check"/></svg>' : cnt?.[o.value] && rows.length ? `<span class="cnt">${rows.filter(cnt[o.value]).length}</span>` : ''}</button>`; }).join('');
 // «Фильтры»: the four selects (and «Сколько монет проверять») as rows of chips; the selects keep the values (sr_tfilt)
-const FGROUPS = [['#fl', 'Показать'], ['#fmin', 'Сила сигнала'], ['#fside', 'Сторона'], ['#fz', 'Зона'], ['#fhl', 'T½ — как быстро возвращается к центру'], ['#top', 'Сколько монет проверять']];
+const FGROUPS = [['#fset', 'Какие монеты'], ['#fl', 'Показать'], ['#fmin', 'Сила сигнала'], ['#fside', 'Сторона'], ['#fz', 'Зона'], ['#fhl', 'T½ — как быстро возвращается к центру'], ['#top', 'Сколько монет проверять']];
 const chipName = t => t.replace(/^Любая (сила|зона)$/, 'Любая').replace(/^Любой T½$/, 'Любой').replace(/^Сила /, '').replace(/^T½ /, '').replace(/ границы$/, '').replace(/^Внутри диапазона$/, 'Внутри');
 function renderFilters() {
   const n = $('#tb').querySelectorAll('tr.row').length;
   if (!isPhone()) {
     // a computer (canvas Popovers): the zone as a list. «Сила», «Сторона», «Избранное» stand beside the button, the order — in the
     // table's head; what has no other place there — «Показать» and how many coins — as two short rows of chips under them
-    const grp = (h, b, c = '') => `<div class="mk-og${c}" role="group" aria-label="${h}"><div class="mk-oh">${h}</div>${b}</div>`, fl = $('#fl').value;
+    const grp = (h, b, c = '') => `<div class="mk-og${c}" role="group" aria-label="${h}"><div class="mk-oh">${h}</div>${b}</div>`;
     // (T½ too is one row of chips, as on a phone, and «Сколько монет» stands beside its name: owner 23.12, a shorter window)
     $('#fGroups').innerHTML = grp('Зона', opRows('#fz', ZONE))
       + grp('T½ — как быстро возвращается к центру', [...$('#fhl').options].map(o => `<button class="mk-chip" data-fs="#fhl" data-v="${o.value}" aria-pressed="${$('#fhl').value === o.value}">${chipName(o.textContent)}</button>`).join(''), ' mk-oc')
-      + grp('Показать только', ['touch', 'sq', 'bot'].map(v => `<button class="mk-chip" data-fs="#fl" data-v="${v}" aria-pressed="${fl === v}">${$('#fl').querySelector(`[value=${v}]`).textContent} <span class="cnt">${rows.length ? rows.filter(QUICK[v]).length : ''}</span></button>`).join(''), ' mk-oc')
+      + grp('Показать только', [['touch', '#fl'], ['sq', '#fl'], ['bot', '#fset']].map(([v, s]) => `<button class="mk-chip" data-fs="${s}" data-v="${v}" aria-pressed="${$(s).value === v}">${$(s).querySelector(`[value=${v}]`).textContent} <span class="cnt">${rows.length ? rows.filter(QUICK[v]).length : ''}</span></button>`).join(''), ' mk-oc')
       + grp('Проверять монет', [...$('#top').options].map(o => `<button class="mk-chip" data-fs="#top" data-v="${o.value}" aria-pressed="${$('#top').value === o.value}">${o.value}</button>`).join(''), ' mk-oc mk-o1');
     $('#fShow').textContent = `Показать ${n}`; return;
   }
@@ -1409,11 +1414,11 @@ function renderFilters() {
     + keys.map(k => { const on = k === sortKey, arr = k === 'ext' ? '' : ` <span aria-hidden="true"${on ? '' : ' style="visibility:hidden"'}>${on && sortDir > 0 ? '↑' : '↓'}</span>`;   // the arrow's place is kept: nothing moves when the order changes (owner 24.12)
       return `<button class="mk-chip" data-sort="${k}" aria-pressed="${on}"${on && k !== 'ext' ? ` aria-label="${sName(k)}: ${sortDir > 0 ? 'по возрастанию' : 'по убыванию'}, нажмите — наоборот"` : ''}>${sName(k)}${arr}</button>`; }).join('') + '</div></div>';
   // a phone: the canvas's four groups first (FiltersSheetPhone), then what only the site has — «Показать», «Порядок», «Сколько монет»
-  const own = ([s]) => s === '#fl' || s === '#top', G = [...FGROUPS.filter(g => !own(g)), ...FGROUPS.filter(own)];
+  const own = ([s]) => s === '#fset' || s === '#fl' || s === '#top', G = [...FGROUPS.filter(g => !own(g)), ...FGROUPS.filter(own)];
   const groups = G.map(([s, h]) => { const cnt = cntOf(s); return `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
     + [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}${cnt[o.value] && rows.length ? ` <span class="cnt">${rows.filter(cnt[o.value]).length}</span>` : ''}</button>`).join('')
     + '</div></div>'; });
-  groups.splice(5, 0, sortG);
+  groups.splice(6, 0, sortG);
   // «Что в строке» (owner 24.12): the computer's column tabs, with what their numbers mean — there are no headings to explain them
   const half = 'T½ — за сколько монета обычно проходит половину пути к обычной цене.', what = {sig:`Процент — место в обычном диапазоне: 0% — нижняя граница, 100% — верхняя. Сила сигнала — от 0 до 100. ${half}`,
     rng:`σ — насколько цена ушла от обычной; граница канала — ±${S.k}σ. ${half} Справа — цена за 24 часа.`, vol:'× — объём последней свечи к обычному для монеты. Оборот — за 24 часа, в долларах. Справа — цена за 24 часа.'};
@@ -1490,14 +1495,14 @@ $('#cset').onclick = () => popShow($('#cset'), $('#chPop'), () => { syncInputs()
 $('#chLv').onclick = () => popClose(() => setLevelMode(true));   // a phone: the card's «Уровень» button is here (owner 24.12)
 // quick filters; the rest behind «Фильтры» (v4: one button with a window, the old row of selects and «more columns» are gone —
 // the column tabs show the columns; sr_more is no longer read)
-document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { setFl(b.dataset.fl); filtersChanged(); });
+document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { oneFl(b.dataset.fl); filtersChanged(); });
 $('#more').onclick = () => { popShow($('#more'), $('#fPop'), renderFilters); };
 $('#mkFind').onclick = () => $('#cmdbtn').click();
 $('#mkQs').onclick = e => {
   if (e.target.closest('#qPop')) return;
   const b = e.target.closest('[data-q]');
   if (b) { const q = b.dataset.q;
-    if (q === '') { setFl(''); $('#fz').value = ''; } else if (q === 'lo') $('#fz').value = $('#fz').value === 'lo' ? '' : 'lo'; else setFl($('#fl').value === q ? '' : q);
+    if (q === '') { oneFl(''); $('#fz').value = ''; } else if (q === 'fav') $('#fset').value = $('#fset').value === q ? '' : q; else if (q === 'lo') $('#fz').value = $('#fz').value === 'lo' ? '' : 'lo'; else setFl($('#fl').value === q ? '' : q);
     filtersChanged(); return; }
   const p = e.target.closest('[data-qp]'); if (!p) return;
   const Q = $('#qPop');
@@ -1517,9 +1522,9 @@ $('#fPop').onclick = e => {
   const so = e.target.closest('[data-sort]');
   if (so) { const k = so.dataset.sort; if (k !== sortKey || k !== 'ext') { listTop(); sortBy(k); } renderFilters(); $(`#fPop [data-sort="${k}"]`)?.focus(); return; }
   const c = e.target.closest('[data-fs]');
-  if (c) { const sel = $(c.dataset.fs), v = !isPhone() && c.dataset.fs === '#fl' && sel.value === c.dataset.v ? '' : c.dataset.v;   // a computer: «Касания» again — all
+  if (c) { const sel = $(c.dataset.fs), v = !isPhone() && (c.dataset.fs === '#fl' || c.dataset.fs === '#fset') && sel.value === c.dataset.v ? '' : c.dataset.v;   // a computer: «Касания» again — all
     if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } renderFilters(); $(`#fPop [data-fs="${c.dataset.fs}"][data-v="${c.dataset.v}"]`)?.focus(); return; }
-  if (e.target.closest('[data-fclear]')) { for (const s of ['#fz', '#fmin', '#fhl', '#fside']) $(s).selectedIndex = 0; setFl(''); filtersChanged(); renderFilters(); return; }
+  if (e.target.closest('[data-fclear]')) { for (const s of TF_FILTERS) $(s).selectedIndex = 0; setFl(''); filtersChanged(); renderFilters(); return; }
   if (e.target.closest('#fShow')) popClose(null, true);
 };
 // the column tabs: a click or the arrows (a tablist), each tab with its own columns and sorting
