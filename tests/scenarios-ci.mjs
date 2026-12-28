@@ -481,7 +481,7 @@ scenario('chart-shows', async () => {
     P.fillText = function (t, ...a) { const i = k(this.canvas); if (i) window.__t[i].push(String(t)); return text.call(this, t, ...a); };
   });
   const A = await tab(ctx), drew = () => until(A, () => !!window.__sr.chx?.panes()[0]?.geo && window.__t.cv.length > 5, null, 'the card\'s chart drew');
-  const got = async (full = false) => { await A.waitForTimeout(400); return A.evaluate(async full => {
+  const got = async (full = false) => { await A.waitForTimeout(800); return A.evaluate(async full => {
     const m = await import('/app/chart-pane.js'), p = full ? m.act() : window.__sr.chx.panes()[0], n = p.d.c.length - 1, B = p.d.B, T = window.__t[full ? 'bcv' : 'cv'].map(t => t.replace(/[\s↑↓]/g, ''));
     return [[B.up, B.mid, B.lo].map(x => T.includes(m.K.fp(x[n]).replace(/[$\s]/g, ''))), T.some(t => t.startsWith('Объём')), T.some(t => t.startsWith('RSI14')), p.geo.pH]; }, full); };
   await drew(); const a = await got(); eq(a.slice(0, 3), [[false, false, false], false, false], 'at first: the candles alone');
@@ -495,7 +495,7 @@ scenario('chart-shows', async () => {
   await click(A, '#bPop [data-mark=chp]'); eq([(await got(true))[0], (await ls(A, 'sr_settings')).chp], [[false, false, false], false], 'off for both');
   // the clusters' numbers and the markers / bubbles are the same trades: one of them at a time (canvas IndicatorRules, 22.12)
   eq(await A.evaluate(async () => {
-    const p = (await import('/app/chart-pane.js')).act(), run = wide => { const n = []; p.on = id => ['fp', 'mk', 'bubbles'].includes(id); p.drawFootprint = () => { n.push('fp'); return wide; }; p.drawMarkers = () => n.push('mk'); p.drawBubbles = () => n.push('bub'); p.draw(); return [...new Set(n)]; };
+    const m = await import('/app/chart-pane.js'), p = m.act(); await m.loadLive(); const run = wide => { const n = []; p.on = id => ['fp', 'mk', 'bubbles'].includes(id); p.drawFootprint = () => { n.push('fp'); return wide; }; p.drawMarkers = () => n.push('mk'); p.drawBubbles = () => n.push('bub'); p.draw(); return [...new Set(n)]; };
     try { return [run(false), run(true)]; } finally { for (const k of ['on', 'drawFootprint', 'drawMarkers', 'drawBubbles']) delete p[k]; }
   }), [['fp', 'mk', 'bub'], ['fp']], 'numbers on the screen: no markers, no bubbles');
 });
@@ -551,21 +551,28 @@ scenario('volume-exact', async () => {
   const n = asked.filter(x => x[0] === '1m').length; ok(n >= 1 && n <= 8, `minutes asked ${n} times`); await A.waitForTimeout(2500); eq(asked.filter(x => x[0] === '1m').length, n, 'not asked again while nothing changed');
 });
 // every way to move and size the full chart: the mouse on the chart, on the price scale and on the dates, the wheel, the keys
+// what the mouse did, for the message of a failed gesture: the last events with their target, and what is selected on the page
+const mouseLog = ctx => ctx.addInitScript(() => { window.__ms = []; for (const n of ['mousedown', 'mousemove', 'mouseup', 'dblclick', 'wheel', 'dragstart', 'dragend']) window.addEventListener(n, e => { if (e.isTrusted) window.__ms.push(`${n}@${Math.round(e.clientX)},${Math.round(e.clientY)}:${e.target.id || e.target.className?.baseVal || e.target.className || e.target.nodeName}`); }, true); });
+const mouseSaid = A => A.evaluate(() => { const s = getSelection(), n = x => x && (x.className || x.nodeName) + '<' + (x.parentNode?.className || x.parentNode?.id); return ' | ' + window.__ms.slice(-14).join(' ') + ` | ${s.type} ${n(s.anchorNode)} … ${n(s.focusNode)} «${s.toString().slice(0, 40)}»`; });
 scenario('chart-hands', async () => {
-  const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp');
+  const srv = fakeServer(), ctx = await context(srv, {}); await mouseLog(ctx); const A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp');
   await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return document.querySelector('#market').classList.contains('bx') && p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); await A.waitForTimeout(800);
   const at = () => A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), g = p.geo, c = p.cv.getBoundingClientRect(), v = m.K.viewRange(p.d.c.length, p.d.N - 1, p.view, p.defSpan(), p.flush());
     return { span: v.span, end: v.endOff, h: g.mx - g.mn, mn: g.mn, own: !!p.yr, box: { x: c.x + g.padL, r: c.x + g.padL + g.pw, y: c.y + g.pH / 2, dates: c.y + g.H - 10, price: c.x + g.W - 12 }, cur: p.cv.style.cursor }; });
   const b = (await at()).box, mid = (b.x + b.r) / 2, wait = () => A.waitForTimeout(450), reset = async () => { await A.mouse.dblclick(mid, b.y); await wait(); };
   const drag = async (x, y, x1, y1) => { await A.mouse.move(x, y); await A.mouse.down(); await A.mouse.move((x + x1) / 2, (y + y1) / 2); await A.mouse.move(x1, y1); await A.mouse.up(); await wait(); };
   await reset(); const z = await at(), near = (a, c) => Math.abs(a - c) < 0.02 * Math.max(1, Math.abs(c));
-  const step = async (what, act, good) => { await act(); const s = await at(); ok(good(s), `${what}: ${JSON.stringify([z.span, z.end, z.h, z.own])} → ${JSON.stringify([s.span, s.end, s.h, s.own])}`); await reset(); const q = await at(); ok(near(q.span, z.span) && near(q.end, z.end) && !q.own, what + ': a double click brings the usual view back'); };
+  const step = async (what, act, good) => { await act(); const s = await at(); ok(good(s), `${what}: ${JSON.stringify([z.span, z.end, z.h, z.own])} → ${JSON.stringify([s.span, s.end, s.h, s.own])}${good(s) ? '' : await mouseSaid(A)}`); await reset(); const q = await at(); ok(near(q.span, z.span) && near(q.end, z.end) && !q.own, what + ': a double click brings the usual view back'); };
   const wheel = (x, y, d, key) => async () => { await A.mouse.move(x, y); if (key) await A.keyboard.down(key); await A.mouse.wheel(0, d); if (key) await A.keyboard.up(key); await wait(); };
   await step('the wheel up', wheel(mid, b.y, -200), s => s.span < z.span * 0.9); await step('the wheel down', wheel(mid, b.y, 200), s => s.span > z.span * 1.1);
   await step('Shift and the wheel', wheel(mid, b.y, -200, 'Shift'), s => near(s.span, z.span) && s.end > z.end + 5); await step('the wheel over the prices', wheel(b.price, b.y, 200), s => s.own && s.h > z.h * 1.1 && near(s.span, z.span));
   await step('the wheel over the dates', wheel(mid, b.dates, -200), s => s.span < z.span * 0.9 && !s.own);
   await step('the chart to the right', () => drag(mid, b.y, mid + 200, b.y), s => near(s.span, z.span) && s.end > z.end + 5);
   await step('the prices down', () => drag(b.price, b.y, b.price, b.y + 80), s => s.own && s.h > z.h * 1.3 && near(s.span, z.span)); await step('the prices up', () => drag(b.price, b.y, b.price, b.y - 80), s => s.own && s.h < z.h * 0.8);
+  // the page's text selected around the chart (a double click does it in some browsers): the drag stays the chart's, not the browser's own
+  await step('the prices down with a selection', async () => { await A.evaluate(() => getSelection().selectAllChildren(document.querySelector('#bWork'))); await drag(b.price, b.y, b.price, b.y + 80); }, s => s.own && s.h > z.h * 1.3);
+  eq(await A.evaluate(() => window.__ms.filter(x => /^dragend/.test(x)).length), 0, 'no drag of the browser\'s own');
+  await A.evaluate(() => getSelection().removeAllRanges()); await reset(); eq(await A.evaluate(() => getSelection().type === 'Range'), false, 'a double click selects nothing');
   await step('the dates to the left', () => drag(mid, b.dates, mid - 200, b.dates), s => s.span > z.span * 1.2 && near(s.end, z.end) && !s.own); await step('the dates to the right', () => drag(mid, b.dates, mid + 200, b.dates), s => s.span < z.span * 0.8 && near(s.end, z.end));
   await step('the dates far beyond the edge', () => drag(b.r - 5, b.dates, b.r + 400, b.dates), s => s.span >= 7.9 && s.span < z.span);
   await A.mouse.move(mid, b.dates); eq((await at()).cur, 'ew-resize', 'the cursor over the dates'); await A.mouse.move(b.price, b.y); eq((await at()).cur, 'ns-resize', 'over the prices'); await A.mouse.move(mid, b.y); ok(!/resize/.test((await at()).cur), 'over the chart');
@@ -582,11 +589,87 @@ scenario('chart-hands', async () => {
   // the card's own chart is moved by the same hand
   await key('f')(); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'F: back to the card');
 });
+// who never opened the full chart starts with the set «Канал» (owner 28.12); who did keeps the choice, an empty one too
+scenario('first-set', async () => {
+  const open = async (seed, phone) => { const A = await tab(await context(fakeServer(), seed, UID1, phone)); if (phone) await A.evaluate(() => { location.hash = '#coin/BTC'; });
+    await until(A, () => !!document.querySelector('#cpx .cpx-ch') && !!document.querySelector('#cExp'), null, 'the card'); await A.waitForTimeout(phone ? 800 : 0); await A.evaluate(() => document.querySelector('#cExp').click());
+    await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); return A; };
+  const got = async A => [await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); return [[...p.sel], p.set, p.mkt, p.tf]; }), await A.evaluate(() => document.querySelector('#bSetL').textContent), (await ls(A, 'sr_binds')).map(x => x.set), await A.evaluate(() => document.querySelector('#bSetBtn .bs-dot').classList.contains('hidden'))];
+  for (const phone of [false, true]) { const A = await open({}, phone); eq(await got(A), [[['bb', 'vol', 'rsi'], 'ch', 'spot', '4h'], 'Канал', ['ch', 'ch', 'ch', 'ch'], true], 'a newcomer' + (phone ? ' on a phone' : ''));
+    await until(A, () => document.querySelector('.bside').dataset.tab === 'why' && document.querySelector('#bSideWhy').textContent.length > 60, null, 'the panel «Разбор»');
+    // the first book indicator, from the window: its part of the engine loads then, the chart draws on
+    await A.evaluate(() => document.querySelector('#bInd [data-tog=dom]').click()); await until(A, async () => { const m = await import('/app/chart-pane.js'), p = m.act(), n = p.geo; return p.on('dom') && !!p.drawBook && p.rc > 0 && !!n; }, null, 'the book turned on'); eq((await got(A))[3], false, 'the set is marked as changed'); }
+  // the channel's prices on the scale come on with it, unless the switch was touched before
+  const chp = async A => [await A.evaluate(async () => (await import('/app/chart-pane.js')).K.chPrices()), (await ls(A, 'sr_settings'))?.chp];
+  eq(await chp(await open({})), [true, true], 'the prices of the channel'); eq(await chp(await open({ sr_settings: { chp: false } })), [false, false], 'switched off before');
+  const was = ['dom', 'imb', 'heat', 'walls', 'bubbles', 'vol', 'delta', 'bb'];
+  let A = await open({ sr_bind: was, sr_bvol: true, sr_v4mv: true }); eq((await got(A)).slice(0, 2), [[was, null, 'spot', '4h'], 'свой'], 'the choice made before stays'); eq(await A.evaluate(() => document.querySelector('.bside').dataset.tab), 'coins', 'its panel too'); ok(!(await chp(A))[0], 'and no prices of the channel');
+  A = await open({ sr_bind: [], sr_bvol: true, sr_v4mv: true }); eq((await got(A))[0].slice(0, 2), [[], null], 'only candles stay only candles');
+});
+// the futures' mark price (owner 28.12): off at first, a switch in «Вид», kept over a reload; none on spot, none when the stream went silent
+scenario('mark-price', async () => {
+  const ctx = await context(fakeServer(), { sr_bind: ['bb', 'vol'], sr_bvol: true, sr_v4mv: true });
+  await ctx.route(/^https:\/\/fapi\.binance\.com\//, r => { const u = new URL(r.request().url()); return /klines$/.test(u.pathname) ? r.fulfill({ json: Array.from({ length: 400 }, (_, i) => { const t = Math.floor(Date.now() / 36e5) * 36e5 - (399 - i) * 36e5; return [t, '100', '102', '98', String(100 + i % 2), '10', t + 36e5 - 1, '1000', 5, '5', '500', '0']; }) }) : /premiumIndex/.test(u.pathname) ? r.fallback() : json(r, []); });
+  await ctx.addInitScript(() => { const P = CanvasRenderingContext2D.prototype, c = P.clearRect, f = P.fillText; window.__tx = []; P.clearRect = function (...a) { if (this.canvas.classList.contains('bcv')) window.__tx = []; return c.apply(this, a); }; P.fillText = function (t, ...a) { if (this.canvas.classList.contains('bcv')) window.__tx.push(String(t)); return f.call(this, t, ...a); }; });
+  const A = await tab(ctx), open = async () => { await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await click(A, '#cExp'); await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); };
+  const fut = () => A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.mkt = 'fut'; p.tf = '1h'; await p.restart(); }), at = (p, ago = 0) => A.evaluate(async ([p, ago]) => { const q = (await import('/app/chart-pane.js')).act(); q.onMsg({ stream: 'btcusdt@markPrice@1s', data: { r: '0.0001', T: Date.now() + 36e5, p: String(p) } }); q.fund.at -= ago; q.dirty = true; await new Promise(r => setTimeout(r, 300)); return window.__tx.filter(t => /марк\./.test(t)).map(t => t.replace(/\s/g, '')); }, [p, ago]);
+  await open(); await fut(); eq(await at(100.5), [], 'off at first');
+  await click(A, '#bLookBtn'); await click(A, '#bPop [data-mark=mark]'); eq(await ls(A, 'sr_bmark'), true, 'stored');
+  let s = await at(100.5); ok(s.length === 1 && /^марк\.100[.,]5/.test(s[0]), 'on the scale: ' + s); s = await at(150); ok(/^↑марк\.150/.test(s[0]), 'above the screen — with an arrow: ' + s);
+  eq(await at(100.5, 20e3), [], 'the stream is silent: no old price');
+  await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.mkt = 'spot'; await p.restart(); }); eq(await at(100.5), [], 'none on spot');
+  await A.reload(); await open(); await fut(); eq((await at(100.5)).length, 1, 'kept over a reload'); await click(A, '#bLookBtn'); await click(A, '#bPop [data-mark=mark]'); eq(await at(100.5), [], 'switched off');
+});
+// more than two lower panes (owner 28.12, the mock-up's variant A): the last three opened are open, two on a phone, the rest are lines;
+// a caption folds and opens, the buttons move and take off, a held caption is dragged; all of it is kept over a reload
+for (const phone of [false, true]) scenario('low-panes' + (phone ? '-phone' : ''), async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}, UID1, phone), A = await tab(ctx);
+  const LOW = ['delta', 'cvd', 'trades', 'rsi'], open = async () => {
+    if (phone) await A.evaluate(() => { location.hash = '#coin/BTC'; }); await until(A, () => !!document.querySelector('#cpx .cpx-ch') && !!document.querySelector('#cExp'), null, 'the card'); await A.waitForTimeout(phone ? 800 : 0); await A.evaluate(() => document.querySelector('#cExp').click());
+    await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); await A.waitForTimeout(500); };
+  const at = () => A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(), c = p.cv.getBoundingClientRect(); let y = c.y + p.geo.pH; const o = {all:[], open:[], y:{}, x:c.x, w:c.width, price:p.geo.pH / c.height};
+    for (const q of p.panesNow) { o.y[q.id] = y + q.h / 2; y += q.h; if (q.id !== 'vol') { o.all.push(q.id); if (!q.fold) o.open.push(q.id); } }
+    o.heads = [...document.querySelectorAll('.lowh>div')].map(e => e.dataset.low); o.exp = [...document.querySelectorAll('.lowh>div')].filter(e => e.firstChild.getAttribute('aria-expanded') === 'true').map(e => e.dataset.low); return o; });
+  const see = async (all, open, m) => { const s = await at(); eq([s.all, s.open], [all, open], m); eq([s.heads, s.exp], [all, open], m + ': the captions'); ok(s.price > 0.4, m + ': room for the price ' + s.price.toFixed(2)); return s; };
+  const press = async (id, k = 'fold') => { await A.evaluate(([id, k]) => document.querySelector(`.lowh [data-low="${id}"] [data-lp=${k}]`).click(), [id, k]); await A.waitForTimeout(250); };
+  await open(); await A.evaluate(async () => (await import('/beta.js')).setInd(['vol']));
+  await A.evaluate(async L => { const m = await import('/app/chart-pane.js'), b = await import('/beta.js'); for (const x of L) m.sel.delete(x); for (const x of L) await b.setInd([x]); }, LOW); await A.waitForTimeout(300);
+  const last = n => LOW.slice(-n), N = phone ? 2 : 3;
+  let s = await see(LOW, last(N), 'four chosen');
+  // a real press on the caption: a finger or the mouse
+  const tapAt = async id => { s = await at(); const b = await A.evaluate(id => { const r = document.querySelector(`.lowh [data-low="${id}"] .lp-t`).getBoundingClientRect(); return [r.x + 20, r.y + r.height / 2]; }, id); await (phone ? A.touchscreen.tap(...b) : A.mouse.click(...b)); await A.waitForTimeout(250); };
+  await tapAt('delta'); await see(LOW, phone ? ['delta', 'rsi'] : ['delta', 'trades', 'rsi'], 'delta opened, the one opened first folds');
+  await tapAt('rsi'); await see(LOW, phone ? ['delta'] : ['delta', 'trades'], 'rsi folded, nothing opens by itself');
+  if (phone) {
+    // held and dragged up over two panes; a short swipe over a caption does nothing
+    s = await at(); const drag = (id, y1, hold) => A.evaluate(async ([id, y1, hold]) => { const b = document.querySelector(`.lowh [data-low="${id}"] .lp-t`), r = b.getBoundingClientRect(), y0 = r.y + r.height / 2, w = n => new Promise(q => setTimeout(q, n));
+      const ev = (t, y) => b.dispatchEvent(new PointerEvent(t, { pointerId: 1, isPrimary: true, bubbles: true, cancelable: true, clientX: r.x + 20, clientY: y, pointerType: 'touch' })); b.setPointerCapture = () => {};
+      ev('pointerdown', y0); await w(hold); for (let i = 1; i <= 12; i++) { ev('pointermove', y0 + (y1 - y0) * i / 12); await w(50); } ev('pointerup', y1); b.click(); await w(250); }, [id, y1, hold]);
+    await drag('rsi', s.y.cvd - 8, 50); await see(LOW, ['delta'], 'a swipe');
+    await drag('rsi', s.y.cvd - 8, 450); await see(['delta', 'rsi', 'cvd', 'trades'], ['delta'], 'dragged');
+  } else {
+    s = await at(); await A.mouse.move(s.x + 500, s.y.rsi); await A.waitForTimeout(300); const B = A.locator('.lowh [data-low=rsi] [data-lp=up]');
+    await B.click(); await A.waitForTimeout(250); await see(['delta', 'cvd', 'rsi', 'trades'], ['delta', 'trades'], 'up'); await press('rsi', 'up'); await see(['delta', 'rsi', 'cvd', 'trades'], ['delta', 'trades'], 'up again');
+    ok(await A.evaluate(() => document.querySelector('.lowh [data-low=delta] [data-lp=up]').disabled && document.querySelector('.lowh [data-low=trades] [data-lp=down]').disabled), 'the ends can go no further');
+    // the crosshair and the wheel go on over a caption; a drawing tool passes through it
+    const c = await A.evaluate(() => { const r = document.querySelector('.lowh [data-low=delta] .lp-t').getBoundingClientRect(); return [r.x + 25, r.y + 8]; }); await A.mouse.move(...c); await A.waitForTimeout(200);
+    ok(await A.evaluate(async () => (await import('/app/chart-pane.js')).act().hoverI != null), 'the crosshair over a caption');
+    const span = () => A.evaluate(async () => (await import('/app/chart-pane.js')).act().geo.bw), w0 = await span(); await A.mouse.wheel(0, -300); await A.waitForTimeout(400); ok(await span() !== w0, 'the wheel over a caption');
+    await A.keyboard.press('l'); await A.waitForTimeout(200); eq(await A.evaluate(([x, y]) => document.elementFromPoint(x, y).tagName, c), 'CANVAS', 'a tool over a caption'); await A.keyboard.press('Escape');
+    // a folded pane has no edge to pull
+    s = await at(); ok(!await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(), r = p.cv.getBoundingClientRect(); let y = p.geo.pH; for (const q of p.panesNow) { if (q.id === 'cvd') return p.edgeAt({ clientX: r.x + 400, clientY: r.y + y }); y += q.h; } }), 'no edge on a line');
+  }
+  // kept over a reload, then taken off
+  const was = await at(); eq((await ls(A, 'sr_binds'))[0].ind.filter(x => LOW.includes(x)), ['delta', 'rsi', 'cvd', 'trades'], 'the order is stored');
+  await A.reload(); await A.waitForTimeout(500); if (!await A.evaluate(() => !!document.querySelector('#bPanes .bcv')?.offsetWidth)) await open(); await until(A, () => document.querySelectorAll('.lowh>div').length === 4, null, 'the panes after a reload'); await see(was.all, was.open, 'after a reload');
+  await press('rsi', 'off'); await see(['delta', 'cvd', 'trades'], was.open, 'taken off'); ok(!(await ls(A, 'sr_binds'))[0].ind.includes('rsi'), 'off in the store');
+  for (const x of ['delta', 'cvd', 'trades']) await press(x, 'off'); eq((await at()).heads, [], 'no captions left');
+});
 // the lower panes' heights and the book's width by their edges (owner 28.12): kept over a reload, a double click — as usual
 scenario('chart-edges', async () => {
   const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx), open = async () => { if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await click(A, '#cExp');
     await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return document.querySelector('#market').classList.contains('bx') && p?.geo && p.d?.c.length > 200; }, null, 'the full chart');
-    await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.sel.clear(); for (const x of ['vol', 'delta', 'rsi', 'dom']) p.sel.add(x); p.draw(); }); await A.waitForTimeout(500); };
+    await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.sel.clear(); await (await import('/beta.js')).setInd(['vol', 'delta', 'rsi', 'dom']); }); await A.waitForTimeout(500); };
   await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await open();
   // the book beside the chart, not in the side panel
   await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.bookAside = () => false; p.draw(); });
@@ -751,7 +834,7 @@ scenario('range-profile', async () => {
 // the full screen's chart by its board (ChartFull): the candles' number, the last one at the edge, the signal in words, no prices at the
 // channel's borders; the change over 24 hours is one number in the table, the card and the full screen
 scenario('full-draw', async () => {
-  const srv = fakeServer(), ctx = await context(srv, {});
+  const srv = fakeServer(), ctx = await context(srv, { sr_settings: { chp: false } });
   await ctx.addInitScript(() => {
     const P = CanvasRenderingContext2D.prototype, clear = P.clearRect, text = P.fillText; window.__tx = [];
     P.clearRect = function (...a) { if (this.canvas.classList.contains('bcv')) window.__tx = []; return clear.apply(this, a); };
@@ -849,9 +932,9 @@ scenario('full-sets', async () => {
   await click(A, '#bSetBtn'); await click(A, '#bPop [data-setmenu]'); await click(A, '#bPop [data-setdel]'); await A.waitForTimeout(200);
   eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Чужой'], 'свой'], 'deleted, the other one stays');
   await A.evaluate(() => document.querySelector('#toasts .toast .t-act').click()); await A.waitForTimeout(200); eq([(await ls(A, 'sr_bsets')).map(s => s.n), await name(A)], [['Утро', 'Чужой'], 'Утро'], 'brought back from the toast');
-  // three lower panes: the newest two stay
+  // three lower panes: all stay, none leaves the set
   await pick(A, 'ch'); await A.evaluate(async () => { const m = await import('/beta.js'); await m.setInd(['delta']); await m.setInd(['cvd']); });
-  eq((await ls(A, 'sr_binds'))[0].ind.filter(x => ['delta', 'cvd', 'rsi'].includes(x)), ['delta', 'cvd'], 'two lower panes');
+  eq((await ls(A, 'sr_binds'))[0].ind.filter(x => ['delta', 'cvd', 'rsi'].includes(x)), ['rsi', 'delta', 'cvd'], 'three lower panes');
   // a level of one's own: L, a click, undo, redo; the card shows the same one
   await pick(A, 'ch'); await A.keyboard.press('l'); ok(await A.evaluate(() => document.querySelector('#bTools [data-tool=level]').getAttribute('aria-pressed') === 'true'), 'L — own level');
   const at = await A.evaluate(() => { const r = document.querySelector('#bPanes .bpane.on .bcv').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.3]; });
@@ -1898,7 +1981,7 @@ scenario('full-timeframe', async () => {
 // one way to handle every chart (owner 24.12): the coin's card, the full screen and the trade's card answer the same gestures — the wheel at
 // once, the price scale by a drag and by the wheel, then up and down with the chart, A / «авто» / a double click back; the trade's pages older candles
 for (const w of ['card', 'full', 'trade']) scenario('one-chart-' + w, async () => {
-  const ctx = await context(fakeServer(), { sr_jmode: 'shared' }), A = await tab(ctx), cv = { card: '#cv', full: '#bPanes .bcv', trade: '#tcv' }[w], older = [], t0 = Date.now() - 864e5, p0 = PRICE('BTCUSDT');
+  const ctx = await context(fakeServer(), { sr_jmode: 'shared' }); await mouseLog(ctx); const A = await tab(ctx), cv = { card: '#cv', full: '#bPanes .bcv', trade: '#tcv' }[w], older = [], t0 = Date.now() - 864e5, p0 = PRICE('BTCUSDT');
   if (w === 'trade') await ctx.route(/rest\/v1\/trades/, r => json(r, [{ id: 't1', sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: p0, exit: p0 * 1.01, sl: p0 * 0.95, tp: p0 * 1.1, qty: 1, risk: 10, fees: 0.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, topen: t0, tclose: t0 + 36e5 }]));
   await until(A, () => !!window.__sr.chx?.panes()[0]?.geo, null, 'the card\'s chart drew');
   if (w === 'full') { await A.focus('#cv'); await A.keyboard.press('f'); await A.waitForSelector(cv); await A.waitForTimeout(1200); }
@@ -1917,7 +2000,7 @@ for (const w of ['card', 'full', 'trade']) scenario('one-chart-' + w, async () =
   await drag(at(0.4, 0.3), at(0.4, 0.45)); await A.mouse.move(2, 2); await A.waitForTimeout(200); ok(await pic() !== was, 'then the chart goes up and down'); for (let i = 0; i < 6; i++) await drag(at(0.4, 0.1), at(0.4, 0.95));
   ok(await A.evaluate(async w => { const g = w === 'trade' ? null : w === 'card' ? window.__sr.chx.panes()[0].geo : (await import('/app/chart-pane.js')).act().geo; return !g || Math.min(g.mx, g.seen.hi) > Math.max(g.mn, g.seen.lo); }, w), 'the candles can\'t be dragged out of sight');
   await key('a'); eq(await st(), [false, false], 'A — automatic again');
-  await A.mouse.move(...sc(0.4)); await A.mouse.wheel(0, -200); await A.waitForTimeout(250); eq(await st(), [false, true], 'the wheel over the scale');
+  await A.mouse.move(...sc(0.4)); await A.mouse.wheel(0, -200); await A.waitForTimeout(250); { const s = await st(); eq(s, [false, true], 'the wheel over the scale' + (s[0] ? await mouseSaid(A) : '')); }
   await A.mouse.dblclick(...sc(0.4)); await A.waitForTimeout(250); eq(await st(), [false, false], 'a double click on the scale');
   if (w === 'trade') { for (let i = 0; i < 12 && !older.length; i++) await drag(at(0.1, 0.4), at(0.8, 0.4)); ok(older.length > 0, 'older candles are asked for'); ok((await st())[0], '«к последней свече»'); await key('0'); eq(await st(), [false, false], '0 — back at the trade'); }
 });
@@ -2242,7 +2325,7 @@ scenario('phone-chart', async () => {
   const pop = () => A.evaluate(() => !document.querySelector('.bpop').classList.contains('hidden')), draws = () => A.evaluate(() => JSON.stringify(localStorage.getItem('sr_bdraw') || ''));
   // each sheet of the bar opens over the dim; a tap on the dim closes it and neither draws nor picks
   const d0 = await draws();
-  for (const k of ['draw', 'more']) { await A.tap(`#bNav [data-nav=${k}]`); await quiet(A); eq(await pop(), true, k + ': the sheet'); await A.waitForTimeout(400); await tapAt(A, 150, 200); eq([await pop(), await draws() === d0, await cls(A, '#market', 'bx')], [false, true, true], k + ': the dim closes it'); }
+  for (const k of ['draw', 'more']) { await A.tap(`#bNav [data-nav=${k}]`); await quiet(A); eq(await pop(), true, k + ': the sheet'); await A.waitForTimeout(400); await tapAt(A, 150, 150); eq([await pop(), await draws() === d0, await cls(A, '#market', 'bx')], [false, true, true], k + ': the dim closes it'); }
   // the star is the market's favourite
   const f0 = await ls(A, 'sr_favs') || []; await A.tap('#bStar'); await quiet(A); eq((await ls(A, 'sr_favs')).includes('BTCUSDT'), !f0.includes('BTCUSDT'), 'the favourite'); await A.tap('#bStar'); await quiet(A);
   // the coins at the side: a coin from the list changes the chart and closes the list
