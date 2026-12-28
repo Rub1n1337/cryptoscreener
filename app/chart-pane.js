@@ -159,7 +159,8 @@ let panes = [], active = 0, layout = 1, link = true, hoverT = null, tool = null,
 let bookWant = false;
 // v4 Г4, the same for every live chart (beta.js sets them from device keys): the price scale ('' / 'log' / 'pct', sr_bscale), the
 // magnet that puts a drawing's points on the candle's O / H / L / C (sr_bmag), drawings hidden (sr_bdhide: not drawn, not clickable)
-export const prefs = {scale:'', mag:false, hide:false, ctype:'', count:false};   // count: the time to the candle's close beside the price (sr_bcount; off, as on the boards — owner 21.12)
+// size: the lower panes' heights by kind and the book's width, in times of the usual ones (sr_bsize, this device's; owner 28.12)
+export const prefs = {scale:'', mag:false, hide:false, ctype:'', count:false, size:{w:1, h:{}}};   // count: the time to the candle's close beside the price (sr_bcount; off, as on the boards — owner 21.12)
 // the drawings with two points stretched like Fibonacci; trend / ray / rect are v4 Г4 (a 3.x tab skips them and keeps them, §3.4)
 const LINES = ['trend', 'ray', 'rect'], TWO = ['ruler', 'frvp', 'fib', 'raff', ...LINES];
 const act = () => panes[active];
@@ -187,7 +188,7 @@ class Pane {
     $('#bPanes').appendChild(el); this.cv = el.querySelector('canvas');
     el.addEventListener('pointerdown', () => setActive(panes.indexOf(this)), true);
     el.addEventListener('focusin', () => setActive(panes.indexOf(this)));   // Tab to a chart makes it the active one too
-    const cv = this.cv;
+    const cv = this.cv; this.wireEdges(cv);
     cv.addEventListener('mousemove', e => {
       this.hoverI = K.hoverIndex(this.geo, cv, e); this.hoverY = e.clientY - cv.getBoundingClientRect().top; this.hoverX = e.clientX - cv.getBoundingClientRect().left; this.dirty = true; under = this;
       if (!e.buttons) cv.style.cursor = !tool && (this.hitAt(e) || this.hitAt(e, true)) ? 'pointer' : '';
@@ -216,8 +217,9 @@ class Pane {
       let cur = C('domStp'); if (!cur) { const s = this.lastBookStep || this.base; cur = DOM_STEPS.findIndex(x => this.base * x >= s * 0.999) + 1 || DOM_STEPS.length; }
       cfg.domStp = clamp(cur + (e.deltaY > 0 ? 1 : -1), 1, DOM_STEPS.length); applyCfg();
     }, {passive:false, capture:true});
-    cv.addEventListener('mousemove', e => { const ib = this.inBook(e); this.bookY = ib ? e.clientY - cv.getBoundingClientRect().top : null; if (ib && !e.buttons) cv.style.cursor = 'help'; });
-    cv.addEventListener('mouseleave', () => { this.bookY = null; });
+    cv.addEventListener('mousemove', e => { const ib = this.inBook(e); this.bookY = ib ? e.clientY - cv.getBoundingClientRect().top : null; if (ib && !e.buttons) cv.style.cursor = 'help';
+      const ed = e.buttons ? this.edge : this.edgeAt(e); if (ed?.k !== this.edge?.k) this.dirty = true; this.edge = ed; if (ed) this.bookY = null; if (ed && !e.buttons) cv.style.cursor = ed.k === 'book' ? 'ew-resize' : 'ns-resize'; });
+    cv.addEventListener('mouseleave', () => { this.bookY = null; if (!this.sizing) this.edge = null; });
     // a click (not a drag) on a candle opens its footprint details
     cv.addEventListener('mousedown', e => { this.downAt = [e.clientX, e.clientY]; });
     cv.addEventListener('mousemove', e => { if (e.buttons && this.downAt && Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4) this.downAt = null; });   // a drag, even one that came back: no click
@@ -237,6 +239,56 @@ class Pane {
   // the book has its place in the full screen's panel «Стакан» (one chart, the panel open): no column at the price scale then (ChartBook)
   bookAside() { return bookWant && layout === 1 && !!ui.full?.(); }
   inBook(e) { const g = this.geo; if (!g || this.rc <= this.tw) return false; const x = e.clientX - this.cv.getBoundingClientRect().left; return x >= g.W - g.padR + this.tw && x <= g.W - g.padR + this.rc; }
+  // the top edge of a lower pane and the left edge of the book: dragged, they change its height and its width
+  // → {k: the pane's kind or 'book', at: px, h: the pane's height now} or null
+  edgeAt(e, r = 4) {
+    const g = this.geo; if (!g || tool || !ui.full?.()) return null;
+    const b = this.cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (x < 0 || x > g.W) return null;
+    let y0 = g.pH; for (const p of this.panesNow || []) { if (Math.abs(y - y0) <= r) return {k:p.id, at:y0, h:p.h}; y0 += p.h; }
+    const xb = g.W - g.padR; return this.on('dom') && this.rc > 0 && y >= g.T0 && y < g.pH && Math.abs(x - xb) <= r ? {k:'book', at:xb} : null;
+  }
+  // d: px the edge has gone since the press (up and to the left — bigger). z: {k, h, w, d0: the panes at the press}
+  resize(z, d) {
+    const S = prefs.size, H = this.cv.clientHeight;
+    if (z.k === 'book') S.w = clamp(z.w + d, 36, Math.max(36, this.cv.clientWidth * .45 - this.tw - this.aw)) / this.bookW0;
+    else {
+      // on a low chart the panes are pressed together by default: from the first pull each keeps the height it has
+      for (const p of z.d0) S.h[p.id] = p.h / p.usual;
+      const rest = z.d0.reduce((a, p) => a + (p.id === z.k ? 0 : p.h), 0), me = z.d0.find(p => p.id === z.k);
+      S.h[z.k] = clamp(z.h + d, 34, Math.max(34, H * .7 - rest)) / me.usual;
+    }
+    redrawAll();
+  }
+  sizeBack(k) { if (k === 'book') prefs.size.w = 1; else prefs.size.h = {}; this.saveSize(); redrawAll(); }
+  saveSize() { const {w, h} = prefs.size, r = v => +v.toFixed(3); K.save('sr_bsize', {w:r(w), h:Object.fromEntries(Object.entries(h).map(([k, v]) => [k, r(v)]))}); }
+  wireEdges(cv) {
+    let z = null, tapAt = 0, tapK = '';
+    const take = (e, r) => { const ed = this.edgeAt(e, r); return ed && {k:ed.k, x:e.clientX, y:e.clientY, h:ed.h, w:this.rc - this.tw - this.aw, d0:(this.panesNow || []).map(p => ({...p})), moved:false}; };
+    const go = e => { const d = z.k === 'book' ? z.x - e.clientX : z.y - e.clientY; if (!z.moved && Math.abs(d) < 3) return; z.moved = true; this.resize(z, d); };
+    const end = () => { if (z?.moved) this.saveSize(); z = null; this.sizing = false; this.edge = null; this.dirty = true; };
+    // before attachZoom and the drawings: a press on an edge is neither a drag of the chart nor a click on a candle
+    cv.addEventListener('mousedown', e => { if (e.button || !(z = take(e, 4))) return; this.sizing = true; this.downAt = null; e.preventDefault(); e.stopImmediatePropagation(); cv.focus({preventScroll:true, focusVisible:false}); });
+    window.addEventListener('mousemove', e => { if (z && !z.touch) { if (!e.buttons) end(); else go(e); } });
+    window.addEventListener('mouseup', () => { if (z && !z.touch) end(); });
+    cv.addEventListener('dblclick', e => { const ed = this.edgeAt(e); if (!ed) return; e.preventDefault(); e.stopImmediatePropagation(); this.sizeBack(ed.k); });
+    cv.addEventListener('touchstart', e => {
+      if (z?.touch) end();
+      if (e.touches.length !== 1 || !(z = take(e.touches[0], 9))) return;
+      z.touch = true; this.sizing = true; this.edge = {k:z.k}; this.dirty = true; e.stopImmediatePropagation();
+    }, {passive:true});
+    cv.addEventListener('touchmove', e => { if (!z?.touch) return; e.preventDefault(); e.stopImmediatePropagation(); go(e.touches[0]); }, {passive:false});
+    for (const n of ['touchend', 'touchcancel']) cv.addEventListener(n, e => {
+      if (!z?.touch) return; const {k, moved} = z, now = e.timeStamp; end(); this.edge = null;
+      if (moved || n === 'touchcancel') { tapAt = 0; return; }
+      if (tapK === k && now - tapAt < 350) { e.preventDefault(); tapAt = 0; this.sizeBack(k); } else { tapAt = now; tapK = k; }
+    });
+  }
+  // the edge under the mouse, or being dragged: a brighter line says it can be taken
+  drawEdge(g, G) {
+    const k = this.edge?.k; if (!k) return; g.fillStyle = K.PC.mute;
+    if (k === 'book') { if (this.rc) g.fillRect(G.W - G.padR - 1, G.T0, 2, G.pH - G.T0); return; }
+    let y = G.pH; for (const p of this.panesNow || []) { if (p.id === k) { g.fillRect(0, y - 1, G.W, 2); return; } y += p.h; }
+  }
   inScale(e) { const g = this.geo; if (!g) return false; const x = e.clientX - this.cv.getBoundingClientRect().left; return x > g.W - g.padR + this.rc && x < g.W; }
   setY(r) {
     if (r && !(r.mx > r.mn)) return;
@@ -659,7 +711,10 @@ class Pane {
     const aside = this.bookAside();
     this.tw = aside ? 0 : this.on('tape') ? (cw < 400 ? 32 : cw < 520 ? 44 : 72) : 0; this.aw = this.on('act') && this.on('dom') ? (cw < 400 ? 16 : 24) : 0;
     if (aside) this.aw = 0;
-    this.rc = aside ? 0 : this.tw + this.aw + (this.on('dom') ? (full && PHONE.matches ? 62 : cw < 400 ? 40 : cw < 520 ? 52 : 68) : this.on('imb') ? 34 : 0);
+    this.bookW0 = full && PHONE.matches ? 62 : cw < 400 ? 40 : cw < 520 ? 52 : 68;
+    const bookW = full && prefs.size.w !== 1 ? Math.round(clamp(this.bookW0 * prefs.size.w, 36, Math.max(36, cw * .45 - this.tw - this.aw))) : this.bookW0;
+    this.rc = aside ? 0 : this.tw + this.aw + (this.on('dom') ? bookW : this.on('imb') ? 34 : 0);
+    this.panesNow = stack && stack.map(p => ({id:p.id, h:p.h, usual:p.usual}));
     this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:full && layout > 1 || PHONE.matches || LOW.matches ? 10 : full ? 66 : 44, sub, vol:this.on('vol'), lower:!!sub || this.on('rsi'), stack, noTip:true,
       ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), ...(PHONE.matches ? {gut:48, size:10, ax:18} : LOW.matches ? {ax:18} : null), grid:layout > 1, rsiIn:layout < 2 && !PHONE.matches, card:{...boardColors(), op:0.6}, sig:layout < 2 && this.on('bb') && this.mkt === 'spot' ? sigMark(d, K.sig?.(this.sym, this.tf), true) : null} : null,
       priceCol:full ? PC.price : d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:prefs.count ? this.countdown() : '', fitPrice:!full || !this.on('bb') || bandFar(d, r, lo, hi), thin:true,
@@ -685,6 +740,7 @@ class Pane {
         for (const x of dr) if (LINES.includes(x.type)) this.drawShape(g, G, x);
         if (this.rc > this.tw) this.drawBook(g, G);
         if (this.on('tape') && !aside) this.drawTape(g, G);
+        this.drawEdge(g, G);
         this.drawLevels(g, G, lv);
         for (const x of pos) this.drawPosLabel(g, G, x, pos.length > 1);
         const nums = this.on('fp') && this.drawFootprint(g, G);
@@ -760,14 +816,16 @@ class Pane {
   // Full screen, one chart: the boards' heights — volume 64, RSI 84, a lower pane alone 110; they never take more than 45 % of the chart
   stack(full) {
     const d = this.d, sg = a => i => sUsd(a[i]), coin = K.base(this.sym), vb = C('oiUnit') && d.oiN, low = [
-      this.on('delta') && {kind:'bars', name:'Дельта объёма', at:i => sUsd(d.delta[i]) + (d.qv[i] ? ` · ${pctOf(d.delta[i], d.qv[i])} объёма` : ''), label:!full ? 'Дельта объёма, $' : layout > 1 || PHONE.matches || LOW.matches ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {kind:'line', at:sg(d.cvd), label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
-      this.on('trades') && {kind:'bars', label:'Сделок в свече', values:d.nt, fmt:v => fmtUsd(v).replace('$', '')},
-      this.on('oi') && this.mkt === 'fut' && d.oi && {kind:'line', name:'Открытый интерес', label:vb ? 'Открытый интерес, ' + coin : full ? 'Открытый интерес' : 'Открытый интерес, $', values:vb || d.oi, fmt:vb ? fmtQty : fmtUsd,
-        at:i => vb ? `${fmtQty(d.oiN[i])} ${coin} · $${fmtUsd(d.oi[i])}` : `$${fmtUsd(d.oi[i])} · ${fmtQty(d.oiN[i])} ${coin}`}, this.on('rsi') && {kind:'rsi', label:'RSI 14', at:i => d.R[i].toFixed(1)}].filter(Boolean).slice(0, 2);
+      this.on('delta') && {id:'delta', kind:'bars', name:'Дельта объёма', at:i => sUsd(d.delta[i]) + (d.qv[i] ? ` · ${pctOf(d.delta[i], d.qv[i])} объёма` : ''), label:!full ? 'Дельта объёма, $' : layout > 1 || PHONE.matches || LOW.matches ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {id:'cvd', kind:'line', at:sg(d.cvd), label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
+      this.on('trades') && {id:'trades', kind:'bars', label:'Сделок в свече', values:d.nt, fmt:v => fmtUsd(v).replace('$', '')},
+      this.on('oi') && this.mkt === 'fut' && d.oi && {id:'oi', kind:'line', name:'Открытый интерес', label:vb ? 'Открытый интерес, ' + coin : full ? 'Открытый интерес' : 'Открытый интерес, $', values:vb || d.oi, fmt:vb ? fmtQty : fmtUsd,
+        at:i => vb ? `${fmtQty(d.oiN[i])} ${coin} · $${fmtUsd(d.oi[i])}` : `$${fmtUsd(d.oi[i])} · ${fmtQty(d.oiN[i])} ${coin}`}, this.on('rsi') && {id:'rsi', kind:'rsi', label:'RSI 14', at:i => d.R[i].toFixed(1)}].filter(Boolean).slice(0, 2);
     if (!full && low.length < 2) return null;
     const n = d.v.length, vs = d.v.slice(Math.max(0, n - 21), n - 1), avg = vs.reduce((a, b) => a + b, 0) / (vs.length || 1), vol = this.on('vol');
-    const P = [...(vol ? [{kind:'vol', h:64, name:'Объём', fmt:fmtQty, at:i => `$${fmtUsd(d.qv[i])} · ${fmtQty(d.v[i])} ${coin}`, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
-    const sum = P.reduce((a, p) => a + p.h, 0), k = Math.min(1, this.cv.clientHeight * 0.45 / (sum || 1));
+    const P = [...(vol ? [{id:'vol', kind:'vol', h:64, name:'Объём', fmt:fmtQty, at:i => `$${fmtUsd(d.qv[i])} · ${fmtQty(d.v[i])} ${coin}`, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
+    // heights set by hand: the panes together may take up to 70 %
+    const S = prefs.size.h, own = full && P.some(p => S[p.id]); for (const p of P) { p.usual = p.h; if (own) p.h *= S[p.id] || 1; }
+    const sum = P.reduce((a, p) => a + p.h, 0), k = Math.min(1, this.cv.clientHeight * (own ? 0.7 : 0.45) / (sum || 1));
     for (const p of P) p.h = Math.max(34, Math.round(p.h * k));
     return P;
   }

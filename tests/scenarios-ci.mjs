@@ -573,6 +573,29 @@ scenario('chart-hands', async () => {
   // the card's own chart is moved by the same hand
   await key('f')(); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'F: back to the card');
 });
+// the lower panes' heights and the book's width by their edges (owner 28.12): kept over a reload, a double click — as usual
+scenario('chart-edges', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx), open = async () => { if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await click(A, '#cExp');
+    await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return document.querySelector('#market').classList.contains('bx') && p?.geo && p.d?.c.length > 200; }, null, 'the full chart');
+    await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.sel.clear(); for (const x of ['vol', 'delta', 'rsi', 'dom']) p.sel.add(x); p.draw(); }); await A.waitForTimeout(500); };
+  await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await open();
+  // the book beside the chart, not in the side panel
+  await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.bookAside = () => false; p.draw(); });
+  const at = () => A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), g = p.geo, c = p.cv.getBoundingClientRect(), v = m.K.viewRange(p.d.c.length, p.d.N - 1, p.view, p.defSpan(), p.flush()); let y = c.y + g.pH; const top = {}, h = {};
+    for (const q of p.panesNow) { top[q.id] = y; h[q.id] = q.h; y += q.h; } return { top, h, H: c.height, price: g.pH, rc: p.rc, book: c.x + g.W - g.padR, w: c.width, x: c.x + 300, y: c.y + g.pH / 2, span: v.span, end: v.endOff, own: !!p.yr, cur: p.cv.style.cursor, saved: localStorage.sr_bsize }; });
+  const drag = async (x, y, x1, y1) => { await A.mouse.move(x, y); await A.mouse.down(); await A.mouse.move((x + x1) / 2, (y + y1) / 2); await A.mouse.move(x1, y1); await A.mouse.up(); await A.waitForTimeout(250); }, near = (a, b, d = 2) => Math.abs(a - b) <= d;
+  const z = await at(); eq([Object.keys(z.h), !!z.rc], [['vol', 'delta', 'rsi'], true], 'three panes and the book');
+  await A.mouse.move(z.x, z.top.delta); await A.waitForTimeout(100); eq((await at()).cur, 'ns-resize', 'the cursor at a pane'); await A.mouse.move(z.book, z.y); await A.waitForTimeout(100); eq((await at()).cur, 'ew-resize', 'at the book');
+  await drag(z.x, z.top.delta, z.x, z.top.delta - 60); let s = await at(); ok(near(s.h.delta, z.h.delta + 60) && near(s.h.vol, z.h.vol) && near(s.h.rsi, z.h.rsi) && near(s.price, z.price - 60) && near(s.span, z.span, .01) && near(s.end, z.end, .01) && !s.own, 'one pane higher: ' + JSON.stringify([z, s]));
+  await drag(z.x, s.top.rsi, z.x, s.top.rsi + 400); s = await at(); ok(s.h.rsi === 34 && near(s.h.delta, z.h.delta + 60), 'no lower than a line of text: ' + JSON.stringify(s.h));
+  await drag(z.x, s.top.vol, z.x, s.top.vol - 900); s = await at(); ok(s.price > s.H * 0.25, 'the price keeps its place: ' + s.price + ' of ' + s.H);
+  const y = s.y; await drag(z.book, y, z.book - 80, y); s = await at(); ok(near(s.rc, z.rc + 80) && near(s.span, z.span, .01) && !s.own, `the book wider: ${z.rc} → ${s.rc}`); await drag(s.book, y, s.book - 1200, y); s = await at(); ok(s.rc <= s.w * 0.45 + 1, 'no more than its share: ' + s.rc);
+  await drag(s.book, y, s.book + 2000, y); ok((await at()).rc >= 36, 'and not to nothing'); { const b = (await at()).book; await drag(b, y, b - 60, y); }; const k = await at();
+  await A.reload(); await ready(A); await open(); await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.bookAside = () => false; p.draw(); }); s = await at(); ok(near(s.h.vol, k.h.vol) && near(s.h.rsi, k.h.rsi) && near(s.rc, k.rc), 'kept over a reload: ' + JSON.stringify([k, s]));
+  await A.mouse.dblclick(z.x, s.top.delta); await A.waitForTimeout(250); await A.mouse.dblclick((await at()).book, y); await A.waitForTimeout(250); s = await at(); eq([s.h, s.rc, s.saved], [z.h, z.rc, '{"w":1,"h":{}}'], 'a double click: as usual');
+  // a tool is chosen: the press draws
+  await A.focus('#bPanes .bcv'); await A.keyboard.press('r'); await A.mouse.move(z.x, z.top.delta + 1); await A.waitForTimeout(100); ok(!/resize/.test((await at()).cur), 'with a tool the edge is not taken');
+});
 // the defaults (owner 28.12 «Поставить»): VWAP's start fits the candle, the notice of a new wall fits the coin; one's own choice stays
 scenario('ind-defaults', async () => {
   const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp');
