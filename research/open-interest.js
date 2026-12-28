@@ -18,7 +18,7 @@ const S3 = 'https://s3-ap-northeast-1.amazonaws.com/data.binance.vision', ROOT =
 export const PM = 0.05, TOP = 50;   // |price change over 24 h| from which a bar is an event; the honest top by 24 h spot turnover
 
 // every futures symbol the archive has (names only)
-async function archive() {
+export async function archive() {
   const f = join(DATA, 'oi-symbols.json');
   if (existsSync(f)) return new Set(JSON.parse(readFileSync(f, 'utf8')));
   const out = [];
@@ -72,7 +72,7 @@ export function rowsOf(csv) {   // [[time ms, open interest in coins]…], by th
 }
 const packOf = y => join(DATA, `oi-${y}.jsonl`);
 async function* lines(y) { if (existsSync(packOf(y))) for await (const l of createInterface({ input: createReadStream(packOf(y)) })) if (l.endsWith('}')) yield JSON.parse(l); }
-async function load(y) {
+export async function load(y) {
   const have = new Set(); for await (const r of lines(y)) have.add(r.k);
   const todo = JSON.parse(readFileSync(join(DATA, `oi-need-${y}.json`), 'utf8')).filter(k => !have.has(k));
   let i = 0, bad = 0, no = 0, buf = [];
@@ -148,7 +148,7 @@ function test() {
   console.log(`examples: ${ok} ok, ${bad} failed`); if (bad) process.exit(1);
 }
 
-async function oiOf(y) {
+export async function oiOf(y) {
   const D = new Map(); let no = 0, n = 0;
   for await (const r of lines(y)) { n++; if (r.no) { no++; continue; } D.set(r.k, rowsOf(unzip(Buffer.from(r.z, 'base64')))); }
   const A = await archive();
@@ -173,7 +173,7 @@ async function run(y) {
 }
 
 // the mean and the 90 % interval of the difference: whole weeks drawn with replacement, both groups from the same weeks
-function boot(a, b, seed = 1, N = 2000) {
+export function boot(a, b, seed = 1, N = 2000) {
   const W = new Map(), wk = t => Math.floor(t / (7 * DAY)), put = (x, o) => { const w = W.get(wk(x.T)) || [0, 0, 0, 0]; w[o] += x.r; w[o + 1]++; W.set(wk(x.T), w); };
   a.forEach(x => put(x, 0)); b.forEach(x => put(x, 2));
   const V = [...W.values()], d = [], m = []; let z = seed; const rnd = () => (z = (z * 48271) % 2147483647) / 2147483647;
