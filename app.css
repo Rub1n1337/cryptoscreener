@@ -4176,6 +4176,17 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 :is(#cpair,#tcvW) .ctools.away .ct-latest{position:absolute;right:calc(var(--sc,64px) + 10px);bottom:calc(var(--pb,28px) + 10px);display:grid;place-items:center;width:32px;height:32px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:var(--s3);color:var(--text);box-shadow:0 0 0 1px var(--line2);backdrop-filter:none;-webkit-backdrop-filter:none}
 :is(#cpair,#tcvW) .ct-latest .i{width:16px;height:16px}
 @media(pointer:coarse){:is(#cpair,#tcvW) .ctools.away .ct-latest{width:40px;height:40px}.cvwrap>.ctools .ct-yauto.show::after{content:"";position:absolute;inset:-18px 0 0}}
+/* the lower panes' captions (Pane.heads; owner 28.12): buttons over the drawing — the words themselves are the chart's */
+.lowh{position:absolute;left:0;top:0;width:100%;height:0;z-index:2}.lowh.off{pointer-events:none}.lowh>div{position:absolute;left:0;right:0;pointer-events:none}
+.lowh button{pointer-events:auto;box-sizing:border-box;min-width:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:var(--faint)}.lowh.off button{pointer-events:none}
+.lowh .lp-t{position:absolute;left:0;top:4px;height:20px;padding-left:7px;display:flex;align-items:flex-start;justify-content:flex-start;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lowh .fold .lp-t{top:1px;height:calc(100% - 1px);align-items:center}.lowh .lp-t .i{width:12px;height:12px;margin-top:-1px;transition:transform var(--dur-1) var(--ease)}.lowh .fold .lp-t .i{margin-top:0;transform:rotate(-90deg)}
+.lowh .lp-c{position:absolute;right:var(--lpr,70px);top:2px;display:flex;gap:2px;padding:1px;border-radius:7px;background:var(--s2);opacity:0;pointer-events:none}
+.lowh .lp-c button{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--mute);pointer-events:none}.lowh .lp-c .i{width:14px;height:14px}.lowh [data-lp=up] .i{transform:rotate(180deg)}
+.lowh .lp-c button:disabled{opacity:.35}.lowh .lp-c:focus-within,.lowh .hov .lp-c{opacity:1}.lowh:not(.off) :is(.lp-c:focus-within,.hov .lp-c) button{pointer-events:auto}
+.lowh button:focus-visible{outline-offset:-2px}
+@media(hover:hover){.lowh .lp-t:hover{color:var(--text)}.lowh .lp-c button:not(:disabled):hover{background:var(--s3);color:var(--text)}}
+@media(pointer:coarse){.lowh .lp-c{display:none}.lowh>div:not(.fold) .lp-t{top:6px;height:min(34px,100% - 6px)}.lowh>div:not(.fold) .lp-t .i{margin-top:-3px}}
 /* ---------- the page's scrollbar (app/scroll.js; owner 23.12) ----------
    On every page (the browser's own is hidden): over the right edge, no width of the layout, under every window (≤ 30). For a
    mouse and a computer's width only. The thumb is caught over the whole 14 px; it is drawn thin and gets wider under the pointer */

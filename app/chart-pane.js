@@ -179,7 +179,7 @@ let bookWant = false;
 // v4 Г4, the same for every live chart (beta.js sets them from device keys): the price scale ('' / 'log' / 'pct', sr_bscale), the
 // magnet that puts a drawing's points on the candle's O / H / L / C (sr_bmag), drawings hidden (sr_bdhide: not drawn, not clickable)
 // size: the lower panes' heights by kind and the book's width, in times of the usual ones (sr_bsize, this device's; owner 28.12)
-export const prefs = {scale:'', mag:false, hide:false, ctype:'', count:false, size:{w:1, h:{}}};   // count: the time to the candle's close beside the price (sr_bcount; off, as on the boards — owner 21.12)
+export const prefs = {scale:'', mag:false, hide:false, ctype:'', count:false, mark:false, size:{w:1, h:{}}};   // count: the time to the candle's close beside the price (sr_bcount; off, as on the boards — owner 21.12); mark: the futures' mark price (sr_bmark; off — owner 28.12)
 // the drawings with two points stretched like Fibonacci; trend / ray / rect are v4 Г4 (a 3.x tab skips them and keeps them, §3.4)
 const LINES = ['trend', 'ray', 'rect'], TWO = ['ruler', 'frvp', 'fib', 'raff', ...LINES];
 const act = () => panes[active];
@@ -199,8 +199,9 @@ class Pane {
         heat:new Map(), heatKey:'', base:0, trades:[], tradeUsd:[], ws:null, wsTimer:null, book:null, dirty:true, req:0, dead:false, cv:conf.cv, el:conf.cv.parentElement});
       return;
     }
+    // low: the lower panes that are open, the one opened last at the end (null — all chosen ones); the rest are folded to a line
     // sel, hid — this chart's indicators and the hidden ones; set — the id of the set they were put by (beta.js SETS / own), or null
-    Object.assign(this, {sel:new Set(conf.ind || []), hid:new Set(conf.hid || []), set:conf.set || null, sym:conf.sym, mkt:conf.mkt === 'fut' ? 'fut' : 'spot', liqs:[], fund:null, oi:null, tf:TFMS[conf.tf] ? conf.tf : '5m', range:conf.range || 0, d:null, view:null, geo:null, hoverI:null, hoverY:null,
+    Object.assign(this, {sel:new Set(conf.ind || []), hid:new Set(conf.hid || []), set:conf.set || null, low:conf.low || null, sym:conf.sym, mkt:conf.mkt === 'fut' ? 'fut' : 'spot', liqs:[], fund:null, oi:null, tf:TFMS[conf.tf] ? conf.tf : '5m', range:conf.range || 0, d:null, view:null, geo:null, hoverI:null, hoverY:null,
       ws:null, wsTimer:null, book:null, heat:new Map(), heatKey:'', heatMs:0, base:0, fine:0, trades:[], tradeUsd:[], dirty:true, req:0, dead:false});
     const el = this.el = document.createElement('div'); el.className = 'bpane';
     el.innerHTML = '<div class="bph"><b></b><span class="tfl"></span><span class="mkl"></span><span class="lg"></span><span class="bpx"></span></div><div class="bchips"></div><div class="bring"></div><div class="cvwrap"><canvas class="bcv" tabindex="0" aria-label="График беты: свечи, стакан и сделки"></canvas></div>';
@@ -263,7 +264,7 @@ class Pane {
   edgeAt(e, r = 4) {
     const g = this.geo; if (!g || tool || !ui.full?.()) return null;
     const b = this.cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (x < 0 || x > g.W) return null;
-    let y0 = g.pH; for (const p of this.panesNow || []) { if (Math.abs(y - y0) <= r) return {k:p.id, at:y0, h:p.h}; y0 += p.h; }
+    let y0 = g.pH; for (const p of this.panesNow || []) { if (!p.fold && Math.abs(y - y0) <= r) return {k:p.id, at:y0, h:p.h}; y0 += p.h; }
     const xb = g.W - g.padR; return this.on('dom') && this.rc > 0 && y >= g.T0 && y < g.pH && Math.abs(x - xb) <= r ? {k:'book', at:xb} : null;
   }
   // d: px the edge has gone since the press (up and to the left — bigger). z: {k, h, w, d0: the panes at the press}
@@ -272,7 +273,7 @@ class Pane {
     if (z.k === 'book') S.w = clamp(z.w + d, 36, Math.max(36, this.cv.clientWidth * .45 - this.tw - this.aw)) / this.bookW0;
     else {
       // on a low chart the panes are pressed together by default: from the first pull each keeps the height it has
-      for (const p of z.d0) S.h[p.id] = p.h / p.usual;
+      for (const p of z.d0) if (!p.fold) S.h[p.id] = p.h / p.usual;
       const rest = z.d0.reduce((a, p) => a + (p.id === z.k ? 0 : p.h), 0), me = z.d0.find(p => p.id === z.k);
       S.h[z.k] = clamp(z.h + d, 34, Math.max(34, H * .7 - rest)) / me.usual;
     }
@@ -304,9 +305,63 @@ class Pane {
   }
   // the edge under the mouse, or being dragged: a brighter line says it can be taken
   drawEdge(g, G) {
+    if (this.dragId) { let y = G.pH; for (const p of this.panesNow || []) { if (p.id === this.dragId) { g.save(); g.globalAlpha = 0.14; g.fillStyle = K.PC.mute; g.fillRect(0, y, G.W, p.h); g.restore(); } y += p.h; } }
     const k = this.edge?.k; if (!k) return; g.fillStyle = K.PC.mute;
     if (k === 'book') { if (this.rc) g.fillRect(G.W - G.padR - 1, G.T0, 2, G.pH - G.T0); return; }
     let y = G.pH; for (const p of this.panesNow || []) { if (p.id === k) { g.fillRect(0, y - 1, G.W, 2); return; } y += p.h; }
+  }
+  // the lower panes' captions as buttons over the drawing (owner 28.12, the mock-up's variant A): a press folds the pane to a line or
+  // opens it, under the mouse — up, down, take off; on a touch screen a held caption is dragged to another place. The page's part of
+  // it (what is kept, the indicators' order) is beta.js: ui.lowFold, ui.lowMove, ui.lowOff
+  heads(stack) {
+    this.swapped = false; const P = (stack || []).filter(p => p.id !== 'vol'), M = this.hd ||= new Map(); if (!P.length && !M.size) return;
+    if (!this.hdBox) { this.hdBox = document.createElement('div'); this.hdBox.className = 'lowh'; this.cv.after(this.hdBox); this.wireHeads(); }
+    const box = this.hdBox, top = this.cv.offsetTop, ph = COARSE.matches; box.classList.toggle('off', !!tool);
+    for (const [id, el] of M) if (!P.some(p => p.id === id)) { el.remove(); M.delete(id); }
+    let y = top + this.geo.pH + (stack || []).filter(p => p.id === 'vol').reduce((a, p) => a + p.h, 0), was = null; const moved = document.activeElement;
+    for (const [i, p] of P.entries()) {
+      let el = M.get(p.id); const n = p.name || p.label;
+      if (!el) {
+        el = document.createElement('div'); el.dataset.low = p.id;
+        el.innerHTML = '<button type="button" class="lp-t" data-lp="fold"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button><span class="lp-c">' + [['up', 'Выше', 'chev'], ['down', 'Ниже', 'chev'], ['off', 'Убрать', 'x']].map(([k, t, ic]) => `<button type="button" data-lp="${k}" title="${t}" aria-label="${t}: ${n}"><svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg></button>`).join('') + '</span>';
+        M.set(p.id, el); box.append(el);
+      }
+      // while a finger holds a caption its place in the page stays: moved, it would lose the finger
+      if (!this.dragId && (was ? was.nextSibling !== el : box.firstChild !== el)) { was ? was.after(el) : box.prepend(el); if (el.contains(moved)) moved.focus({preventScroll:true}); }
+      was = el; const b = el.firstChild, on = !p.fold;
+      const css = `top:${y}px;height:${p.h}px`, w = `${Math.round(Math.max(p.capW || 0, ph ? 88 : 0))}px`, over = this.hoverY != null && this.hoverY >= y - top && this.hoverY < y - top + p.h;
+      if (el.css !== css) el.style.cssText = el.css = css; if (b.w !== w) b.style.width = b.w = w;
+      if (b.on !== on) { b.on = on; b.setAttribute('aria-expanded', on); b.title = on ? 'Свернуть в строку' : 'Раскрыть'; b.setAttribute('aria-label', n); el.classList.toggle('fold', !on); }
+      el.classList.toggle('hov', over); el.querySelector('[data-lp=up]').disabled = !i; el.querySelector('[data-lp=down]').disabled = i === P.length - 1;
+      y += p.h;
+    }
+    box.style.setProperty('--lpr', this.geo.padR + 6 + 'px');
+  }
+  wireHeads() {
+    const box = this.hdBox, cv = this.cv; let t = 0, y0 = 0, held = false;
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-lp]'); if (!b) return; if (held) { held = false; return; }
+      const id = b.closest('[data-low]').dataset.low, k = b.dataset.lp;
+      if (k === 'fold') ui.lowFold(this, id); else if (k === 'off') { ui.lowOff(this, id); cv.focus({preventScroll:true, focusVisible:false}); } else ui.lowMove(this, id, k === 'up' ? -1 : 1);
+    });
+    // the mouse over a caption is still over the chart: the crosshair and the wheel go on
+    box.addEventListener('mousemove', e => { if (!e.buttons) cv.dispatchEvent(new MouseEvent('mousemove', e)); });
+    box.addEventListener('mouseleave', e => { if (e.relatedTarget !== cv) cv.dispatchEvent(new MouseEvent('mouseleave', e)); });
+    box.addEventListener('wheel', e => { e.preventDefault(); cv.dispatchEvent(new WheelEvent('wheel', e)); }, {passive:false});
+    box.addEventListener('contextmenu', e => { if (t || this.dragId) e.preventDefault(); });
+    box.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.lp-t'); held = false; if (!b || e.pointerType === 'mouse' || !e.isPrimary) return;
+      y0 = e.clientY; clearTimeout(t); t = setTimeout(() => { t = 0; held = true; this.dragId = b.parentNode.dataset.low; this.dirty = true; }, 350);
+      b.setPointerCapture?.(e.pointerId);
+    });
+    box.addEventListener('pointermove', e => {
+      if (t && Math.abs(e.clientY - y0) > 8) { clearTimeout(t); t = 0; held = true; }   // a swipe over a caption is no press
+      if (!this.dragId || this.swapped) return;   // swapped: the panes are not drawn in the new order yet
+      const P = (this.panesNow || []).filter(p => p.id !== 'vol'), i = P.findIndex(p => p.id === this.dragId), y = e.clientY - cv.getBoundingClientRect().top; if (i < 0) return;
+      let a = this.geo.pH + (this.panesNow[0].id === 'vol' ? this.panesNow[0].h : 0); const mid = P.map(p => { const m = a + p.h / 2; a += p.h; return m; }), dir = i && y < mid[i - 1] ? -1 : i < P.length - 1 && y > mid[i + 1] ? 1 : 0;
+      if (dir) { this.swapped = true; ui.lowMove(this, this.dragId, dir); }
+    });
+    for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, () => { clearTimeout(t); t = 0; if (this.dragId) { this.dragId = null; this.dirty = true; } });
   }
   inScale(e) { const g = this.geo; if (!g) return false; const x = e.clientX - this.cv.getBoundingClientRect().left; return x > g.W - g.padR + this.rc && x < g.W; }
   setY(r) {
@@ -525,7 +580,7 @@ class Pane {
     this.wsFails = 0; if (++this.nMsg === 50) this.quietN = 0;   // a steady flow again: the next silence counts from the shortest wait
     if (stream.endsWith('@aggTrade')) { this.onTrade(data); return true; }
     if (stream.endsWith('@forceOrder')) { this.onLiq(data.o); return true; }
-    if (stream.includes('@markPrice')) { this.fund = {rate:+data.r, next:+data.T, mark:+data.p}; return true; }
+    if (stream.includes('@markPrice')) { this.fund = {rate:+data.r, next:+data.T, mark:+data.p, at:Date.now()}; if (prefs.mark) this.dirty = true; return true; }
     if (stream.includes('@kline_')) { this.onKline(data.k); return true; }
     return false;
   }
@@ -735,7 +790,7 @@ class Pane {
     const wi0 = Math.max(r.s, n - 1 - Math.round((r.to - r.from) * 0.3));   // wall lines only over the recent third: the book column shows them in full
     const levels = this.on('walls') ? W.map(w => ({v:w.price, i0:wi0, noTag:cw0 < 420 && this.on('dom'), col:w.side === 'ask' ? PC.up : PC.lo, tag:!labels ? '' : narrow ? fmtUsd(w.usd) : `стена ${fmtUsd(w.usd)}`})) : [];
     const noBand = Array(n).fill(NaN), B = this.on('bb') ? d.B : {up:noBand, lo:noBand, mid:noBand, z:noBand};
-    // the lower panes: up to two (the picker keeps two, ui.LOWER); one is drawn the old way, two — as a stack
+    // the lower panes: one is drawn the old way outside the full chart, more — as a stack
     const sub = this.on('delta') ? {label:'Дельта объёма, $', values:d.delta, kind:'bars', fmt:fmtUsd} : this.on('cvd') ? {label:'CVD, $', values:d.cvd, kind:'line', fmt:fmtUsd} : this.on('trades') ? {label:'Сделок в свече', values:d.nt, kind:'bars', fmt:v => fmtUsd(v).replace('$', '')}
       : this.on('oi') && this.mkt === 'fut' && d.oi ? {label:'Открытый интерес, $', values:d.oi, kind:'line', fmt:fmtUsd}
       : null;   // RSI, or nothing at all (the price then takes the room)
@@ -751,7 +806,9 @@ class Pane {
     const lv = lvOf(this.sym), pos = K.positions?.(this.sym) || [];
     this.wantFine(r, dr);
     this.prof = null;   // the visible part's volume profile, counted once a drawing (visProfile)
-    const tags = [...pos.flatMap(({p}) => [[p.tp, 'тейк ', PC.lo], [p.entry, 'вход ', boardColors().text], [p.sl, 'стоп ', PC.up]].map(([v, w, col]) => ({v, text:(labels && !narrow ? w : '') + axPx(v), col, pin:v !== p.entry}))), ...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
+    // the mark price: only while the stream says it — an old one would lie
+    const mk = prefs.mark && this.mkt === 'fut' && this.fund?.mark > 0 && Date.now() - this.fund.at < 15e3 ? this.fund.mark : NaN;
+    const tags = [...(isFinite(mk) ? [{v:mk, text:(narrow ? 'м ' : 'марк. ') + axPx(mk), col:PC.mute, pin:true}] : []), ...pos.flatMap(({p}) => [[p.tp, 'тейк ', PC.lo], [p.entry, 'вход ', boardColors().text], [p.sl, 'стоп ', PC.up]].map(([v, w, col]) => ({v, text:(labels && !narrow ? w : '') + axPx(v), col, pin:v !== p.entry}))), ...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + axPx(a.arr[e]), col:PC.vwap, pin:true})),
       ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + axPx(vv[e]), col:PC.vwap, pin:true}] : []),
       ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + axPx(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
@@ -763,7 +820,7 @@ class Pane {
     this.bookW0 = full && PHONE.matches ? 62 : cw < 400 ? 40 : cw < 520 ? 52 : 68;
     const bookW = full && prefs.size.w !== 1 ? Math.round(clamp(this.bookW0 * prefs.size.w, 36, Math.max(36, cw * .45 - this.tw - this.aw))) : this.bookW0;
     this.rc = aside ? 0 : this.tw + this.aw + (this.on('dom') ? bookW : this.on('imb') ? 34 : 0);
-    this.panesNow = stack && stack.map(p => ({id:p.id, h:p.h, usual:p.usual}));
+    this.panesNow = stack && stack.map(p => ({id:p.id, h:p.h, usual:p.usual, fold:p.fold}));
     this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:full && layout > 1 || PHONE.matches || LOW.matches ? 10 : full ? 66 : 44, sub, vol:this.on('vol'), lower:!!sub || this.on('rsi'), stack, noTip:true,
       ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), ...(PHONE.matches ? {gut:48, size:10, ax:18} : LOW.matches ? {ax:18} : null), grid:layout > 1, rsiIn:layout < 2 && !PHONE.matches, card:{...boardColors(), op:0.6}, sig:layout < 2 && this.on('bb') && this.mkt === 'spot' ? sigMark(d, K.sig?.(this.sym, this.tf), true) : null} : null,
       priceCol:full ? PC.price : d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:prefs.count ? this.countdown() : '', fitPrice:!full || !this.on('bb') || bandFar(d, r, lo, hi), thin:true,
@@ -778,6 +835,7 @@ class Pane {
           drawLine(g, G, d.vwap, PC.vwap, [], d.vwapNew, 2);
           for (let m = 1; m <= C('vwapBand'); m++) for (const sg of [1, -1]) drawLine(g, G, d.vwap.map((v, i) => v + sg * m * d.vwapSd[i]), PC.vwap + (m === 1 ? '80' : '4d'), [2, 3], d.vwapNew);
         }
+        if (mk >= G.mn && mk <= G.mx) { const y = G.Y(mk); g.save(); g.strokeStyle = PC.label; g.lineWidth = 1; g.setLineDash([8, 5]); g.beginPath(); g.moveTo(G.padL, y); g.lineTo(G.W - G.padR, y); g.stroke(); g.restore(); }
         if (vv) drawLine(g, G, vv, PC.vwap, [5, 4], null, 1.6);
         for (const a of av) this.drawAvwap(g, G, a);
         if (this.on('dpoc')) drawStep(g, G, d.dpoc, PC.vp);
@@ -799,13 +857,14 @@ class Pane {
         if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);
-        else if (!mirror && !tool && hI != null && hY != null) this.hoverTip(g, G, hI, hY, {vv, av, dr, walls:W, wi0});
+        else if (!mirror && !tool && hI != null && hY != null) this.hoverTip(g, G, hI, hY, {vv, av, dr, walls:W, wi0, mk});
         // the heatmap only has what was collected while the tab was open: said on the left, off the signal's label; a wide full screen says it in the footer
         if (labels && this.on('heat') && this.heatMs < 15 * 6e4 && !(full && !PHONE.matches && !LOW.matches && this.state() === 'live')) {
           const m = Math.floor(this.heatMs / 6e4), st = this.state(), t = st === 'live' ? `карта копится · ${m} мин` : STATE_SHORT[st];
           g.font = '11px system-ui'; g.textBaseline = 'middle'; g.fillStyle = PC.mute; g.fillText(t, G.padL + 8, G.T0 + 8);
         }
       }});
+    if (full) this.heads(stack);
     this.zs?.sync();
     const last = K.fp(d.c[n - 1]); if (last !== this.lastTx) { this.lastTx = last; this.el.querySelector('.bpx').textContent = last; }
     if (this.scShown !== prefs.scale) {   // the scale's buttons under this chart show the scale in use
@@ -825,12 +884,13 @@ class Pane {
   }
   // what is under the mouse, in words and numbers: a trade, a liquidation, a cluster, a line, a wall, a row of the profile, a cell of a
   // heatmap (the lower panes say theirs in their labels). A few rows by the cursor, the smallest things first
-  hoverTip(g, G, i, y, {vv, av, dr, walls, wi0}) {
+  hoverTip(g, G, i, y, {vv, av, dr, walls, wi0, mk}) {
     const d = this.d, PC = K.PC, x = this.hoverX, R = []; if (y < G.T0 || y > G.pH || x == null) return;
     const hit = this.tips.filter(t => t.at(x, y)).pop(); if (hit) R.push(hit.say());
     const onPlot = i >= G.s && i <= G.e && x <= G.W - G.padR;
     if (onPlot) {
       const line = (name, v) => { if (isFinite(v) && Math.abs(G.Y(v) - y) <= 5) R.push(`${name}: ${axPx(v)}`); };
+      line('Цена маркировки', mk);
       if (this.on('vwap')) { line('VWAP сессии', d.vwap[i]); for (let m = 1; m <= C('vwapBand'); m++) for (const s of [1, -1]) line(`VWAP сессии ${s > 0 ? '+' : '−'}${m}σ`, d.vwap[i] + s * m * d.vwapSd[i]); }
       if (vv) line('VWAP видимой части', vv[i]);
       for (const a of av) line('VWAP от точки', a.arr[i]);
@@ -862,23 +922,29 @@ class Pane {
     return {v, lo:V.lo + a * V.sz, hi:V.lo + b * V.sz};
   }
   // the panes under the price for renderChart's o.stack, or null — the old way (the card and a phone with one lower pane at most).
-  // Full screen, one chart: the boards' heights — volume 64, RSI 84, a lower pane alone 110; they never take more than 45 % of the chart
+  // Open at once are the last three opened (two on a phone), the others are folded to a line; where even that leaves the price less
+  // than half of the chart, fewer. Full screen, one chart: the boards' heights — volume 64, RSI 84, a lower pane alone 110; they never take more than 45 % of the chart
   stack(full) {
     const d = this.d, sg = a => i => sUsd(a[i]), coin = K.base(this.sym), vb = C('oiUnit') && d.oiN, low = [
       this.on('delta') && {id:'delta', kind:'bars', name:'Дельта объёма', at:i => sUsd(d.delta[i]) + (d.qv[i] ? ` · ${pctOf(d.delta[i], d.qv[i])} объёма` : ''), label:!full ? 'Дельта объёма, $' : layout > 1 || PHONE.matches || LOW.matches ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {id:'cvd', kind:'line', at:sg(d.cvd), label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
       this.on('trades') && {id:'trades', kind:'bars', label:'Сделок в свече', values:d.nt, fmt:v => fmtUsd(v).replace('$', '')},
       this.on('oi') && this.mkt === 'fut' && d.oi && {id:'oi', kind:'line', name:'Открытый интерес', label:vb ? 'Открытый интерес, ' + coin : full ? 'Открытый интерес' : 'Открытый интерес, $', values:vb || d.oi, fmt:vb ? fmtQty : fmtUsd,
         at:i => vb ? `${fmtQty(d.oiN[i])} ${coin} · $${fmtUsd(d.oi[i])}` : `$${fmtUsd(d.oi[i])} · ${fmtQty(d.oiN[i])} ${coin}`}, 
-      this.on('funding') && this.mkt === 'fut' && d.funding && {id:'funding', kind:'bars', name:'Фандинг', label:full && layout < 2 && !PHONE.matches && !LOW.matches ? 'Фандинг, % · выше нуля платят лонги, ниже — шорты' : 'Фандинг, %', values:d.funding, fmt:v => fPct(v), at:i => `${fPct(d.funding[i])}% · ${d.funding.say[i]}`},
-      this.on('longs') && this.mkt === 'fut' && d.longs && {id:'longs', kind:'line', name:'Аккаунты', label:'Лонги, % аккаунтов', values:d.longs, fmt:v => v.toFixed(1) + '%', at:i => `лонги ${d.longs[i].toFixed(1)}% · шорты ${(100 - d.longs[i]).toFixed(1)}%`},
-      this.on('rsi') && {id:'rsi', kind:'rsi', label:'RSI 14', at:i => d.R[i].toFixed(1)}].filter(Boolean).slice(0, 2);
+      this.on('funding') && this.mkt === 'fut' && d.funding && {id:'funding', kind:'bars', name:'Фандинг', label:full && layout < 2 && !PHONE.matches && !LOW.matches ? 'Фандинг, % · выше нуля платят лонги, ниже — шорты' : 'Фандинг, %', values:d.funding, fmt:v => fPct(v), brief:v => fPct(v) + '%', at:i => `${fPct(d.funding[i])}% · ${d.funding.say[i]}`},
+      this.on('longs') && this.mkt === 'fut' && d.longs && {id:'longs', kind:'line', name:'Лонги и шорты', label:'Лонги, % аккаунтов', values:d.longs, fmt:v => v.toFixed(1) + '%', at:i => `лонги ${d.longs[i].toFixed(1)}% · шорты ${(100 - d.longs[i]).toFixed(1)}%`},
+      this.on('rsi') && {id:'rsi', kind:'rsi', label:'RSI 14', at:i => d.R[i].toFixed(1)}].filter(Boolean);
     if (!full && low.length < 2) return null;
+    const ord = [...this.sel]; low.sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id));   // one under another as they were chosen or moved
     const n = d.v.length, vs = d.v.slice(Math.max(0, n - 21), n - 1), avg = vs.reduce((a, b) => a + b, 0) / (vs.length || 1), vol = this.on('vol');
-    const P = [...(vol ? [{id:'vol', kind:'vol', h:64, name:'Объём', fmt:fmtQty, at:i => `$${fmtUsd(d.qv[i])} · ${fmtQty(d.v[i])} ${coin}`, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
+    const P = [...(vol ? [{id:'vol', kind:'vol', h:64, name:'Объём', fmt:fmtQty, at:i => `$${fmtUsd(d.qv[i])} · ${fmtQty(d.v[i])} ${coin}`, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, pad:full ? 16 : 0, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
+    const H = this.cv.clientHeight, many = low.length > 2, row = COARSE.matches ? H > 420 ? 40 : 28 : H > 420 ? 28 : 22, part = many ? 0.5 : 0.45;
+    let open = (this.low || low.map(x => x.id)).filter(x => low.some(y => y.id === x)).slice(PHONE.matches || LOW.matches ? -2 : -3);
+    if (many) while (open.length > 1 && (vol ? 44 : 0) + open.length * 44 + (low.length - open.length) * row > H * part) open.shift();
+    this.lowNow = open;
     // heights set by hand: the panes together may take up to 70 %
-    const S = prefs.size.h, own = full && P.some(p => S[p.id]); for (const p of P) { p.usual = p.h; if (own) p.h *= S[p.id] || 1; }
-    const sum = P.reduce((a, p) => a + p.h, 0), k = Math.min(1, this.cv.clientHeight * (own ? 0.7 : 0.45) / (sum || 1));
-    for (const p of P) p.h = Math.max(34, Math.round(p.h * k));
+    const S = prefs.size.h, own = full && P.some(p => S[p.id]); for (const p of P) { p.usual = p.h; p.fold = p.id !== 'vol' && !open.includes(p.id); if (own) p.h *= S[p.id] || 1; }
+    const O = P.filter(p => !p.fold), rows = (P.length - O.length) * row, sum = O.reduce((a, p) => a + p.h, 0), k = Math.min(1, Math.max(0, H * (own ? 0.7 : part) - rows) / (sum || 1));
+    for (const p of P) p.h = p.fold ? row : Math.max(34, Math.round(p.h * k));
     return P;
   }
   // a bot's open position on this coin, as on the trade's card: from the entry to the candle of now what it could win and lose, and
