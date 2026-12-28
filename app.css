@@ -44,9 +44,9 @@
   --topbg:rgba(10,11,13,calc(1 - .18*var(--g)));--navbg:rgba(10,11,13,calc(1 - .06*var(--g)));--backdrop:rgba(10,11,13,.84);--veil:rgba(10,11,13,.45);--dim:rgba(5,6,8,.6);--dim-soft:rgba(5,6,8,.35);--dimv:rgba(10,11,13,.72);--gl-top-btn:rgba(255,255,255,.09);--ring:rgba(255,255,255,.05);
   --hover:#414448;--row-line:#1c1d20;--sel:#272416;--canvas:#0e0f11;   /* selected row: a gold tint, as in the light theme */
   --intro:linear-gradient(135deg,#1c1912,#131517);--intro-line:#403723;
-  --glow:rgba(242,179,61,calc(.07*var(--g)));--logo-glow:0 0 0 1px rgba(242,179,61,calc(.4*var(--g))),0 8px 30px -10px rgba(242,179,61,calc(.5*var(--g)));   /* gold light behind the logo */
+  --glow:rgba(242,179,61,calc(.07*var(--g)));   /* gold light behind the logo */
   /* the mark itself, the same in both themes (an app icon keeps its colours): ruby band, gold price with a bright turn,
-     emerald band, on a graphite glass tile */
+     emerald band. In the header it stands without the tile (owner 29.12); the tile is for the sign-in card and the tab's icon */
   --logo-tile:#1a1b1e;--logo-hi:#dc5465;--logo-gold:#f3a44a;--logo-shine:#f8d376;--logo-lo:#49b67f;
   --logo-sheen:rgba(255,255,255,.1);--logo-rim:rgba(255,255,255,.07);
   /* glass (Lovable's smoky graphite with a cool edge; their oklch / color-mix values baked to rgba, so a browser without them
@@ -94,7 +94,7 @@
   --topbg:rgba(246,246,244,calc(1 - .15*var(--g)));--navbg:rgba(255,255,255,calc(1 - .06*var(--g)));--backdrop:rgba(246,246,244,.88);--veil:rgba(246,246,244,.45);--dim:rgba(20,22,26,.3);--dim-soft:rgba(20,22,26,.14);--dimv:var(--dim);--gl-top-btn:rgba(10,11,13,.06);--ring:rgba(15,23,42,.06);
   --hover:#b9c1ce;--row-line:#edf0f4;--sel:#fff6dc;--canvas:#ffffff;
   --intro:linear-gradient(135deg,#fffaf0,#f6f8fc);--intro-line:#ecdcb4;
-  --glow:rgba(245,183,10,calc(.1*var(--g)));--logo-glow:0 0 0 1px rgba(194,138,0,calc(.35*var(--g))),0 8px 24px -10px rgba(194,138,0,calc(.45*var(--g)));
+  --glow:rgba(245,183,10,calc(.1*var(--g)));
   /* pearl glass */
   --glass-fill:rgba(245,252,252,calc(1 - .09*var(--g)));--glass-edge:rgba(255,255,255,calc(.95*var(--g)));--glass-shine:rgba(255,255,255,calc(.52*var(--g)));--glass-shade:rgba(49,59,59,calc(.1*var(--g)));
   --glass-pearl:rgba(255,255,255,calc(.72*var(--g)));--glass-cool:rgba(133,188,188,calc(.09*var(--g)));--glass-rim:rgba(92,131,131,calc(.25*var(--g)));--glass-warm:rgba(228,200,146,calc(.11*var(--g)));
@@ -182,8 +182,8 @@
     linear-gradient(160deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06)) border-box;
   --gl-in-s1:rgba(10,11,13,.03);--gl-in-s2:rgba(10,11,13,.05);--gl-in-s3:rgba(10,11,13,.08);--gl-in-ln:rgba(10,11,13,.07);--gl-in-ln2:rgba(10,11,13,.13)}
 :root[data-glass="0"]{--gl-blur-win:0px;--gl-blur-head:0px;--gl-blur-phone:0px;--gl-sat-win:100%;--gl-sat-head:100%;--gl-sat-phone:100%;--gl-win:var(--s3);--gl-rim:none}
-/* the logo is flat with the glass off: sheen, rim and glow only in «Мягко» and «Стекло» */
-:root[data-glass="0"]{--logo-sheen:transparent;--logo-rim:transparent;--logo-glow:none}
+/* the logo is flat with the glass off: sheen and rim only in «Мягко» and «Стекло» */
+:root[data-glass="0"]{--logo-sheen:transparent;--logo-rim:transparent}
 /* text in windows (dark): --faint one step lighter, the windows sit on --s3-like fills; the same on a selected or hovered table
    row (gold --sel / --s2 under #7D828A is 4.0–4.2 : 1) */
 :root:not([data-theme=light]) :is(.dlgbox,.mbox,.cmdbox,.evp,.toast,tr.sel,.tab.on){--faint:var(--ft,#8B9098)}@media(hover:hover){:root:not([data-theme=light]) tr.row:hover{--faint:var(--ft,#8B9098)}}
@@ -242,7 +242,6 @@ svg.i.go-i.go-i{width:14px;height:14px;margin:-2px 0 -2px 4px;vertical-align:-.1
 /* the gold light from the top-left corner (Lovable v1): one still layer under everything; panels stay opaque, so it shows on
    the page around them and in the frosted header, which carries the same patch */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--glow-bg)}
-.brand svg{border-radius:var(--r-s);box-shadow:var(--logo-glow)}
 .topin{max-width:1500px;margin:0 auto;padding:0 16px;height:58px;display:flex;align-items:center;gap:18px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:500;font-size:var(--fs-15);white-space:nowrap}
 @media (pointer:coarse){.brand{min-width:36px;min-height:36px}}   /* the logo alone on a phone was a 28 px target */
