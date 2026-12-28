@@ -3,7 +3,7 @@
 // markers, liquidations. Loaded by loadLive() in app/chart-pane.js with the first indicator that needs it; install() puts these
 // methods on Pane. Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
-import {glide} from './core.js';
+import {glide, isPhone} from './core.js';
 import {K, C, act, panes, labels, loopOn, clamp, fl, fmtUsd, fmtQty, niceNum, niceStep, rest, TFMS, TFL, BOOK_STEPS, DOM_STEPS, QUIET_SHOW, STATE_SHORT,
   WS, WSF_PUB, WSF_MKT, setActive, openPop, head} from './chart-pane.js';
 
@@ -352,7 +352,7 @@ class Live {
       if (wide) { g.strokeStyle = (d.c[i] >= d.o[i] ? PC.lo : PC.up) + 'aa'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 1, G.Y(d.h[i])); g.lineTo(x0 + 1, G.Y(d.l[i])); g.stroke(); }   // the candle as a bar at the table's edge
     }
     g.textAlign = 'left'; g.restore();
-    if (!wide) hint('футпринт: приблизьте график, чтобы увидеть цифры');
+    if (!wide && !isPhone()) hint('футпринт: приблизьте график, чтобы увидеть цифры');   // a phone has no width for the figures even at the closest zoom
     return wide;   // the numbers are on the screen
   }
   // history and the far book from our server, when it follows this coin

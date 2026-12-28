@@ -27,6 +27,7 @@ import * as JOURNAL from './journal.js';   // wave 5
 import {SHOWN} from './trades.js';
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
+import * as POS from './pos-live.js';
 import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
   tgSettings, setLevelMode, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, marketLeave, coinBt, labelOf, pxHtml} from './market.js';
@@ -57,7 +58,8 @@ BOT.start({S:() => S, cache:() => cache, cacheTag:() => cacheTag, chart:() => ch
   rescanNow() { clearTimeout(scanTimer); scan(); }});
 
 // ---------- journal, trade card: app/journal.js (wave 5); their listeners start here ----------
-JOURNAL.start({J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot, loadErr:() => loadErr(),
+POS.start({page:() => page});   // the open positions' numbers, once a second
+JOURNAL.start({onChart:(...a) => MK.onChart(...a), nearSig:() => MK.nearSig(), openCoin:s => openCoin(s), J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot, loadErr:() => loadErr(),
   renderServer:() => renderServer(), profSet:p => profSet(p), activeProfile:() => activeProfile(), sharedNoEdge:() => sharedNoEdge(), sharedIdle:() => sharedIdle(),
   sharedProf:() => sharedProf(), profPlain:p => profPlain(p), profSummary:p => profSummary(p), liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(),
   openPnl:p => openPnl(p), toBacktest:() => { if (SJ) profToBacktest(sharedProf(), 'общий бот'); }, compsHtml:(...a) => compsHtml(...a), chartTop:() => chartTop()});
@@ -804,5 +806,5 @@ setInterval(checkUpdate, 3 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 window.__sr = {get rows() { return rows; }, get J() { return J; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
 // the toolkit the Beta module (beta.js) builds on — the same chart, zoom, data and helpers as the rest of the site
-window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, iconIn:MOTION.iconIn, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), chan:set => MK.chan(set), setLevels:(sym, L) => MK.setLv(L, sym),
+window.__sr.kit = {openPos:x => openTrade(x.closed ? 'closed' : 'open', x.p.id, null, x.who === 'общий' ? 'shared' : 'mine'), renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, iconIn:MOTION.iconIn, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, positions:MK.positionsOf, get cardTf() { return S.tf; }, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), chan:set => MK.chan(set), setLevels:(sym, L) => MK.setLv(L, sym),
   PC, winOpen:CORE.winOpen, grab:CORE.grab, favTgl:sym => MK.favTgl(sym), winClosed:CORE.winClosed, get rows() { return MK.pastAt ? [] : rows; }, get favs() { return favs; }, get cache() { return cache; }};

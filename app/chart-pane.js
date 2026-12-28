@@ -6,7 +6,7 @@
 // The page around the charts (toolbar, windows, the list, chips; «Стакан» and «Развернуть») stays in beta.js: it fills `ui`
 // with its functions and changes the shared state below through put(). Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
-import {lazy, CHAN, axPx} from './core.js';
+import {lazy, CHAN, axPx, noMotion} from './core.js';
 
 let K = null;                       // toolkit from app/main.js, window.__sr.kit (renderChart, attachZoom, api, fp, …)
 const $ = s => document.querySelector(s);
@@ -253,6 +253,8 @@ class Pane {
     const avail = this.d.c.length - this.d.N;
     // «авто» in the full screen: as many candles as on the boards (ChartFull 110 on 1440, ChartBook 90, ChartGrid4 — a candle about 11 px)
     // a phone (ChartPhone): a candle is 6 px
+    // with the clusters on, a candle is 26 px at once: at 6 they are only a line asking to zoom in
+    if (!this.range && ui.full?.() && PHONE.matches && this.on('fp')) return Math.min(avail, Math.max(8, Math.round((this.cv.clientWidth - 48 - (this.on('dom') ? 62 : this.on('imb') ? 34 : 0)) / 26)));
     if (!this.range && ui.full?.() && PHONE.matches) return Math.min(avail, Math.max(20, Math.round((this.cv.clientWidth - 48 - (this.on('dom') ? 62 : this.on('imb') ? 34 : 0)) / 6)));
     if (!this.range && ui.full?.()) return Math.min(avail, Math.max(20, Math.round(layout > 1 ? (this.cv.clientWidth - 64) / 11 : (this.on('dom') ? 90 : 110) * innerWidth / 1440)));
     return this.range ? clamp(Math.round(this.range * 864e5 / TFMS[this.tf]), 20, avail) : Math.min(avail, Math.max(60, Math.round(this.cv.clientWidth / 6)));
@@ -303,7 +305,7 @@ class Pane {
   // a press on the chart: tools take it first; otherwise a finished ruler is cleared and the press pans the chart
   pick(e) {
     if (!tool) {
-      const h = this.hitAt(e); if (h) { const x = e.clientX, y = e.clientY; setTimeout(() => h.obj.type === '_domstep' ? cfgPop('dom', {left:x, bottom:y, top:y}) : objPop(this, h.obj, x, y)); return true; }
+      const h = this.hitAt(e); if (h) { const x = e.clientX, y = e.clientY; setTimeout(() => h.obj.type === 'pos' ? K.openPos(h.obj.x) : h.obj.type === '_domstep' ? cfgPop('dom', {left:x, bottom:y, top:y}) : objPop(this, h.obj, x, y)); return true; }
       if (ruler && !ruler.live) { ruler = null; redrawAll(); }
       return false;
     }
@@ -585,9 +587,9 @@ class Pane {
     else if (hoverT && hoverT.src !== this && link) { hI = hoverT.t >= d.t[0] && hoverT.t < d.t[n - 1] + TFMS[this.tf] ? K.barAt(d.t, hoverT.t) : null; hY = null; mirror = true; }
     // VWAP lines get their value as a tag on the price scale (a text label next to the line collided with the price tags)
     const e = r.e, vv = this.on('vwapv') ? avwap(d, d.t[r.s]) : null, dr = prefs.hide ? [] : drw(this.sym), av = dr.filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
-    const lv = lvOf(this.sym);
+    const lv = lvOf(this.sym), pos = K.positions?.(this.sym) || [];
     this.prof = null;   // the visible part's volume profile, counted once a drawing (visProfile)
-    const tags = [...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
+    const tags = [...pos.flatMap(({p}) => [[p.tp, 'тейк ', PC.lo], [p.entry, 'вход ', boardColors().text], [p.sl, 'стоп ', PC.up]].map(([v, w, col]) => ({v, text:(labels && !narrow ? w : '') + axPx(v), col, pin:v !== p.entry}))), ...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + axPx(a.arr[e]), col:PC.vwap, pin:true})),
       ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + axPx(vv[e]), col:PC.vwap, pin:true}] : []),
       ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + axPx(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
@@ -603,7 +605,7 @@ class Pane {
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
       under:(g, G) => { const bg = [...this.sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && this.on(x));
-        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp')) this.drawProfile(g, G); },
+        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp')) this.drawProfile(g, G); for (const x of pos) this.drawPosZone(g, G, x); },
       over:(g, G) => {
         if (this.on('vwap')) {
           // v4 (IndicatorRules): the average price in its own colour, told apart by the pattern — the session's solid and thicker,
@@ -623,6 +625,7 @@ class Pane {
         if (this.rc > this.tw) this.drawBook(g, G);
         if (this.on('tape') && !aside) this.drawTape(g, G);
         this.drawLevels(g, G, lv);
+        for (const x of pos) this.drawPosLabel(g, G, x, pos.length > 1);
         if (this.on('heat') && !mirror) this.drawHeatHover(g, G, hI, hY);
         const nums = this.on('fp') && this.drawFootprint(g, G);
         // while the clusters' numbers are readable, the markers and the bubbles go out: the same trades twice (IndicatorRules)
@@ -667,6 +670,46 @@ class Pane {
     const sum = P.reduce((a, p) => a + p.h, 0), k = Math.min(1, this.cv.clientHeight * 0.45 / (sum || 1));
     for (const p of P) p.h = Math.max(34, Math.round(p.h * k));
     return P;
+  }
+  // a bot's open position on this coin, as on the trade's card: from the entry to the candle of now what it could win and lose, and
+  // the three lines, on to the scale fainter; the prices stand on the scale as tags
+  // a position that opens or closes in front of the person: its lines run out from the entry; a take gives one short gold flash
+  posGrow(x) {
+    const now = performance.now(), key = x.p.id + (x.closed ? 'c' : ''); if (this.posSym !== this.sym) { this.posSym = this.sym; this.posAt = now; this.posSeen = new Map(); }
+    if (!this.posSeen.has(key)) this.posSeen.set(key, now - this.posAt < 3000 || noMotion.matches ? -1e9 : now);
+    const k = clamp((now - this.posSeen.get(key)) / 700, 0, 1); if (k < 1) requestAnimationFrame(() => { this.dirty = true; });
+    return 1 - (1 - k) ** 3;
+  }
+  drawPosZone(g, G, x) {
+    const p = x.p, gr = this.posGrow(x), d = this.d, PC = K.PC, x0 = Math.max(G.padL, G.X(K.barAt(d.t, p.time))), full = G.W - G.padR, x1 = x.closed ? G.X(K.barAt(d.t, p.tclose)) : Math.min(G.X(d.t.length - 1), x0 + (full - x0) * gr), end = x.closed ? x1 : x0 + (full - x0) * gr, y = v => G.Y(v);
+    g.save(); g.beginPath(); g.rect(G.padL, G.T0, full - G.padL, G.pH - G.T0); g.clip();
+    if (x1 > x0) { g.globalAlpha = 0.07; for (const [v, c] of [[p.tp, PC.lo], [p.sl, PC.up]]) { g.fillStyle = c; g.fillRect(x0, Math.min(y(p.entry), y(v)), x1 - x0, Math.abs(y(v) - y(p.entry))); } }
+    g.lineWidth = 1;
+    for (const [v, c, dash, a] of [[p.tp, PC.lo, [4, 4], 1], [p.entry, boardColors().text, [], 0.6], [p.sl, PC.up, [4, 4], 1]]) {
+      g.strokeStyle = c; g.setLineDash(dash);
+      for (const [a0, a1, k] of [[x0, x1, 1], [Math.max(x0, x1), end, 0.4]]) if (a1 > a0) { g.globalAlpha = a * k; g.beginPath(); g.moveTo(a0, y(v)); g.lineTo(a1, y(v)); g.stroke(); }
+    }
+    g.restore();
+  }
+  // …and its result now at the entry's line: «SHORT −$3.12 −0.18R». Off the visible prices it stays at the edge with an arrow.
+  // The bot trades spot: on a futures chart the result is by the bot's own last price
+  drawPosLabel(g, G, {p, who, closed}, many) {
+    const d = this.d, PC = K.PC, BC = boardColors(), F = boardFonts(), sg = p.side === 'LONG' ? 1 : -1, px = this.mkt === 'fut' ? p.last ?? p.entry : d.c[d.c.length - 1];
+    const net = closed ? p.pnl : sg * (px - p.entry) * p.qty - (p.entry + px) * p.qty * M.FEE, risk = p.risk || Math.abs(p.entry - p.sl) * p.qty, sgn = v => v > 0 ? '+' : v < 0 ? '−' : '';
+    // a closed trade's stands outside its zone, past the stop: the way it went stays in sight
+    const ys = G.Y(p.sl), y0 = closed && ys > G.T0 + 28 && ys < G.pH - 28 ? ys + sg * 14 : G.Y(p.entry), up = y0 < G.T0, dn = y0 > G.pH, col = net > 0 ? PC.lo : PC.up, small = this.cv.clientWidth < 520;
+    const parts = [[(up ? '↑ ' : dn ? '↓ ' : '') + (many ? who + ' ' : '') + p.side, sg > 0 ? PC.lo : PC.up, F.sans], [K.usd(net), col, F.font], ...(small || !risk ? [] : [[sgn(net) + Math.abs(closed && p.r != null ? p.r : net / risk).toFixed(2) + 'R', col, F.font]]), ...(closed && p.reason ? [[p.reason, BC.mute, F.sans]] : [])];
+    g.save(); g.setLineDash([]); g.textBaseline = 'middle'; g.textAlign = 'left';
+    const ws = parts.map(([t, , f]) => { g.font = '500 11px ' + f; return g.measureText(t).width; }), w = ws.reduce((a, b) => a + b, 0) + (parts.length - 1) * 8 + 16, h = 20;
+    // right of the entry; a fresh position has no room there — left of it, the zone and the last candles stay in sight
+    const xe = G.X(K.barAt(d.t, p.time)), xm = Math.max(G.padL + 6, G.W - G.padR - w - 6), x = clamp(xe + 12 > xm && xe - 12 - w > G.padL ? xe - 12 - w : xe + 12, G.padL + 6, xm);
+    const y = this.place(G, x, clamp(y0, G.T0 + h / 2 + 2, G.pH - h / 2 - 2), w, h);
+    if (!up && !dn && xe >= G.padL && xe <= G.W - G.padR) { const ye = G.Y(p.entry); g.fillStyle = PC.canvas; g.beginPath(); g.arc(xe, ye, 6, 0, 7); g.fill(); g.fillStyle = BC.text; g.beginPath(); g.arc(xe, ye, 4, 0, 7); g.fill(); }
+    if (closed) { const xo = G.X(K.barAt(d.t, p.tclose)), yo = G.Y(p.exit); if (xo >= G.padL && xo <= G.W - G.padR && yo >= G.T0 && yo <= G.pH) { g.fillStyle = PC.canvas; g.beginPath(); g.arc(xo, yo, 6, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(xo, yo, 4, 0, 7); g.fill(); } }
+    this.hits.push({x0:x, x1:x + w, y0:y - h / 2 - 4, y1:y + h / 2 + 4, obj:{type:'pos', x:{p, who, closed}}});
+    g.beginPath(); g.roundRect(x, y - h / 2, w, h, 6); g.fillStyle = PC.canvas; g.fill(); g.fillStyle = col + '1f'; g.fill(); g.strokeStyle = col + '66'; g.lineWidth = 1; g.stroke();
+    let tx = x + 8; parts.forEach(([t, c, f], i) => { g.font = '500 11px ' + f; g.fillStyle = c; g.fillText(t, tx, y + 0.5); tx += ws[i] + 8; });
+    g.restore();
   }
   // the user's own levels: the line and the tag are renderChart's; here the label at the line, which is also the place to press (not the
   // whole line: it crosses the chart, and a drag that starts on it must pan)

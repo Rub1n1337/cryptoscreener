@@ -734,6 +734,26 @@ html[data-sec=learn]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as
 .tc-main{min-width:0;display:flex;flex-direction:column;gap:10px}
 .tc-cap,.tc-lg{font-size:var(--fs-12);line-height:16px;color:var(--faint)}
 #tcvW{flex:1 1 auto;min-height:240px;border-radius:var(--r);background:var(--s1);overflow:hidden}#tcv{position:absolute;inset:0;width:100%;height:100%}
+.tc-top{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}.tc-top .tc-cap{flex:1 1 220px;min-width:0}.tc-acts{display:flex;gap:6px;flex-wrap:wrap}
+.tc-acts button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;background:var(--s2);font-size:var(--fs-13)}.tc-acts .i{width:14px;height:14px}.tc-acts [aria-pressed=true]{color:var(--acc)}
+.tc-cap1{margin:10px 0 0;font-size:var(--fs-12);line-height:1.5;color:var(--faint)}
+/* messages stand over the coin card's buttons, not on them */
+@media(min-width:701px){html:not(.bx) body[data-pg=market] #toasts{bottom:84px}}
+/* an empty journal: the coins nearest to a signal */
+.nil-n{display:flex;flex-direction:column;align-self:stretch;margin-top:8px;padding-top:14px;border-top:1px solid var(--line)}.nil-n>span{font-size:var(--fs-12);color:var(--faint);margin-bottom:4px}
+.nil-n button:not(#_){display:flex;align-items:center;gap:8px;width:100%;height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;text-align:left;font-size:var(--fs-14);color:var(--text)}.nil .nil-n:not(#_) b{font-size:var(--fs-14)}.nil .nil-n:not(#_)>button:not(#_){margin:0}.nil-n i,.nil-n em{font-style:normal;font-size:var(--fs-13)}.nil-n em{margin-left:auto;color:var(--mute)}.nil-n button .go-i{color:var(--faint)}
+/* «Поделиться»: the vertical frame and what to do with it */
+.shw{width:min(680px,100%)}.shw-b{display:flex;gap:20px;align-items:flex-start}#shwC{display:block;width:calc(min(66vh,620px)*9/16);height:auto;aspect-ratio:9/16;border-radius:var(--r-l);border:1px solid var(--line2);flex:none}
+.shw-s{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}.shw-s button{height:44px;display:flex;align-items:center;justify-content:center;gap:8px}.shw-s p{margin:0;font-size:var(--fs-13);line-height:1.45;min-height:3em}
+.shw-l{display:flex;align-items:center;gap:10px;min-height:44px;font-size:var(--fs-14)}
+html.bx:not(#_) .modal{z-index:59}#shw:not(#_){z-index:60}   /* opened over the full chart */
+@media(max-width:700px){.shw .mhead{position:relative;padding-right:60px}#shwX{position:absolute;right:16px;bottom:10px}.shw-b{flex-direction:column;align-items:stretch}#shwC{width:min(100%,calc((100dvh - 330px)*9/16));min-width:180px;margin:0 auto}}
+/* a phone: the trade's three buttons in one row under a finger's height */
+@media(max-width:700px){.tc-acts{width:100%}.tc-acts button{flex:1 1 0;min-width:0;height:44px;justify-content:center;padding:0 6px}}
+/* the coin's card: the open position first, the signal one quiet line under it */
+.csig-p{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;margin:-4px 0;padding:0;border:0;background:none;text-align:left;font-size:var(--fs-14)}.csig-p .csig-s{flex:1;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.csig-p b{font-weight:500}
+.csig-p .i{flex:none;color:var(--faint)}.csig-p .tag.loc{background:var(--lo-tint);color:var(--lo-t)}.csig-p .tag.upc{background:var(--up-tint);color:var(--up-t)}
+.csig-h.csig-q{height:auto;padding-top:10px;border-top:1px solid var(--line)}.csig-q .csig-s{margin:0;font-size:var(--fs-12)}
 .tc-lg{display:flex;flex-wrap:wrap;gap:4px 16px}.tc-lg em{font-style:normal;margin-left:auto}.tc-lg>span{display:inline-flex;align-items:center;gap:5px}
 .tc-lg .dot{width:6px;height:6px;border-radius:50%;background:var(--text)}.tc-lg .dot.pos{background:var(--lo)}.tc-lg .dot.neg{background:var(--up)}.tc-lg .dsh{width:16px;border-top:1px dashed currentColor}
 #mwhy{padding-top:12px;border-top:1px solid var(--line);font-size:var(--fs-13)}#mwhy h4{margin:0 0 10px;font-size:var(--fs-13);line-height:16px;font-weight:500}
@@ -743,6 +763,7 @@ html[data-sec=learn]:not(#_){scrollbar-width:none;scrollbar-gutter:auto}   /* as
 .tw-m{padding:12px 14px;border-radius:var(--r);background:var(--s1);line-height:1.5;color:var(--mute)}.tw-n{margin-top:10px;font-size:var(--fs-12);line-height:1.5;color:var(--faint)}
 .thero-k,.thero-s,.tpath-l{font-size:var(--fs-12);line-height:16px;color:var(--faint)}.thero-s{font-variant-numeric:normal}.thero-s b{font:400 var(--fs-12)/1 var(--mono);color:var(--mute)}
 .thero-v{display:flex;align-items:baseline;gap:10px;margin:8px 0}.thero-v b{font-size:var(--fs-32);font-weight:400;line-height:1;letter-spacing:-.01em}.thero-v span{font:400 var(--fs-14)/1 var(--mono);letter-spacing:0}
+.thero-k [data-v=st]{float:right;margin-left:8px}
 .tpath{margin-top:16px}.tpath-bar{position:relative;height:6px;border-radius:var(--r-pill);background:var(--s1)}
 .tpath-bar i{position:absolute;top:0;bottom:0;border-radius:var(--r-pill);background:var(--mid);opacity:.55}.tpath-bar i.pos{background:var(--lo)}.tpath-bar i.neg{background:var(--up)}
 .tpath-bar b{position:absolute;top:-3px;height:12px}.tpath-bar b.te{width:2px;background:var(--text)}.tpath-bar b.tc{width:12px;margin-left:-6px;border-radius:50%;background:var(--text)}.tpath-bar b.tc.pos{background:var(--lo)}.tpath-bar b.tc.neg{background:var(--up)}
@@ -2307,6 +2328,7 @@ button.tcal-d{border:0;color:var(--text);font:inherit;cursor:pointer;align-items
    tests/canvas-map/journal.json) ---------- */
 /* every width */
 .hero .cents{font-size:.6em;color:var(--mute);letter-spacing:-.02em}
+#journal .hopen{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:var(--fs-13);line-height:17px;color:var(--mute)}#journal .hopen .num{font:400 var(--fs-13)/17px var(--mono)}#journal .hopen b.num{color:var(--text)}
 #journal .hchg{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mute)}#journal .hchg .num{color:var(--text)}#journal .hchg .num.pos{color:var(--lo)}
 .hne b{font-size:var(--fs-15);font-weight:500;display:block;margin-bottom:4px}.hne p{margin:0}.hne .num{font-size:.93em}
 .hne-go{all:unset;cursor:pointer;color:var(--text);text-decoration:underline;text-underline-offset:3px;margin-top:8px}
@@ -4235,3 +4257,4 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 #market.past #tb .gauge i{background:var(--mid)!important}
 #market.past #c1r,#radWin.past #radSvg{opacity:.45}#market.past #cards .card .v{color:var(--mute)}
 #market.past .mk-s{min-height:3em;min-height:2lh}@media(max-width:359.98px){#market.past .mk-s{min-height:4.5em;min-height:3lh}}   /* the place of the full sentence, as under the placeholders: the table must not move when it comes */
+@media(max-width:359.98px){.tc-acts button{gap:4px;padding:0 2px;white-space:nowrap;font-size:var(--fs-12)}.tc-acts .i{width:12px;height:12px}}   /* three buttons in one row at 320 */

@@ -86,6 +86,8 @@ const KEYS = {
   sr_chtf:'device',
   // Г4: the live charts' price scale (log / %), the drawings' magnet and hidden drawings — how this screen is looked at, like sr_bhide
   sr_bscale:'device', sr_bctype:'device', sr_bmag:'device', sr_bdhide:'device',
+  // the full screen's own timeframe and the card's at that moment, {tf, card} (expandOb in app/market.js)
+  sr_btf:'device',
   // this browser's notification permission and sound, the intro, caches, the charts' server override
   sr_ntf:'device', sr_sound:'device', sr_intro:'device', sr_pool:'device', sr_bsrv:'device',
   // the market of the last visit, shown until the first scan ends (app/market.js pastShow)

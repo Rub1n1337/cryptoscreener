@@ -1597,6 +1597,98 @@ scenario('trade-card-load', async () => {
   await A.click('#bhero [data-act=off]'); await until(A, () => /паузе/.test(document.querySelector('#jclosed .nil').textContent) && !document.querySelector('[data-nil=server]'), null, 'paused: said, no server button');
 });
 
+// an open position lives in its card (owner 24.12): the price stream moves the result, the bar and the time, without a stream the bot's own
+// price does; the bot closes it under the open card — the card becomes the closed trade's and its stream ends. The journal's top counts
+// the open result; the full screen draws the position and keeps its own timeframe (1m — the card has none) until the card's is changed
+scenario('live-trade', async () => {
+  const p = pos('p-1', 'BTCUSDT'), e = p.entry; Object.assign(p, { tp: e * 1.02, sl: e * 0.99, risk: 1, tfms: 144e5, snap: null });
+  const ctx = await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [p], closed: [], on: false } });
+  await ctx.addInitScript(() => {
+    window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 1; (window.__ws ||= []).push(this); } send() {} close() { this.readyState = 3; this.onclose?.(); } };
+    window.__px = c => { for (const w of window.__ws) if (w.readyState === 1 && /@kline_4h$/.test(w.url)) w.onmessage?.({ data: JSON.stringify({ stream: 'btcusdt@kline_4h', data: { k: { t: Math.floor(Date.now() / 144e5) * 144e5, o: c, h: c, l: c, c, v: 1, x: false } } }) }); };
+  });
+  const A = await tab(ctx); await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jopen tr.row');
+  ok(/С открытыми \$9\s999\.\d\d−\$0\.\d\d/.test(await A.textContent('.hopen')), 'the top counts the open result: ' + await A.textContent('.hopen'));
+  const socks = () => A.evaluate(() => window.__ws.filter(w => w.readyState === 1).length);
+  await A.click('#jopen tr.row'); await until(A, () => !document.querySelector('#tcvW').matches('.err,.first'), null, 'the chart');
+  const v = k => A.textContent(`#modal [data-v=${k}]`), usd = x => (x > 0 ? '+$' : '−$') + Math.abs(x).toFixed(2);
+  await until(A, () => /раз в минуту/.test(document.querySelector('#modal [data-v=st]').textContent), null, 'no prices yet: said');
+  for (const k of [1.01, 0.995]) {
+    const net = await A.evaluate(([c, e, q]) => { window.__px(c); return (c - e) * q - (c + e) * q * window.__sr.M.FEE; }, [e * k, e, p.qty]);
+    await until(A, t => document.querySelector('#modal [data-v=net]').textContent === t, usd(net), 'the result follows the price ' + k);
+    eq(await A.evaluate(() => [document.querySelector('#modal [data-v=net]').className, parseFloat(document.querySelector('.tpath-bar .tc').style.left)]), k > 1 ? ['pos', 66.7] : ['neg', 16.7], 'its colour and the bar');
+  }
+  await until(A, () => /вживую/.test(document.querySelector('#modal [data-v=st]').textContent), null, 'live: said');
+  await A.evaluate(c => window.__px(c), e * 1.021); await until(A, () => /тейк задет/.test(document.querySelector('#modal [data-v=st]').textContent), null, 'at the take: the bot is awaited');
+  await A.evaluate(() => { const { J, M } = window.__sr, x = J.open.pop(); J.closed.unshift(M.closeTrade(x, x.tp, 'тейк', Date.now())); });
+  await until(A, () => /— сделка/.test(document.querySelector('#mtitle').textContent) && /тейк/.test(document.querySelector('#maside').textContent), null, 'closed under the open card'); await A.waitForTimeout(900);
+  eq(await v('net'), await A.evaluate(() => { const x = window.__sr.J.closed[0].pnl; return '+$' + x.toFixed(2); }), 'the recorded result');
+  ok(await A.evaluate(() => !document.querySelector('#tcvW').matches('.err,.first')), 'the chart stays'); eq(await socks(), 0, 'its stream ended');
+  await A.keyboard.press('Escape');
+});
+// one position in every place it is shown: the same price, and a way from each to the others
+scenario('trade-links', async () => {
+  const p = pos('p-1', 'BTCUSDT'), e = p.entry; Object.assign(p, { tp: e * 1.02, sl: e * 0.99, risk: 1, tfms: 144e5, snap: null });
+  const ctx = await context(fakeServer(), { sr_chart: 'BTCUSDT', sr_jmode: 'shared', sr_journal: { balance: 10000, start: 10000, open: [p], closed: [], on: false } });
+  await ctx.addInitScript(() => {
+    window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 1; (window.__ws ||= []).push(this); } send() {} close() { this.readyState = 3; this.onclose?.(); } };
+    window.__px = c => { for (const w of window.__ws) if (w.readyState === 1 && /btcusdt@miniTicker/.test(w.url)) w.onmessage?.({ data: JSON.stringify({ data: { s: 'BTCUSDT', c: String(c) } }) }); };
+  });
+  const A = await tab(ctx), usd = x => (x > 0 ? '+$' : '−$') + Math.abs(x).toFixed(2);
+  await A.waitForSelector('#csig [data-postrade]'); await until(A, () => window.__ws.some(w => w.readyState === 1 && /miniTicker/.test(w.url)), null, 'the prices are followed');
+  const fee = await A.evaluate(() => window.__sr.M.FEE), at = c => usd((c - e) * p.qty - (c + e) * p.qty * fee);
+  await A.evaluate(c => window.__px(c), e * 1.01); await until(A, t => document.querySelector('#csig [data-plk=u]').textContent === t, at(e * 1.01), 'the coin card follows the price');
+  await A.click('#csig [data-postrade]'); await until(A, () => /открытая/.test(document.querySelector('#mtitle').textContent), null, 'the position opens its card, not the shared journal\'s');
+  eq(await A.textContent('#modal [data-v=net]'), at(e * 1.01), 'the same result'); ok(/до тейка/.test(await A.textContent('.tpath-l')), 'the way left');
+  await A.click('#tcBig'); await until(A, () => document.querySelector('#market').classList.contains('bx') && document.querySelector('#modal').classList.contains('hidden'), null, 'the big chart');
+  eq((await ls(A, 'sr_bpanes'))[0].sym, 'BTCUSDT', 'its coin'); await A.waitForTimeout(500);
+  await A.evaluate(id => window.__sr.kit.openPos({ p: { id }, who: 'мой' }), p.id); await until(A, () => !document.querySelector('#modal').classList.contains('hidden'), null, 'the card over the chart');
+  await A.keyboard.press('Escape'); eq(await A.evaluate(() => [document.querySelector('#modal').classList.contains('hidden'), document.querySelector('#market').classList.contains('bx')]), [true, true], 'Escape closes the card alone');
+  await A.evaluate(() => { document.querySelector('#bCollapse').click(); }); await A.waitForTimeout(300); await A.evaluate(() => { location.hash = '#journal'; document.querySelector('.jm[data-m=mine]').click(); });
+  await A.waitForSelector('#jopen tr.row'); await A.evaluate(c => window.__px(c), e * 0.995); await until(A, t => ['#jopen [data-plk=u]', '.hopen [data-plk=u]'].every(s => document.querySelector(s).textContent === t), at(e * 0.995), 'the row and the top agree');
+  eq(await A.evaluate(() => [parseFloat(document.querySelector('#jopen .pb-c').style.left), document.querySelector('#jopen .pb').classList.contains('neg')]), [16.7, true], 'the bar from the stop to the take goes with the price');
+});
+// an empty journal names the coins nearest to a signal, and each opens its card
+scenario('journal-nearest', async () => {
+  const A = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [], closed: [], on: false } }));
+  await A.waitForSelector('#tb tr.row[data-sym]'); await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jclosedP [data-near]');
+  const L = await A.evaluate(() => [...document.querySelectorAll('#jclosedP [data-near]')].map(b => b.dataset.near)); ok(L.length > 0 && L.length <= 3, 'up to three: ' + L);
+  await A.click('#jclosedP [data-near]'); await until(A, s => location.hash.includes(s.replace('USDT', '')) && !document.querySelector('#market').classList.contains('hidden'), L[0], 'its card');
+});
+// a signal found by a scan: the beam goes round once and the dot answers when it is passed; nothing new — nothing moves
+scenario('radar-signal', async () => {
+  const A = await tab(await context(fakeServer(), {})); await A.waitForSelector('#c1r .rd-dots [data-sym]');
+  const paint = sig => A.evaluate(async s => { const m = await import('/app/market.js'), r = window.__sr.rows[0]; Object.assign(r, { rev: s, score: s ? 95 : 5, pB: 0.95 }); window.__p = window.__p || []; const g = document.querySelector('#c1r .rd-dots');
+    if (!window.__o) (window.__o = new MutationObserver(L => L.forEach(x => x.addedNodes.forEach(n => n.classList?.contains('rd-ping') && window.__p.push(Math.round(performance.now() - window.__t)))))).observe(g, { childList: true });
+    document.querySelector('#c1r .rd-sweep').classList.remove('go'); window.__t = performance.now(); m.renderCards(); return document.querySelector('#c1r .rd-sweep').classList.contains('go'); }, sig);
+  eq(await paint(false), false, 'no signal: the beam rests'); eq(await paint(true), true, 'a new one: one turn'); await A.waitForTimeout(1800);
+  const p = await A.evaluate(() => window.__p); ok(p.length === 1 && p[0] < 1700, 'the dot answers once, as it is passed: ' + p); eq(await paint(true), false, 'the same signal again: still');
+});
+scenario('trade-replay', async () => {
+  const p0 = PRICE('BTCUSDT'), t0 = Date.now() - 5 * 864e5, x = { id: 't1', sym: 'BTCUSDT', side: 'SHORT', entry: p0, exit: p0 * 0.98, sl: p0 * 1.02, tp: p0 * 0.98, qty: 1, risk: 10, fee: 0.1, fin: 0, gross: 12.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, tclose: t0 + 864e5, snap: null };
+  const A = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10012, start: 10000, open: [], closed: [x], on: false } }));
+  await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jclosed tr.row'); ok(/1 из 1/.test(await A.textContent('.statrow')), 'one trade: no percentage');
+  await A.click('#jclosed tr.row'); await until(A, () => !document.querySelector('#tcvW').matches('.err,.first'), null, 'the chart');
+  const net = () => A.textContent('#modal [data-v=net]'), on = () => A.getAttribute('#tcPlay', 'aria-pressed'); eq(await net(), '+$12.00', 'the recorded result');
+  await A.click('#tcPlay'); await A.waitForTimeout(900); eq(await on(), 'true', 'it plays'); ok(await net() !== '+$12.00', 'the result runs from the entry');
+  await A.keyboard.press('Escape'); eq([await on(), await net(), await A.evaluate(() => document.querySelector('#modal').classList.contains('hidden'))], ['false', '+$12.00', false], 'Escape stops it, the card stays');
+  await A.click('#tcPlay'); await until(A, () => document.querySelector('#tcPlay').getAttribute('aria-pressed') === 'false', null, 'it ends', 20000); eq(await net(), '+$12.00', 'with the recorded result');
+  await A.click('#tcShare'); await until(A, () => !document.querySelector('#shw').classList.contains('hidden'), null, 'the share window');
+  // the files are caught at the link: a real download opens the browser's own window
+  await A.evaluate(() => { window.__f = []; const c = HTMLAnchorElement.prototype.click, u = URL.createObjectURL; let b = null; URL.createObjectURL = x => u.call(URL, b = x); HTMLAnchorElement.prototype.click = function () { this.download ? window.__f.push([this.download, b.type, b.size]) : c.call(this); }; });
+  const got = async (n, ms) => { await until(A, k => window.__f.length === k, n, 'file ' + n, ms); return A.evaluate(() => window.__f.at(-1)); };
+  await A.click('#shwPic'); const pic = await got(1, 5000); ok(/^sigma-radar-BTC-.*\.png$/.test(pic[0]) && pic[2] > 2e4, 'a picture: ' + pic);
+  await A.click('#shwVid'); const vid = await got(2, 40000); ok(/\.(mp4|webm)$/.test(vid[0]) && /^video/.test(vid[1]) && vid[2] > 1e5, 'a video: ' + vid);
+  await A.keyboard.press('Escape'); eq(await A.evaluate(() => ['#shw', '#modal'].map(s => document.querySelector(s).classList.contains('hidden'))), [true, false], 'Escape closes the window alone');
+});
+scenario('full-timeframe', async () => {
+  const A = await tab(await context(fakeServer(), { sr_chart: 'BTCUSDT' })), open = async () => { await click(A, '#cExp'); await until(A, () => document.querySelector('#market').classList.contains('bx') && !!document.querySelector('#bPanes .bcv'), null, 'the full screen'); await A.waitForTimeout(300); };
+  const tf = async () => (await ls(A, 'sr_bpanes'))[0].tf, fold = async () => { await click(A, '#bCollapse'); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'folded'); await A.waitForTimeout(300); };
+  await open(); const card = await tf(); await A.evaluate(() => { document.querySelector('#bTfBtn').click(); document.querySelector('.pgrid [data-tf="1m"]').click(); }); eq(await tf(), '1m', 'picked');
+  await fold(); await open(); eq(await tf(), '1m', 'the full screen keeps its own'); await fold();
+  await click(A, `#tfseg [data-tf="${card === '1h' ? '4h' : '1h'}"]`); await A.waitForTimeout(300); await open(); eq(await tf(), card === '1h' ? '4h' : '1h', 'the card\'s changed after it — the card\'s');
+});
+
 // one way to handle every chart (owner 24.12): the coin's card, the full screen and the trade's card answer the same gestures — the wheel at
 // once, the price scale by a drag and by the wheel, then up and down with the chart, A / «авто» / a double click back; the trade's pages older candles
 for (const w of ['card', 'full', 'trade']) scenario('one-chart-' + w, async () => {

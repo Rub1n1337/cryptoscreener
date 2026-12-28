@@ -7,7 +7,7 @@ import {clamp} from '../supabase/functions/_shared/math.js';
 // ---------- chart renderer (market chart and trade card) ----------
 // d: {t,o,h,l,c,v,B,R}; o: {from, levels:[{v,col,label,i0,i1}], marks:[{i,price,col,label}], live, hoverI}
 function renderChart(cv, d, o = {}) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  const dpr = o.dpr || window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !d) return null;
   // the size only when it changed: setting it lays the whole page out again, half of a slow phone's frame (24.12)
   const cW = Math.floor(W * dpr), cH = Math.floor(H * dpr);
@@ -149,7 +149,7 @@ function renderChart(cv, d, o = {}) {
       g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
       g.beginPath(); g.moveTo(X(i), Y(h[i])); g.lineTo(X(i), Y(l[i])); g.stroke();
       const y1 = Y(Math.max(op[i], c[i])), y2 = Y(Math.min(op[i], c[i]));
-      if (CD) { g.beginPath(); g.roundRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1), Math.min(1, (y2 - y1) / 2)); g.fill(); } else g.fillRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1));
+      if (CD) { g.beginPath(); g.roundRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1), clamp((y2 - y1) / 2, 0, 1)); g.fill(); } else g.fillRect(X(i) - cw / 2, y1, cw, Math.max(1, y2 - y1));
     }
   } else {
     line(c, PC.price, 1.2);
@@ -212,11 +212,12 @@ function renderChart(cv, d, o = {}) {
   // its own tags allow, and only then may it pass the edge (until v4 the whole stack moved, the price's tag too)
   pTag.ty = clamp(pTag.y, T0, pH - 6);
   const upT = tags.filter(t => t.y < pTag.y).sort((a, b) => b.y - a.y), dnT = tags.filter(t => t.y >= pTag.y).sort((a, b) => a.y - b.y);
+  const gapT = BD ? 19 : 15;   // a tag is 17 px high: closer, two of them read as one
   // dir −1: the side above (towards T0), +1: below (towards pH − 6). Out from the price, back from the edge, out again
   const side = (arr, dir, edge) => {
-    const away = (t, q) => { const prev = (q ? arr[q-1].ty : pTag.ty) + dir * 15; t.ty = dir < 0 ? Math.min(t.ty, prev) : Math.max(t.ty, prev); };
+    const away = (t, q) => { const prev = (q ? arr[q-1].ty : pTag.ty) + dir * gapT; t.ty = dir < 0 ? Math.min(t.ty, prev) : Math.max(t.ty, prev); };
     arr.forEach(t => { t.ty = clamp(t.y, T0, pH - 6); }); arr.forEach(away);
-    for (let q = arr.length - 1; q >= 0; q--) { const lim = q === arr.length - 1 ? edge : arr[q+1].ty - dir * 15; arr[q].ty = dir < 0 ? Math.max(arr[q].ty, lim) : Math.min(arr[q].ty, lim); }
+    for (let q = arr.length - 1; q >= 0; q--) { const lim = q === arr.length - 1 ? edge : arr[q+1].ty - dir * gapT; arr[q].ty = dir < 0 ? Math.max(arr[q].ty, lim) : Math.min(arr[q].ty, lim); }
     arr.forEach(away);
   };
   side(upT, -1, T0); side(dnT, 1, pH - 6);
