@@ -1,4 +1,4 @@
--- 29.12.2026 (docs/PLAN-UNTANGLE-accounts.md, no. 11): a server bot answers only to its own profile. NOT APPLIED yet.
+-- 29.12.2026 (docs/PLAN-UNTANGLE-accounts.md, no. 11): a server bot answers only to its own profile. Applied 29.12.2026 (bot_owner_only).
 -- Until now a bot without a profile (made before 2.75) opened to whoever knew its secret, and ub_claim handed it to a profile.
 -- The signatures stay (p_secret is ignored), so tabs opened before the release keep working. Nothing is deleted here:
 -- cleanup_abandoned_bots() removes such bots by itself 90 days after they were last opened.
