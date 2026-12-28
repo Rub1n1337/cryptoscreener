@@ -27,6 +27,7 @@ import * as JOURNAL from './journal.js';   // wave 5
 import {SHOWN} from './trades.js';
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
+import * as POS from './pos-live.js';
 import {fullCoin, S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
   tgSettings, setLevelMode, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, marketLeave, coinBt, labelOf, pxHtml} from './market.js';
@@ -57,7 +58,8 @@ BOT.start({S:() => S, cache:() => cache, cacheTag:() => cacheTag, chart:() => ch
   rescanNow() { clearTimeout(scanTimer); scan(); }});
 
 // ---------- journal, trade card: app/journal.js (wave 5); their listeners start here ----------
-JOURNAL.start({J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot, loadErr:() => loadErr(),
+POS.start({page:() => page});   // the open positions' numbers, once a second
+JOURNAL.start({onChart:(...a) => MK.onChart(...a), nearSig:() => MK.nearSig(), openCoin:s => openCoin(s), J:() => J, S:() => S, SJ:() => SJ, jMode:() => jMode, BP:() => BP, SB_MINE:() => SB_MINE, tgBot:() => tgBot, loadErr:() => loadErr(),
   renderServer:() => renderServer(), profSet:p => profSet(p), activeProfile:() => activeProfile(), sharedNoEdge:() => sharedNoEdge(), sharedIdle:() => sharedIdle(),
   sharedProf:() => sharedProf(), profPlain:p => profPlain(p), profSummary:p => profSummary(p), liveTag:(...a) => liveTag(...a), tickLive:() => tickLive(),
   openPnl:p => openPnl(p), toBacktest:() => { if (SJ) profToBacktest(sharedProf(), 'общий бот'); }, compsHtml:(...a) => compsHtml(...a), chartTop:() => chartTop()});
@@ -169,7 +171,10 @@ function placeBack() {
   const end = () => { clearInterval(tm); EV.forEach(e => removeEventListener(e, end, true)); placeKept = true; };
   if (!(y > 0)) return end();
   EV.forEach(e => addEventListener(e, end, {capture:true, passive:true}));
-  const look = () => { if (page !== placeWas.p || performance.now() - t0 > 10000) return end(); if (document.documentElement.scrollHeight - innerHeight >= y) { scrollTo({top:y, behavior:'instant'}); end(); } };
+  const look = () => { if (page !== placeWas.p || performance.now() - t0 > 10000) return end(); if (document.documentElement.scrollHeight - innerHeight >= y) {
+    // the blocks above the list are filled a moment later, and the browser's scroll anchoring moved the page with them by a row (4.3)
+    const st = document.documentElement.style; st.overflowAnchor = 'none'; setTimeout(() => { st.overflowAnchor = ''; }, 1500);
+    scrollTo({top:y, behavior:'instant'}); end(); } };
   tm = setInterval(look, 100); look();
 }
 let placeKept = false;   // before that a second reload keeps the place it was given
@@ -613,7 +618,7 @@ let cmdItems = [], cmdIdx = 0, cmdBack = null, cmdAsked = false;
 const recentGet = () => load('sr_recent', []);
 const recentAdd = id => save('sr_recent', [id, ...recentGet().filter(x => x !== id)].slice(0, 5));
 // a coin's row: logo, what is happening with it, the price
-const cmdCoin = r => ({id:'c:' + r.sym, sym:r.sym, run:() => openCoin(r.sym), hint:r.rev ? `<span class="tag ${r.side === 'low' ? 'loc' : 'upc'}${r.score < S.minScore ? ' weak' : ''}">${labelOf(r)}</span>` : r.label ? `<span class="cst">${labelOf(r)}</span>` : '—', px:pxHtml(r.price)});
+const cmdCoin = r => ({id:'c:' + r.sym, sym:r.sym, run:() => openCoin(r.sym), hint:MK.pastAt ? '—' : r.rev ? `<span class="tag ${r.side === 'low' ? 'loc' : 'upc'}${r.score < S.minScore ? ' weak' : ''}">${labelOf(r)}</span>` : r.label ? `<span class="cst">${labelOf(r)}</span>` : '—', px:MK.pastAt ? '' : pxHtml(r.price)});   // the last visit's signal and price are not today's: only the coin
 function cmdBuild(raw) {
   const q = raw.trim().toLowerCase(), qs = q ? [...new Set([q, layoutFix(q)])] : [];
   const hit = (label, kw = []) => qs.some(x => label.toLowerCase().includes(x) || kw.some(k => k.startsWith(x) || (x.length >= 3 && k.includes(x))));
@@ -623,7 +628,7 @@ function cmdBuild(raw) {
     const known = [...pages, ...rows.map(cmdCoin)];
     const rec = recentGet().map(id => known.find(x => x.id === id)).filter(Boolean);
     if (rec.length) groups.push(['Недавние', rec]);
-    const sig = rows.filter(r => r.rev).sort((a, b) => b.score - a.score).slice(0, 5).map(cmdCoin);
+    const sig = rows.filter(r => r.rev && !MK.pastAt).sort((a, b) => b.score - a.score).slice(0, 5).map(cmdCoin);
     if (sig.length) groups.push(['Сигналы сейчас', sig]);
     groups.push(['Разделы', pages]);
     return groups;
@@ -713,7 +718,7 @@ if (LOCKED) {   // signed out: only the sign-in screen and the legal page; nothi
 if (location.hash.startsWith('#p=')) { sharedIn = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); }   // remembered, like openJournal
 $('#mlive').innerHTML = liveTag(0, 3 * SCAN_MS); tickLive();
 const startPage = readHash();
-syncInputs(); renderGuard(); go(startPage, false); setHash(); loadChart(); coinLink(); scan(); fetchShared(); placeBack();
+syncInputs(); renderGuard(); go(startPage, false); setHash(); loadChart(); coinLink(); scan(); MK.pastShow(); fetchShared(); placeBack();
 if (sharedIn?.p) showImport(sharedIn.p); else if (sharedIn?.error) toast('Не получилось открыть профиль', sharedIn.error, 'warn');
 setInterval(scan, SCAN_MS);
 let secAt = Date.now(), shAt = secAt;
@@ -746,7 +751,7 @@ function renderAway() {
   const lines = [sum(SJ, 'Общий бот')];
   if (BP.where === 'server' && SB_MINE) lines.push(sum(SB_MINE, 'Мой бот'));
   else if (el.dataset.fresh && J.on) lines.push('<span title="Чтобы бот торговал всегда — «Мой бот» → «На сервере 24/7»"><b>Мой бот</b> в браузере не торговал, пока сайт был закрыт</span>');
-  el.innerHTML = `<svg class="i"><use href="#i-info"/></svg><div><b>Пока вас не было</b> <span class="faint">${dur(Date.now() - since)}</span> · ${lines.join(' · ')}`
+  el.innerHTML = `<svg class="i"><use href="#i-info"/></svg><div>${[`<b>Пока вас не было</b> <span class="faint">${dur(Date.now() - since)}</span>`, ...lines].map(l => `<span class="away-l">${l}</span>`).join('<span class="away-s"> · </span>')}`
     + `</div><button class="away-x" data-away aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button>`;
   el.classList.remove('hidden');
 }
@@ -804,5 +809,5 @@ setInterval(checkUpdate, 3 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 window.__sr = {get rows() { return rows; }, get J() { return J; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
 // the toolkit the Beta module (beta.js) builds on — the same chart, zoom, data and helpers as the rest of the site
-window.__sr.kit = {coinHere:() => MK.coinHere(), renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, iconIn:MOTION.iconIn, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), chan:set => MK.chan(set), setLevels:(sym, L) => MK.setLv(L, sym),
-  PC, winOpen:CORE.winOpen, grab:CORE.grab, favTgl:sym => MK.favTgl(sym), winClosed:CORE.winClosed, get rows() { return rows; }, get favs() { return favs; }, get cache() { return cache; }};
+window.__sr.kit = {coinHere:() => MK.coinHere(), openPos:x => openTrade(x.closed ? 'closed' : 'open', x.p.id, null, x.who === 'общий' ? 'shared' : 'mine'), renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, iconIn:MOTION.iconIn, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, positions:MK.positionsOf, get cardTf() { return S.tf; }, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), chan:set => MK.chan(set), setLevels:(sym, L) => MK.setLv(L, sym),
+  PC, winOpen:CORE.winOpen, grab:CORE.grab, favTgl:sym => MK.favTgl(sym), winClosed:CORE.winClosed, get rows() { return MK.pastAt ? [] : rows; }, get favs() { return favs; }, get cache() { return cache; }};

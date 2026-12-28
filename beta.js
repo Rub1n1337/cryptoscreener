@@ -276,6 +276,20 @@ function snapshot() {
 async function goDay(ts) {
   const p = act(); if (!p?.d) return;
   closePop();
+  if (!await pageTo(p, ts)) return;
+  const d = p.d, n = d.t.length, i = K.barAt(d.t, ts), day = 864e5 / TFMS[p.tf], cur = K.viewRange(n, d.N - 1, p.view, p.defSpan()).span;
+  const span = day <= 300 ? Math.max(cur, day * 1.15) : cur, left = day <= 300 ? i + day / 2 - span / 2 : i - span * 0.03;
+  p.day = ts; p.setView({span, endOff:Math.max(-span * 0.08, n - 1 - left - span)}, true); p.zs.sync(); syncRange();
+  if (ts < d.t[0]) K.toast('Так далеко истории нет', `${p.oldEnd ? 'Первая свеча монеты' : 'Загружено с'} — ${K.dt(d.t[0])}.`, 'info');
+}
+// a trade in view from before its entry to after its exit (t1: 0 — it is open), once the chart has its candles
+async function goTrade(p, sym, tf, {t0, t1}) {
+  for (let i = 0; i < 150 && !(p.d && p.d.t.length > 20); i++) { await new Promise(r => setTimeout(r, 100)); if (p.dead || p.sym !== sym || p.tf !== tf) return; }
+  if (!p.d || !await pageTo(p, t0 - 60 * TFMS[tf])) return;
+  const d = p.d, n = d.t.length, i0 = K.barAt(d.t, t0), i1 = t1 ? K.barAt(d.t, t1) : n - 1, len = Math.max(1, i1 - i0), left = i0 - Math.max(24, len * 0.6), right = t1 ? Math.min(n + 2, i1 + Math.max(14, len * 0.35)) : n + 2;
+  const span = right - left; p.setView({span, endOff:Math.max(-span * 0.08, n - 1 - right)}, true); p.zs.sync(); syncRange();
+}
+async function pageTo(p, ts) {
   const n0 = () => p.d.t.length;
   // page back while the date is older than the first candle and there is more (each step: up to 1000 candles). A page-back the
   // chart started itself is waited out (loadOlder returns at once while it runs); another coin or timeframe meanwhile (restart
@@ -284,14 +298,10 @@ async function goDay(ts) {
   // the view starts no earlier than the channel does (candle N), so the day needs that many candles before it too
   const need = () => ts < d0.t[Math.min(n0() - 1, d0.N - 1 + Math.ceil(Math.max(p.view?.span || 0, p.defSpan()) / 2))];
   for (let k = 0; k < 20 && need() && !p.oldEnd && n0() < MAXOLD; k++) {
-    while (p.oldBusy) { await new Promise(r => setTimeout(r, 100)); if (gone()) return; }
-    const was = n0(); p.oldWait = 0; await p.loadOlder(); if (gone()) return; if (n0() === was) break;
+    while (p.oldBusy) { await new Promise(r => setTimeout(r, 100)); if (gone()) return false; }
+    const was = n0(); p.oldWait = 0; await p.loadOlder(); if (gone()) return false; if (n0() === was) break;
   }
-  if (gone()) return;
-  const d = p.d, n = d.t.length, i = K.barAt(d.t, ts), day = 864e5 / TFMS[p.tf], cur = K.viewRange(n, d.N - 1, p.view, p.defSpan()).span;
-  const span = day <= 300 ? Math.max(cur, day * 1.15) : cur, left = day <= 300 ? i + day / 2 - span / 2 : i - span * 0.03;
-  p.day = ts; p.setView({span, endOff:Math.max(-span * 0.08, n - 1 - left - span)}, true); p.zs.sync(); syncRange();
-  if (ts < d.t[0]) K.toast('Так далеко истории нет', `${p.oldEnd ? 'Первая свеча монеты' : 'Загружено с'} — ${K.dt(d.t[0])}.`, 'info');
+  return !gone();
 }
 
 // ---------- popovers (timeframe, history, indicator settings, note): small panels next to their button, the chart stays visible ----------
@@ -369,7 +379,7 @@ function useSet(id) {
   const s = setOf(id), p = act(); closePop(); if (!s || !p) return;
   putSet(p, s); p.set = s.id; if (SMALL.matches && s.id === 'ob') ['act', 'tape'].forEach(x => p.hid.add(x));   // no room in a phone's column (ChartPhoneBook); ticked in the list, they show
   const mkt = s.mkt === 'fut' ? 'fut' : 'spot', re = p.tf !== s.tf || p.mkt !== mkt;
-  p.autoSpot = false; if (p.mkt !== mkt) { p.prevMkt = p.mkt; p.mkt = mkt; } p.tf = s.tf; if (p.range > maxDays(p.tf)) p.range = 0;
+  p.autoSpot = false; if (p.mkt !== mkt) { p.prevMkt = p.mkt; p.mkt = mkt; } p.tf = s.tf; keepTf(s.tf); if (p.range > maxDays(p.tf)) p.range = 0;
   savePanes(); if (re) { if (loopOn) p.restart(); else { p.d = null; p.label(); } }   // before saveInd: the old streams are closed, so they aren't reopened for nothing
   saveInd(); syncBar(); document.querySelector(`#bSideTabs [data-bs="${['why', 'book', 'coins'].includes(s.tab) ? s.tab : 'why'}"]`)?.click();
 }
@@ -918,7 +928,8 @@ function wire() {
   window.addEventListener('storage', e => { if (e.key === 'sr_bdraw') { put({drawings:K.load('sr_bdraw', {}) || {}, undoS:[], redoS:[]}); syncSteps(); redrawAll(); } if (e.key === 'sr_bsets') syncSet(); if (e.key === 'sr_lv') setTimeout(() => { objSync(); redrawAll(); }); });   // sr_lv: after market.js has taken them
   wirePop();
 }
-function pickTf(tf) { const p = act(); if (!p || p.tf === tf) return; p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; savePanes(); syncBar(); p.restart(); }
+const keepTf = tf => K.save('sr_btf', {tf, card:K.cardTf});   // the next opening from the card keeps it (expandOb, app/market.js)
+function pickTf(tf) { const p = act(); if (!p) return; keepTf(tf); if (p.tf === tf) return; p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; savePanes(); syncBar(); p.restart(); }
 function pickMkt(m) { const p = act(); if (!p || p.mkt === m) return; p.autoSpot = false; p.prevMkt = p.mkt; p.mkt = m; savePanes(); syncBar(); p.restart(); }
 function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoSpot = false; p.prevSym = p.sym; p.sym = sym; savePanes(); p.restart(); renderList(); renderBook(); coinPx(); }
 // a coin sent from outside (the market's coin card, a #charts/SYM link) goes on the active chart, as if typed there.
@@ -926,7 +937,7 @@ function setSym(sym) { const p = act(); if (!p || sym === p.sym) return; p.autoS
 // tf — its timeframe too (the full screen opens with the card's)
 function want(sym, tf) {
   const p = act(); if (!p) return;
-  if (tf && tf !== p.tf) { p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; if (p.sym === sym) { p.d = null; savePanes(); syncBar(); p.label(); if (loopOn) p.restart(); } }
+  if (TFMS[tf] && tf !== p.tf) { p.tf = tf; if (p.range > maxDays(tf)) p.range = 0; if (p.sym === sym) { p.d = null; savePanes(); syncBar(); p.label(); if (loopOn) p.restart(); } }
   if (p.sym === sym) return;
   if (p.autoSpot && p.mkt === 'spot') { p.mkt = 'fut'; syncBar(); }   // the previous coin was on spot only for want of futures
   p.autoSpot = false;
@@ -963,7 +974,8 @@ function loop() {
 // ---------- public: called by app/market.js when the charts come into view / leave it ----------
 // sym, tf — a coin and timeframe for the active chart (the card's), or nothing: as they were left
 let wired = false, sampler = null;
-export function open(kit, sym, tf = null) {
+// at — {t0, t1}: a trade to show (goTrade); the bots trade spot, so its chart is the spot one, and the next coin goes back to futures by itself
+export function open(kit, sym, tf = null, at = null) {
   put({K:kit});
   if (!wired) {
     wired = true;
@@ -996,6 +1008,7 @@ export function open(kit, sym, tf = null) {
   if (!pool.length) { closePop(); applyLayout(); shell(); }
   chanSync();
   if (sym) want(sym, tf);
+  if (at) { const p = act(); if (p.mkt === 'fut') { p.mkt = 'spot'; p.autoSpot = true; p.d = null; savePanes(); syncBar(); p.label(); if (loopOn) p.restart(); } setTimeout(() => goTrade(p, sym, p.tf, at)); }
   pendInd.splice(0).forEach(f => f());   // a lesson's indicators asked for before the first open
   if (loopOn) { bookOn(); return; }
   put({loopOn:true}); bookOn(); renderList();

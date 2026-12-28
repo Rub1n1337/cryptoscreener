@@ -18,6 +18,10 @@ v_re=$(printf '%s' "$v" | sed 's/[^0-9A-Za-z_-]/\\&/g')
 grep -Eq "(^|[^0-9])${v_re}([^0-9]|$)" docs/AUDIT-STATE.md || bad+=("docs/AUDIT-STATE.md doesn't mention $v (CLAUDE.md: update it with every release)")
 [ -z "$(git status --porcelain --untracked-files=no)" ] || bad+=("uncommitted changes: commit them first ($(git status --porcelain --untracked-files=no | wc -l) files)")
 enc=$(bash scripts/check-encoding.sh 2>&1) || bad+=("encoding: $enc")
+# GitHub skips every workflow of a push whose last commit says so (the baselines' commit does): the functions would stay old (4.2)
+if [ "${2:-$(git rev-parse --abbrev-ref HEAD)}" = main ] && git log -1 --format=%B | grep -Fq '[skip ci]'; then
+  bad+=("the last commit says [skip ci]: the functions would not deploy — commit the release's documents on top first")
+fi
 if [ ${#bad[@]} -gt 0 ]; then printf 'release %s: not pushed —\n' "$v"; printf '  - %s\n' "${bad[@]}"; exit 1; fi
 
 br=$(git rev-parse --abbrev-ref HEAD)

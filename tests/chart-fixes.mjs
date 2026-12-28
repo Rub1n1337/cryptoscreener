@@ -111,7 +111,7 @@ async function chartChecks(which) {
       const geo = overG;   // the G the live layers receive (has X, Y, ...)
       const mkPane = (paneCv) => {
         const p = new PN.Pane({ch:{book:()=>false, cap:()=>d.t.length, par:()=>({N:20, k:3, method:'log'})}, cv:paneCv, sym:'BTCUSDT', tf:'5m'});
-        p.d = d; p.sel = new Set(); p.hid = new Set(); p.hits = []; p.base = 100;
+        p.d = d; p.sel = new Set(); p.hid = new Set(); p.hits = []; p.tips = []; p.base = 100;
         return p;
       };
       const paneCv = document.createElement('canvas'); document.body.append(paneCv); paneCv.style.width = '800px'; paneCv.style.height = '500px';
@@ -157,10 +157,9 @@ async function chartChecks(which) {
         return {p:q, err:Math.abs(q - p0)};
       };
       out.invUnder = inv(underG); out.invOver = inv(overG);
-      // drawHeatHover: cell at 50 000
+      // heatAt: the words about the cell at 50 000
       p.sel = new Set(['heat']); p.fine = 50; p.hc = {cols:[[geo.e, new Map([[500, 12345]])]], top:12345, at:performance.now(), key:'x'};
-      let g = spy(); p.drawHeatHover(g, geo, geo.e, geo.Y(50000));
-      out.hoverTexts = g.texts; out.hoverExpect = core.fp(50000);
+      let g = spy(); out.hoverTexts = [p.heatAt(geo, geo.e, geo.Y(50000))]; out.hoverExpect = 'у ' + core.axPx(50000);
       // drawBook hover: row at 50 000
       p.sel = new Set(['dom']); p.tw = 0; p.aw = 0; p.rc = 100; p.hits = []; p.far = null;
       p.book = {ok:true, id:1, minB:1, maxA:1e9, cov:5000, bids:new Map([[89900, 10], [89500, 20]]), asks:new Map([[90100, 10], [90500, 20]])};

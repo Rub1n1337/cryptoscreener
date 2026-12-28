@@ -4,14 +4,16 @@
 // the page at the same places as before. The bot and the journal don't import this module (it imports them): they get cache,
 // chart, drawChart... through their own start().
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, glide, dataIn, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
+import {$, glide, dataIn, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, usd, rr, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
-import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
+import {LOCKED, authUid} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
 import {priceAt, perFrame, barAt} from './chart.js';
 import {rollFrom, iconIn, tipAt, tipIn, tipOut} from './motion.js';
-import {renderJournal, drawCardSoon} from './journal.js';
-import {SJ, BP, activeProfile, myOpen, runBot, mktReg} from './bot.js';
+import {renderJournal, drawCardSoon, openTrade, closeModal} from './journal.js';
+import {SJ, BP, activeProfile, myOpen, myClosed, openPnl, runBot, mktReg} from './bot.js';
+import {pxNow} from './live-px.js';
+import {boardColors} from './chart-pane.js';
 const { TFMS, clamp, median, bands, rsi, parse } = M;
 
 // the page's own functions and values this code needs, given by start(); page and sound are assigned anew there, so they are
@@ -58,7 +60,43 @@ const sortNow = () => { const t = tabNow(), s = MS[t]; return Array.isArray(s) &
 let [sortKey, sortDir] = sortNow();
 // the first load (canvas «Загрузка», 15.12): the placeholders are in the markup and kept here for «Повторить» after a failed one;
 // longer than 10 s — a line under the rows says what it waits for. Only while the rows are placeholders: never on a refresh
-const SK = Object.fromEntries(['tb', 'c1t', 'c1', 'c1s'].map(id => [id, $('#' + id).innerHTML]));
+const SK = Object.fromEntries(['tb', 'c1t', 'c1', 'c1s', 'c2', 'c3', 'c4', 'c5'].map(id => [id, $('#' + id).innerHTML]));
+// ---------- the last visit's market (owner 28.12): shown at once with its own time, until the first scan of this visit ends ----------
+// sr_last = {v, uid, ctx, t, rows}: the numbers a row shows and the closes of its line. pastAt — their time, 0 once the numbers are this
+// visit's. Past rows are for the eyes only: lastScan stays 0, cache stays empty, nothing is announced and no level is checked by them.
+// Another person, other settings of the analysis or a day gone by — they are not shown. PAST_V: raise it when an old row must not be read
+const PAST_V = 1, PAST_MAX = 864e5;
+let pastAt = 0, pastFor = '';
+const pastCtx = (s = S) => JSON.stringify([s.method, s.N, s.k, s.tf, s.top]);
+const PAST_KEYS = ['sym', 'price', 'pB', 'z', 'hl', 'squeeze', 'volX', 'volZ', 'touchTime', 'wasRev', 'rev', 'score', 'label', 'cls', 'kind', 'side', 'ch', 'qv'];
+function pastSave(list, set, t) {
+  const uid = authUid(); if (!uid) return;
+  // a number that is not one (T½ of a trend, no 24 hours) is left out: null would read as 0
+  const num = (k, v) => typeof v === 'number' && !isFinite(v) ? undefined : v;
+  const rs = list.map(r => ({...Object.fromEntries(PAST_KEYS.map(k => [k, r[k]])), touch:!!r.touch, atClose:r.atClose && {rev:r.atClose.rev}, sp:cache[r.sym]?.slice(-SPK_N).map(k => +k[4])}));
+  // its own try, not save(): a full storage must not cost the person a warning, or the journal its room, for this
+  try { localStorage.setItem('sr_last', JSON.stringify({v:PAST_V, uid, ctx:pastCtx(set), t, rows:rs}, num)); } catch { try { localStorage.removeItem('sr_last'); } catch { /* no storage */ } }
+}
+function pastShow() {
+  const p = load('sr_last', null), age = Date.now() - p?.t;
+  if (rows.length || p?.v !== PAST_V || !p.uid || p.uid !== authUid() || p.ctx !== pastCtx() || !(age >= 0 && age < PAST_MAX) || !Array.isArray(p.rows) || !p.rows.length) return;
+  // a signal whose time for an entry is over by now is not shown at all
+  rows = p.rows.map(r => r.touchTime && sigEnd(r) <= Date.now() && r.kind !== 'out' ? {...r, touch:false, rev:false, wasRev:false, kind:'', label:'', cls:'', score:null, touchTime:null} : r);
+  pastAt = p.t; pastFor = p.ctx; pastMark(); if (scanning) pastLive('обновляю…');   // the first scan is already asking (main.js): drawing these must not hold it
+  renderCards(); renderTable();
+}
+// other settings chosen while the past ones are still on the screen: they are not for these — back to the placeholders
+function pastDrop() {
+  if (!pastAt || pastFor === pastCtx()) return;
+  pastAt = 0; rows = []; scanErr = null; pastMark();
+  for (const id in SK) $('#' + id).innerHTML = SK[id];
+  $('#creg').innerHTML = $('#fchips').innerHTML = ''; $('#c1r .rd-dots')?.replaceChildren(); renderCards(); qSync();
+  pastLive('загружаю монеты…');
+}
+const pastMark = () => { for (const s of ['#market', '#radWin']) $(s).classList.toggle('past', !!pastAt); };
+const pastWord = () => new Date(pastAt).toDateString() === new Date().toDateString() ? `Данные на ${hm(pastAt)}` : `Вчерашние данные, ${hm(pastAt)}`;
+// the page's header line while the numbers are not this visit's; a phone has room for the time only
+const pastLive = (t, bad) => { $('#mlive').innerHTML = `<span class="live ${bad || pastAt ? 'stale' : 'wait'}"><i></i><span>${!pastAt ? t : (isPhone() ? pastWord().replace('Данные ', '').replace('Вчерашние данные,', 'вчера') : pastWord()) + ' · ' + t}</span></span>`; };
 let slowT = 0;
 function slowLine(on) {
   if (!on) { clearTimeout(slowT); slowT = 0; $('#mkSlow').textContent = ''; return; }
@@ -78,7 +116,7 @@ async function scan() {
   $('#refresh').classList.add('busy'); $('#refresh').setAttribute('aria-busy', 'true');
   const foot = $('#foot'), tf = S.tf, set = {...S};
   // the first load says how far it is in the page's header line, not only in the footer nobody sees (04.12)
-  const firstLoad = t => { if (!lastScan) $('#mlive').innerHTML = `<span class="live wait"><i></i><span>${t}</span></span>`; };
+  const firstLoad = t => { if (!lastScan) pastLive(pastAt ? 'обновляю…' : t); };
   try {
     foot.textContent = 'загружаю список пар…'; firstLoad('загружаю список монет…'); slowLine(true);
     if (!document.hidden) radSweep();   // the radar's sweep turns once: a scan is really running
@@ -104,12 +142,15 @@ async function scan() {
       // a new signal is announced when it is confirmed on a closed candle — the moment the bots enter and Telegram says
       // "✔ подтверждён" (before 2.34 it rang a candle earlier, on the forming one); it stays confirmed through the next candle
       const conf = r => { const c = M.tradeRow(r); return c?.rev ? c : null; };
+      if (pastAt) { pastAt = 0; rows = []; pastMark(); }   // the last visit's rows: nothing is compared with them
       const prevSig = new Set(rows.filter(r => conf(r) || r.wasRev).map(r => r.sym));   // a weakened signal coming back is not new
       const prevPx = new Map(rows.map(r => [r.sym, r.price]));   // for the user's level-crossing alerts
       const prevRows = rows;
       rows = res; lastScan = Date.now(); slowLine(false);
       // the settings changed while the scan ran: its candles belong to the old tf/N and are not cached
       if (S.tf === tf && S.N === set.N) { cache = fresh; cacheTag = {tf, N:set.N}; }
+      // for the next visit; not a scan where most coins failed (this minute's times are kept with the numbers, not the writing's)
+      if (cache === fresh && fails < list.length / 2) { const t = lastScan; setTimeout(() => pastSave(res, set, t), 300); }
       const newSig = prevScanDone ? rows.filter(r => conf(r)?.score >= S.minScore && !prevSig.has(r.sym)) : [];
       flashSyms = new Set(newSig.map(r => r.sym)); setTimeout(() => { flashSyms = new Set(); }, 3000);   // new signals glow once in the table
       if (newSig.length) {
@@ -137,7 +178,7 @@ async function scan() {
   } catch (e) {
     scanErr = netErr(e); slowLine(false); chartFail(chartBad);
     footBase = rows.length ? 'ошибка загрузки данных: ' + scanErr + ' — повторю через минуту' : '';   // nothing loaded: the list says it
-    if (!lastScan) $('#mlive').innerHTML = `<span class="live stale"><i></i><span>${matchMedia('(max-width:700px)').matches ? 'нет связи' : 'Binance не ответил'}</span></span>`;
+    if (!lastScan) pastLive(matchMedia('(max-width:700px)').matches ? 'нет связи' : 'Binance не ответил', true);
     // a drawing error must not leave `scanning` set: every later scan would return at once and the market would never update
     try { renderTable(); renderCards(); } catch (e2) { console.error(e2); }
   } finally {
@@ -180,7 +221,7 @@ function radarPaint(svg, list) {
   if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG + (svg.id === 'radSvg' ? RAD_SIG : '');
   const g = svg.querySelector('.rd-dots'), had = new Map([...g.children].map(c => [c.dataset.sym, c]));
   // a first paint, or another timeframe (every coin moves for a reason that is not the market): no fade-ins and no rings
-  const quiet = !had.size || svg._ctx !== scanCtx; svg._ctx = scanCtx;   // new settings (timeframe, top…) = another market: placed, not moved
+  const fresh = [], quiet = !had.size || svg._ctx !== scanCtx; svg._ctx = scanCtx;   // new settings (timeframe, top…) = another market: placed, not moved
   for (const r of list) {
     const pB = clamp(r.pB, -0.3, 1.3), side = pB < 0.5 ? -1 : 1, d = Math.min(1.33, Math.abs(pB - 0.5) * 2) * 36, a = radAng(r.sym);
     const x = (50 + side * Math.cos(a) * d).toFixed(1), y = (50 + Math.sin(a) * d).toFixed(1), edge = pB < 0.1 || pB > 0.9;
@@ -196,8 +237,10 @@ function radarPaint(svg, list) {
     // the big radar's dots are smaller than an enlarged small one's (canvas MarketRadarWin, RadarPhone): with 150 coins they stay apart
     const R = svg.id !== 'radSvg' ? [2.6, 2.1, 1.5] : isPhone() ? [1.8, 1.25, 1] : [1.25, 0.95, 0.65];
     c.setAttribute('r', R[sig ? 0 : edge ? 1 : 2]);
-    if (sig && !wasSig && !quiet) radPing(g, x, y);
+    if (sig && !wasSig && !quiet) fresh.push([x, y]);
   }
+  // a new signal: the beam goes round once more and each dot answers as it is passed. No new signal — it stays still
+  if (fresh.length && !noMotion.matches && !document.hidden) { radTurn(svg); for (const [x, y] of fresh) setTimeout(() => radPing(g, x, y), ((Math.atan2(x - 50, 50 - y) / (2 * Math.PI) + 1) % 1) * 1600); }
   had.forEach(c => c.remove());   // gone from the list (filters of the scan, a coin delisted)
 }
 function radPing(g, x, y) {
@@ -210,8 +253,15 @@ function radSweep() {
   for (const svg of [$('#c1r'), $('#radSvg')]) {
     if (!svg) continue;
     if (!svg.querySelector('.rd-dots')) svg.innerHTML = RAD_BG + (svg.id === 'radSvg' ? RAD_SIG : '');
-    const l = svg.querySelector('.rd-sweep'); l.classList.remove('go'); void l.getBoundingClientRect(); l.classList.add('go');
+    radTurn(svg);
   }
+}
+function radTurn(svg) { const l = svg.querySelector('.rd-sweep'); l.classList.remove('go'); void l.getBoundingClientRect(); l.classList.add('go'); }
+// the coins nearest to a signal on the last scan, for an empty journal: a confirmed one first, then a touch, then the closest to a border
+export function nearSig(n = 3) {
+  const at = r => r.rev && r.score >= S.minScore ? 3 : r.rev ? 2 : r.touch ? 1 : 0, gap = r => Math.max(0, r.pB > 0.5 ? 1 - r.pB : r.pB);
+  return {tf:TFL[S.tf] || S.tf, L:rows.filter(r => !pastAt && isFinite(r.pB)).sort((a, b) => at(b) - at(a) || (at(a) > 1 ? b.score - a.score : gap(a) - gap(b))).slice(0, n)
+    .map(r => ({sym:r.sym, low:r.pB < 0.5, t:at(r) > 1 ? `сигнал, сила ${r.score}` : at(r) ? 'коснулась границы' : r.pB > 1 || r.pB < 0 ? 'за границей' : `до границы ${Math.round(gap(r) * 100)}% канала`}))};
 }
 // the radar big (v4 wave 4, canvas «Рынок · радар крупно», «Радар на весь экран · телефон»): the same dots in a window; a dot picks
 // its coin into the box, «Открыть карточку» opens it (a tap on an empty half did filter the table — gone, owner 21.12). The small
@@ -227,7 +277,7 @@ function radRender() {
   const ph = isPhone();
   if (ph ? radSel && !rows.some(r => r.sym === radSel) : !radSel || !rows.some(r => r.sym === radSel)) radSel = ph ? null : (sig.sort((a, b) => b.score - a.score)[0] || rows[0]).sym;
   radarPaint($('#radSvg'), rows);
-  $('#radSub').textContent = `${rows.length} ${plural(rows.length, ['монета', 'монеты', 'монет'])} · ${TFL[S.tf] || S.tf} · ${lastScan ? ago(Date.now() - lastScan) + ' назад' : 'ждём данные'}`;
+  $('#radSub').textContent = `${rows.length} ${plural(rows.length, ['монета', 'монеты', 'монет'])} · ${TFL[S.tf] || S.tf} · ${pastAt || lastScan ? ago(Date.now() - (pastAt || lastScan)) + ' назад' : 'ждём данные'}`;
   $('#radLg').innerHTML = [['rd-lo', 'Дешевле', rows.filter(r => r.pB < 0.1).length], ['rd-hi', 'Дороже', rows.filter(r => r.pB > 0.9).length], ['rd-sig', 'Сигналы', sig.length]]
     .map(([c, l, n]) => `<span class="rad-k"><i class="${c}"></i>${l} <span class="mono">${n}</span></span>`).join('');
   if (ph) return radPhone(sig);
@@ -272,8 +322,8 @@ function radTap(e) {   // which coins are under the finger: the nearest one, or 
 }
 function radTable() {   // «В таблице»: the zone as the table's filter
   const z = radZone; radClose(() => {
-    if (z === 'sig') { $('#fz').value = ''; if ([...$('#fmin').options].some(o => +o.value === S.minScore)) $('#fmin').value = String(S.minScore); setFl('sig'); }
-    else { setFl(''); $('#fz').value = z; }
+    if (z === 'sig') { $('#fz').value = ''; if ([...$('#fmin').options].some(o => +o.value === S.minScore)) $('#fmin').value = String(S.minScore); oneFl('sig'); }
+    else { oneFl(''); $('#fz').value = z; }
     filtersChanged();
   });
 }
@@ -338,12 +388,12 @@ function renderCards() {
   }
   if (V.classList.contains('wait')) dataIn(V);
   V.classList.remove('wait', 'err');
-  const stale = !!scanErr, N = rows.length;
+  const stale = !!scanErr || !!pastAt, N = rows.length;
   const med = median(rows.map(r => clamp(r.pB, 0, 1))) * 100, mood = med < 35 ? 'Распродажа' : med > 65 ? 'Разогрет' : 'Спокойный';
   const cold = rows.filter(r => r.pB < 0.1).length, hot = rows.filter(r => r.pB > 0.9).length;
   // "strong" = what a bot would act on: a confirmed reversal with strength at the threshold; weaker ones are counted apart
   const strong = rows.filter(r => r.rev && r.score >= S.minScore).sort((a, b) => b.score - a.score), weakN = rows.filter(r => r.rev && r.score < S.minScore).length;
-  $('#c1t').innerHTML = stale ? `<span class="mk-old">Данные устарели · обновлено ${ago(Date.now() - lastScan)} назад</span>` : `Настроение рынка · ${TFL[S.tf] || S.tf}`;
+  $('#c1t').innerHTML = pastAt ? `<span class="mk-old">${pastWord()} · ${ago(Date.now() - pastAt)} назад</span>` : stale ? `<span class="mk-old">Данные устарели · обновлено ${ago(Date.now() - lastScan)} назад</span>` : `Настроение рынка · ${TFL[S.tf] || S.tf}`;
   $('#c1').textContent = mood; bump($('#c1'), mood, scanCtx);
   // the regime: the shared bot's own measure (app/bot.js mktReg, the same as in «Журнал»), not a second calculation
   const R = mktReg(), rw = R?.reg === 'flat' ? 'Боковик' : R?.reg === 'up' ? 'Импульс вверх' : R?.reg === 'down' ? 'Импульс вниз' : 'Нет данных';
@@ -358,7 +408,7 @@ function renderCards() {
   const many = () => strong.length === 2 ? `Сильных разворотов два — ${names[0]} и ${names[1]}.` : `Сильных разворотов ${strong.length}.`;
   const chg = stale ? '' : moodChange(cold, hot);
   // a phone says it shorter (board «Рынок на телефоне»: «59 из 149 дешевле обычного. Сильный разворот — REQ.»); CSS shows one of the two
-  const long = stale ? `${a} ${ofN} ${a === 1 ? 'была' : 'были'} ${aw} обычного. Пробуем обновить снова.`
+  const long = stale ? `${a} ${ofN} ${a === 1 ? 'была' : 'были'} ${aw} обычного. ${scanErr ? 'Пробуем обновить снова.' : 'Обновляю.'}`
     : `${a} ${ofN} ${aw} обычного, ${b < 5 ? `${bw} — ${NW[b]}` : `${b} — ${bw}`}. `
       + (!strong.length ? 'Сильных разворотов пока нет.' : strong.length === 1 ? `Сильный разворот один — ${names[0]}.` : many()) + chg;
   const short = stale ? long : `${a} из ${N} ${aw} обычного. `
@@ -407,7 +457,8 @@ const hlTip = hl => !isFinite(hl) || hl * TFMS[S.tf] >= 30 * 864e5 ? 'Монет
   : `${hl.toFixed(0)} свечей ${tfS(S.tf)}. ${hl <= 20 ? 'Быстро возвращается к центру — фильтр T½ ≤ 20 проходит' : hl <= 40 ? 'Возвращается медленно — проходит только фильтр T½ ≤ 40' : 'Почти не возвращается к центру — отскок рискован'}. Норма зависит от таймфрейма: 20 свечей — это ${dur(20 * TFMS[S.tf])} на ${tfS(S.tf)}`;
 // ---------- table filters ----------
 // quick filter (the segment above the table), position, strength, T½ and side; with the search they all combine
-const TF_FILTERS = ['#fl', '#fz', '#fmin', '#fhl', '#fside'];
+// #fset — whose coins (the bot's, the favourites), #fl — what is with them (a signal, a touch, a squeeze): they work together
+const TF_FILTERS = ['#fset', '#fl', '#fz', '#fmin', '#fhl', '#fside'];
 const QUICK = {sig:r => r.rev || r.wasRev, touch:r => r.touch || r.kind === 'out', sq:r => r.squeeze, bot:r => botSet().has(r.sym), fav:r => favs.has(r.sym)};
 // «Бот»: the coins «Мой бот» trades now — the active profile's own list, or its top-N by volume picked as the bot picks it
 // (math.js pickSymbols, from the scan's ticker). In «Авто» the profile follows the market, and the filter follows the profile
@@ -416,11 +467,13 @@ let scanTk = null, scanAsked = new Set(), botMemo = null, scanCtx = '';   // sca
 // coins the last scan didn't ask for come with a scan now (a coin Binance doesn't have is asked once, not on every return)
 function botRefresh() {
   const P = activeProfile();
-  if (rows.length && P?.coins.mode === 'list' && P.coins.list.some(s => !scanAsked.has(s))) scan();
-  else if ($('#fl').value === 'bot') renderTable();
+  if (rows.length && !pastAt && P?.coins.mode === 'list' && P.coins.list.some(s => !scanAsked.has(s))) scan();
+  else if ($('#fset').value === 'bot') renderTable();
 }
 function botSet() {
   const P = activeProfile(); if (!P) return new Set();
+  // the last visit's rows have no ticker with them: the same coins by their own turnover
+  if (pastAt && P.coins.mode !== 'list') return new Set([...rows].sort((a, b) => (b.qv || 0) - (a.qv || 0)).slice(0, P.coins.top).map(r => r.sym));
   const key = P.id + JSON.stringify(P.coins) + (scanTk?.now || 0);
   if (botMemo?.key !== key) botMemo = {key, set:new Set(P.coins.mode === 'list' ? P.coins.list : scanTk ? M.pickSymbols(scanTk.d, P.coins.top, [], scanTk.now) : [])};
   return botMemo.set;
@@ -433,20 +486,21 @@ function botHint() {
     + (P.coins.mode !== 'list' && P.coins.top > S.top ? ` В таблице — только из ${S.top} проверяемых.` : '');
 }
 // every filter but the quick one (the segment counts show how many each quick filter would leave)
+const setOf = () => QUICK[$('#fset').value] || (() => true);
 function baseFilter() {
-  const fz = $('#fz').value, q = normQ($('#fs').value), fmin = +$('#fmin').value, fhl = +$('#fhl').value, fside = $('#fside').value;
-  return r => !(q && !base(r.sym).includes(q)) && !(fmin && !(r.score >= fmin)) && !(fhl && !(isFinite(r.hl) && r.hl <= fhl))
+  const inSet = setOf(), fz = $('#fz').value, q = normQ($('#fs').value), fmin = +$('#fmin').value, fhl = +$('#fhl').value, fside = $('#fside').value;
+  return r => inSet(r) && !(q && !base(r.sym).includes(q)) && !(fmin && !(r.score >= fmin)) && !(fhl && !(isFinite(r.hl) && r.hl <= fhl))
     && !(fside && r.side !== fside)
     && !(fz === 'lo' && r.pB >= 0.1) && !(fz === 'hi' && r.pB <= 0.9) && !(fz === 'out' && r.pB >= 0 && r.pB <= 1) && !(fz === 'in' && (r.pB < 0 || r.pB > 1));
 }
 // the row above the table: «Показано 2 из 148» and one chip per active filter (a click removes it)
 function renderChips(shown) {
   const sel = s => $(s).options[$(s).selectedIndex].textContent, q = $('#fs').value.trim();
-  const chips = [...['#fz', '#fmin', '#fhl', '#fside'].filter(s => $(s).selectedIndex > 0).map(s => [s, sel(s)]), ...(q ? [['#fs', `«${q}»`]] : [])];
+  const chips = [...['#fset', '#fz', '#fmin', '#fhl', '#fside'].filter(s => $(s).selectedIndex > 0).map(s => [s, sel(s)]), ...(q ? [['#fs', `«${q}»`]] : [])];
   const def = TABS[tabNow()].def, sortTh = (sortKey !== def[0] || sortDir !== def[1]) && [...document.querySelectorAll("#mhead th")].find(th => th.dataset.s === sortKey);
   // a filter a summary card stands for is said in words: on a phone the card's tooltip needs a long press nobody knows of
   const hint = [$('#fz').value, $('#fl').value].map(v => v && document.querySelector(`.card[data-cf="${v}"]`)?.title.replace(/\s*Нажмите.*$/, '')).filter(Boolean)
-    .concat($('#fl').value === 'bot' ? [botHint()] : []).join(' ');
+    .concat($('#fset').value === 'bot' ? [botHint()] : []).join(' ');
   const on = chips.length || $('#fl').value || sortTh;
   $('#fchips').classList.toggle('hidden', !on);
   if (!on) return;
@@ -459,7 +513,7 @@ function renderChips(shown) {
 // why the table is empty: a searched coin hidden by the filters is named, so it never looks missing from the market
 function emptyRow() {
   const q = normQ($('#fs').value), hit = q ? rows.filter(r => base(r.sym).includes(q)).length : 0;
-  const msg = !q && $('#fl').value === 'fav' && !favs.size ? 'В избранном пока пусто — откройте монету и нажмите звёздочку ☆ рядом с её названием, и она будет здесь и вверху списка'
+  const msg = !q && $('#fset').value === 'fav' && !favs.size ? 'В избранном пока пусто — откройте монету и нажмите звёздочку ☆ рядом с её названием, и она будет здесь и вверху списка'
     : q && !hit ?`Монеты «${esc($('#fs').value.trim())}» нет среди ${rows.length} проверяемых — добавьте больше монет в фильтрах или откройте её через поиск над графиком`
     : hit ? `«${esc($('#fs').value.trim())}»: ${hit} в списке, но не проходит фильтры.<button data-fclear>Сбросить фильтры</button>`
     : 'Нет монет под эти фильтры.<button data-fclear>Сбросить фильтры</button>';   // the button stands on its own line (td.tbl-empty button): no dash left hanging
@@ -524,10 +578,10 @@ const pxHtml = p => { const s = fp(p); return s[0] === '$' ? '<span class="cur">
 // the way of the price: the closes of the last SPK_N candles as one quiet line (owner 25.12, п. 23). The scan already holds the candles;
 // drawn once for each set of them
 const SPK_N = 30, spkOf = new WeakMap();
-function spark(sym) {
-  const K = cache[sym]; if (!K || K.length < 5) return '';
+function spark(r) {
+  const K = pastAt ? r.sp : cache[r.sym]; if (!K || K.length < 5) return '';
   let h = spkOf.get(K); if (h) return h;
-  const c = K.slice(-SPK_N).map(k => +k[4]), mn = Math.min(...c), mx = Math.max(...c), H = 16;
+  const c = pastAt ? K : K.slice(-SPK_N).map(k => +k[4]), mn = Math.min(...c), mx = Math.max(...c), H = 16;
   h = `<svg class="spk" viewBox="0 0 48 ${H}" aria-hidden="true"><path d="M${c.map((v, i) => `${(1 + i / (c.length - 1) * 46).toFixed(1)},${(mx > mn ? 1 + (mx - v) / (mx - mn) * (H - 2) : H / 2).toFixed(1)}`).join('L')}"/></svg>`;
   spkOf.set(K, h); return h;
 }
@@ -537,6 +591,7 @@ function cell(c, r) {
   if (c === 'pB') return `<td class="num" data-l="диапазон">${gauge(r.pB)}</td>`;
   if (c === 'z') return `<td class="num ${Math.abs(r.z) >= S.k ? (r.z > 0 ? 'neg' : 'pos') : 'mute'}" data-l="откл.">${(r.z > 0 ? '+' : r.z < 0 ? '−' : '') + Math.abs(r.z).toFixed(2)}σ</td>`;
   if (c === 'label') {
+    if (pastAt) return `<td class="mc-sig${r.label ? '' : ' nil'}" data-l="">${r.label ? `<span class="tag" title="${pastWord()}: сигнал прошлого раза, сейчас обновляется">${labelOf(r)}</span>` : ''}</td>`;
     const weak = r.rev && r.score < S.minScore, tip = weak ? `Сила ${r.score} ниже порога ${S.minScore} — бот по такому сигналу не войдёт. ` : '';
     return `<td class="mc-sig${r.label ? '' : ' nil'}" data-l="">${r.label ? `<span class="tag ${r.wasRev && !r.rev && r.kind === 'touch' ? (r.side === 'low' ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}"${r.touchTime && (r.rev || r.wasRev) ? ` title="${tip}${sigTip(r)}"` : weak ? ` title="${tip}"` : ''}>${labelOf(r)}</span>` : ''}</td>`;
   }
@@ -580,7 +635,7 @@ function renderTableNow() {
   const fz = $('#fz').value, fl = $('#fl').value, pass = baseFilter();
   // segment counts follow the other filters: «Сигналы 2» means two rows will show, not two in the whole market
   const base0 = rows.filter(pass);
-  $('#cntSig').textContent = base0.filter(QUICK.sig).length || ''; $('#cntSq').textContent = base0.filter(QUICK.sq).length || ''; $('#cntBot').textContent = base0.filter(QUICK.bot).length || ''; $('#cntFav').textContent = base0.filter(QUICK.fav).length || '';
+  $('#cntSig').textContent = base0.filter(QUICK.sig).length || ''; $('#cntSq').textContent = base0.filter(QUICK.sq).length || '';
   document.querySelectorAll('.card[data-cf]').forEach(c => c.classList.toggle('on', c.dataset.cf === fz || c.dataset.cf === fl));
   // filters behind the sliders button: a dot and their number on it
   const extra = ['#fz', '#fmin', '#fhl', '#fside'].filter(s => $(s).selectedIndex > 0);
@@ -611,7 +666,7 @@ function renderTableNow() {
   const cols = TABS[tabNow()].cols, day = !cols.includes('ch');   // the other two tabs have a column for the day's change
   const html = list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
-    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px${day ? ' px2' : ''} ${tickCls(r.sym, r.price)}">${spark(r.sym)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
+    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px${day ? ' px2' : ''} ${pastAt ? '' : tickCls(r.sym, r.price)}">${spark(r)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
   if ($('#tb tr.sk')) dataIn($('#tb'));
   const full = !!$('#tb tr.row'); html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
   if (!html && full) dataIn($('#tb td'));   // the last row gone (the last favourite, a filter): the words in its place come up softly, once
@@ -698,13 +753,13 @@ function cardStar(sym) {
 function cardWait(sym, px) {
   detR = null; detailWait(true);
   if (px) $('#cpx').innerHTML = '<span class="cpx-v wv" aria-hidden="true">$00 000.00</span>';
-  const row = rows.find(x => x.sym === sym);
+  const row = pastAt ? null : rows.find(x => x.sym === sym);
   $('#csig').innerHTML = row ? csigBlock(row).html.replace('class="csig-b"', 'class="csig-b wv fit" aria-hidden="true"') : '<div class="csig-b wv" aria-hidden="true"></div>';
 }
 // «Разбор» under the chart keeps its place and size while the next candles load: its lines as a shimmer, the rest unseen (app.css .dwait)
 function detailWait(on) { for (const s of ['#detail', '#dmore']) { $(s).classList.toggle('dwait', on); $(s).setAttribute('aria-busy', String(on)); } }
 // the card's change over 24 hours: the table's number; a card drawn before the first scan ended gets it when the scan does
-const ch24 = () => rows.find(r => r.sym === chartSym)?.ch, chTxt = ch => `${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%`;
+const ch24 = () => pastAt ? undefined : rows.find(r => r.sym === chartSym)?.ch, chTxt = ch => `${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%`;
 let pxOf = null;   // the coin whose price is on the card
 function syncCh() { const el = $('#cpx .cpx-ch'), ch = ch24(); if (el && chartOf === chartId() && isFinite(ch)) el.textContent = chTxt(ch); }
 function computeChart() {
@@ -749,13 +804,25 @@ function fitCandles(d, r) {
   }
   return isFinite(bh) && hi > lo && (Math.max(bh, hi) - Math.min(bl, lo)) > 3 * (hi - lo);
 }
+// …on one coin, for the live charts (window.__sr.kit.positions — app/chart-pane.js)
+// — the open ones, those closed in the last minutes (how it ended is seen where it was watched) and the trade opened from its card
+let shownTrade = null, justC = {at:0, L:[]};
+const justClosed = () => { const now = Date.now(); if (now - justC.at > 1000) justC = {at:now, L:[...(SJ?.closed || []).map(p => ({p, who:'общий', closed:true})), ...myClosed().map(p => ({p, who:'мой', closed:true}))].filter(x => now - x.p.tclose < 5 * 60e3)}; return justC.L; };
+export const positionsOf = sym => { const L = [...botPositions(), ...justClosed()].filter(x => x.p.sym === sym); return shownTrade?.p.sym === sym && !L.some(x => String(x.p.id) === String(shownTrade.p.id)) ? [...L, shownTrade] : L; };
+// a trade on the full screen, its entry and exit in view: «На графике» of the trade's card
+export function onChart(x, who, tf) {
+  const closed = x.tclose != null, at = {t0:x.time, t1:closed ? x.tclose : 0};
+  shownTrade = closed ? {p:x, who:who.replace(' бот', ''), closed} : null;
+  if (bexp && betaMod) { closeModal(); return betaMod.open(window.__sr.kit, x.sym, tf, at); }
+  go('market'); loadChart(x.sym); fullCh = {sym:x.sym, tf, at}; expandGo();
+}
 // the bots' positions on the card's coin as the chart's layers: entry, TP and SL lines from the entry candle, with their zones
 function posLayers(t) {
-  const levels = [], zones = [];
-  for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym)) {
+  const levels = [], zones = [], L = botPositions().filter(x => x.p.sym === chartSym), both = L.length > 1;
+  for (const {p, who} of L) {
     const i0 = barAt(t, p.time);
-    levels.push({v:p.entry, col:PC.trade, tag:who === 'общий' ? 'общ.' : 'мой', i0},
-                {v:p.tp, col:PC.lo, tag:'TP', i0}, {v:p.sl, col:PC.up, tag:'SL', i0});
+    levels.push({v:p.entry, col:boardColors().text, tag:both ? (who === 'общий' ? 'вход общ.' : 'вход мой') : 'вход', i0},
+                {v:p.tp, col:PC.lo, tag:'тейк', i0}, {v:p.sl, col:PC.up, tag:'стоп', i0});
     zones.push({i0, entry:p.entry, tp:p.tp, sl:p.sl});
   }
   return {levels, zones};
@@ -800,6 +867,15 @@ function csigBlock(r) {
   const cell = (t, v, cls = '', tip = '') => `<span${tip ? ` title="${tip}"` : ''}><i>${t}</i><b class="mono ${cls}">${v}</b></span>`;
   // long prices ($0.000005077): two rows where one line is too narrow for them (app.css .long)
   const grid = (...px) => { const n = Math.max(...px.map(v => fp(v).length)); return `<div class="csig-g${n > 9 ? ' long' : n > 8 ? ' l9' : ''}">`; };
+  // a position is open on the coin: it goes first, with its own levels, and the signal under it is one quiet line — two sets of
+  // «Вход / Тейк / Стоп» for one coin read as one
+  const own = botPositions().find(x => x.p.sym === r.sym);
+  if (own) {
+    const {p, who} = own, {u, risk} = openPnl(p), long = p.side === 'LONG', pl = k => ` data-pl="${p.id}" data-plk="${k}"`;
+    return {html:`<div class="csig-b"><button class="csig-p" data-postrade="${p.id}" data-who="${who}" title="Открыть карточку сделки"><span class="tag ${long ? 'loc' : 'upc'}">${p.side}</span><span class="csig-s">${who} бот<span class="cs-d"> в сделке</span></span><b class="mono ${u > 0 ? 'pos' : 'neg'}"${pl('u')}>${usd(u)}</b><span class="mono ${u > 0 ? 'pos' : 'neg'}"${pl('r')}>${rr(risk ? u / risk : null)}</span><svg class="i go-i" aria-hidden="true"><use href="#i-next"/></svg></button>`
+      + `${grid(p.entry, p.tp, p.sl)}${cell('Вход', fpS(p.entry))}${cell('Тейк', fpS(p.tp), 'pos')}${cell('Стоп', fpS(p.sl), 'neg')}<span><i>Сейчас</i><b class="mono"${pl('last')}>${fpS(pxNow(p))}</b></span></div>`
+      + `<div class="csig-h csig-q">${pill}<span class="csig-s">${say}</span></div></div>`, lvNote:''};
+  }
   let box = '', lvNote = '';
   if (sig) {
     // the levels the bots' rules give a bounce now (math.js levels: stop 1.5 ATR within 0.8–2.5 %, take at the centre, at most
@@ -905,12 +981,13 @@ function renderDetail() {
   if (sig) html += life + (r.squeeze ? `<p class="faint pnote">${SQZ}</p>` : '') + lvNote + (r.comps ? `<div class="scomp">${compsHtml(r, r.side, true)}</div>` : '');
   // in sight: what the bot does with this signal and the open positions; the rest repeats or explains, so it is folded away
   let top = sig ? `<div class="verdict">${bot}</div>` : '';
-  for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym))
+  for (const {p, who} of botPositions().filter(x => x.p.sym === chartSym).slice(1))   // the first one is the block above
     top += `<div class="cpos">Открыта позиция (${who} бот): ${p.side} от ${fp(p.entry)}, тейк ${fp(p.tp)}, стоп ${fp(p.sl)}.</div>`;
   more.innerHTML = top + `<details class="dfold"${dfoldOpen ? ' open' : ''}><summary>Подробнее<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></summary>${html}</details>`;
 }
 // «Подробнее» stays as the person left it: the block is drawn anew with every scan and coin (toggle doesn't bubble, hence the capture)
 let dfoldOpen = false;
+document.addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target)?.closest?.('[data-postrade]'); if (b) openTrade('open', b.dataset.postrade, null, b.dataset.who === 'общий' ? 'shared' : 'mine'); });
 $('#dmore').addEventListener('toggle', e => { if (e.target.isConnected) dfoldOpen = e.target.open; }, true);
 
 // ---------- walls in the coin card: big resting orders near the price ----------
@@ -1026,6 +1103,7 @@ export const chan = set => {
 };
 const slideFill = e => e.style.setProperty('--k', ((e.value - e.min) / (e.max - e.min)).toFixed(3));   // the gold part of a slider (app.css .cf)
 function syncInputs() {
+  pastDrop();
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top;
   document.querySelectorAll('#chM [data-m]').forEach(b => { const on = b.dataset.m === S.method; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; b.title = METHOD_HINT[b.dataset.m]; });
   for (const [r, f, key] of [['#N', '#Nv', 'N'], ['#k', '#kv', 'k']]) { const e = $(r); e.value = $(f).value = S[key]; slideFill(e); }
@@ -1036,7 +1114,7 @@ function syncInputs() {
 }
 let scanTimer;
 // the server bot's config has no market settings: Telegram's «Рынок» keeps its own, saved by its button (alerts.mkt)
-const rescanSoon = () => { save('sr_settings', S); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); };
+const rescanSoon = () => { pastDrop(); save('sr_settings', S); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); };
 // the same three typed as numbers: taken when confirmed (Enter, leaving the field, its arrows), the nearest allowed value for
 // one out of range; an empty field returns to the current value
 const typed = (sel, key, dig, apply) => $(sel).onchange = e => {
@@ -1077,7 +1155,9 @@ function holdCard(fn) {
 }
 function restoreFilters() {
   const f = load('sr_tfilt', {}) || {}; for (const s of TF_FILTERS) if (f[s] != null && [...$(s).options].some(o => o.value === f[s])) $(s).value = f[s];
-  document.querySelectorAll('#flseg .tab').forEach(x => x.classList.toggle('on', x.dataset.fl === $('#fl').value));
+  // up to 4.3 the coins were a value of #fl
+  if (f['#fset'] == null && (f['#fl'] === 'bot' || f['#fl'] === 'fav')) { $('#fset').value = f['#fl']; $('#fl').value = ''; }
+  setFl($('#fl').value);
 }
 // another tab of the site changed the favourites, the channel settings, the levels, the table's filters or its sorting (by hand, or
 // the profile's sync there): this one takes them, so its next save doesn't write its own older copy back, to the profile too.
@@ -1092,6 +1172,7 @@ function otherTab(e) {
 // the search redraws the table once typing pauses, not on every letter (each redraw rebuilds every row)
 let fsT = 0;
 const setFl = v => { $('#fl').value = v; document.querySelectorAll('#flseg .tab').forEach(x => x.classList.toggle('on', x.dataset.fl === v)); };
+const oneFl = v => { $('#fset').value = ''; setFl(v); };   // a summary card, the radar, the bot's «market»: they count the whole market, so do the rows
 function clearFilters() { for (const s of TF_FILTERS) $(s).selectedIndex = 0; $('#fs').value = ''; setFl(''); filtersChanged(); }
 function setSort(k, d) { MS = {...MS, [tabNow()]:[k, d]}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow(); renderTable(); }
 
@@ -1202,7 +1283,7 @@ function setExp(on, own) {
       if (a && a.sym !== chartSym && cardCan(a)) loadChart(a.sym);
       hooks.setTitle();
       if (isSheet() && !own) { openSheet(); if (fullPage) fullSheet(); }
-      fullPage = false;
+      fullPage = false; shownTrade = null;
     }
   } finally { betaHold = false; }
   betaSync();
@@ -1222,7 +1303,12 @@ export const fullCoin = () => bexp && full ? {sym:full.sym, card:cardCan(full)} 
 export function coinHere() { const a = bexp && betaMod?.activeSym(); if (a?.ready) { full = a; if (hooks.page() === 'market') setHash(); } }
 function expandOb() {
   if (bexp) return;
-  fullCh = {sym:chartSym, tf:S.tf}; if (levelMode) setLevelMode(false);
+  // the timeframe chosen in the full screen last is its own (sr_btf) until the card's is changed after it: the card has no 1m
+  const own = load('sr_btf', null);
+  fullCh = {sym:chartSym, tf:own?.card === S.tf ? own.tf : S.tf}; expandGo();
+}
+function expandGo() {
+  if (levelMode) setLevelMode(false);
   fullPage = document.body.classList.contains('sheet-full');
   bexpTok = Date.now(); full = null; fullFrom = document.body.classList.contains('sheet') ? '' : location.hash;
   if (document.body.classList.contains('sheet')) history.replaceState({bexp:bexpTok}, ''); else history.pushState({bexp:bexpTok}, '');
@@ -1234,7 +1320,7 @@ async function betaOpen() {
     betaMod = await betaLoad(); betaPause = betaMod.pause;
     if (!betaWhere() || betaBgPaused) return;   // left while beta.js was loading: start no streams out of sight
     const f = fullCh; fullCh = null;   // once: later calls must not undo a coin or timeframe picked there
-    betaMod.open(window.__sr.kit, f?.sym, f?.tf);
+    betaMod.open(window.__sr.kit, f?.sym, f?.tf, f?.at);
   } catch (e) { console.warn(e); toast('Графики не загрузились', 'Проверьте интернет и попробуйте ещё раз', 'bad'); setExp(false); }
 }
 // a forgotten background tab must not keep the live streams (10 book updates a second per chart) busy:
@@ -1290,14 +1376,14 @@ function popShow(btn, pop, fill) {
   }
 }
 // the quick chips over the table (canvas «Рынок», 07.12): «Все N» — no quick filter and no zone; «Сигналы N» / «Дешевле N» (a phone)
-// — the #fl «sig» filter and the «lo» zone; «★ Избранное» — #fl «fav»; «Сила ▾» / «Сторона ▾» open one small window with that
+// — the #fl «sig» filter and the «lo» zone; «★ Избранное» — #fset «fav»; «Сила ▾» / «Сторона ▾» open one small window with that
 // select's values and say the chosen one. The selects keep the values (sr_tfilt), as before
 const QN = {'#fmin':['Сила', 'Сила сигнала'], '#fside':['Сторона', 'Сторона']};
 function qSync() {
-  const fl = $('#fl').value, fz = $('#fz').value;
-  for (const [id, n] of [['#qAll', rows.length], ['#qSig', rows.filter(QUICK.sig).length], ['#qLo', rows.filter(r => r.pB < 0.1).length]]) {
-    $(id).textContent = n || ''; if (rows.length) bump($(id), n, scanCtx); }   // a count that changed glows once (core.js bump)
-  document.querySelectorAll('#mkQs [data-q]').forEach(b => { const q = b.dataset.q; b.setAttribute('aria-pressed', String(q === '' ? !fl && !fz : q === 'lo' ? fz === 'lo' : fl === q)); });
+  const fl = $('#fl').value, fz = $('#fz').value, set = $('#fset').value, own = rows.filter(setOf());   // the counts are of the coins chosen
+  for (const [id, n] of [['#qAll', rows.length], ['#qSig', own.filter(QUICK.sig).length], ['#qLo', own.filter(r => r.pB < 0.1).length]]) {
+    $(id).textContent = n || ''; if (rows.length) bump($(id), n, scanCtx + set); }   // a count that changed glows once (core.js bump)
+  document.querySelectorAll('#mkQs [data-q]').forEach(b => { const q = b.dataset.q; b.setAttribute('aria-pressed', String(q === '' ? !fl && !fz && !set : q === 'lo' ? fz === 'lo' : q === 'fav' ? set === q : fl === q)); });
   document.querySelectorAll('#mkQs [data-qp]').forEach(b => { const s = $(b.dataset.qp), on = s.selectedIndex > 0;
     b.classList.toggle('on', on); b.querySelector('.mk-ql').textContent = !on ? QN[b.dataset.qp][0] : b.dataset.qp === '#fmin' ? '≥ ' + s.value : s.value === 'low' ? 'LONG' : 'SHORT';   // short words: the chips beside don't move
     b.setAttribute('aria-label', on ? `${QN[b.dataset.qp][1]}: ${s.options[s.selectedIndex].textContent}` : QN[b.dataset.qp][1]); });
@@ -1313,18 +1399,18 @@ const cntOf = s => s === '#fz' ? ZONE : s === '#fmin' || s === '#fside' ? Object
 const opRows = (s, cnt) => [...$(s).options].map(o => { const on = $(s).value === o.value;
   return `<button class="mk-op" data-fs="${s}" data-v="${o.value}" aria-pressed="${on}">${o.textContent}${on ? '<svg class="i"><use href="#i-check"/></svg>' : cnt?.[o.value] && rows.length ? `<span class="cnt">${rows.filter(cnt[o.value]).length}</span>` : ''}</button>`; }).join('');
 // «Фильтры»: the four selects (and «Сколько монет проверять») as rows of chips; the selects keep the values (sr_tfilt)
-const FGROUPS = [['#fl', 'Показать'], ['#fmin', 'Сила сигнала'], ['#fside', 'Сторона'], ['#fz', 'Зона'], ['#fhl', 'T½ — как быстро возвращается к центру'], ['#top', 'Сколько монет проверять']];
+const FGROUPS = [['#fset', 'Какие монеты'], ['#fl', 'Показать'], ['#fmin', 'Сила сигнала'], ['#fside', 'Сторона'], ['#fz', 'Зона'], ['#fhl', 'T½ — как быстро возвращается к центру'], ['#top', 'Сколько монет проверять']];
 const chipName = t => t.replace(/^Любая (сила|зона)$/, 'Любая').replace(/^Любой T½$/, 'Любой').replace(/^Сила /, '').replace(/^T½ /, '').replace(/ границы$/, '').replace(/^Внутри диапазона$/, 'Внутри');
 function renderFilters() {
   const n = $('#tb').querySelectorAll('tr.row').length;
   if (!isPhone()) {
     // a computer (canvas Popovers): the zone as a list. «Сила», «Сторона», «Избранное» stand beside the button, the order — in the
     // table's head; what has no other place there — «Показать» and how many coins — as two short rows of chips under them
-    const grp = (h, b, c = '') => `<div class="mk-og${c}" role="group" aria-label="${h}"><div class="mk-oh">${h}</div>${b}</div>`, fl = $('#fl').value;
+    const grp = (h, b, c = '') => `<div class="mk-og${c}" role="group" aria-label="${h}"><div class="mk-oh">${h}</div>${b}</div>`;
     // (T½ too is one row of chips, as on a phone, and «Сколько монет» stands beside its name: owner 23.12, a shorter window)
     $('#fGroups').innerHTML = grp('Зона', opRows('#fz', ZONE))
       + grp('T½ — как быстро возвращается к центру', [...$('#fhl').options].map(o => `<button class="mk-chip" data-fs="#fhl" data-v="${o.value}" aria-pressed="${$('#fhl').value === o.value}">${chipName(o.textContent)}</button>`).join(''), ' mk-oc')
-      + grp('Показать только', ['touch', 'sq', 'bot'].map(v => `<button class="mk-chip" data-fs="#fl" data-v="${v}" aria-pressed="${fl === v}">${$('#fl').querySelector(`[value=${v}]`).textContent} <span class="cnt">${rows.length ? rows.filter(QUICK[v]).length : ''}</span></button>`).join(''), ' mk-oc')
+      + grp('Показать только', [['touch', '#fl'], ['sq', '#fl'], ['bot', '#fset']].map(([v, s]) => `<button class="mk-chip" data-fs="${s}" data-v="${v}" aria-pressed="${$(s).value === v}">${$(s).querySelector(`[value=${v}]`).textContent} <span class="cnt">${rows.length ? rows.filter(QUICK[v]).length : ''}</span></button>`).join(''), ' mk-oc')
       + grp('Проверять монет', [...$('#top').options].map(o => `<button class="mk-chip" data-fs="#top" data-v="${o.value}" aria-pressed="${$('#top').value === o.value}">${o.value}</button>`).join(''), ' mk-oc mk-o1');
     $('#fShow').textContent = `Показать ${n}`; return;
   }
@@ -1335,11 +1421,11 @@ function renderFilters() {
     + keys.map(k => { const on = k === sortKey, arr = k === 'ext' ? '' : ` <span aria-hidden="true"${on ? '' : ' style="visibility:hidden"'}>${on && sortDir > 0 ? '↑' : '↓'}</span>`;   // the arrow's place is kept: nothing moves when the order changes (owner 24.12)
       return `<button class="mk-chip" data-sort="${k}" aria-pressed="${on}"${on && k !== 'ext' ? ` aria-label="${sName(k)}: ${sortDir > 0 ? 'по возрастанию' : 'по убыванию'}, нажмите — наоборот"` : ''}>${sName(k)}${arr}</button>`; }).join('') + '</div></div>';
   // a phone: the canvas's four groups first (FiltersSheetPhone), then what only the site has — «Показать», «Порядок», «Сколько монет»
-  const own = ([s]) => s === '#fl' || s === '#top', G = [...FGROUPS.filter(g => !own(g)), ...FGROUPS.filter(own)];
+  const own = ([s]) => s === '#fset' || s === '#fl' || s === '#top', G = [...FGROUPS.filter(g => !own(g)), ...FGROUPS.filter(own)];
   const groups = G.map(([s, h]) => { const cnt = cntOf(s); return `<div class="mk-fg" role="group" aria-label="${h}"><div class="mk-fh">${h}</div><div class="mk-chips">`
     + [...$(s).options].map(o => `<button class="mk-chip" data-fs="${s}" data-v="${o.value}" aria-pressed="${$(s).value === o.value}">${chipName(o.textContent)}${cnt[o.value] && rows.length ? ` <span class="cnt">${rows.filter(cnt[o.value]).length}</span>` : ''}</button>`).join('')
     + '</div></div>'; });
-  groups.splice(5, 0, sortG);
+  groups.splice(6, 0, sortG);
   // «Что в строке» (owner 24.12): the computer's column tabs, with what their numbers mean — there are no headings to explain them
   const half = 'T½ — за сколько монета обычно проходит половину пути к обычной цене.', what = {sig:`Процент — место в обычном диапазоне: 0% — нижняя граница, 100% — верхняя. Сила сигнала — от 0 до 100. ${half}`,
     rng:`σ — насколько цена ушла от обычной; граница канала — ±${S.k}σ. ${half} Справа — цена за 24 часа.`, vol:'× — объём последней свечи к обычному для монеты. Оборот — за 24 часа, в долларах. Справа — цена за 24 часа.'};
@@ -1416,14 +1502,14 @@ $('#cset').onclick = () => popShow($('#cset'), $('#chPop'), () => { syncInputs()
 $('#chLv').onclick = () => popClose(() => setLevelMode(true));   // a phone: the card's «Уровень» button is here (owner 24.12)
 // quick filters; the rest behind «Фильтры» (v4: one button with a window, the old row of selects and «more columns» are gone —
 // the column tabs show the columns; sr_more is no longer read)
-document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { setFl(b.dataset.fl); filtersChanged(); });
+document.querySelectorAll('#flseg .tab').forEach(b => b.onclick = () => { oneFl(b.dataset.fl); filtersChanged(); });
 $('#more').onclick = () => { popShow($('#more'), $('#fPop'), renderFilters); };
 $('#mkFind').onclick = () => $('#cmdbtn').click();
 $('#mkQs').onclick = e => {
   if (e.target.closest('#qPop')) return;
   const b = e.target.closest('[data-q]');
   if (b) { const q = b.dataset.q;
-    if (q === '') { setFl(''); $('#fz').value = ''; } else if (q === 'lo') $('#fz').value = $('#fz').value === 'lo' ? '' : 'lo'; else setFl($('#fl').value === q ? '' : q);
+    if (q === '') { oneFl(''); $('#fz').value = ''; } else if (q === 'fav') $('#fset').value = $('#fset').value === q ? '' : q; else if (q === 'lo') $('#fz').value = $('#fz').value === 'lo' ? '' : 'lo'; else setFl($('#fl').value === q ? '' : q);
     filtersChanged(); return; }
   const p = e.target.closest('[data-qp]'); if (!p) return;
   const Q = $('#qPop');
@@ -1443,9 +1529,9 @@ $('#fPop').onclick = e => {
   const so = e.target.closest('[data-sort]');
   if (so) { const k = so.dataset.sort; if (k !== sortKey || k !== 'ext') { listTop(); sortBy(k); } renderFilters(); $(`#fPop [data-sort="${k}"]`)?.focus(); return; }
   const c = e.target.closest('[data-fs]');
-  if (c) { const sel = $(c.dataset.fs), v = !isPhone() && c.dataset.fs === '#fl' && sel.value === c.dataset.v ? '' : c.dataset.v;   // a computer: «Касания» again — all
+  if (c) { const sel = $(c.dataset.fs), v = !isPhone() && (c.dataset.fs === '#fl' || c.dataset.fs === '#fset') && sel.value === c.dataset.v ? '' : c.dataset.v;   // a computer: «Касания» again — all
     if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } renderFilters(); $(`#fPop [data-fs="${c.dataset.fs}"][data-v="${c.dataset.v}"]`)?.focus(); return; }
-  if (e.target.closest('[data-fclear]')) { for (const s of ['#fz', '#fmin', '#fhl', '#fside']) $(s).selectedIndex = 0; setFl(''); filtersChanged(); renderFilters(); return; }
+  if (e.target.closest('[data-fclear]')) { for (const s of TF_FILTERS) $(s).selectedIndex = 0; setFl(''); filtersChanged(); renderFilters(); return; }
   if (e.target.closest('#fShow')) popClose(null, true);
 };
 // the column tabs: a click or the arrows (a tablist), each tab with its own columns and sorting
@@ -1703,7 +1789,7 @@ function whyHtml() {
     else h += `<div class="bw-wt mono">${row(near('ask'), 'ask')}<span>${n(cw.m)}</span><span>цена</span><span></span>${row(near('bid'), 'bid')}</div>`
       + '<div class="bw-wn">Снимок стакана спота, раз в 30 с. На сигнал и бота стены не влияют.</div>';
   }
-  const more = rows.filter(x => x.sym !== chartSym && x.side && (x.rev || x.touch)).sort((a, b) => !!b.rev - !!a.rev || b.score - a.score).slice(0, 3);
+  const more = rows.filter(x => !pastAt && x.sym !== chartSym && x.side && (x.rev || x.touch)).sort((a, b) => !!b.rev - !!a.rev || b.score - a.score).slice(0, 3);
   if (more.length) h += `<div class="bw-hr"></div><div class="bw-mh">Ещё сигналы</div><div class="bw-ms">${more.map(x => `<button data-bsym="${x.sym}" title="Открыть ${base(x.sym)} на этом графике"><span><b>${base(x.sym)}</b> <span class="${x.rev ? x.side === 'low' ? 'pos' : 'neg' : ''}">${x.rev ? x.side === 'low' ? 'LONG' : 'SHORT' : `касание ${x.side === 'low' ? '↓' : '↑'}`}</span></span><span class="mono">${x.score}</span></button>`).join('')}</div>`;
   return h;
 }
@@ -1735,6 +1821,6 @@ export const setChartSym = s => { chartSym = s; };
 export function marketLeave() { popClose(); if (levelMode) setLevelMode(false); }
 export const loadBeta = async () => betaMod = await betaLoad();   // the lessons' «Проверьте сами»
 
-export {S, favs, barsFor, rows, cache, cacheTag, scan, wake, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
+export {S, favs, barsFor, rows, pastAt, pastShow, cache, cacheTag, scan, wake, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
   betaWhere, betaSync, setCmode, showOb, setExp, expandOb, favTgl, renderCards, coinBt, labelOf, pxHtml};

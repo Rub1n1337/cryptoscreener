@@ -2,7 +2,7 @@
 // keep candles between runs: it used to download ~450 bars of hundreds of coins each minute. This service keeps them in
 // memory, tops them up with the newest 3 bars, and answers with the analyses (math.js, the same file the site and the bot use)
 // — a few hundred KB instead of tens of MB of candles. The bot falls back to doing it all itself when this doesn't answer.
-const MATH_URL = process.env.MATH_URL || 'https://cryptoscreener-topaz.vercel.app/supabase/functions/_shared/math.js';
+const MATH_URL = process.env.MATH_URL || 'https://sigmaradar.app/supabase/functions/_shared/math.js';
 const BASES = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const LIMIT = () => M?.BARS || 450;   // bars kept per coin and timeframe (math.js BARS: the same length everywhere)
 // Binance weight: full downloads are capped per minute (a 450-bar request weighs 2 of the ~6000 a minute this address may use);

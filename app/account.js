@@ -59,7 +59,7 @@ const KEYS = {
   // v4 Г3: the live charts' settings were moved once (the channel on, one background; docs/PLAN-V4.md §3.4) — in the profile, so a
   // second device doesn't do it again after the user changed them
   sr_v4mv:'profile',
-  // the lessons marked «пройдено» (renderLearn): written only by that button, so reading lessons sends nothing
+  // the lessons marked «пройдено» and the answers of «Вспомнить» (app/learn-ui.js): written only by them, so reading lessons sends nothing
   sr_learn:'profile',
   // v4 wave 4: the market table's column tab (Сигналы / Диапазон / Объём) and each tab's own sorting, {t, sig, rng, vol}. Replaces
   // sr_msort (one sorting for one set of columns), which is read once as «Сигналы» and kept two releases for a rollback
@@ -86,14 +86,18 @@ const KEYS = {
   sr_chtf:'device',
   // Г4: the live charts' price scale (log / %), the drawings' magnet and hidden drawings — how this screen is looked at, like sr_bhide
   sr_bscale:'device', sr_bctype:'device', sr_bmag:'device', sr_bdhide:'device', sr_bsize:'device',
+  // the full screen's own timeframe and the card's at that moment, {tf, card} (expandOb in app/market.js)
+  sr_btf:'device',
   // this browser's notification permission and sound, the intro, caches, the charts' server override
   sr_ntf:'device', sr_sound:'device', sr_intro:'device', sr_pool:'device', sr_bsrv:'device',
+  // the market of the last visit, shown until the first scan ends (app/market.js pastShow)
+  sr_last:'device',
   // how many different backtest settings were tried here (btTries): the correction for trying many is about this person's search
   sr_bttries:'device',
 };
 const SYNC = new Set(Object.keys(KEYS).filter(k => KEYS[k] === 'profile'));
 // keys of the previous account in this browser: everything that follows the profile, plus its journals, bot secret and notes
-const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf', 'sr_btform'];
+const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf', 'sr_btform', 'sr_last'];
 // the storage still holds another profile's data: its rows haven't been read yet (no connection), so nothing was cleared
 const foreignData = () => { const u = load('sr_sync', null)?.uid; return !!u && u !== authUid(); };
 const wipeLocal = () => { for (const k of [...SYNC, ...LOCAL_KEYS]) try { localStorage.removeItem(k); } catch { /* storage unavailable: nothing to clear */ } };
@@ -471,4 +475,4 @@ renderAcct(); scheduleRefresh();
   return loadMe().then(() => syncStart()).catch(e => console.error('sync', e));
 }
 
-export {SB_URL, SB_KEY, FN_URL, AUTH, ME, LOCKED, KEYS, SYNC, foreignData, syncReady, canon, fits, authedFetch, authFetch, openAuth, closeAuth};
+export {SB_URL, SB_KEY, FN_URL, AUTH, ME, LOCKED, KEYS, SYNC, foreignData, authUid, syncReady, canon, fits, authedFetch, authFetch, openAuth, closeAuth};

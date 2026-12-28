@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- the page may talk only to these hosts: even an injected script could not send the bot's key anywhere else. No inline code runs
      but the two scripts below, known by their hashes: after a change in one, node scripts/csp-hash.mjs writes the new hash (CI checks) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nZ5Gt71NMUt80Q0HzqhSA7D9R+NduzFr+EzyKe12Bdc=' 'sha256-SaCpTqkpAnSSTJKtqz/PTcBVvVdTYaiorRuk491hEUc='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev https://data-api.binance.vision https://api.binance.com https://fapi.binance.com https://aumldylzccbmddavtrqe.supabase.co https://cryptoscreener-production-f6ba.up.railway.app wss://stream.binance.com:9443 wss://fstream.binance.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nZ5Gt71NMUt80Q0HzqhSA7D9R+NduzFr+EzyKe12Bdc=' 'sha256-SaCpTqkpAnSSTJKtqz/PTcBVvVdTYaiorRuk491hEUc='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://history.sigmaradar.app https://pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev https://data-api.binance.vision https://api.binance.com https://fapi.binance.com https://aumldylzccbmddavtrqe.supabase.co https://cryptoscreener-production-f6ba.up.railway.app wss://stream.binance.com:9443 wss://fstream.binance.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Sigma Radar — сканер монет Binance</title>
 <meta name="description" content="Сканер Binance по каналам Боллинджера: сигналы LONG и SHORT, бот на виртуальных деньгах с журналом сделок, проверка правил на истории и уведомления в Telegram.">
 <!-- the phone's browser bar in the page colour: the site is dark unless light is chosen (whatever the system theme), so one
@@ -14,13 +14,13 @@
 <!-- iOS would turn prices like 0.01474 or 10000 into phone-call links -->
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-title" content="Sigma Radar">
-<link rel="canonical" href="https://cryptoscreener-topaz.vercel.app/">
+<link rel="canonical" href="https://sigmaradar.app/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Sigma Radar — сканер Binance">
 <meta property="og:description" content="Сигналы по каналам Боллинджера, бот на виртуальных деньгах, проверка на истории и уведомления в Telegram.">
 <!-- the picture of a link to the site in a chat; a messenger needs the whole address. A new picture goes under a new name: they keep the old one -->
-<meta property="og:url" content="https://cryptoscreener-topaz.vercel.app/">
-<meta property="og:image" content="https://cryptoscreener-topaz.vercel.app/og.png">
+<meta property="og:url" content="https://sigmaradar.app/">
+<meta property="og:image" content="https://sigmaradar.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Sigma Radar: таблица монет Binance с ценой, местом в канале и сигналом">
@@ -56,8 +56,11 @@
 <link rel="modulepreload" href="app/scroll.js">
 <link rel="modulepreload" href="app/pick.js">
 <link rel="modulepreload" href="app/trades.js">
+<link rel="modulepreload" href="app/live-px.js">
+<link rel="modulepreload" href="app/replay.js">
 <link rel="modulepreload" href="app/journal.js">
 <link rel="modulepreload" href="app/bot.js">
+<link rel="modulepreload" href="app/pos-live.js">
 <link rel="modulepreload" href="app/events.js">
 <link rel="modulepreload" href="app/market.js">
 <link rel="modulepreload" href="app/chart-ch.js">
@@ -227,11 +230,14 @@
       <div class="pff" role="group" aria-label="Сторона"><span>Сторона<span id="pfSideHint" aria-live="polite"></span></span><div class="dseg" data-for="pfSide"></div><select id="pfSide" class="hidden" aria-hidden="true"><option value="">LONG и SHORT</option><option value="long">только LONG</option><option value="short">только SHORT</option></select></div>
     </section>
     <section class="drws"><h4>Деньги и выход</h4>
-      <div class="pff" role="group" aria-label="Прибыль к риску">Прибыль к риску<div class="dseg" data-for="pfRR"></div><select id="pfRR" class="hidden" aria-hidden="true"><option value="0">до центра канала</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option></select></div>
+      <div class="pff" role="group" aria-label="Прибыль к риску" title="Где тейк. К центру или к другой границе канала: уровень берётся в момент входа и дальше не двигается; у пробоя вместо него — 2 стопа. 1 : 2 — тейк в 2 раза дальше стопа">Прибыль к риску<div class="dseg" data-for="pfRR"></div><select id="pfRR" class="hidden" aria-hidden="true"><option value="0">к центру</option><option value="edge" data-b="к границе">к другой границе</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option><option value="4">1 : 4</option><option value="5">1 : 5</option></select></div>
       <div class="g4"><label class="pff">Риск на сделку<select id="pfRisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></label>
         <label class="pff">Плечо до<select id="pfLev"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></label>
         <label class="pff" title="Сколько сделок бот держит одновременно. Больше мест — больше сделок, но каждая меньше по размеру при том же плече, а суммарный риск выше">Позиций сразу<select id="pfSlots"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
         <label class="pff" title="Закрыть сделку по рынку, если за это число свечей не сработали ни тейк, ни стоп. Выкл — ждать тейк или стоп">Тайм-стоп<select id="pfTS"><option value="0">выкл</option><option value="24">24 свечи</option><option value="48">48 свечей</option><option value="96">96 свечей</option></select></label></div>
+      <div class="g3 gsl"><label class="pff" title="Стоп — столько ATR(14) от входа. ATR — средний размах свечи: у спокойной монеты стоп ближе, у резкой дальше">Стоп<select id="pfSL"><option value="1">1 ATR</option><option value="1.5">1.5 ATR</option><option value="2">2 ATR</option><option value="3">3 ATR</option><option value="4">4 ATR</option></select></label>
+        <label class="pff" title="Ближе этого процента от входа стоп не ставится. Чем ближе стоп, тем больше комиссия в сравнении с риском">Не ближе<select id="pfSLmin"><option value="0.5">0.5%</option><option value="0.8">0.8%</option><option value="1">1%</option><option value="2">2%</option></select></label>
+        <label class="pff" title="Дальше этого процента от входа стоп не ставится. Одинаковые «не ближе» и «не дальше» — стоп всегда на этом проценте">Не дальше<select id="pfSLmax"><option value="2.5">2.5%</option><option value="5">5%</option><option value="10">10%</option><option value="20">20%</option></select></label></div>
       <label class="drwtg" title="Включено: после прибыли стоп больше, после убытков меньше. Выключено: риск всегда от стартового баланса — при 1% и $10 000 каждый стоп $100"><span>Сложный процент <small>· риск от текущего баланса, а не от стартового</small></span><input type="checkbox" role="switch" class="tog" id="pfComp"></label>
     </section>
   </div>
@@ -474,7 +480,7 @@
              a coin is found with Ctrl K («/» opens it too), the segment's filters are in «Фильтры», the scan refreshes itself -->
         <div class="filters hidden">
           <div class="search" style="flex:1 1 110px"><svg class="i"><use href="#i-search"/></svg><input id="fs" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" title="Горячая клавиша: /"><kbd class="skey" aria-hidden="true">/</kbd></div>
-          <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button><button class="tab" data-fl="bot" title="Монеты, которыми торгует «Мой бот»: свой список его профиля или топ монет из профиля">Бот <span class="cnt" id="cntBot"></span></button><button class="tab" data-fl="fav" title="Избранное" aria-label="Избранное"><svg class="i st-i" aria-hidden="true"><use href="#i-star"/></svg> <span class="cnt" id="cntFav"></span></button></div>
+          <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button></div>
           <button id="refresh" class="icon" title="Обновить сейчас" aria-label="Обновить сейчас"><svg class="i"><use href="#i-refresh"/></svg></button>
         </div>
         <!-- the filters' values live in these selects (sr_tfilt, filtersChanged); the «Фильтры» window shows them as chips -->
@@ -483,7 +489,8 @@
           <select id="fmin" title="Только монеты с силой сигнала не ниже"><option value="0">Любая сила</option><option value="40">Сила от 40</option><option value="50">Сила от 50</option><option value="60">Сила от 60</option><option value="70">Сила от 70</option><option value="80">Сила от 80</option></select>
           <select id="fhl" title="Только монеты, которые быстро возвращаются к центру: T½ в свечах выбранного таймфрейма"><option value="0">Любой T½</option><option value="20">T½ ≤ 20 свечей</option><option value="40">T½ ≤ 40 свечей</option></select>
           <select id="fside" title="Сторона касания: LONG — у нижней границы, SHORT — у верхней"><option value="">LONG и SHORT</option><option value="low">Только LONG</option><option value="up">Только SHORT</option></select>
-          <select id="fl" class="hidden"><option value="">Все</option><option value="sig">Сигналы</option><option value="touch">Касания</option><option value="sq">Затишье</option><option value="bot">Бот</option><option value="fav">Избранное</option></select>
+          <select id="fset" class="hidden"><option value="">Все монеты</option><option value="bot">Бот</option><option value="fav">Избранное</option></select>
+          <select id="fl" class="hidden"><option value="">Все</option><option value="sig">Сигналы</option><option value="touch">Касания</option><option value="sq">Затишье</option></select>
           <select id="top" title="Сколько самых ликвидных монет проверять"><option value="100">100 монет</option><option value="150">150 монет</option><option value="250">250 монет</option><option value="400">400 монет</option></select>
         </div>
         <div class="fchips hidden" id="fchips" aria-live="polite"></div>
@@ -648,7 +655,7 @@
         <div class="btduo"><label title="Сколько самых ликвидных монет взять — или свой список"><span>Монеты</span> <select id="btTop"><option value="20">Топ-20</option><option value="50">Топ-50</option><option value="100">Топ-100</option><option value="200">Топ-200</option><option value="custom">Свой список…</option></select></label>
         <label id="btPitL" title="Живой бот каждую минуту берёт топ по обороту за последние сутки. «На каждый момент» делает в прошлом так же: монета торгуется, только пока она в топе. «По сегодняшнему» берёт сегодняшний топ на весь период — быстрее, но завышает результат: сегодняшний топ знает, какие монеты потом выросли"><span>Топ считать</span> <select id="btPit"><option value="pit">честно — на каждый момент</option><option value="now">сегодня — быстрее, но завышает</option></select></label></div>
         <div class="btduo"><label title="Сколько последних дней истории проверить"><span>Период</span> <select id="btDays"><option value="7">7 дней</option><option value="14">14 дней</option><option value="30">30 дней</option><option value="60">60 дней</option><option value="90">90 дней</option><option value="180">180 дней</option><option value="365">365 дней</option><option value="custom">Свои даты…</option></select></label>
-        <label title="Таймфрейм свечей: на 4ч торгуют общий бот и профиль «Переключатель · 4h»"><span>Таймфрейм</span> <select id="btTf"><option value="15m">15м</option><option value="1h">1ч</option><option value="4h">4ч</option></select></label></div>
+        <label title="Таймфрейм свечей: на 4ч торгуют общий бот и профиль «Переключатель · 4h»"><span>Таймфрейм</span> <select id="btTf"><option value="5m">5м</option><option value="15m" selected>15м</option><option value="1h">1ч</option><option value="4h">4ч</option><option value="1d">1д</option></select></label></div>
         <label id="btCustomL" class="hidden" title="Тикеры через запятую или пробел, без USDT">Свои монеты <input id="btCustom" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="BTC, ETH, SOL, PENDLE" style="width:240px"></label>
         <label id="btFromL" class="hidden" title="Первый день периода, по UTC">С <input type="date" id="btFrom" class="hidden" min="2020-01-01"><button type="button" class="pk-date" data-date="btFrom" data-name="С" aria-haspopup="dialog" aria-expanded="false"></button></label>
         <label id="btToL" class="hidden" title="Последний день периода включительно, по UTC">По <input type="date" id="btTo" class="hidden" min="2020-01-01"><button type="button" class="pk-date" data-date="btTo" data-name="По" aria-haspopup="dialog" aria-expanded="false"></button></label>
@@ -656,7 +663,7 @@
       <div class="btsec"><h4>Деньги и выход</h4><div class="fields">
         <label title="С какой суммы начинается проверка, в долларах: от $100 до $10 000 000">Депозит <input id="btStart" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="12" value="10 000" style="width:120px"></label>
         <label title="Риск на сделку: какую долю баланса теряем, если сработал стоп (без сложного процента — долю стартового баланса)">Риск <select id="btRisk"><option value="0.5">0.5%</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="4">4%</option><option value="5">5%</option></select></label>
-        <label id="btRRL" title="Где тейк (RR, тейк : стоп). «К центру» — к центру канала, как у ботов сейчас. 1 : 2 — тейк в 2 раза дальше стопа">Тейк <select id="btRR"><option value="0">к центру</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option></select></label>
+        <label id="btRRL" title="Где тейк. К центру или к другой границе канала: уровень берётся в момент входа и дальше не двигается; у пробоя вместо него — 2 стопа. 1 : 2 — тейк в 2 раза дальше стопа">Тейк <select id="btRR"><option value="0">к центру</option><option value="edge">к границе</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option><option value="3">1 : 3</option><option value="4">1 : 4</option><option value="5">1 : 5</option></select></label>
         <span class="btrrfib mute">Стоп и цель задаёт сама идея: уровни Фибоначчи выше.</span>
       </div></div>
       <details class="btsec btfold" id="btAdv"><summary title="Сила сигнала, T½, ширина канала, тренд монеты, режим рынка, сторона сделок"><span id="btAdvT">Фильтры входа</span></summary><div class="fields">
@@ -674,6 +681,9 @@
         <label title="Максимальное плечо: сколько балансов можно держать в позициях одновременно (на все позиции). Чем выше плечо — тем больше позиция и комиссия">Плечо до <select id="btLev"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></label>
         <label title="Сколько сделок бот держит одновременно. Больше мест — больше сделок, но каждая меньше по размеру при том же плече, а суммарный риск выше">Позиций <select id="btSlots"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
         <label title="Закрыть сделку по рынку, если за это число свечей не сработали ни тейк, ни стоп">Тайм-стоп <select id="btTS"><option value="0">выкл</option><option value="24">24 свечи</option><option value="48">48 свечей</option><option value="96">96 свечей</option></select></label>
+        <label class="btsl" title="Стоп — столько ATR(14) от входа. ATR — средний размах свечи: у спокойной монеты стоп ближе, у резкой дальше">Стоп <select id="btSL"><option value="1">1 ATR</option><option value="1.5" selected>1.5 ATR</option><option value="2">2 ATR</option><option value="3">3 ATR</option><option value="4">4 ATR</option></select></label>
+        <label class="btsl" title="Ближе этого процента от входа стоп не ставится. Чем ближе стоп, тем больше комиссия в сравнении с риском">Стоп не ближе <select id="btSLmin"><option value="0.5">0.5%</option><option value="0.8" selected>0.8%</option><option value="1">1%</option><option value="2">2%</option></select></label>
+        <label class="btsl" title="Дальше этого процента от входа стоп не ставится. Одинаковые «не ближе» и «не дальше» — стоп всегда на этом проценте">Стоп не дальше <select id="btSLmax"><option value="2.5" selected>2.5%</option><option value="5">5%</option><option value="10">10%</option><option value="20">20%</option></select></label>
         <label class="inline" title="Включено: риск считается от текущего баланса — после прибыли стоп больше, после убытков меньше. Выключено: риск всегда от стартового баланса — при 1% и $10 000 каждый стоп $100"><input type="checkbox" class="tog" id="btComp" checked> Сложный процент</label>
       </div></details>
       <div class="btacts">
@@ -848,10 +858,11 @@
         <p>Касание границы — за последние 5 свечей, и свеча касания уже закрыта; последняя закрытая свеча — в сторону отскока и закрылась внутри канала, цена сейчас тоже внутри; объём выше нормы (z ≥ 1). Объём незакрытой свечи пересчитывается на полную длительность.</p>
       </details>
       <details class="hs"><summary>Правила сделок <span>· когда бот входит и выходит</span></summary>
-        <p>Значения по умолчанию для входов на отскоке. Профиль бота может задать свои: порог силы, риск, плечо, тейк, число позиций, тайм-стоп.</p>
+        <p>Значения по умолчанию для входов на отскоке. Профиль бота может задать свои: порог силы, риск, плечо, стоп, тейк, число позиций, тайм-стоп.</p>
         <ul>
           <li>Вход по рынку при силе ≥ порога (60). Не больше 3 позиций, повтор по той же монете — не раньше чем через 4 свечи.</li>
-          <li>Тейк — ровно у обычной цены (центра канала), не дальше 3%; стоп — 1.5·ATR(14), 0.8–2.5%. Если до центра осталось меньше 0.8 стопа — сделка пропускается: ход к центру уже случился.</li>
+          <li>Тейк — ровно у обычной цены (центра канала), не дальше 3%; если стопу разрешено больше 2.5%, предел тейка растёт вместе с ним. В профиле и бэктесте можно выбрать другую границу канала (без предела в 3%) или кратное стопу: 1 : 2, 1 : 5, своё число. Уровень ставится при входе и не двигается вслед за каналом; у пробоя тейк «к центру» и «к другой границе» — 2 стопа.</li>
+          <li>Стоп — 1.5·ATR(14), не ближе 0.8% и не дальше 2.5%; в профиле и бэктесте все три числа можно изменить. Если до центра осталось меньше 0.8 стопа — сделка пропускается: ход к центру уже случился.</li>
           <li>Размер позиции — чтобы стоп стоил 2% баланса, но не больше трети баланса.</li>
           <li>Если за одну свечу задеты и тейк, и стоп — считаем стоп. Тайм-стоп: через 48 свечей — выход по рынку.</li>
         </ul>
@@ -901,8 +912,8 @@
         <h3>Какие данные хранятся</h3>
         <p>Вход — через Telegram: сервис не запрашивает почту, телефон и пароль. Cookie, аналитика, реклама и счётчики посещений не используются.</p>
         <ul>
-          <li><b>В вашем браузере</b> (на устройстве, на сервер не отправляется): журнал бота в режиме «В браузере» — у каждого устройства свой, профили, избранное, свои уровни, настройки и тема, отметки пройденных уроков, номер серверного бота вашего профиля, а также история свечей для бэктеста (её очищает кнопка «Очистить кэш истории» внизу раздела «Бэктест») и недавние свечи монет, чтобы «Рынок» открывался быстрее.</li>
-          <li><b>В профиле, если вы вошли через Telegram</b>: номер пользователя Telegram, имя и @username из профиля Telegram, время последнего входа, а также настройки, избранное, профили бота, свои уровни, индикаторы графика во весь экран и их наборы, построения и заметки на нём, отметки пройденных уроков «Учёбы». Журнал бота «В браузере» в профиль не передаётся.</li>
+          <li><b>В вашем браузере</b> (на устройстве, на сервер не отправляется): журнал бота в режиме «В браузере» — у каждого устройства свой, профили, избранное, свои уровни, настройки и тема, отметки пройденных уроков и ответы на вопросы «Вспомнить», номер серверного бота вашего профиля, а также история свечей для бэктеста (её очищает кнопка «Очистить кэш истории» внизу раздела «Бэктест»), недавние свечи монет и таблица «Рынка» с прошлого раза, чтобы он открывался быстрее.</li>
+          <li><b>В профиле, если вы вошли через Telegram</b>: номер пользователя Telegram, имя и @username из профиля Telegram, время последнего входа, а также настройки, избранное, профили бота, свои уровни, индикаторы графика во весь экран и их наборы, построения и заметки на нём, отметки пройденных уроков «Учёбы» и ответы на вопросы «Вспомнить». Журнал бота «В браузере» в профиль не передаётся.</li>
           <li><b>На сервере, если бот работает «На сервере 24/7»</b>: профили, позиции, сделки, баланс и время последнего захода на сайт. Серверный бот закреплён за вашим профилем — один на все ваши устройства, и доступ к нему есть только у вашего профиля.</li>
           <li><b>На сервере, если вы включили Telegram</b>: номер чата, имя из профиля Telegram, выбранные уведомления и состояние доставки последнего сообщения. Сообщения присылает только бот вашего профиля и только в Telegram, через который вы вошли.</li>
           <li><b>IP-адрес</b> — только для ограничения частоты запросов: создание серверных ботов и вход через Telegram. Удаляется автоматически в течение двух суток.</li>
@@ -954,13 +965,25 @@
   <div class="mbox">
     <div class="mhead"><h2 id="mtitle">—</h2><span class="mute" id="mmeta"></span><span class="mnav hidden" id="mnav" role="group" aria-label="Другие сделки списка"><button data-mnav="-1" aria-label="Предыдущая сделка"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button><button data-mnav="1" aria-label="Следующая сделка"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button></span><button id="mclose" title="Закрыть (Esc)" aria-label="Закрыть карточку"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div class="mgrid">
-      <div class="tc-main"><div class="tc-cap" id="tcCap"></div><div class="cvwrap" id="tcvW"><canvas id="tcv" tabindex="0" aria-label="График сделки. Стрелки — листать, плюс и минус — масштаб"></canvas>
+      <div class="tc-main"><div class="tc-top"><div class="tc-cap" id="tcCap"></div><div class="tc-acts"><button id="tcPlay" aria-pressed="false" title="Сделка ещё раз, свеча за свечой: от входа до выхода. Свечи настоящие, путь внутри свечи — условный"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Повтор</span></button><button id="tcShare" title="Картинка или видео сделки"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg><span>Поделиться</span></button><button id="tcBig" title="Открыть сделку на графике во весь экран"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg><span>На графике</span></button></div></div><div class="cvwrap" id="tcvW"><canvas id="tcv" tabindex="0" aria-label="График сделки. Стрелки — листать, плюс и минус — масштаб"></canvas>
         <div class="cerr" role="status"><b><i></i>Не загрузилось</b><span id="tcvNote"></span><button id="tcvRetry">Повторить</button></div></div>
         <div class="tc-lg"><span><i class="dot"></i>вход</span><span><i class="dot" id="tcOut"></i><span id="tcOutT">выход</span></span><span class="pos"><i class="dsh"></i>тейк</span><span class="neg"><i class="dsh"></i>стоп</span><em class="hint-mouse">колёсико — масштаб · двойной клик — сброс</em><em class="hint-touch">два пальца — масштаб</em></div>
         <div id="mwhy"></div>
       </div>
       <aside class="tc-side"><div id="mhero"></div><div id="maside"></div></aside>
     </div>
+  </div>
+</div>
+
+<!-- a trade as a picture or a video (app/share.js) -->
+<div class="modal hidden" id="shw" role="dialog" aria-modal="true" aria-labelledby="shwT">
+  <div class="mbox shw">
+    <div class="mhead"><h2 id="shwT">Поделиться сделкой</h2><button id="shwX" title="Закрыть (Esc)" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="shw-b"><canvas id="shwC" width="1080" height="1920" role="img" aria-label="Сделка в вертикальном кадре"></canvas>
+      <div class="shw-s"><label class="shw-l"><input type="checkbox" id="shwSum" checked><span>Показывать суммы в долларах</span></label>
+        <button id="shwPic"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg><span>Картинка</span></button>
+        <button class="primary" id="shwVid"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Видео</span></button>
+        <p class="faint" id="shwN" role="status"></p></div></div>
   </div>
 </div>
 

@@ -65,12 +65,12 @@ export async function recount(which = 'cur', opt = {}) {
     if (K.length < S.N + 20 || i < S.N + 19) say('молодая монета', `свеча ${i} из ${K.length}`, `≥ ${S.N + 19}`);
     // levels
     const B = log || S.method === 'classic' ? ownBands(c, i, S.N, S.k, log) : null, atr = ownAtr(K, i);
-    const entry = K[i][4] * (1 + sg * SLIP), slD = clamp(1.5 * atr / entry, 0.008, 0.025), sl = entry * (1 - sg * slD);
+    const entry = K[i][4] * (1 + sg * SLIP), slD = clamp((S.slAtr ?? 1.5) * atr / entry, S.slMin ?? 0.008, S.slMax ?? 0.025), sl = entry * (1 - sg * slD);
     if (!near(t.entry, entry)) say('вход', t.entry, entry);
     if (!near(t.sl, sl, 1e-7)) say('стоп', t.sl, sl);
     const brk = t.note.startsWith('пробой');
     if (B) {
-      const room = sg * (B.mid - entry) / entry, tpD = S.rr > 0 ? S.rr * slD : brk ? clamp(2 * slD, 0.01, 0.05) : Math.min(room, 0.03);
+      const room = sg * (B.mid - entry) / entry, tpD = S.rr > 0 ? S.rr * slD : brk ? 2 * slD : S.tpEdge ? sg * ((sg > 0 ? B.up : B.lo) - entry) / entry : Math.min(room, Math.max(0.03, 1.2 * (S.slMax ?? 0.025)));
       if (!near(t.tp, entry * (1 + sg * tpD), 1e-7)) say('тейк', t.tp, entry * (1 + sg * tpD));
       if (!brk) {   // the bounce itself: touch within 5 bars, reversal candle, back inside, volume
         const Bp = ownBands(c, i - 1, S.N, S.k, log); let tj = null;
@@ -110,7 +110,8 @@ export async function recount(which = 'cur', opt = {}) {
     if (!near(t.pnl, pnl, 1e-6)) say('PnL', t.pnl, pnl);
     if (!near(t.r, r, 1e-6)) say('R', t.r, r);
     // the coin was in the top-N by the 24 h before the entry bar's close
-    if (H.top) { const rank = pool.map(s => [s, turn(s, T)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, H.top).map(x => x[0]); if (!rank.includes(t.sym)) say('топ', 'вне топ-' + H.top, 'в топе'); }
+    // ranked at the hour's first bar, as backtest() refreshes it: on 5m and 15m a later bar of the hour has another top
+    if (H.top) { const T0 = Math.max(Math.floor(T / 36e5) * 36e5, Math.ceil(H.from / tfms) * tfms), at = tfms < 36e5 ? T0 : T, rank = pool.map(s => [s, turn(s, at)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, H.top).map(x => x[0]); if (!rank.includes(t.sym)) say('топ', 'вне топ-' + H.top, 'в топе'); }
     if (e.length) bad.push({ id: t.id, e });
     if (sample.length < (opt.sample ?? 4) && tr.indexOf(t) % Math.max(1, Math.floor(tr.length / (opt.sample ?? 4))) === 0) sample.push({ sym: t.sym, side: t.side, bar: new Date(T).toISOString().slice(0, 16), close: K[i][4], mid: B?.mid, lo: B?.lo, up: B?.up, atr, entry, slD, sl, tp: t.tp, bal, qty, size: entry * qty, borrowed, exitBar: new Date(tc - tfms + 1).toISOString().slice(0, 16), reason, exit, gross, fee, fin, pnl, r, engine: { entry: t.entry, sl: t.sl, tp: t.tp, qty: t.qty, exit: t.exit, pnl: t.pnl, r: t.r, reason: t.reason } });
   }

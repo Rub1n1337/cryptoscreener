@@ -138,7 +138,7 @@ const mineBot = bot => (route, req) => {
   return json(route, { bot: { id: MINE, name: 'Мой бот', config: {}, enabled: true, balance: 10000, start_balance: 10000, active_profile: null, regime: null, checked_at: at, last_error: null,
     alerts: bot.alerts ?? null, tg_chat: 1, tg: true }, open: sharedBot().positions.slice(0, bot.open ?? 1), closed: [] });
 };
-const BLOCKED = /binance|supabase\.co|r2\.dev|railway\.app/;
+const BLOCKED = /binance|supabase\.co|r2\.dev|history\.sigmaradar\.app|railway\.app/;
 export async function open(browser, w, signedIn, theme) {
   const ctx = await browser.newContext({ viewport: w.viewport, isMobile: !!w.isMobile, hasTouch: !!w.hasTouch, deviceScaleFactor: 1, locale: 'ru-RU', serviceWorkers: 'block',
     ...(FIXED != null ? { timezoneId: 'UTC', reducedMotion: 'reduce', colorScheme: theme } : {}) });

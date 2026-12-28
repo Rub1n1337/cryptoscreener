@@ -3,7 +3,7 @@
 // markers, liquidations. Loaded by loadLive() in app/chart-pane.js with the first indicator that needs it; install() puts these
 // methods on Pane. Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
-import {glide, axPx} from './core.js';
+import {glide, axPx, isPhone} from './core.js';
 import {K, C, act, panes, labels, loopOn, clamp, fl, fmtUsd, fmtQty, niceNum, niceStep, rest, TFMS, TFL, BOOK_STEPS, DOM_STEPS, QUIET_SHOW, STATE_SHORT,
   WS, WSF_PUB, WSF_MKT, setActive, openPop, head} from './chart-pane.js';
 
@@ -377,7 +377,7 @@ class Live {
     g.textAlign = 'left'; g.restore();
     const row = (a, b) => { const i = this.hoverI; return i >= G.s && i <= G.e && a <= G.W - G.padR && b >= G.T0 && b <= G.pH && this.fpBar(d.t[i], step).get(fl(G.P(b) / step)); };
     if (!wide) this.tips.push({at:row, say:() => { const [b, s] = row(this.hoverX, this.hoverY); return `кластер: покупки $${fmtUsd(b)} · продажи $${fmtUsd(s)}`; }});
-    if (!wide) hint('футпринт: приблизьте график, чтобы увидеть цифры');
+    if (!wide && !isPhone()) hint('футпринт: приблизьте график, чтобы увидеть цифры');   // a phone has no width for the figures even at the closest zoom
     return wide;   // the numbers are on the screen
   }
   // history and the far book from our server, when it follows this coin

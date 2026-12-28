@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # After `git push`: waits for Vercel to serve the site version and for the GitHub Actions run of this commit (functions deploy),
 # and prints one line for each. usage: scripts/after-push.sh 2.51   (no version: the functions only)
-v="$1"; sha=$(git rev-parse HEAD); site=https://cryptoscreener-topaz.vercel.app; . "$(dirname "$0")/gh-api.sh"; api=$R
+v="$1"; sha=$(git rev-parse HEAD); site=https://sigmaradar.app; . "$(dirname "$0")/gh-api.sh"; api=$R
 wait10() { timeout 10 tail -f /dev/null; }
 bad=0
 if [ -n "$v" ]; then
