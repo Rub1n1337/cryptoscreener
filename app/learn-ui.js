@@ -162,7 +162,7 @@ function recPick(a) {
   recMark();
 }
 function recNext() {
-  if (rec.i >= rec.qs.length) { const qs = recDue(); if (qs.length < REC_N) { renderLearn(); return; } rec = {qs, i:0, right:0, pick:null}; }   // answered in another tab meanwhile: none left
+  if (rec.i < 0 || rec.i >= rec.qs.length) { const qs = recDue(); if (qs.length < REC_N) { renderLearn(); return; } rec = {qs, i:0, right:0, pick:null}; }   // answered in another tab meanwhile: none left
   else { rec.i++; rec.pick = null; }
   $('#lRec').innerHTML = recBody(); $('#lRecT').focus({preventScroll:true});
 }
