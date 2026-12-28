@@ -76,6 +76,14 @@ function fakeServer() {
       }
       if (fn === 'ub_tg' && srv.failTg) { srv.failTg--; return json(route, { message: 'сбой' }, 500); }
       if (fn === 'ub_tg') { b.bot.tg_chat = body.p_on ? 1 : null; return json(route, null); }
+      // supabase/2026-12-notices.sql: only the owner writes, one message is up, an edit keeps the id
+      if (/^notice_/.test(fn)) {
+        if (uid !== srv.owner) return json(route, { code: 'P0001', message: 'forbidden' }, 400);
+        if (fn === 'notice_end') { if (srv.notice?.id === body.p_id) srv.notice = null; return json(route, null); }
+        if (body.p_id != null && body.p_id !== srv.notice?.id) return json(route, { code: 'P0001', message: 'ended' }, 400);
+        const id = body.p_id ?? (srv.noticeN = (srv.noticeN || 0) + 1); srv.notice = { id, title: body.p_title, body: body.p_body, btn: body.p_btn, link: body.p_link, important: body.p_important, days: body.p_days, ends_at: body.p_days ? new Date(Date.now() + body.p_days * 864e5).toISOString() : null };
+        return json(route, id);
+      }
       return json(route, null);   // tg_bot_name, log_client_error …
     }
     const t = p.slice('/rest/v1/'.length);
@@ -84,7 +92,8 @@ function fakeServer() {
       const rows = Object.values(srv.state[uid] || {}).filter(r => !keys || keys.includes(r.key));
       return json(route, rows.map(r => (u.searchParams.get('select') || '').includes('value') ? r : { key: r.key, version: r.version, updated_at: r.updated_at }));
     }
-    if (t === 'profiles') return json(route, [{ tg_name: uid === UID2 ? 'Второй' : 'CI', tg_username: 'ci' }]);
+    if (t === 'profiles') return json(route, [{ tg_name: uid === UID2 ? 'Второй' : 'CI', tg_username: 'ci', is_owner: uid === srv.owner }]);
+    if (t === 'notices') return srv.failNotices ? json(route, { message: 'сбой' }, 500) : json(route, srv.notice ? [srv.notice] : []);
     if (t === 'bot_state') return json(route, [{ balance: 10000, start_balance: 10000, settings: SETTINGS, checked_at: new Date(Date.now() - 20e3).toISOString(), last_error: null, scanned: 47, regime: null }]);
     return json(route, []);   // positions, trades, bot_runs, user_positions …
   };
@@ -2750,6 +2759,60 @@ scenario('row-lines', async () => {
   const id = await A.evaluate(async () => { const { BP } = await import('/app/bot.js'); return BP.profiles.map(p => p.id).find(x => !['active', 'flat', 'impulse'].some(k => BP[k] === x)); }), was = (await A.evaluate(() => [...document.querySelectorAll('#blist [data-pd]')].map(b => b.dataset.pd)));
   await click(A, `#blist [data-pd="${id}"]`); await quiet(A); eq([await A.evaluate(() => document.querySelector('#dlg').classList.contains('hidden')), (await ids()).includes(id), await A.evaluate(() => !!document.activeElement.dataset.pe)], [true, false, true], 'deleted at once, the keyboard on the neighbour');
   await A.locator('.toast button', { hasText: 'Вернуть' }).last().click(); await quiet(A); eq(await ids(), was, 'and back in its place');
+});
+
+// the window at the bottom (app/notice.js): the owner's message and «Вышло обновление», each until it is closed once — after F5, in
+// the other tab, on another device; a newcomer isn't told of an update; no server — no message and nothing broken
+const noticeAt = p => p.evaluate(() => document.querySelector('#notice .nw-h b')?.textContent ?? null);
+const noticeIs = (p, t, what) => until(p, t => (document.querySelector('#notice .nw-h b')?.textContent ?? null) === t, t, what);
+const looked = async (srv, p, n = 1) => { for (let i = 0; i < 60 && srv.calls.filter(c => c.path === '/rest/v1/notices').length < n; i++) await p.waitForTimeout(100); await p.waitForTimeout(500); };
+scenario('notice', async () => {
+  const srv = fakeServer(), was = { sr_seen: Date.now() - 6e4, sr_seenv: '1.0' }, evil = '<img src=x onerror="window.hit=1"> & <b>жирно</b>';
+  srv.notice = { id: 7, title: 'Послание CI', body: evil, btn: 'Открыть бота', link: 'https://t.me/ci', important: false, days: 3, ends_at: null };
+  const ctx = await context(srv, was), A = await tab(ctx), B = await tab(ctx);
+  const cur = await A.evaluate(async () => (await import('/app/changes.js')).CHANGELOG[0].v.split('.').slice(0, 2).join('.')), upd = 'Вышло обновление ' + cur;
+  await noticeIs(A, 'Послание CI', 'the message first'); await noticeIs(B, 'Послание CI', 'in the other tab too');
+  eq(await A.evaluate(() => { const n = document.querySelector('#notice'), a = n.querySelector('a'); return [n.querySelector('p').textContent, n.querySelectorAll('img, p *').length, window.hit ?? null, a.href, a.rel]; }), [evil, 0, null, 'https://t.me/ci', 'noopener'], 'the text is text');
+  // by the keyboard: the cross, then the update takes its place with the focus kept
+  await A.evaluate(() => document.querySelector('#notice .nw-x').focus()); await A.keyboard.press('Enter');
+  await noticeIs(A, upd, 'then the update'); await noticeIs(B, upd, 'the other tab follows'); ok(await A.evaluate(() => document.activeElement.matches('#notice .nw-x')), 'the focus stays in the window');
+  await A.keyboard.press('Escape'); await noticeIs(A, null, 'Esc closes'); await noticeIs(B, null, 'in the other tab too');
+  eq(await ls(A, 'sr_notice'), { v: cur, id: 7 }, 'what was closed'); await A.reload(); await ready(A); await looked(srv, A, 3); eq(await noticeAt(A), null, 'not after F5');
+  for (let i = 0; i < 40 && !srv.state[UID1].sr_notice; i++) await A.waitForTimeout(150); eq(srv.state[UID1].sr_notice?.value, { v: cur, id: 7 }, 'in the profile');
+  // another device of the same person: nothing; the next message comes there, closed there it leaves here without a question
+  const C = await tab(await context(srv, was)); await looked(srv, C, 4); eq(await noticeAt(C), null, 'closed on another device');
+  srv.notice = { ...srv.notice, id: 8, title: 'Второе', link: 'javascript:alert(1)' }; await C.reload(); await ready(C); await noticeIs(C, 'Второе', 'a new message'); eq(await C.evaluate(() => document.querySelectorAll('#notice .nw-go').length), 0, 'only an https link');
+  await A.reload(); await ready(A); await noticeIs(A, 'Второе', 'on the first device'); await click(C, '#notice .nw-x'); for (let i = 0; i < 40 && srv.state[UID1].sr_notice.value.id !== 8; i++) await C.waitForTimeout(150);
+  await A.evaluate(() => window.dispatchEvent(new Event('online'))); await noticeIs(A, null, 'closed there, gone here'); eq(await A.evaluate(() => [...document.querySelectorAll('#toasts .toast')].filter(t => /другом устройстве/.test(t.textContent)).length), 0, 'no question about it');
+});
+scenario('notice-update', async () => {
+  // a newcomer: no word of an update, the message does come
+  let srv = fakeServer(), p = await tab(await context(srv)); await looked(srv, p); eq(await noticeAt(p), null, 'a newcomer'); await p.reload(); await ready(p); await looked(srv, p, 2); eq(await noticeAt(p), null, 'a newcomer after F5');
+  // a new device of a person with settings in the profile: the newcomer's mark is not settings of this device, nothing is asked
+  srv = fakeServer(); srv.put(UID1, 'sr_favs', ['SOLUSDT']); p = await tab(await context(srv)); await until(p, uid => JSON.parse(localStorage.getItem('sr_sync'))?.uid === uid, UID1, 'taken without a question'); eq(await ls(p, 'sr_favs'), ['SOLUSDT'], 'the profile\'s settings');
+  // «Что нового» from the window and from the menu; a small release isn't told
+  srv = fakeServer(); p = await tab(await context(srv, { sr_seen: Date.now() - 6e4 })); await until(p, () => /^Вышло обновление/.test(document.querySelector('#notice .nw-h b')?.textContent || ''), null, 'the update'); const cur = (await noticeAt(p)).split(' ').pop();
+  await click(p, '#notice .nw-go'); await until(p, () => document.body.dataset.pg === 'changes', null, '«Что нового»'); await noticeIs(p, null, 'seen');
+  srv = fakeServer(); p = await tab(await context(srv, { sr_notice: { v: '1.0', id: 0 } })); await until(p, () => !!document.querySelector('#notice .nw-go'), null, 'the update again'); await p.evaluate(() => { location.hash = '#changes'; }); await noticeIs(p, null, 'opened another way');
+  // the server refuses: the site works, no message; the update needs no server
+  srv = fakeServer(); srv.failNotices = true; srv.notice = { id: 1, title: 'x' }; p = await tab(await context(srv, { sr_notice: { v: cur, id: 0 } }, UID1, true)); await looked(srv, p); eq(await noticeAt(p), null, 'no server, no message');
+  // a phone of 320: the longest words fit, over the bottom bar
+  srv.failNotices = false; srv.notice = { id: 2, title: 'Ш'.repeat(60), body: 'ш'.repeat(300), btn: 'Ш'.repeat(24), link: 'https://t.me/ci', important: true, days: 0, ends_at: null }; await p.setViewportSize({ width: 320, height: 640 }); await p.reload(); await ready(p); await noticeIs(p, 'Ш'.repeat(60), 'the long one'); await until(p, () => !document.querySelector('#notice .nw-c').getAnimations().length, null, 'it has come in');
+  eq(await p.evaluate(() => { const n = document.querySelector('#notice'), r = n.getBoundingClientRect(), t = document.querySelector('.top .tabs').getBoundingClientRect(), x = n.querySelector('.nw-x').getBoundingClientRect(); return [document.documentElement.scrollWidth <= innerWidth, r.left >= 0 && r.right <= innerWidth, r.bottom <= t.top, r.top >= 0, x.width > 43.9 && x.height > 43.9, [...n.querySelectorAll('b,p,a')].every(e => e.scrollWidth <= e.clientWidth + 1)]; }), [true, true, true, true, true, true], 'fits 320');
+});
+scenario('notice-form', async () => {
+  const srv = fakeServer(), other = await tab(await context(srv, {}, UID2)); await other.click('#acct'); await drawer(other, '#profDlg'); await quiet(other); ok(!(await other.isVisible('#profNotice')), 'nobody but the owner sees the form');
+  srv.owner = UID1; const A = await tab(await context(srv)); await A.click('#acct'); await drawer(A, '#profDlg'); await until(A, () => !document.querySelector('#profNotice').classList.contains('hidden'), null, 'the owner does');
+  await A.click('#profNotice summary'); await A.click('#ntPut'); eq(await A.evaluate(() => [document.querySelector('#ntErr').textContent, document.activeElement.id]), ['Напишите заголовок.', 'ntTitle'], 'no title');
+  await A.fill('#ntTitle', 'Привет <i>'); await A.fill('#ntBody', 'Текст'); await A.fill('#ntBtn', 'Открыть'); await A.fill('#ntLink', 'http://x'); await A.click('#ntPut'); ok(/https/.test(await A.textContent('#ntErr')), 'a wrong link'); eq(srv.rpcs('notice_put').length, 0, 'nothing sent');
+  await A.fill('#ntLink', 't.me/ci'); await A.click('#ntDays [data-d="7"]'); eq(await A.textContent('#ntPre b'), 'Привет <i>', 'the preview'); await A.click('#ntPut'); await noticeIs(A, 'Привет <i>', 'the owner sees it too');
+  eq(srv.rpcs('notice_put')[0].body, { p_title: 'Привет <i>', p_body: 'Текст', p_btn: 'Открыть', p_link: 'https://t.me/ci', p_important: false, p_days: 7, p_id: null }, 'what was sent');
+  await other.reload(); await ready(other); await noticeIs(other, 'Привет <i>', 'and everyone'); await click(other, '#notice .nw-x');
+  await until(A, () => !document.querySelector('#ntSave').disabled && !document.querySelector('#ntSave').classList.contains('hidden'), null, 'the edit'); await A.fill('#ntTitle', 'Привет'); await A.click('#ntSave'); await noticeIs(A, 'Привет', 'edited'); await other.reload(); await ready(other); await quiet(other); eq(await noticeAt(other), null, 'an edit does not come back');
+  // replaced from elsewhere while a draft is open: «Исправить это» doesn't write over the new one
+  await until(A, () => !document.querySelector('#ntEnd').disabled, null, 'ready'); await A.fill('#ntTitle', 'Черновик'); srv.notice = { ...srv.notice, id: srv.notice.id + 1, title: 'Другое' }; srv.noticeN++; await A.waitForTimeout(5200);
+  await A.evaluate(() => { const t = Date.now; Date.now = () => t() + 6 * 60e3; document.dispatchEvent(new Event('visibilitychange')); Date.now = t; }); await noticeIs(A, 'Другое', 'the new one'); eq(await A.inputValue('#ntTitle'), 'Черновик', 'the draft stays');
+  await A.click('#ntSave'); await until(A, () => [...document.querySelectorAll('#toasts .toast')].some(t => /снято или закончилось/.test(t.textContent)), null, 'refused'); eq(srv.notice.title, 'Другое', 'not written over'); await until(A, () => !document.querySelector('#ntEnd').disabled, null, 'ready'); await A.click('#ntEnd'); await noticeIs(A, null, 'taken down'); await until(A, () => /нет/.test(document.querySelector('#ntNow').textContent), null, 'said so'); eq(srv.notice, null, 'on the server');
 });
 
 // ---------- run ----------

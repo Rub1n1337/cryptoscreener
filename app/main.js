@@ -28,6 +28,7 @@ import {SHOWN} from './trades.js';
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
 import * as POS from './pos-live.js';
+import * as NOTICE from './notice.js';
 import {fullCoin, S, favs, rows, cache, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
   tgSettings, setLevelMode, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, marketLeave, coinBt, labelOf, pxHtml} from './market.js';
@@ -49,7 +50,7 @@ MK.start({page:() => page, sound:() => sound, go:(...a) => go(...a), setHash:(..
 // ---------- account: sign-in and the profile sync are app/account.js; what they ran at load starts here ----------
 // its calls into this page go through wrappers: some of these are declared further down. One after the other: each may ask
 // something; a failed sync must not cost the profile's bot its check
-ACC.start({evClose:() => evClose(), closeGuard:() => closeGuard(), syncProfileNtf:() => syncProfileNtf(), botGone:() => botGone()})
+ACC.start({evClose:() => evClose(), closeGuard:() => closeGuard(), syncProfileNtf:() => syncProfileNtf(), botGone:() => botGone(), onMe:() => NOTICE.owner(), onQuiet:() => NOTICE.refresh()})
   .then(() => profileBot());
 // ---------- my bot, the shared bot, Telegram: app/bot.js (wave 6); their listeners start here ----------
 BOT.start({S:() => S, chart:() => chart, go:(...a) => go(...a),
@@ -129,7 +130,7 @@ function go(t, push = true, back = false) {
   pageEnter(t);
   $('#foot').classList.toggle('hidden', t !== 'market');   // the scanner status belongs to the market tab
   if (push) setHash(true);
-  if (t === 'changes') { save('sr_seenv', CHANGELOG[0].v); $('#ver').classList.remove('fresh'); loadOldChangelog(); }
+  if (t === 'changes') { save('sr_seenv', CHANGELOG[0].v); $('#ver').classList.remove('fresh'); loadOldChangelog(); NOTICE.newsOpened(); }
   betaSync();   // the live charts: in the market's full screen, paused elsewhere
   if (t === 'backtest') { btCacheShow(); }
   if (t === 'market') { drawChart(); loadWalls(); botRefresh(); }
@@ -731,6 +732,9 @@ setInterval(() => { if (!document.hidden) { shAt = Date.now(); fetchShared(); } 
 setInterval(loadWalls, 5000);   // the coin card's walls: a fresh book every 30 s while the card is in view (loadWalls decides)
 }
 
+// ---------- the window at the bottom: the owner's message, «Вышло обновление» (app/notice.js); before sr_seen is saved below ----------
+NOTICE.start({go:t => go(t)});
+
 // ---------- «Пока вас не было» ----------
 // Back after more than 2 hours (a new visit, or a tab left in the background): one note on what the bots did meanwhile. The
 // shared bot and «Мой бот» trade while the site is closed. Nothing extra is fetched: the note is written once the journals the
@@ -792,7 +796,7 @@ async function checkUpdate() {
   // card or the full screen's live charts (a reload folds them and re-syncs their books) — ask once instead (the next check after
   // they end reloads by itself). Until 12.11 (after 2.119) a backtest was waited out silently: one run after another never got the new version
   const dirty = formDirty();
-  if (btBusy || dirty || !$('#dlg').classList.contains('hidden') || !$('#modal').classList.contains('hidden') || betaWhere()) {
+  if (btBusy || dirty || NOTICE.dirty() || !$('#dlg').classList.contains('hidden') || !$('#modal').classList.contains('hidden') || betaWhere()) {
     if (!updWarned) toast('Вышла новая версия сайта', dirty ? 'Сохраните профиль и обновите страницу — до этого всё работает по-старому.'
       : 'Обновите страницу, когда закончите — до этого всё работает по-старому.', 'warn', () => location.reload(), 15000, 'Обновить');
     updWarned = !document.hidden; return;   // a notice shown in a background tab is gone unread in 15 s: it comes again on the return

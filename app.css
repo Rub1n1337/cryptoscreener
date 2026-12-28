@@ -4274,3 +4274,36 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 #market.past #c1r,#radWin.past #radSvg{opacity:.45}#market.past #cards .card .v{color:var(--mute)}
 #market.past .mk-s{min-height:3em;min-height:2lh}@media(max-width:359.98px){#market.past .mk-s{min-height:4.5em;min-height:3lh}}   /* the place of the full sentence, as under the placeholders: the table must not move when it comes */
 @media(max-width:359.98px){.tc-acts button{gap:4px;padding:0 2px;white-space:nowrap;font-size:var(--fs-12)}.tc-acts .i{width:12px;height:12px}}   /* three buttons in one row at 320 */
+/* the window at the bottom of the page (app/notice.js): the owner's message, «Вышло обновление». Look: the messages' glass; under every
+   window, sheet and the full chart; on the market above the coin card's buttons, as the messages; those in its corner stand above it */
+.nw-c{box-sizing:border-box;padding:var(--sp4);border-radius:var(--r-l);background:var(--s3);box-shadow:0 0 0 1px var(--line2),0 24px 60px -16px var(--shd);font-size:var(--fs-13);line-height:var(--lh-13);color:var(--mute)}
+#notice{position:fixed;right:16px;bottom:16px;z-index:39;width:min(380px,calc(100vw - 32px))}#notice:empty,html:is(.bx,.locked) #notice{display:none}
+#notice .nw-c{animation:tin var(--dur-2) var(--ease)}
+:root[data-theme=light] .nw-c{--s2:#E7E7E3;--s3:#FFFFFF}
+:root:not([data-glass="0"]) .nw-c{--mute:#B4B8BE;--faint:#A3A7AE;box-shadow:var(--gl-rim),0 0 0 1px var(--line2),0 24px 60px -16px var(--shd)}
+:root[data-theme=light]:not([data-glass="0"]) .nw-c{--mute:#3A3F46;--faint:#4C5158}
+:root:not([data-glass="0"]) #notice .nw-c{background:var(--gl-toast,var(--gl-win));backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));-webkit-backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win))}
+.nw-h{display:flex;align-items:flex-start;gap:var(--sp2);font-size:var(--fs-14);line-height:20px}.nw-h>.i{flex:none;width:16px;height:16px;margin-top:2px;color:var(--acc)}
+.nw-h b{flex:1;min-width:0;font-weight:500;color:var(--text);overflow-wrap:anywhere;text-wrap:balance}
+.nw-c p{margin:var(--sp2) 0 0;white-space:pre-line;overflow-wrap:anywhere;text-wrap:pretty}
+.nw-c .nw-x:not(#_){flex:none;width:32px;height:32px;min-height:0;margin:-6px -8px -6px 0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--faint)}.nw-x .i{width:14px;height:14px;stroke-width:var(--lw-icon-s)}
+@media(hover:hover){.nw-c .nw-x:not(#_):hover{background:var(--hov);color:var(--text)}}
+.nw-c .nw-go:not(#_){display:inline-flex;align-items:center;justify-content:center;max-width:100%;box-sizing:border-box;min-height:var(--hc-s);height:auto;margin-top:var(--sp3);padding:4px 14px;border:0;border-radius:var(--r-pill);background:var(--acc);box-shadow:none;color:var(--on-acc);font-size:var(--fs-13);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+@media(hover:hover){.nw-c .nw-go:not(#_):hover{background:var(--acc-h)}}
+@media(min-width:701px){body[data-pg=market] #notice{bottom:84px}html.nw-on:not(.win-open,.bx) #toasts{margin-bottom:calc(var(--nw-h,0px) + 8px)}}
+@media(max-width:700px){#notice{left:10px;right:10px;width:auto;bottom:calc(75px + env(safe-area-inset-bottom))}#notice .nw-c{padding:14px;font-size:var(--fs-14);line-height:var(--lh-14)}
+  #notice .nw-x:not(#_#_){width:44px;height:44px;margin:-12px -10px -12px 0}#notice .nw-go:not(#_#_){display:flex;width:100%;min-height:var(--hc-touch);font-size:var(--fs-14)}}
+@media(pointer:coarse){#notice .nw-x:not(#_#_){width:44px;height:44px;margin:-12px -10px -12px 0}#notice .nw-go:not(#_#_){min-height:var(--hc-touch)}}
+/* its form in the owner's profile */
+.pr-nt details{display:block}.pr-nt summary{display:flex;align-items:center;min-height:22px;cursor:pointer;list-style:none}.pr-nt summary::-webkit-details-marker{display:none}.pr-nt summary h4{flex:1}
+.pr-nt summary .i{width:14px;height:14px;color:var(--faint);transition:transform var(--dur-1) var(--ease)}.pr-nt [open]>summary .i{transform:rotate(90deg)}
+.pr-nt details>:not(summary){margin-top:var(--sp3)}.pr-nt .pl{font-size:var(--fs-12);line-height:normal;color:var(--faint)}
+.pr-nt label:not(.drwtg){display:flex;flex-direction:column;gap:6px;min-width:0}.nt-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:var(--sp3)}
+.pr-nt :is(input:not(.tog),textarea){box-sizing:border-box;width:100%;min-width:0;height:var(--hc);padding:0 12px;border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--ctl,var(--line2));color:var(--text);font:inherit;font-size:var(--fs-13)}
+.pr-nt textarea:not(#_){height:auto;min-height:76px;padding:8px 12px;line-height:var(--lh-13);resize:vertical}.pr-nt textarea:focus{outline:2px solid var(--focus);outline-offset:2px}.pr-nt [aria-invalid]:not(#_){box-shadow:inset 0 0 0 1px var(--up)}
+#profDlg #ntDays button{flex:1 1 auto;padding:0 6px;white-space:nowrap}.pr-nt .nw-pre .nw-c{box-shadow:0 0 0 1px var(--line2)}
+.pr-s p.nt-err{color:var(--up)}.pr-nt .nt-err:empty{display:none}#profDlg #ntActs .nt-go{background:var(--acc);color:var(--on-acc);font-weight:600}
+@media(hover:hover){#profDlg #ntActs .nt-go:hover{background:var(--acc-h)}}
+@media(pointer:coarse){.pr-nt summary,.pr-nt input:not(.tog){min-height:var(--hc-touch)}}
+.pr-nt input::placeholder{opacity:1}
+@media(max-width:400px){.nt-2{grid-template-columns:minmax(0,1fr)}#profDlg #ntDays button{font-size:var(--fs-12);padding:0 4px}}

@@ -61,6 +61,7 @@
 <link rel="modulepreload" href="app/journal.js">
 <link rel="modulepreload" href="app/bot.js">
 <link rel="modulepreload" href="app/pos-live.js">
+<link rel="modulepreload" href="app/notice.js">
 <link rel="modulepreload" href="app/events.js">
 <link rel="modulepreload" href="app/market.js">
 <link rel="modulepreload" href="app/chart-ch.js">
@@ -276,6 +277,22 @@
       <label class="drwtg"><span>Уведомления браузера</span><input type="checkbox" class="tog" role="switch" id="profileNtf" aria-describedby="profileNtfNote"></label>
       <p id="profileNtfNote" class="pr-p" aria-live="polite"></p>
     </section>
+    <!-- the owner's profile only (app/notice.js); the rights are the server's: notice_put / notice_end -->
+    <section class="pr-s pr-nt hidden" id="profNotice" aria-labelledby="ntT">
+      <details><summary><h4 id="ntT">Послание на сайте</h4><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></summary>
+      <p class="pr-p" id="ntNow" aria-live="polite"></p>
+      <label><span class="pl">Заголовок</span><input id="ntTitle" maxlength="60" autocomplete="off" aria-describedby="ntErr"></label>
+      <label><span class="pl">Текст</span><textarea id="ntBody" maxlength="300" rows="3"></textarea></label>
+      <div class="nt-2"><label><span class="pl">Кнопка, если нужна</span><input id="ntBtn" maxlength="24" autocomplete="off" placeholder="Открыть"></label>
+      <label><span class="pl">Её ссылка</span><input id="ntLink" maxlength="300" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-describedby="ntErr"></label></div>
+      <div class="pr-f"><span class="pl">Сколько показывать</span><div class="pr-seg" id="ntDays" role="group" aria-label="Сколько показывать"><button type="button" data-d="1">День</button><button type="button" data-d="3">3 дня</button><button type="button" data-d="7">Неделя</button><button type="button" data-d="0">Пока не сниму</button></div></div>
+      <label class="drwtg"><span>Важное: знак внимания</span><input type="checkbox" class="tog" role="switch" id="ntImp"></label>
+      <div class="pr-f"><span class="pl">Так увидят люди</span><div class="nw-pre" id="ntPre" inert></div></div>
+      <p class="nt-err" id="ntErr" role="alert"></p>
+      <div class="pr-b" id="ntActs"><button type="button" class="nt-go" id="ntPut">Опубликовать</button><button type="button" id="ntSave">Исправить это</button><button type="button" id="ntEnd">Снять</button></div>
+      <p class="pr-p" id="ntHint">«Исправить это» не покажет послание тем, кто его уже закрыл. Новое увидят все.</p>
+      </details>
+    </section>
     <section class="pr-s" aria-labelledby="profileDataT">
       <h4 id="profileDataT">Данные профиля</h4>
       <p class="pr-p">Настройки, избранное, профили бота, серверный бот, уровни на графиках, индикаторы и построения одинаковы на всех ваших устройствах. Бот один на все устройства, и журнал у него один.</p>
@@ -326,6 +343,8 @@
   <p>Учебный сервис · не финансовый совет</p>
 </div></div>
 <div id="toasts" role="status" aria-live="polite"></div>
+<!-- the owner's message or «Вышло обновление» (app/notice.js) -->
+<div id="notice" aria-live="polite"></div>
 <div id="cmdk" class="cmdk hidden"><div class="cmdbox" role="dialog" aria-modal="true" aria-label="Быстрый переход">
   <div class="cmdin"><svg class="i"><use href="#i-search"/></svg><input id="cmdq" enterkeyhint="go" autocorrect="off" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-label="Быстрый переход" placeholder="Монета, раздел или настройка" autocomplete="off" spellcheck="false" aria-controls="cmdl"><button type="button" class="cmdx" id="cmdx" title="Закрыть (Esc)" aria-label="Закрыть поиск"><kbd>Esc</kbd><svg class="i"><use href="#i-x"/></svg></button></div>
   <div id="cmdl" class="cmdl" role="listbox"></div>
