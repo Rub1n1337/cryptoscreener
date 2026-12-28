@@ -992,7 +992,8 @@ export function open(kit, sym, tf = null, at = null) {
   put({K:kit});
   if (!wired) {
     wired = true;
-    const sel = new Set(K.load('sr_bind', ['dom', 'imb', 'heat', 'walls', 'bubbles', 'vol', 'delta', 'bb']));   // the first chart's
+    // the first chart's; who never opened the full chart starts with the set «Канал» (owner 28.12), on the card's candle
+    const first = !K.load('sr_bind', null), sel = new Set(K.load('sr_bind', SETS[0].ind));
     if (!K.load('sr_bvol', false)) { sel.add('vol'); K.save('sr_bvol', true); K.save('sr_bind', [...sel]); }   // volume became optional: keep it on for everyone once
     // v4 Г3, the settings' move (docs/PLAN-V4.md §3.4), once per profile (sr_v4mv — in the profile, so a second device doesn't turn
     // the channel on again after it was taken off): the channel on the chart, as the card's chart always shows it; of two or three
@@ -1004,7 +1005,7 @@ export function open(kit, sym, tf = null, at = null) {
     }
     // v4 Г4: each chart has its own indicators — at the move every chart gets the ones shown until now (sr_binds, see indConf)
     if (!K.load('sr_bind', null)) K.save('sr_bind', [...sel]);
-    if (!Array.isArray(K.load('sr_binds', null))) K.save('sr_binds', Array.from({length:4}, () => ({ind:[...sel], set:null})));
+    if (!Array.isArray(K.load('sr_binds', null))) K.save('sr_binds', Array.from({length:4}, () => ({ind:[...sel], set:first ? SETS[0].id : null})));
     prefs.count = !!K.load('sr_bcount', false); put({labels:K.load('sr_blabels', true), cfg:K.load('sr_bcfg', {}) || {}}); if (cfg.domStep && cfg.domStp == null) { cfg.domStp = cfg.domStep + 5; delete cfg.domStep; }   // the book step list got 5 finer steps in front
     put({drawings:K.load('sr_bdraw', {}) || {}, link:K.load('sr_blink', true), active:K.load('sr_bact', 0)});
     // v4 Г4: the price scale, the magnet and hidden drawings — this device's (sr_bscale, sr_bmag, sr_bdhide)

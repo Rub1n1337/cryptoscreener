@@ -472,7 +472,7 @@ scenario('chart-shows', async () => {
     P.fillText = function (t, ...a) { const i = k(this.canvas); if (i) window.__t[i].push(String(t)); return text.call(this, t, ...a); };
   });
   const A = await tab(ctx), drew = () => until(A, () => !!window.__sr.chx?.panes()[0]?.geo && window.__t.cv.length > 5, null, 'the card\'s chart drew');
-  const got = async (full = false) => { await A.waitForTimeout(400); return A.evaluate(async full => {
+  const got = async (full = false) => { await A.waitForTimeout(800); return A.evaluate(async full => {
     const m = await import('/app/chart-pane.js'), p = full ? m.act() : window.__sr.chx.panes()[0], n = p.d.c.length - 1, B = p.d.B, T = window.__t[full ? 'bcv' : 'cv'].map(t => t.replace(/[\s↑↓]/g, ''));
     return [[B.up, B.mid, B.lo].map(x => T.includes(m.K.fp(x[n]).replace(/[$\s]/g, ''))), T.some(t => t.startsWith('Объём')), T.some(t => t.startsWith('RSI14')), p.geo.pH]; }, full); };
   await drew(); const a = await got(); eq(a.slice(0, 3), [[false, false, false], false, false], 'at first: the candles alone');
@@ -486,7 +486,7 @@ scenario('chart-shows', async () => {
   await click(A, '#bPop [data-mark=chp]'); eq([(await got(true))[0], (await ls(A, 'sr_settings')).chp], [[false, false, false], false], 'off for both');
   // the clusters' numbers and the markers / bubbles are the same trades: one of them at a time (canvas IndicatorRules, 22.12)
   eq(await A.evaluate(async () => {
-    const p = (await import('/app/chart-pane.js')).act(), run = wide => { const n = []; p.on = id => ['fp', 'mk', 'bubbles'].includes(id); p.drawFootprint = () => { n.push('fp'); return wide; }; p.drawMarkers = () => n.push('mk'); p.drawBubbles = () => n.push('bub'); p.draw(); return [...new Set(n)]; };
+    const m = await import('/app/chart-pane.js'), p = m.act(); await m.loadLive(); const run = wide => { const n = []; p.on = id => ['fp', 'mk', 'bubbles'].includes(id); p.drawFootprint = () => { n.push('fp'); return wide; }; p.drawMarkers = () => n.push('mk'); p.drawBubbles = () => n.push('bub'); p.draw(); return [...new Set(n)]; };
     try { return [run(false), run(true)]; } finally { for (const k of ['on', 'drawFootprint', 'drawMarkers', 'drawBubbles']) delete p[k]; }
   }), [['fp', 'mk', 'bub'], ['fp']], 'numbers on the screen: no markers, no bubbles');
 });
@@ -573,6 +573,19 @@ scenario('chart-hands', async () => {
   // the card's own chart is moved by the same hand
   await key('f')(); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'F: back to the card');
 });
+// who never opened the full chart starts with the set «Канал» (owner 28.12); who did keeps the choice, an empty one too
+scenario('first-set', async () => {
+  const open = async (seed, phone) => { const A = await tab(await context(fakeServer(), seed, UID1, phone)); if (phone) await A.evaluate(() => { location.hash = '#coin/BTC'; });
+    await until(A, () => !!document.querySelector('#cpx .cpx-ch') && !!document.querySelector('#cExp'), null, 'the card'); await A.waitForTimeout(phone ? 800 : 0); await A.evaluate(() => document.querySelector('#cExp').click());
+    await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); return A; };
+  const got = async A => [await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); return [[...p.sel], p.set, p.mkt, p.tf]; }), await A.evaluate(() => document.querySelector('#bSetL').textContent), (await ls(A, 'sr_binds')).map(x => x.set), await A.evaluate(() => document.querySelector('#bSetBtn .bs-dot').classList.contains('hidden'))];
+  for (const phone of [false, true]) { const A = await open({}, phone); eq(await got(A), [[['bb', 'vol', 'rsi'], 'ch', 'spot', '4h'], 'Канал', ['ch', 'ch', 'ch', 'ch'], true], 'a newcomer' + (phone ? ' on a phone' : ''));
+    // the first book indicator, from the window: its part of the engine loads then, the chart draws on
+    await A.evaluate(() => document.querySelector('#bInd [data-tog=dom]').click()); await until(A, async () => { const m = await import('/app/chart-pane.js'), p = m.act(), n = p.geo; return p.on('dom') && !!p.drawBook && p.rc > 0 && !!n; }, null, 'the book turned on'); eq((await got(A))[3], false, 'the set is marked as changed'); }
+  const was = ['dom', 'imb', 'heat', 'walls', 'bubbles', 'vol', 'delta', 'bb'];
+  let A = await open({ sr_bind: was, sr_bvol: true, sr_v4mv: true }); eq((await got(A)).slice(0, 2), [[was, null, 'spot', '4h'], 'свой'], 'the choice made before stays');
+  A = await open({ sr_bind: [], sr_bvol: true, sr_v4mv: true }); eq((await got(A))[0].slice(0, 2), [[], null], 'only candles stay only candles');
+});
 // more than two lower panes (owner 28.12, the mock-up's variant A): the last three opened are open, two on a phone, the rest are lines;
 // a caption folds and opens, the buttons move and take off, a held caption is dragged; all of it is kept over a reload
 for (const phone of [false, true]) scenario('low-panes' + (phone ? '-phone' : ''), async () => {
@@ -622,7 +635,7 @@ for (const phone of [false, true]) scenario('low-panes' + (phone ? '-phone' : ''
 scenario('chart-edges', async () => {
   const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx), open = async () => { if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await click(A, '#cExp');
     await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return document.querySelector('#market').classList.contains('bx') && p?.geo && p.d?.c.length > 200; }, null, 'the full chart');
-    await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.sel.clear(); for (const x of ['vol', 'delta', 'rsi', 'dom']) p.sel.add(x); p.draw(); }); await A.waitForTimeout(500); };
+    await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.sel.clear(); await (await import('/beta.js')).setInd(['vol', 'delta', 'rsi', 'dom']); }); await A.waitForTimeout(500); };
   await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await open();
   // the book beside the chart, not in the side panel
   await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.bookAside = () => false; p.draw(); });
