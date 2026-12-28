@@ -4040,7 +4040,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #bWork:not([data-lay="1"]) .bpane.on .bring{display:block;position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
   /* the touched candle's prices while its cross stands (owner 24.12, П7) */
   #bWork .bpane.hov>.bph{display:flex;align-items:center;gap:6px;position:absolute;left:8px;right:calc(var(--sc,48px) + 8px);top:30px;z-index:3;padding:0;pointer-events:none}
-  #bWork .bpane.hov>.bph>.lg{display:block;flex:0 1 auto;padding:4px 8px;border-radius:8px;background:var(--s3);font:400 11px/16px var(--mono);white-space:nowrap;color:var(--mute)}#bWork .bpane.hov>.bph>.lg i{margin-right:4px;font-style:normal;color:inherit}#bWork .bpane.hov>.bph>.lg>span{margin-right:4px}#bWork:not([data-lay="1"]) .bpane.hov>.bph{display:flex;top:8px}
+  #bWork .bpane.hov>.bph>.lg{display:block;flex:0 1 auto;padding:4px 8px;border-radius:8px;background:var(--s3);font:400 11px/16px var(--mono);white-space:normal;color:var(--mute)}#bWork .bpane.hov>.bph>.lg i{margin-right:4px;font-style:normal;color:inherit}#bWork .bpane.hov>.bph>.lg>span{margin-right:4px;white-space:nowrap}#bWork:not([data-lay="1"]) .bpane.hov>.bph{display:flex;top:8px}
   #bWork .bpop h4 .dr-u{display:flex;gap:4px;margin:-5px -10px -5px auto}#bWork .bpop h4 .dr-u.dr-u button{height:44px;padding:0 10px}#bWork .bpop h4 .dr-u button:disabled{opacity:.45}
   #bWork .bpop.gest .hks{gap:0}#bWork .bpop.gest .hk{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:var(--fs-14);line-height:1.4}.bpop.gest .hk b{font-weight:400}
   /* the tools' bar */

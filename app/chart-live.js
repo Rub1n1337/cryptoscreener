@@ -3,7 +3,7 @@
 // markers, liquidations. Loaded by loadLive() in app/chart-pane.js with the first indicator that needs it; install() puts these
 // methods on Pane. Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
-import {glide, isPhone} from './core.js';
+import {glide, axPx, isPhone} from './core.js';
 import {K, C, act, panes, labels, loopOn, clamp, fl, fmtUsd, fmtQty, niceNum, niceStep, rest, TFMS, TFL, BOOK_STEPS, DOM_STEPS, QUIET_SHOW, STATE_SHORT,
   WS, WSF_PUB, WSF_MKT, setActive, openPop, head} from './chart-pane.js';
 
@@ -32,7 +32,7 @@ async function srvHas(sym, mkt = 'spot') {
 // order book snapshots from all charts go out at least 1.2 s apart (they are the heaviest request we make)
 let gateAt = 0;
 const snapGate = () => { const now = Date.now(), at = Math.max(now, gateAt); gateAt = at + 1200; return new Promise(r => setTimeout(r, at - now)); };
-function applyDepth(b, ev) {
+export function applyDepth(b, ev) {
   if (ev.pu !== undefined) {   // futures: each event names the previous one (pu = the previous event's u)
     if (ev.u < b.id) return true;
     if (!b.ok) { if (ev.U > b.id) return false; b.ok = true; }
@@ -45,9 +45,11 @@ function applyDepth(b, ev) {
   // the snapshot covers only the nearest levels (futures: ±0.15%); changes beyond it are kept too — they are exact for the
   // levels they name, the book column marks that zone as partly known, so the book never goes stale when the price moves
   const ch = b.onChange;   // "book dynamics": how much was put up (+) or pulled (−) at each level, in $
-  // a level beyond the snapshot that we have never seen is new to us, not necessarily new in the book: no "put up" for it
-  for (const [p, q] of ev.b) { const x = +p, nq = +q, o = b.bids.get(x); if (ch && (o !== undefined || x >= b.minB)) ch(x, (nq - (o || 0)) * x, 'b'); nq ? b.bids.set(x, nq) : b.bids.delete(x); }
-  for (const [p, q] of ev.a) { const x = +p, nq = +q, o = b.asks.get(x); if (ch && (o !== undefined || x <= b.maxA)) ch(x, (nq - (o || 0)) * x, 'a'); nq ? b.asks.set(x, nq) : b.asks.delete(x); }
+  // a level beyond the snapshot that we have never seen is new to us, not necessarily new in the book: no "put up" for it.
+  // Once seen it is known, taken off too (b.seen: bids by price, asks by −price): put back, it counts — else the far zone only ever lost
+  const seen = b.seen ||= new Set();
+  for (const [p, q] of ev.b) { const x = +p, nq = +q, o = b.bids.get(x); if (x < b.minB) { if (ch && (o !== undefined || seen.has(x))) ch(x, (nq - (o || 0)) * x, 'b'); seen.add(x); } else if (ch) ch(x, (nq - (o || 0)) * x, 'b'); nq ? b.bids.set(x, nq) : b.bids.delete(x); }
+  for (const [p, q] of ev.a) { const x = +p, nq = +q, o = b.asks.get(x); if (x > b.maxA) { if (ch && (o !== undefined || seen.has(-x))) ch(x, (nq - (o || 0)) * x, 'a'); seen.add(-x); } else if (ch) ch(x, (nq - (o || 0)) * x, 'a'); nq ? b.asks.set(x, nq) : b.asks.delete(x); }
   b.id = ev.u; b.ver = (b.ver || 0) + 1; return true;
 }
 // heatmap scale comes from the CSS tokens --heat-0..3 (cold → hot)
@@ -65,6 +67,9 @@ function heatRGBA(x, ask, op = 1) {
 }
 function heatColor(x, ask, op = 1) { const [r, g, b, a] = heatRGBA(x, ask, op); return `rgba(${r},${g},${b},${a.toFixed(2)})`; }
 
+const hms = t => new Date(t).toLocaleTimeString('ru');
+const imTxt = im => `±${im.pct}% от цены: покупка $${fmtUsd(im.bid)} (${Math.round(im.share * 100)}%) · продажа $${fmtUsd(im.ask)}`;
+
 class Live {
   // {key: usd} for bids and asks within ±range of the middle; noFar: beyond the snapshot leave the levels to the server's far book
   // The keys: bins centred on k·step (walls, as math.js bookBins), or with fromEdge bins [k·step, (k+1)·step) — the heatmap's fine bins
@@ -76,6 +81,18 @@ class Live {
     for (const [p, q] of this.book.asks) if (p <= m * (1 + range) && p <= aHi) { const k = key(p); ask.set(k, (ask.get(k) || 0) + p * q); }
     return {m, bid, ask, step};
   }
+  // the same with everything known: beyond the snapshot the browser has only the levels that changed since it connected (BTC futures:
+  // the snapshot is ±0.25 %), so there the server's book stands in for them; its bin spreads over the finer ones (whole: it stays in one — a wall is one wall)
+  fullBuckets(range, step = this.step, fromEdge = false, whole = false) {
+    const F = this.far, bk = this.buckets(range, step, !!F, fromEdge); if (!bk || !F) return bk;
+    const bLo = this.book.minB || 0, aHi = this.book.maxA || Infinity, key = fromEdge ? p => fl(p / step) : p => Math.round(p / step), base = this.farBase || step, n = whole ? 1 : Math.max(1, Math.round(base / step));
+    for (const [p, usd, side] of F) {
+      if (Math.abs(p / bk.m - 1) > range || !(side === 'a' ? p > aHi : p < bLo)) continue;
+      const m = side === 'a' ? bk.ask : bk.bid;
+      for (let j = 0; j < n; j++) { const k = key(n > 1 ? p + ((j + 0.5) / n - 0.5) * base : p); m.set(k, (m.get(k) || 0) + usd / n); }
+    }
+    return bk;
+  }
   // every second the current book is folded into the bar it belongs to (max per fine bucket), building the heatmap
   sampleHeat() {
     // the big-trade threshold (top N% of recent trades) is refreshed here once a second, not sorted on every trade
@@ -83,7 +100,7 @@ class Live {
     // a stopped or silent book stream leaves a frozen book: it must not go into the map as if it were live
     if (!this.book?.ok || !this.d || this.ws?.readyState !== 1 || Date.now() - this.msgAt > QUIET_SHOW) return;
     this.heatMs += 1000;
-    const bk = this.buckets(0.04, this.fine, false, true); if (!bk) return;
+    const bk = this.fullBuckets(0.04, this.fine, true); if (!bk) return;
     const tf = TFMS[this.tf], bar = Math.floor(Date.now() / tf) * tf;
     let col = this.heat.get(bar); if (!col) this.heat.set(bar, col = new Map());
     for (const src of [bk.bid, bk.ask]) for (const [k, v] of src) if (v > (col.get(k) || 0)) col.set(k, v);
@@ -92,20 +109,11 @@ class Live {
   // walls: the strongest price bins on each side, several times the typical bin; with the server, its far book counts too
   // (a wall put at +8% is reported by Binance's stream, the server keeps it, the browser's snapshot doesn't reach it)
   walls() {
-    const rng = C('domRange') / 100, bk = this.buckets(rng, this.step, !!this.far); if (!bk) return [];
+    const rng = C('domRange') / 100, bk = this.fullBuckets(rng, this.step, false, true); if (!bk) return [];
     // typical bin: the dense snapshot only. Beyond it the browser knows just the levels that changed since it connected:
     // those bins are thin, and with them in the median every bin near the price counted as a wall (futures: the snapshot
     // is ±0.2 %, the search ±8 %). They still take part as candidates: a big order put there is known exactly
-    const med = M.binMedian(this.far ? bk : this.buckets(rng, this.step, true) || bk);
-    if (this.far && this.book) {
-      const bLo = this.book.minB || 0, aHi = this.book.maxA || Infinity;
-      for (const [p, usd, side] of this.far) {
-        if (Math.abs(p / bk.m - 1) > rng) continue;
-        const k = Math.round(p / bk.step);
-        if (side === 'a' && p > aHi) bk.ask.set(k, (bk.ask.get(k) || 0) + usd);
-        else if (side === 'b' && p < bLo) bk.bid.set(k, (bk.bid.get(k) || 0) + usd);
-      }
-    }
+    const med = M.binMedian(this.buckets(rng, this.step, true) || bk);
     this.wallBk = bk;   // every bin, for the new-wall notices
     return M.wallsOf(bk, med, {x:C('wallX'), min:C('wallMin'), n:C('wallN')});
   }
@@ -116,11 +124,18 @@ class Live {
     if (mm && bk.cov && Date.now() - (this.lastSync || 0) > (this.mkt === 'fut' ? 15e3 : 60e3) && Math.min(mm - bk.minB, bk.maxA - mm) < bk.cov * 0.4) { this.lastSync = Date.now(); this.resyncNow?.(); return true; }
     return false;
   }
+  // «авто»: 5 % of all the orders within ±1 % of the price, so it fits a coin of any size ($5M never came on SOL, on BTC futures dozens
+  // of levels hold more). Without the server's book the snapshot is shorter than 1 %: its part is stretched to the zone
+  autoWall(m) {
+    const b0 = this.book, r = this.far ? .01 : Math.min(.01, 1 - (b0.minB || 0) / m, (b0.maxA || Infinity) / m - 1), bk = r > 0 && this.fullBuckets(r); if (!bk) return 0;
+    let s = 0; for (const x of [bk.bid, bk.ask]) for (const v of x.values()) s += v;
+    return s ? Math.max(M.WALL.min, s * .01 / r * .05) : 0;
+  }
   scanWalls() {
     const bk = this.book; if (this.nearEdge()) return;
     if (!this.book?.ok || !this.d) return;
     this.wc = this.walls();
-    const thr = C('wallAlert'), m = this.mid(); if (!thr || !m) return;
+    const m = this.mid(), thr = C('wallAlert') < 0 ? this.autoWall(m) : C('wallAlert'); if (!thr || !m) return;
     // a notice is about an order that was just placed: the exact changes of the last 1.5 s (levels we already knew, or inside the
     // snapshot) add up to the alert amount in one bin, and not because an order moved over from the next bin;
     // beyond what the browser knows, the server's far book: a bin it already had grew between two of its updates.
@@ -150,10 +165,14 @@ class Live {
     }
     for (const [kk, t] of seen) if (now - t > 10 * 6e4) seen.delete(kk);   // one notice per place in 10 minutes, even if the wall flickers
   }
+  // buyers against sellers around the price. Without the server's book no further than the snapshot reaches on both sides: beyond it
+  // only a part of the orders is known, and the share came out wrong (BTC futures ±1 %: 64 % for a true 56 %); pct: the zone counted
   imbalance(range = C('imbRange') / 100) {
-    const bk = this.buckets(range); if (!bk) return null;
+    const b0 = this.book, m = this.mid(); if (!b0 || !m) return null;
+    if (!this.far) range = Math.min(range, 1 - (b0.minB || 0) / m, (b0.maxA || Infinity) / m - 1);
+    const bk = range > 0 && this.fullBuckets(range), pct = +(range * 100).toFixed(2); if (!bk) return null;
     const b = [...bk.bid.values()].reduce((a, x) => a + x, 0), a = [...bk.ask.values()].reduce((s, x) => s + x, 0);
-    return b + a ? {bid:b, ask:a, share:b / (a + b)} : null;
+    return b + a ? {bid:b, ask:a, share:b / (a + b), pct} : null;
   }
   onTrade(x) {   // big market buys / sells: the top N% of recent trades
     const usd = +x.p * +x.q;
@@ -231,6 +250,7 @@ class Live {
       const r = Math.min(14, Math.max(3.5, Math.sqrt(x.usd / base) * 3.5)), col = x.long ? PC.up : PC.lo;
       g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy); g.closePath();
       g.fillStyle = col + '59'; g.fill(); g.strokeStyle = col; g.lineWidth = 1.2; g.stroke();
+      this.tips.push({at:(a, b) => Math.abs(a - cx) + Math.abs(b - cy) <= r + 3, say:() => `ликвидирован ${x.long ? 'лонг' : 'шорт'} $${fmtUsd(x.usd)} у ${axPx(x.p)} · ${hms(x.T)}`});
       if (labels && x.usd >= 1e5 && r >= 8) { g.font = '600 10px system-ui'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText('$' + fmtUsd(x.usd), cx + r + 3, cy); }
     }
   }
@@ -252,8 +272,10 @@ class Live {
     if (!(this.on('fp') || this.on('mk')) || !this.d || !(await srvHas(this.sym, this.mkt))) return;
     const tf = TFMS[this.tf], r = await this.srvRows('fp', `/fp?symbol=${this.sym}${this.sq()}`);
     if (!r) return;
-    const hist = new Map();
+    // the server keeps a day: the candle its history begins in has only a part of its trades, and is left out
+    const hist = new Map(), t0 = r.bars.length ? r.bars[0][0] : 0, cut = t0 - Math.floor(t0 / tf) * tf > 0 ? Math.floor(t0 / tf) * tf : -1;
     for (const [t, k0, buy, sell] of r.bars) {
+      if (Math.floor(t / tf) * tf === cut) continue;
       const bar = Math.floor(t / tf) * tf; let col = hist.get(bar); if (!col) hist.set(bar, col = new Map());
       buy.forEach((b, i) => { const s = sell[i]; if (!b && !s) return; const c = col.get(k0 + i) || [0, 0]; c[0] += b; c[1] += s; col.set(k0 + i, c); });
     }
@@ -315,6 +337,7 @@ class Live {
       g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col + '55'; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke();
       if (r >= 11) { g.fillStyle = PC.price; g.fillText(mode === 1 ? (p.r >= 10 ? '10×+' : p.r.toFixed(1) + '×') : fmtUsd(p.v), x, y); }
       else if (mode !== 2) { g.fillStyle = PC.price; g.fillText(p.buy ? '+' : '−', x, y + 0.5); }   // the side not only by colour
+      this.tips.push({at:(a, b) => Math.hypot(a - x, b - y) <= r + 2, say:() => (mode === 2 ? 'объём' : mode === 1 ? `перевес ${p.buy ? 'покупок' : 'продаж'} ${p.r >= 10 ? '10×+' : p.r.toFixed(1) + '×'},` : p.buy ? 'покупки' : 'продажи') + ` $${fmtUsd(p.v)} у ${axPx((p.k + 0.5) * step)}`});
     }
     g.textAlign = 'left'; g.restore();
   }
@@ -352,6 +375,8 @@ class Live {
       if (wide) { g.strokeStyle = (d.c[i] >= d.o[i] ? PC.lo : PC.up) + 'aa'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 1, G.Y(d.h[i])); g.lineTo(x0 + 1, G.Y(d.l[i])); g.stroke(); }   // the candle as a bar at the table's edge
     }
     g.textAlign = 'left'; g.restore();
+    const row = (a, b) => { const i = this.hoverI; return i >= G.s && i <= G.e && a <= G.W - G.padR && b >= G.T0 && b <= G.pH && this.fpBar(d.t[i], step).get(fl(G.P(b) / step)); };
+    if (!wide) this.tips.push({at:row, say:() => { const [b, s] = row(this.hoverX, this.hoverY); return `кластер: покупки $${fmtUsd(b)} · продажи $${fmtUsd(s)}`; }});
     if (!wide && !isPhone()) hint('футпринт: приблизьте график, чтобы увидеть цифры');   // a phone has no width for the figures even at the closest zoom
     return wide;   // the numbers are on the screen
   }
@@ -377,7 +402,7 @@ class Live {
     const key = this.key(), r = await srv(`/book?symbol=${this.sym}${this.sq()}`).finally(() => { this.farBusy = false; });
     if (!r?.bids || key !== this.key()) return;
     const far = []; for (const [k, v] of r.bids) far.push([(k + 0.5) * r.base, v, 'b']); for (const [k, v] of r.asks) far.push([(k + 0.5) * r.base, v, 'a']);
-    this.far = far; this.farLo = r.minB; this.farHi = r.maxA; this.dirty = true;
+    this.far = far; this.farBase = r.base; this.farLo = r.minB; this.farHi = r.maxA; this.dirty = true;
   }
   // Fine bins [k·fine, (k+1)·fine), fine = half the coin's base step, are summed into rows centred on k·step (as the walls'
   // bins are): a row is a whole number of fine bins at every whole «шаг цены». The fine bin used to be a "nice" number of its
@@ -458,6 +483,7 @@ class Live {
       const f = Math.min(1, Math.sqrt((s + l) / top)); if (f < 0.12) continue;   // single small liquidations would only be noise
       const x0 = G.X(i) - G.bw / 2, a = 0.3 + 0.6 * f;
       g.fillStyle = l >= s ? PC.up : PC.lo;
+      this.tips.push({at:(q, w) => q >= x0 && q <= x0 + len && Math.abs(w - y) <= h / 2, say:() => `ликвидации у ${axPx((k + 0.5) * step)}: ${[l && 'лонги $' + fmtUsd(l), s && 'шорты $' + fmtUsd(s)].filter(Boolean).join(' · ')}`});
       parts.forEach((m, j) => { g.globalAlpha = a * m; g.fillRect(j ? x0 + G.bw + (j - 1) * (len - G.bw) / 3 : x0, y - h / 2, j ? (len - G.bw) / 3 + 0.5 : G.bw + 0.5, h); });
     }
     g.globalAlpha = 1; g.restore();
@@ -490,18 +516,14 @@ class Live {
       const t = T[T.length - 1 - j], y = G.Y(t.p); if (y < G.T0 || y > G.pH) continue;
       const r = Math.max(1.5, rMax * (0.25 + 0.75 * Math.log1p(t.usd) / Math.log1p(max || 1))), col = t.sell ? PC.up : PC.lo;
       g.globalAlpha = Math.max(0.25, 1 - j / n); g.beginPath(); g.arc(x1 - j * gap, y, r, 0, 7); g.fillStyle = col + '99'; g.fill(); g.strokeStyle = col; g.lineWidth = 1; g.stroke();
+      this.tips.push({at:(a, b) => Math.hypot(a - x1 + j * gap, b - y) <= r + 2, say:() => `${t.sell ? 'продажа' : 'покупка'} $${fmtUsd(t.usd)} у ${axPx(t.p)}`});
     }
     g.globalAlpha = 1; g.restore();
   }
   // the heatmap cell under the cursor: how much stood at that price at that time
-  drawHeatHover(g, G, i, y) {
-    const hc = this.hc, step = this.step; if (!hc || i == null || y == null || y < G.T0 || y > G.pH) return;
-    const col = hc.cols.find(c => c[0] === i); if (!col) return;
-    const p = G.P(y), v = col[1].get(Math.round(p / step)); if (!v) return;
-    const t = `карта: $${fmtUsd(v)} у ${K.fp(Math.round(p / step) * step)}`, x = G.X(i);
-    g.font = '600 11px system-ui'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 12, by = clamp(y - 24, G.T0 + 2, G.pH - 20);
-    const bx = clamp(x + 14 + w > G.W - G.padR ? x - 14 - w : x + 14, 2, G.W - w - 2);   // a narrow chart: no room on either side, keep it on the canvas
-    g.fillStyle = K.PC.tip; g.fillRect(bx, by, w, 18); g.strokeStyle = K.PC.grid; g.strokeRect(bx + 0.5, by + 0.5, w - 1, 17); g.fillStyle = K.PC.price; g.fillText(t, bx + 6, by + 9);
+  heatAt(G, i, y) {
+    const col = this.hc?.cols.find(c => c[0] === i), k = Math.round(G.P(y) / this.step), v = col?.[1].get(k);
+    return v ? `заявки $${fmtUsd(v)} у ${axPx(k * this.step)}` : '';
   }
   drawBubbles(g, G) {
     const d = this.d, tf = TFMS[this.tf], first = d.t[G.s], last = d.t[G.e] + tf;
@@ -513,6 +535,7 @@ class Live {
       const r = Math.min(13, Math.max(2.5, Math.sqrt(x.usd / base) * 3));
       g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = (x.sell ? K.PC.up : K.PC.lo) + '40'; g.fill();
       g.strokeStyle = x.sell ? K.PC.up : K.PC.lo; g.lineWidth = 1; g.stroke();
+      this.tips.push({at:(a, b) => Math.hypot(a - cx, b - cy) <= r + 3, say:() => `${x.sell ? 'продажа' : 'покупка'} по рынку $${fmtUsd(x.usd)} у ${axPx(x.p)} · ${hms(x.T)}`});
     }
   }
   // the order book at the price scale (as on order-flow terminals): one row per price step that fits ~domRows px,
@@ -626,6 +649,8 @@ class Live {
           if (r.b) lines.push(`покупка $${fmtUsd(r.b)} · ${fmtQty(r.b / mid)} ${K.base(this.sym)}`);
           lines.push(`средняя цена заявок ${K.fp(r.pw / (r.a + r.b))}`);
         }
+        const dv = aw && this.actRows(keyOf).get(k); if (dv) lines.push(`за ${C('actWin')} с ${dv > 0 ? 'поставили' : 'сняли'} $${fmtUsd(Math.abs(dv))}`);
+        if (im) lines.push(imTxt(im));
         lines.push(`${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}% от цены${hi < bLo || lo > aHi ? ' · вне снимка: известны только изменившиеся уровни' : ''}`);
         g.font = '11.5px system-ui'; g.textBaseline = 'middle'; g.textAlign = 'left';
         const w = Math.max(...lines.map(t => g.measureText(t).width)) + 16, hh = lines.length * 16 + 8, bx = Math.max(2, x0 - w - 6), byy = clamp(by - hh / 2, G.T0, G.pH - hh);
@@ -642,6 +667,10 @@ class Live {
     if (im) {   // red share on top (sellers), green below (buyers), split at the buyers' share
       const sx = x0 + cw - sw, split = Math.round(G.T0 + ph * (1 - im.share));
       g.fillStyle = PC.up; g.fillRect(sx, G.T0, sw, split - G.T0); g.fillStyle = PC.lo; g.fillRect(sx, split, sw, G.pH - split);
+      if (!this.on('dom') && this.bookY >= G.T0 && this.bookY <= G.pH) {   // the strip alone, without the book and its rows
+        const t = imTxt(im); g.font = '11.5px system-ui'; g.textBaseline = 'middle'; g.textAlign = 'left'; const w = g.measureText(t).width + 16, bx = Math.max(2, x0 - w - 6), by = clamp(this.bookY - 12, G.T0, G.pH - 24);
+        g.fillStyle = PC.tip; g.fillRect(bx, by, w, 24); g.strokeStyle = PC.grid; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, w - 1, 23); g.fillStyle = PC.price; g.fillText(t, bx + 8, by + 12);
+      }
     }
   }
 }

@@ -40,7 +40,7 @@ const CATS = [
   {name:'Фьючерсы', items:[
     {id:'liq', name:'Ликвидации', hint:'принудительные закрытия: красный ромб — ликвидирован лонг, зелёный — шорт (только фьючерсы)'},
     {id:'liqheat', name:'Тепловая карта ликвидаций', hint:'где принудительно закрывали позиции: полоса от свечи вправо, ярче — больше; красный — лонги, зелёный — шорты; история с нашего сервера (топ-20 монет)'},
-    {id:'oi', name:'Открытый интерес', hint:'нижняя панель: сумма открытых позиций в $ (только фьючерсы, история до 30 дней)'},
+    {id:'oi', name:'Открытый интерес', hint:'нижняя панель: сумма открытых позиций в $ или в монетах (только фьючерсы, история до 30 дней)'},
   ]},
   {name:'Кластерный анализ', items:[
     {id:'fp', name:'Таблицы кластеров (футпринт)', hint:'покупки × продажи по ценам внутри свечи; приблизьте график — появятся цифры; история с нашего сервера, живые — с открытия вкладки'},
@@ -328,6 +328,7 @@ function helpPop(btn) {
     + row('Тянуть график', 'листать историю; после ручного масштаба цены — и вверх-вниз')
     + row('Свайп тачпада вбок · Shift + колёсико', 'листать историю')
     + row('Тянуть шкалу цены', 'растянуть или сжать свечи; колёсико над шкалой — то же')
+    + row('Тянуть шкалу дат', 'больше или меньше свечей на экране; двойной клик — обычный масштаб')
     + row('A · двойной клик', 'вернуть автомасштаб цены · всё сразу (по шкале — только цену)')
     + row('← → · + −', 'листать · масштаб (график в фокусе)')
     + row('F · L', 'весь экран · свой уровень')
@@ -344,6 +345,7 @@ function gestPop() {
     + row('Вести вбок', 'листать историю')
     + row('Два пальца', 'приблизить или отдалить')
     + row('Вести по шкале цены', 'растянуть или сжать свечи; потом график ходит и вверх-вниз')
+    + row('Вести по датам внизу', 'больше или меньше свечей на экране')
     + row('Два касания', 'вернуть обычный вид')
     + row('Касание свечи', 'её цены: открытие, максимум, минимум, закрытие')
     + row('Касание подписи или края', 'окно построения: изменить или удалить')
@@ -641,7 +643,7 @@ const ROW = 18;
 function sideBookHtml(p, h) {
   if (!p?.book?.ok || !p.buckets) return bookWait(p);
   const step = C('domStp') ? p.base * DOM_STEPS[C('domStp') - 1] : p.base, n = Math.max(6, Math.ceil(h / ROW)), up = Math.floor(n / 2), m = p.mid();
-  const bk = p.buckets(Math.max(0.01, (n - up + 2) * step / m), step), im = p.imbalance(); if (!bk) return bookWait(p);
+  const bk = p.fullBuckets(Math.max(0.01, (n - up + 2) * step / m), step), im = p.imbalance(); if (!bk) return bookWait(p);
   const k0 = Math.round(m / step), px = k => K.fp(k * step).replace('$', ''), val = k => k > k0 ? bk.ask.get(k) || 0 : bk.bid.get(k) || 0;
   const ks = Array.from({length:n}, (_, j) => k0 + up - j), vs = ks.filter(k => k !== k0).map(val), max = Math.max(1, ...vs), nz = vs.filter(Boolean).sort((a, b) => a - b), med = nz[nz.length >> 1] || 0;
   const rows = ks.map((k, j) => {
@@ -650,12 +652,12 @@ function sideBookHtml(p, h) {
     return `<div class="bb-r ${k > k0 ? 'ask' : 'bid'}${big ? ' big' : ''}" style="top:${j * ROW}px"><i style="width:${(v / max * 100).toFixed(1)}%"></i><span>${px(k)}</span><span>${v ? '$' + fmtUsd(v) : ''}</span></div>`;
   }).join('');
   const ar = p.on('act') ? p.actRows(x => Math.round(x / step)) : new Map(), am = Math.max(1, ...[...ar.values()].map(Math.abs));
-  const dyn = ks.map((k, j) => { const v = ar.get(k); return v ? `<i style="top:${j * ROW + 1}px;opacity:${(0.15 + 0.85 * Math.sqrt(Math.abs(v) / am)).toFixed(2)}" class="${v > 0 ? 'b' : 's'}"></i>` : ''; }).join('');
+  const dyn = ks.map((k, j) => { const v = ar.get(k); return v ? `<i title="За ${C('actWin')} с ${v > 0 ? 'поставили' : 'сняли'} $${fmtUsd(Math.abs(v))}" style="top:${j * ROW + 1}px;opacity:${(0.15 + 0.85 * Math.sqrt(Math.abs(v) / am)).toFixed(2)}" class="${v > 0 ? 'b' : 's'}"></i>` : ''; }).join('');
   const T = p.on('tape') ? (p.tape || []).slice(-12) : [], tm = Math.max(1, ...T.map(t => t.usd));
   const dots = T.map((t, j) => { const r = 4 + Math.round(8 * Math.sqrt(t.usd / tm)), y = (k0 + up - t.p / step) * ROW + ROW / 2;
     return y < 0 || y > h ? '' : `<b class="${t.sell ? 's' : 'b'}" style="left:${17 + j % 3 * 8}px;top:${y.toFixed(0)}px;width:${r}px;height:${r}px" title="${t.sell ? 'продажа' : 'покупка'} $${fmtUsd(t.usd)}"></b>`; }).join('');
   const sh = im ? Math.round(im.share * 100) : 50, [ta, tb] = bookSum(p);
-  return `<div class="bb-im" title="Заявки на покупку и продажу в пределах ±${C('imbRange')}% от цены"><div><span>Дисбаланс · ±${C('imbRange')}% от цены</span><button class="mono" data-domstep title="Шаг цены стакана: настройка">шаг $${niceNum(step)}</button></div><div class="bb-bar"><i style="width:${sh}%"></i></div><div><span class="b">покупатели ${sh}%</span><span class="s">${100 - sh}% продавцы</span></div></div>`
+  return `<div class="bb-im" title="Заявки на покупку и продажу в пределах ±${im ? im.pct : C('imbRange')}% от цены"><div><span>Дисбаланс · ±${im ? im.pct : C('imbRange')}% от цены</span><button class="mono" data-domstep title="Шаг цены стакана: настройка">шаг $${niceNum(step)}</button></div><div class="bb-bar"><i style="width:${sh}%"></i></div><div><span class="b">покупатели ${sh}%</span><span class="s">${100 - sh}% продавцы</span></div></div>`
     + '<div class="bb-h"><span title="Последние сделки: чем крупнее кружок, тем крупнее сделка">лента</span><span><span>цена</span><span>заявки, $</span></span></div>'
     + `<div class="bb-l"><div class="bb-act" title="Где заявки только что ставили (зелёный) и снимали (красный)">${dyn}</div>${dots}${rows}</div>`
     + `<div class="bb-sum"><p>Σ стакана · все известные заявки</p><div><span class="s">продажа</span><span class="mono">$${fmtUsd(ta)}</span></div><div><span class="b">покупка</span><span class="mono">$${fmtUsd(tb)}</span></div></div>`;

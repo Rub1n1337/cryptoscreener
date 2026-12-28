@@ -282,16 +282,18 @@ function renderChart(cv, d, o = {}) {
   g.strokeStyle = PC.rsi; g.stroke(); g.restore();
   if (isFinite(R[e])) { g.fillStyle = PC.rsi; g.fillText(R[e].toFixed(0), W - padR + RC + 6, RY(R[e])); }
   }
+  // under the mouse the lower panes say their value at that candle, in the label, and their highest and lowest on the scale
+  const hv = o.hoverI != null && o.hoverI >= s && o.hoverI <= e ? o.hoverI : null, LP = [];
   if (ST) {
     let y0 = pH;
     for (const p of ST) {
       const yT = y0 + 16, yB = y0 + p.h - 2, ph2 = yB - yT; y0 += p.h;
       g.setLineDash([]); g.fillStyle = BD ? BD.line : PC.grid; g.fillRect(0, y0 - p.h, W, 1);
-      const inT = BD?.rsiIn && p.kind === 'rsi' && isFinite(R[e]);
-      g.font = BD ? '11px ' + BD.sans : AF; g.fillStyle = PC.label; g.fillText(p.label + (inT ? ' · ' : ''), padL + (BD ? 8 : 2), yT - 7);
-      if (inT) { const x = padL + 8 + g.measureText(p.label + ' · ').width; g.font = AF; g.fillStyle = PC.mute; g.fillText(R[e].toFixed(0), x, yT - 7); }
+      const inT = BD?.rsiIn && p.kind === 'rsi' && isFinite(R[e]), sv = p.kind === 'vol' ? v : p.kind === 'rsi' ? R : p.values, bars = p.kind === 'vol' || p.kind === 'bars';
+      const say = p.fmt || (x => x.toFixed(0)), at = hv == null ? inT ? say(R[e]) : '' : !isFinite(sv[hv]) ? 'нет данных' : p.at ? p.at(hv) : say(sv[hv]), lab = (hv != null && p.name || p.label) + (at ? ' · ' : '');
+      g.font = BD ? '11px ' + BD.sans : AF; g.fillStyle = PC.label; g.fillText(lab, padL + (BD ? 8 : 2), yT - 7);
+      if (at) { const x = padL + (BD ? 8 : 2) + g.measureText(lab).width; g.font = AF; g.fillStyle = hv == null ? PC.mute : PC.price; g.fillText(at, x, yT - 7); }
       g.font = AF;
-      const sv = p.kind === 'vol' ? v : p.kind === 'rsi' ? R : p.values, bars = p.kind === 'vol' || p.kind === 'bars';
       let a = Infinity, b = -Infinity;
       for (let i = s; i <= e; i++) if (isFinite(sv[i])) { a = Math.min(a, sv[i]); b = Math.max(b, sv[i]); }
       if (bars) { a = Math.min(a, 0); b = Math.max(b, 0); }
@@ -319,7 +321,12 @@ function renderChart(cv, d, o = {}) {
         g.strokeStyle = PC.rsi; g.lineWidth = 1.3; g.stroke();
       }
       g.restore();
-      if (p.kind !== 'vol' && !inT && isFinite(sv[e])) { g.fillStyle = PC.rsi; g.fillText(p.fmt ? p.fmt(sv[e]) : sv[e].toFixed(0), W - padR + RC + 6, clamp(SY(sv[e]), yT, yB - 5)); }
+      const yv = p.kind !== 'vol' && !inT && isFinite(sv[e]) ? clamp(SY(sv[e]), yT, yB - 5) : null;
+      if (hv != null && isFinite(a) && b > a) {
+        LP.push({y0:yT, y1:yB, val:y => b - (y - yT) / ph2 * (b - a), say});
+        if (p.kind !== 'rsi') for (const [x, y] of [[b, yT + 3], [a, yB - 5]]) if (x && (yv == null || Math.abs(y - yv) >= 12) && !(Math.abs(y - o.hoverY) < 14)) { g.fillStyle = PC.mute; g.fillText(say(x), W - padR + RC + 6, y); }
+      }
+      if (yv != null) { g.fillStyle = PC.rsi; g.fillText(say(sv[e]), W - padR + RC + 6, yv); }
     }
   }
   // extra layers drawn by the caller on top of everything (Beta: trade bubbles, walls)
@@ -357,6 +364,12 @@ function renderChart(cv, d, o = {}) {
       g.setLineDash([3, 3]); crossLine(padL, hy, W - padR, hy); g.setLineDash([]);
       if (FS) { const s2 = base ? pctTxt(price) : ax(price), w = g.measureText(s2).width + 12; plate(s2, Math.min(W - padR + RC + 2, W - w - 2), hy, w); }   // as the price's own tag, inside the scale
       else { const lx = Math.min(W - padR + RC + 2, W - lw - 2); g.fillStyle = PC.cross; g.fillRect(lx, hy - 9, lw, 18); g.fillStyle = PC.canvas; g.fillText(lbl, lx + 5, hy); }
+    }
+    const lp = hy != null && LP.find(q => hy >= q.y0 && hy <= q.y1);   // the same in a lower pane: its own value at the cursor
+    if (lp) {
+      const lbl = lp.say(lp.val(hy)), w = g.measureText(lbl).width + 12, x1 = Math.min(W - padR + RC + 2, W - w - 2);
+      g.setLineDash([3, 3]); crossLine(padL, hy, W - padR, hy); g.setLineDash([]);
+      if (FS) plate(lbl, x1, hy, w); else { g.fillStyle = PC.cross; g.fillRect(x1, hy - 9, w, 18); g.fillStyle = PC.canvas; g.fillText(lbl, x1 + 5, hy); }
     }
     const D = new Date(t[hi]), tl = FS ? `${D.toLocaleDateString('ru', {day:'numeric', month:'short', ...(D.getFullYear() !== new Date().getFullYear() && {year:'numeric'})}).replace('.', '').replace(' г.', '')} · ${hm(t[hi])}` : D.toLocaleDateString('ru', {weekday:'short'}) + ' ' + dt(t[hi]), tw = g.measureText(tl).width + (FS ? 12 : 10), tx = clamp(x - tw / 2, padL, W - padR - tw);
     if (FS) plate(tl, tx, axY, tw); else { g.fillStyle = PC.cross; g.fillRect(tx, axY - 8, tw, 17); g.fillStyle = PC.canvas; g.fillText(tl, tx + 5, axY); }
@@ -402,6 +415,10 @@ function attachZoom(cv, api) {
   // chart moves it up and down too. «A», «авто» or a double click on the scale — back to the automatic one
   let yDrag = null;   // {y0, mn, mx, scale}
   const inScale = e => { const g = api.state()?.geo; if (!g) return false; const x = e.clientX - cv.getBoundingClientRect().left; return x > g.W - g.padR + (api.rc?.() || 0) && x < g.W; };
+  // the dates under the chart: a drag to the left fits more candles, to the right fewer; the newest one in sight stays at its edge
+  let tDrag = null;   // {x0, L: px for ×e, the same both ways, span, endOff}
+  const inDates = e => { const g = api.state()?.geo; if (!g) return false; const b = cv.getBoundingClientRect(), x = e.clientX - b.left; return e.clientY - b.top > g.H - 24 && x >= g.padL && x <= g.padL + g.pw; };
+  const tMove = x => { const st = api.state(); if (st) api.set({span:clamp(tDrag.span * Math.exp((tDrag.x0 - x) / tDrag.L), Math.min(MIN_SPAN, maxSpan(st)), maxSpan(st)), endOff:tDrag.endOff}); };
   const sc = g => g.lg ? [Math.log, Math.exp] : [x => x, x => x];   // on a log scale by the logarithm of the price
   const putY = r => { api.setY(r); sync(); };
   // a manual range never loses the candles: a tenth of them (or of the chart) stays in sight, 1/20 … 20 times their own height
@@ -473,25 +490,26 @@ function attachZoom(cv, api) {
   const down = x => { ez = null; const st = api.state(); if (!st?.geo) return; const r = range(st); drag = {x, endOff:r.endOff, span:r.span, bw:st.geo.pw / r.span}; };
   const move = x => { if (!drag) return false; api.set({span:drag.span, endOff:drag.endOff + (x - drag.x) / drag.bw}); return true; };
   // api.pick(e) gets the first say on a press (e.g. placing a level); when it takes it, there is no drag
-  // → 'scale' — the price scale took it, true — a drag of the chart
+  // → 'scale' — the price scale took it, 'dates' — the dates, true — a drag of the chart
   const press = e => {
-    const g = api.state()?.geo; yDrag = ay = null;
+    const g = api.state()?.geo; yDrag = tDrag = ay = null;
     if (g && inScale(e)) { yDrag = {y0:e.clientY, ...yNow(g), scale:true}; return 'scale'; }
+    if (g && inDates(e)) { ez = null; const r = range(api.state()); tDrag = {x0:e.clientX, L:g.pw * .4, span:r.span, endOff:r.endOff}; return 'dates'; }
     if (api.pick?.(e)) return false;
     if (g && api.yr()) yDrag = {y0:e.clientY, ...yNow(g)};
     down(e.clientX); return true;
   };
   cv.addEventListener('mousedown', e => { if (e.button === 0 && press(e) === true) cv.style.cursor = 'grabbing'; });
-  window.addEventListener('mousemove', e => { if (yDrag) yMove(e.clientY); if (move(e.clientX) || yDrag) { held = true; e.preventDefault(); } });
-  window.addEventListener('mouseup', () => { if (drag) cv.style.cursor = ''; drag = yDrag = null; if (held) { held = false; api.setY(api.yr()); } });   // drawn once more: the candle's prices come back
-  cv.addEventListener('mousemove', e => { if (e.buttons || api.tool?.()) return; if (inScale(e)) cv.style.cursor = 'ns-resize'; else if (cv.style.cursor === 'ns-resize') cv.style.cursor = ''; });
+  window.addEventListener('mousemove', e => { if (yDrag) yMove(e.clientY); if (tDrag) tMove(e.clientX); if (move(e.clientX) || yDrag || tDrag) { held = true; e.preventDefault(); } });
+  window.addEventListener('mouseup', () => { if (drag) cv.style.cursor = ''; drag = yDrag = tDrag = null; if (held) { held = false; api.setY(api.yr()); } });   // drawn once more: the candle's prices come back
+  cv.addEventListener('mousemove', e => { if (e.buttons || api.tool?.()) return; if (inScale(e)) cv.style.cursor = 'ns-resize'; else if (inDates(e)) cv.style.cursor = 'ew-resize'; else if (/^(ns|ew)-resize$/.test(cv.style.cursor)) cv.style.cursor = ''; });
   // touch: one finger pans, two fingers pinch-zoom (the canvas allows only vertical page scroll, so the browser doesn't zoom the page)
   // around the point between the fingers: the bar under it at the start stays under it, also when both fingers move
   let pinch = null, way = '', tap = null, tapped = null;   // way: '' — not known yet, 'free' — the chart's, 'page' — the page scrolls
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => (t[0].clientX + t[1].clientX) / 2;
   cv.addEventListener('touchstart', e => {
-    if (e.touches.length === 1) { const q = e.touches[0], on = press(q); way = on === true && !yDrag ? '' : 'free'; tap = on ? {x:q.clientX, y:q.clientY, scale:on === 'scale', t:e.timeStamp} : null; }
-    if (e.touches.length === 2) { yDrag = tap = null; const st = api.state(); if (!st?.geo) return; const r = range(st); pinch = {d:dist(e.touches), span:r.span, pos:posAt(st, r, mid(e.touches)), pw:st.geo.pw, padL:st.geo.padL}; drag = null; }
+    if (e.touches.length === 1) { const q = e.touches[0], on = press(q); way = on === 'dates' || on === true && !yDrag ? '' : 'free'; tap = on ? {x:q.clientX, y:q.clientY, scale:on, t:e.timeStamp} : null; }
+    if (e.touches.length === 2) { yDrag = tDrag = tap = null; const st = api.state(); if (!st?.geo) return; const r = range(st); pinch = {d:dist(e.touches), span:r.span, pos:posAt(st, r, mid(e.touches)), pw:st.geo.pw, padL:st.geo.padL}; drag = null; }
   }, {passive:true});
   cv.addEventListener('touchmove', e => {
     if (pinch && e.touches.length === 2) {
@@ -503,21 +521,22 @@ function attachZoom(cv, api) {
     const q = e.touches[0];
     if (tap && Math.hypot(q.clientX - tap.x, q.clientY - tap.y) > 10) { if (!way) way = Math.abs(q.clientY - tap.y) > Math.abs(q.clientX - tap.x) ? 'page' : 'free'; tap = null; }
     if (!way) return;
-    if (way === 'page') { drag = null; return; }   // up or down over the chart: the sheet or the page scrolls, as beside it
+    if (way === 'page') { drag = tDrag = null; return; }   // up or down over the chart: the sheet or the page scrolls, as beside it
     if (yDrag) yMove(q.clientY);
-    if (move(q.clientX) || yDrag) e.preventDefault();
+    if (tDrag) tMove(q.clientX);
+    if (move(q.clientX) || yDrag || tDrag) e.preventDefault();
   }, {passive:false});
   // a double tap by our own count: iOS gives no dblclick on a canvas
   cv.addEventListener('touchend', e => {
     if (e.touches.length < 2) pinch = null;
     if (e.touches.length) return;
-    drag = yDrag = null;
+    drag = yDrag = tDrag = null;
     if (!tap || e.timeStamp - tap.t > 300) { tapped = null; return; }
     if (tapped && tap.t - tapped.t < 350 && Math.hypot(tap.x - tapped.x, tap.y - tapped.y) < 30) { whole(tap.scale); tapped = null; } else tapped = tap;
   });
-  cv.addEventListener('touchcancel', () => { drag = yDrag = pinch = tap = null; });
-  const whole = scale => { if (scale) autoY(); else { setY(null); api.set(null); } };
-  cv.addEventListener('dblclick', e => whole(inScale(e)));
+  cv.addEventListener('touchcancel', () => { drag = yDrag = tDrag = pinch = tap = null; });
+  const whole = at => { if (at === 'scale') autoY(); else if (at === 'dates') api.set(null); else { setY(null); api.set(null); } };
+  cv.addEventListener('dblclick', e => whole(inScale(e) ? 'scale' : inDates(e) && 'dates'));
   // the same actions as buttons (for people who don't know about the wheel) and keys
   const ctl = {
     zoom: f => { const st = api.state(); if (!st?.geo) return; const r = range(st); api.set({span:clamp(r.span * f, MIN_SPAN, maxSpan(st)), endOff:r.endOff}); },
