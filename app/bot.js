@@ -532,20 +532,20 @@ function sharedIdle() {
   if (!SJ?.checked) return '';
   const s = {...SJ.settings, regimeSrc:SJ.settings.regimeSrc || 'majors'};
   const reg = sharedReg(() => renderJournal()), open = SJ.open || [], slots = M.slotsOf(s);
-  if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет, когда закроется одна из текущих.</div>`;
+  if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет после закрытия свечи, когда место освободится.</div>`;
   const only = s.regimeOnly || (s.flatOnly ? 'flat' : 'any');
   if (reg && ((only === 'flat' && reg !== 'flat') || (only === 'impulse' && reg === 'flat') || (s.strategy === 'switch' && reg === 'down')))
     return `<div class="bh-why"><b>Бот ждёт:</b> ${only === 'flat' ? `он торгует только в боковике, а сейчас ${regPlain(reg)}` : only === 'impulse' ? 'он торгует только в импульсе, а сейчас боковик' : 'в падающем рынке он в сделки не входит'}. Новых сделок не будет, пока рынок не сменится — так правила и задуманы.${SJ.regime?.tf === s.tf ? erScale(SJ.regime.by, s) : ''}</div>`;
   const last = (SJ.closed || []).reduce((m, x) => Math.max(m, x.tclose || 0), 0);
   if (!open.length && (!last || Date.now() - last > 6 * 36e5))
-    return `<div class="bh-why">Бот смотрит на ${TF_PLAIN[s.tf] || s.tf} и входит только по подтверждённым разворотам с силой от ${s.minScore}.</div>`;
+    return `<div class="bh-why">Бот смотрит на ${TF_PLAIN[s.tf] || s.tf} и входит сразу после закрытия свечи, только по подтверждённым разворотам с силой от ${s.minScore}.</div>`;
   return '';
 }
 function idleReason(act, reg, srv) {
   const D = srv ? SB_MINE : J;
   if (!D?.checked) return '';
   const open = D.open || [], closed = D.closed || [], slots = M.slotsOf(profSet(act));
-  if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет, когда закроется одна из текущих.</div>`;
+  if (open.length >= slots) return `<div class="bh-why"><b>Заняты все места: ${open.length} из ${slots}.</b> Новую сделку бот откроет после закрытия свечи, когда место освободится.</div>`;
   if (reg && !allowsReg(act, reg)) {
     const s = profSet(act), now = regPlain(reg);
     const text = s.strategy === 'switch' && s.shortOnly && reg !== 'flat' ? `профиль «${act.name}» берёт только SHORT, а «Переключатель» открывает их лишь в боковике. Сейчас ${now}`
@@ -568,7 +568,7 @@ function idleReason(act, reg, srv) {
   }
   const last = closed.reduce((m, x) => Math.max(m, x.tclose || 0), 0);
   if (!open.length && (!last || Date.now() - last > 6 * 36e5))
-    return `<div class="bh-why">Профиль смотрит на ${TF_PLAIN[profSet(act).tf] || profSet(act).tf} и входит только по подтверждённым разворотам с силой от ${profSet(act).minScore} — такие бывают не каждый час. ${last ? `Последняя сделка закрылась ${ago(Date.now() - last)} назад.` : ''}
+    return `<div class="bh-why">Профиль смотрит на ${TF_PLAIN[profSet(act).tf] || profSet(act).tf} и входит сразу после закрытия свечи, только по подтверждённым разворотам с силой от ${profSet(act).minScore} — такие бывают не каждый час. ${last ? `Последняя сделка закрылась ${ago(Date.now() - last)} назад.` : ''}
       <div class="acts"><button data-act="mkt:${act.id}">Показать рынок глазами профиля</button></div></div>`;
   return '';
 }

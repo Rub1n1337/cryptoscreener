@@ -304,6 +304,7 @@ function whyNot(r: any, S: any, nOpen: number) {
   if (S.minWidth && !((r.up - r.lo) / r.mid * 100 >= S.minWidth)) return `канал уже ${S.minWidth}% (фильтр профиля)`;
   if (!brk && S.maxHL && !(isFinite(r.hl) && r.hl <= S.maxHL)) return `T½ ${isFinite(r.hl) ? Math.round(r.hl) + " свечей" : "— тренд"}, а в профиле T½ ≤ ${S.maxHL}`;
   if (nOpen >= M.slotsOf(S)) return `заняты все места (${M.slotsOf(S)})`;
+  if (!M.entryOpen(S.tf, Date.now())) return "входит только сразу после закрытия свечи";
   return "до центра осталось мало места или по монете недавно была сделка";
 }
 // a signal message: title, the rules it follows in one grey line, up to 15 signals
