@@ -1,6 +1,9 @@
 // «Что нового»: the newest entries, newest first; CHANGELOG[0].v is the site's version (#ver, the cache key of learn.js?v=, scripts/after-push.sh).
 // Style: CLAUDE.md (for users, official, concise). When the list grows past ~12, its oldest move to changelog.js (OLD, newest first).
 export const CHANGELOG = [
+  {v:'4.5.1', date:'29 декабря 2026', title:'Логотип в шапке', items:[
+    'Логотип в шапке показан без плитки и стал крупнее.',
+  ]},
   {v:'4.5', date:'29 декабря 2026', title:'Нижние панели полного графика', items:[
     'На полном графике можно включить любое число нижних панелей: лишние сворачиваются в строку, порядок меняется.',
     'Добавлена цена маркировки для фьючерсов: включается в меню «Вид», на телефоне — «Ещё».',
