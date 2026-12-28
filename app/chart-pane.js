@@ -66,6 +66,7 @@ const PARAMS = {
     {k:'mkLines', name:'Линии вправо, пока цена не вернётся', def:1, opts:[[0, 'выкл'], [1, 'вкл']]}],
   fp:[{k:'fpImb', name:'Подсвечивать перевес', tip:'Покупки к продажам уровнем ниже и наоборот', def:3, opts:[[0, 'выкл'], [2, '2×'], [3, '3×'], [4, '4×']]},
     {k:'fpStep', name:'Шаг строк', tip:'Авто — средний размах свечи, делённый на 10', min:0, max:12, step:1, def:0, u:v => { const p = act(); return v ? (p?.base ? '$' + niceNum(p.base * BOOK_STEPS[v - 1]) : BOOK_STEPS[v - 1] + '×') : 'авто'; }}],   // the steps fpStepFor uses
+  oi:[{k:'oiUnit', name:'Считать', tip:'В монетах линия не зависит от цены: видно, открывают позиции или закрывают', def:0, opts:[[0, 'в $'], [1, 'в монетах']]}],
   vp:[{k:'vpPx', num:1, name:'Толщина строки профиля', min:2, max:10, step:1, def:4, u:v => v + ' px'},
     {k:'vpW', num:1, name:'Ширина профиля', min:10, max:50, step:5, def:22, u:v => v + '% графика'}],
   vwap:[{k:'vwapPer', name:'С начала', def:0, opts:[[0, 'дня'], [1, 'недели'], [2, 'месяца']]},
@@ -187,7 +188,7 @@ class Pane {
     el.addEventListener('focusin', () => setActive(panes.indexOf(this)));   // Tab to a chart makes it the active one too
     const cv = this.cv;
     cv.addEventListener('mousemove', e => {
-      this.hoverI = K.hoverIndex(this.geo, cv, e); this.hoverY = e.clientY - cv.getBoundingClientRect().top; this.dirty = true; under = this;
+      this.hoverI = K.hoverIndex(this.geo, cv, e); this.hoverY = e.clientY - cv.getBoundingClientRect().top; this.hoverX = e.clientX - cv.getBoundingClientRect().left; this.dirty = true; under = this;
       if (!e.buttons) cv.style.cursor = !tool && (this.hitAt(e) || this.hitAt(e, true)) ? 'pointer' : '';
       if (link && this.d && this.hoverI != null) { hoverT = {src:this, t:this.d.t[clamp(this.hoverI, 0, this.d.t.length - 1)]}; panes.forEach(q => { if (q !== this) q.dirty = true; }); }
       if (ruler?.live && ruler.pane === this) { const pt = this.pointAt(e, LINES.includes(ruler.kind)); if (pt) ruler.b = pt; }
@@ -354,7 +355,6 @@ class Pane {
       if (!k.length) return;
       const at = {t:0, o:1, h:2, l:3, c:4, v:5, qv:7, tbq:10, nt:8};   // the series and their Binance kline fields
       for (const [f, n] of Object.entries(at)) d[f].unshift(...k.map(x => +x[n]));
-      if (d.oi) d.oi.unshift(...k.map(() => NaN));   // open interest has 500 points at most: none for these
       if (d.pre) d.pre = d.pre.from < d.t[0] ? {from:d.pre.from, rows:d.pre.rows.filter(x => x[0] < d.t[0])} : null;
       this.keep = d.c.length; this.hoverI = null; calc(d, this); this.dirty = true;
     } catch { this.oldWait = Date.now() + 10e3; }   // no answer: asked again when the view is at the edge 10 s later
@@ -527,15 +527,31 @@ class Pane {
     if (loopOn && !this.el.classList.contains('hidden')) this.connect();
     this.srv = false; this.far = null; this.liqHeat = null; this.fpHist = null; this.rows = null; this.srvFor = null; if (live && this.liveOn()) this.liveData(); this.loadOI(); this.loadPre();
   }
-  // futures: open interest ($) by candle, from Binance's 5m…1d history (30 days at most), refreshed every minute
-  async loadOI() {
-    if (this.mkt !== 'fut' || !this.d) return;
-    const per = {'1m':'5m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'1h', '4h':'4h', '1d':'1d', '1w':'1d'}[this.tf], key = this.sym + this.tf;
-    let r; try { r = await fapi(`/futures/data/openInterestHist?symbol=${this.sym}&period=${per}&limit=500`); } catch { return; }
-    const d = this.d; if (!d || key !== this.sym + this.tf || !r?.length) return;
-    const pts = r.map(x => [+x.timestamp, +x.sumOpenInterestValue]).sort((a, b) => a[0] - b[0]);
-    let j = 0, cur = NaN; d.oi = d.t.map((t, i) => { const end = t + TFMS[this.tf]; while (j < pts.length && pts[j][0] <= end) cur = pts[j++][1]; return pts[0][0] <= end ? cur : NaN; });
-    this.dirty = true;
+  // futures: open interest by candle, in coins and in $, at the candle's close — from Binance's 5m…1d history (30 days at most, 500 points
+  // at once: `older` pages back as the view moves there), refreshed every minute. The history's last point is up to a whole period old
+  // (a day on 1d), so the forming candle takes the value of now
+  async loadOI(older = false) {
+    if (this.mkt !== 'fut' || !this.d || older && (this.oiBusy || Date.now() < (this.oiWait || 0))) return;
+    const per = {'1m':'5m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'1h', '4h':'4h', '1d':'1d', '1w':'1d'}[this.tf], key = this.key(), was = this.oiH?.key === key ? this.oiH : null;
+    if (older) this.oiBusy = true;
+    try {
+      const [r, now] = await Promise.all([fapi(`/futures/data/openInterestHist?symbol=${this.sym}&period=${per}&limit=500${older ? '&endTime=' + (was.from - 1) : ''}`),
+        older ? null : fapi('/fapi/v1/openInterest?symbol=' + this.sym).catch(() => null)]);
+      if (key !== this.key() || !this.d) return;
+      const H = this.oiH?.key === key ? this.oiH : this.oiH = {key, m:new Map(), from:Infinity, end:false};
+      for (const x of r || []) H.m.set(+x.timestamp, [+x.sumOpenInterest, +x.sumOpenInterestValue]);
+      if (+now?.openInterest) H.now = +now.openInterest;
+      const from = Math.min(...H.m.keys()); if ((older || !was) && ((r?.length || 0) < 500 || from >= H.from)) H.end = true; H.from = from;
+      this.putOI(); this.dirty = true;
+    } catch { if (older) this.oiWait = Date.now() + 60e3; }
+    finally { if (older) this.oiBusy = false; }
+  }
+  putOI() {
+    const d = this.d, H = this.oiH; if (!d || H?.key !== this.key() || !H.m.size) return;
+    const pts = [...H.m].sort((a, b) => a[0] - b[0]), tf = TFMS[this.tf], n = d.t.length - 1; let j = 0, cur = null;
+    d.oi = []; d.oiN = [];
+    d.t.forEach((t, i) => { while (j < pts.length && pts[j][0] <= t + tf) cur = pts[j++][1]; d.oiN[i] = cur ? cur[0] : NaN; d.oi[i] = cur ? cur[1] : NaN; });
+    if (H.now && d.t[n] + tf > Date.now()) { d.oiN[n] = H.now; d.oi[n] = H.now * d.c[n]; }
   }
   // VWAP and the developing POC count from the start of a session (day, week, month), and the chart may hold fewer candles
   // than that (1m: 500 candles are 8 hours). The candles between the earliest session start in use and the first loaded
@@ -550,14 +566,52 @@ class Pane {
       const iv = ['5m', '15m', '1h'].find(x => (t0 - from) / TFMS[x] <= 1000), cut = Math.floor(t0 / TFMS[iv]) * TFMS[iv];
       const q = (i, a, b) => rest(this, `/api/v3/klines?symbol=${this.sym}&interval=${i}&startTime=${a}&endTime=${b - 1}&limit=1000`);
       const rows = [...(cut > from ? await q(iv, from, cut) : []), ...(cut < t0 ? await q(this.tf, cut, t0) : [])];
-      if (d === this.d) { d.pre = {from, rows:rows.filter(x => x[0] >= from && x[0] < t0).map(x => [x[0], +x[2], +x[3], +x[4], +x[5]])}; calc(d, this); this.dirty = true; }
+      if (d === this.d) { d.pre = {from, rows:rows.filter(x => x[0] >= from && x[0] < t0).map(x => [x[0], +x[2], +x[3], +x[5], +x[7]])}; calc(d, this); this.dirty = true; }
     } catch { return; } finally { this.preBusy = false; }   // no answer: asked again within a minute (the sampler)
     this.loadPre();   // the settings may have changed meanwhile (a longer session): nothing to do otherwise
+  }
+  // the volume profile and the developing POC take the volume by price from finer candles (d.fine: a bar's open time → its own
+  // candles, see parts): 1m … 1d, the finest FINEMAX of which cover what is asked for — the visible part, the drawn ranges, the POC's
+  // session. Until they are here (and for bars too many to ask) a candle's volume is spread over its range
+  wantFine(r, dr) {
+    const d = this.d, w = [];
+    if (this.on('vp') || this.on('poc')) w.push([r.s, r.e]);
+    if (this.on('dpoc')) w.push([K.barAt(d.t, Math.max(d.t[0], sessStart(d.t[r.s], TFMS[this.tf] >= 144e5 ? 1 : 0))), r.e]);
+    for (const x of dr) if (x.type === 'frvp') { const R = this.span(x); if (R && R[1] >= r.s && R[0] <= r.e) w.push(R); }
+    if (!w.length) return;
+    this.fineW = w.map(([a, b]) => [d.t[a], d.t[b]]); this.fineT ||= setTimeout(() => this.settleFine(''), 0);
+  }
+  settleFine(was) {   // asked for once the view has stood still for a moment
+    const key = this.fineW.join('|'); this.fineT = key === was ? 0 : setTimeout(() => this.settleFine(key), 350);
+    if (!this.fineT) this.loadFine();
+  }
+  async loadFine() {
+    const d = this.d, tf = TFMS[this.tf]; if (!d || this.dead || this.fineBusy || Date.now() < (this.fineWait || 0)) return;
+    const F = d.fine ||= new Map(); this.fineBusy = true;
+    try {
+      for (const [ta, tb] of this.fineW) {
+        const iv = FINE.find(x => TFMS[x] < tf && (tb + tf - ta) / TFMS[x] <= FINEMAX); if (!iv) continue;
+        // a bar that was forming when asked for: again within a minute while its volume runs ahead
+        const need = d.t.filter((t, i) => { if (t < ta || t > tb) return false; const e = F.get(t); return !e || TFMS[e.iv] > TFMS[iv] || !e.done && e.q < d.qv[i] * 0.98 && Date.now() - e.at > 6e4; });
+        if (!need.length) continue;
+        const end = need[need.length - 1] + tf, at = Date.now(), rows = [];
+        for (let s = need[0]; s < end;) {
+          const k = await rest(this, `/api/v3/klines?symbol=${this.sym}&interval=${iv}&startTime=${s}&endTime=${end - 1}&limit=1000`);
+          if (d !== this.d || this.dead) return;
+          rows.push(...k); if (k.length < 1000) break; s = k[k.length - 1][0] + TFMS[iv];
+        }
+        const by = new Map(need.map(t => [t, {iv, at, q:0, done:t + tf <= at, rows:[]}]));
+        for (const x of rows) { const t = d.t[K.barAt(d.t, x[0])], e = x[0] >= t && x[0] < t + tf && by.get(t); if (e) { e.rows.push([+x[2], +x[3], +x[5], +x[7]]); e.q += +x[7]; } }
+        for (const [t, e] of by) F.set(t, e);
+        calc(d, this); this.dirty = true;
+      }
+    } catch { this.fineWait = Date.now() + 10e3; }   // no answer: the spread volume stays, asked again later
+    finally { this.fineBusy = false; }
   }
   // a server answer belongs to this chart only while coin, timeframe and market are the same; futures are asked with &mkt=fut
   key() { return this.sym + this.tf + this.mkt; }
   sq() { return this.mkt === 'fut' ? '&mkt=fut' : ''; }
-  destroy() { this.dead = true; this.disconnect(); if (!this.ch) this.el.remove(); }
+  destroy() { this.dead = true; clearTimeout(this.fineT); this.disconnect(); if (!this.ch) this.el.remove(); }
 
   // ---------- drawing ----------
   draw() {
@@ -568,6 +622,10 @@ class Pane {
     let lo = Infinity, hi = -Infinity;
     for (let i = r.s; i <= r.e; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }   // r.from / r.to may be fractional: r.s…r.e are whole bars
     if (this.yr) { lo = this.yr.mn; hi = this.yr.mx; }   // a manual price scale decides what is visible
+    if (this.on('oi') && d.oi) {
+      if (d.oi.length !== n) this.putOI();   // a new candle, or older ones paged in
+      if (this.oiH && !this.oiH.end && d.t[r.s] < this.oiH.from) this.loadOI(true);
+    }
     const sl = this.yr ? 0 : 0.002, W = this.lastWalls = (this.wc || this.walls?.() || []).filter(w => w.price >= lo * (1 - sl) && w.price <= hi * (1 + sl));   // only walls inside the visible range, so they don't squash the candles
     const cw0 = this.cv.clientWidth, narrow = cw0 < 520;   // phones: walls stay as lines and in the book column, without tags on the scale   // on narrow charts a wall tag is just its size (the colour tells the side)
     const wi0 = Math.max(r.s, n - 1 - Math.round((r.to - r.from) * 0.3));   // wall lines only over the recent third: the book column shows them in full
@@ -579,6 +637,7 @@ class Pane {
       : null;   // RSI, or nothing at all (the price then takes the room)
     const full = !!ui.full?.(), stack = this.stack(full);
     // the crosshair of the chart under the mouse is mirrored on the others at the same time (just the line and the time)
+    this.tips = [];   // what was drawn that can say its size under the mouse: [distance test, words] (hoverTip)
     this.hits = []; this.lbls = [];   // clickable drawings (notes, VWAP anchors) and the labels placed so far, filled while drawing
     let hI = this.hoverI, hY = this.hoverY, mirror = false;
     if (ruler?.pane === this) hI = null;   // the candle tooltip would cover the ruler's label
@@ -586,6 +645,7 @@ class Pane {
     // VWAP lines get their value as a tag on the price scale (a text label next to the line collided with the price tags)
     const e = r.e, vv = this.on('vwapv') ? avwap(d, d.t[r.s]) : null, dr = prefs.hide ? [] : drw(this.sym), av = dr.filter(x => x.type === 'avwap' && x.t >= d.t[0]).map(x => ({x, arr:avwap(d, x.t)}));
     const lv = lvOf(this.sym);
+    this.wantFine(r, dr);
     this.prof = null;   // the visible part's volume profile, counted once a drawing (visProfile)
     const tags = [...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + axPx(a.arr[e]), col:PC.vwap, pin:true})),
@@ -623,7 +683,6 @@ class Pane {
         if (this.rc > this.tw) this.drawBook(g, G);
         if (this.on('tape') && !aside) this.drawTape(g, G);
         this.drawLevels(g, G, lv);
-        if (this.on('heat') && !mirror) this.drawHeatHover(g, G, hI, hY);
         const nums = this.on('fp') && this.drawFootprint(g, G);
         // while the clusters' numbers are readable, the markers and the bubbles go out: the same trades twice (IndicatorRules)
         if (this.on('mk') && !nums) this.drawMarkers(g, G);
@@ -631,6 +690,7 @@ class Pane {
         if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);
+        else if (!mirror && !tool && hI != null && hY != null) this.hoverTip(g, G, hI, hY, {vv, av, dr, walls:W, wi0});
         // the heatmap only has what was collected while the tab was open: said on the left, off the signal's label; a wide full screen says it in the footer
         if (labels && this.on('heat') && this.heatMs < 15 * 6e4 && !(full && !PHONE.matches && !LOW.matches && this.state() === 'live')) {
           const m = Math.floor(this.heatMs / 6e4), st = this.state(), t = st === 'live' ? `карта копится · ${m} мин` : STATE_SHORT[st];
@@ -654,16 +714,55 @@ class Pane {
     if (lgAll !== this.lgHtml) { this.lgHtml = lgAll; this.el.querySelector('.lg').innerHTML = lgAll; }
     if (this === act()) this.note(W);
   }
+  // what is under the mouse, in words and numbers: a trade, a liquidation, a cluster, a line, a wall, a row of the profile, a cell of a
+  // heatmap (the lower panes say theirs in their labels). A few rows by the cursor, the smallest things first
+  hoverTip(g, G, i, y, {vv, av, dr, walls, wi0}) {
+    const d = this.d, PC = K.PC, x = this.hoverX, R = []; if (y < G.T0 || y > G.pH || x == null) return;
+    const hit = this.tips.filter(t => t.at(x, y)).pop(); if (hit) R.push(hit.say());
+    const onPlot = i >= G.s && i <= G.e && x <= G.W - G.padR;
+    if (onPlot) {
+      const line = (name, v) => { if (isFinite(v) && Math.abs(G.Y(v) - y) <= 5) R.push(`${name}: ${axPx(v)}`); };
+      if (this.on('vwap')) { line('VWAP сессии', d.vwap[i]); for (let m = 1; m <= C('vwapBand'); m++) for (const s of [1, -1]) line(`VWAP сессии ${s > 0 ? '+' : '−'}${m}σ`, d.vwap[i] + s * m * d.vwapSd[i]); }
+      if (vv) line('VWAP видимой части', vv[i]);
+      for (const a of av) line('VWAP от точки', a.arr[i]);
+      if (this.on('dpoc')) line('динамический POC', d.dpoc[i]);
+      if (this.on('bb')) { line('верхняя граница канала', d.B.up[i]); line('средняя канала', d.B.mid[i]); line('нижняя граница канала', d.B.lo[i]); }
+      if (this.on('walls') && i >= wi0) for (const w of walls) if (Math.abs(G.Y(w.price) - y) <= 5) R.push(`стена на ${w.side === 'ask' ? 'продажу' : 'покупку'} $${fmtUsd(w.usd)} у ${axPx(w.price)}`);
+      const prof = (V, x0, w, all) => {
+        if (!V) return; if (all) line('POC', V.poc);
+        if (x < x0 || x > x0 + w) return; if (!all) line('POC', V.poc); line('VAH', V.vah); line('VAL', V.val);
+        const r = this.profRow(G, V, G.P(y)); if (r) R.push(`объём $${fmtUsd(r.v)} · ${(r.v / V.tot * 100).toFixed(1)}% · ${axPx(r.lo)} – ${axPx(r.hi)}`);
+      };
+      const wide = G.W - G.padL - G.padR;
+      if (this.on('vp')) prof(this.visProfile(G), G.padL, wide * C('vpW') / 100, this.on('poc')); else if (this.on('poc')) line('POC', this.visProfile(G)?.poc);
+      for (const q of dr) if (q.type === 'frvp') { const S = this.span(q); if (S && S[1] > S[0]) prof(volProfile(d, ...S), G.X(S[0]) - G.bw / 2, (S[1] - S[0] + 1) * G.bw * 0.6); }
+      const heat = this.on('heat') && this.heatAt(G, i, y); if (heat) R.push(heat);
+      if (this.on('dtint') && d.qv[i]) R.push(`дельта свечи ${sUsd(d.delta[i])} (${pctOf(d.delta[i], d.qv[i])})`);
+    }
+    if (!R.length) return;
+    const rows = R.slice(0, 5);
+    g.font = '600 11px system-ui'; g.textBaseline = 'middle'; g.textAlign = 'left'; const w = Math.max(...rows.map(t => g.measureText(t).width)) + 12, h = rows.length * 15 + 3, by = clamp(y - h - 6, G.T0 + 2, G.pH - h - 2);
+    const bx = clamp(x + 14 + w > G.W - G.padR ? x - 14 - w : x + 14, 2, G.W - w - 2);   // a narrow chart: no room on either side, keep it on the canvas
+    g.fillStyle = PC.tip; g.fillRect(bx, by, w, h); g.strokeStyle = PC.grid; g.lineWidth = 1; g.strokeRect(bx + 0.5, by + 0.5, w - 1, h - 1); g.fillStyle = PC.price; rows.forEach((t, k) => g.fillText(t, bx + 6, by + 9 + k * 15));
+  }
+  // the row of a profile a price is in, as it is drawn (profBars): its prices and the volume between them
+  profRow(G, V, p) {
+    if (p < V.lo || p > V.hi) return null;
+    const rows = profRows(G, V), q = V.rows / rows, k = clamp(Math.floor((p - V.lo) / (q * V.sz)), 0, rows - 1), a = k * q, b = a + q; let v = 0;
+    for (let i = Math.floor(a); i < Math.min(V.rows, Math.ceil(b)); i++) v += V.vp[i] * (Math.min(b, i + 1) - Math.max(a, i));
+    return {v, lo:V.lo + a * V.sz, hi:V.lo + b * V.sz};
+  }
   // the panes under the price for renderChart's o.stack, or null — the old way (the card and a phone with one lower pane at most).
   // Full screen, one chart: the boards' heights — volume 64, RSI 84, a lower pane alone 110; they never take more than 45 % of the chart
   stack(full) {
-    const d = this.d, low = [
-      this.on('delta') && {kind:'bars', label:!full ? 'Дельта объёма, $' : layout > 1 || PHONE.matches || LOW.matches ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {kind:'line', label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
+    const d = this.d, sg = a => i => sUsd(a[i]), coin = K.base(this.sym), vb = C('oiUnit') && d.oiN, low = [
+      this.on('delta') && {kind:'bars', name:'Дельта объёма', at:i => sUsd(d.delta[i]) + (d.qv[i] ? ` · ${pctOf(d.delta[i], d.qv[i])} объёма` : ''), label:!full ? 'Дельта объёма, $' : layout > 1 || PHONE.matches || LOW.matches ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {kind:'line', at:sg(d.cvd), label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
       this.on('trades') && {kind:'bars', label:'Сделок в свече', values:d.nt, fmt:v => fmtUsd(v).replace('$', '')},
-      this.on('oi') && this.mkt === 'fut' && d.oi && {kind:'line', label:full ? 'Открытый интерес' : 'Открытый интерес, $', values:d.oi, fmt:fmtUsd}, this.on('rsi') && {kind:'rsi', label:'RSI 14'}].filter(Boolean).slice(0, 2);
+      this.on('oi') && this.mkt === 'fut' && d.oi && {kind:'line', name:'Открытый интерес', label:vb ? 'Открытый интерес, ' + coin : full ? 'Открытый интерес' : 'Открытый интерес, $', values:vb || d.oi, fmt:vb ? fmtQty : fmtUsd,
+        at:i => vb ? `${fmtQty(d.oiN[i])} ${coin} · $${fmtUsd(d.oi[i])}` : `$${fmtUsd(d.oi[i])} · ${fmtQty(d.oiN[i])} ${coin}`}, this.on('rsi') && {kind:'rsi', label:'RSI 14', at:i => d.R[i].toFixed(1)}].filter(Boolean).slice(0, 2);
     if (!full && low.length < 2) return null;
     const n = d.v.length, vs = d.v.slice(Math.max(0, n - 21), n - 1), avg = vs.reduce((a, b) => a + b, 0) / (vs.length || 1), vol = this.on('vol');
-    const P = [...(vol ? [{kind:'vol', h:64, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
+    const P = [...(vol ? [{kind:'vol', h:64, name:'Объём', fmt:fmtQty, at:i => `$${fmtUsd(d.qv[i])} · ${fmtQty(d.v[i])} ${coin}`, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
     const sum = P.reduce((a, p) => a + p.h, 0), k = Math.min(1, this.cv.clientHeight * 0.45 / (sum || 1));
     for (const p of P) p.h = Math.max(34, Math.round(p.h * k));
     return P;
@@ -700,7 +799,7 @@ class Pane {
   // the bars, the POC's line and the marks of a profile — one look for «Профиль объёма» and «Профиль участка».
   // The rows are as thick as in the settings whatever the scale; a row is as long as its busiest price, so the POC's is the longest
   profBars(g, G, V, x0, wMax) {
-    const PC = K.PC, top = G.Y(V.hi), rows = clamp(Math.round((G.Y(V.lo) - top) / C('vpPx')), 1, V.rows), q = V.rows / rows, poc = Math.min(rows - 1, Math.floor((V.iPoc + 0.5) / q));
+    const PC = K.PC, rows = profRows(G, V), q = V.rows / rows, poc = Math.min(rows - 1, Math.floor((V.iPoc + 0.5) / q));
     for (let k = 0; k < rows; k++) {
       let v = 0; for (let i = Math.floor(k * q + 1e-9); i < Math.min(V.rows, Math.ceil((k + 1) * q - 1e-9)); i++) v = Math.max(v, V.vp[i]);
       if (!v) continue;
@@ -891,7 +990,7 @@ class Pane {
     if (a) parts.push(`стена продаж <b>${K.fp(a.price)}</b> (+${((a.price / m - 1) * 100).toFixed(2)}%, ${fmtUsd(a.usd)})${isFinite(up) && Math.abs(a.price - up) < (up - lo) * 0.1 ? ' — <b>у верхней границы канала</b>' : ''}`);
     if (b) parts.push(`стена покупок <b>${K.fp(b.price)}</b> (−${((1 - b.price / m) * 100).toFixed(2)}%, ${fmtUsd(b.usd)})${isFinite(lo) && Math.abs(b.price - lo) < (up - lo) * 0.1 ? ' — <b>у нижней границы канала</b>' : ''}`);
     if (!this.nd?.book) { putNote(parts.map(p => `<span>${p}</span>`).join('')); return; }   // no book indicators: nothing about the book
-    const im = this.imbalance(); if (im) parts.push(`в стакане ±${C('imbRange')}% ${im.share >= 0.5 ? 'перевес покупателей' : 'перевес продавцов'} <b>${Math.round(Math.max(im.share, 1 - im.share) * 100)}%</b>`);
+    const im = this.imbalance(); if (im) parts.push(`в стакане ±${im.pct}% ${im.share >= 0.5 ? 'перевес покупателей' : 'перевес продавцов'} <b>${Math.round(Math.max(im.share, 1 - im.share) * 100)}%</b>`);
     putNote(parts.length > (layout > 1 ? 1 : 0) ? parts.map(p => `<span>${p}</span>`).join('') : '<span>Стакан загружается…</span>');
   }
 }
@@ -920,32 +1019,46 @@ function calc(d, p) {
   // loaded candle shows another number (BTC 1m: 0.5 % off the day's VWAP)
   const per = C('vwapPer'), pre = d.pre?.rows || [], whole = s => s >= d.t[0] || d.pre?.from <= s;
   let day = -1, pv = 0, vv = 0, p2 = 0, ok = whole(sessStart(d.t[0], per)); d.vwapSd = []; d.vwapNew = [];
-  const add = (t, h, l, c, v) => { const dd = sessStart(t, per), nw = dd !== day; if (nw) { day = dd; pv = 0; vv = 0; p2 = 0; } const tp = (h + l + c) / 3; pv += tp * v; vv += v; p2 += tp * tp * v; return nw; };
-  for (const x of pre) add(...x);
+  // a candle's average price is exact: its turnover over its volume
+  const add = (t, v, q) => { const dd = sessStart(t, per), nw = dd !== day; if (nw) { day = dd; pv = 0; vv = 0; p2 = 0; } if (v) { pv += q; vv += v; p2 += q * q / v; } return nw; };
+  for (const [t, , , v, q] of pre) add(t, v, q);
   d.vwap = d.c.map((c, i) => {
-    if ((d.vwapNew[i] = add(d.t[i], d.h[i], d.l[i], c, d.v[i])) && i) ok = true;
+    if ((d.vwapNew[i] = add(d.t[i], d.v[i], d.qv[i])) && i) ok = true;
     const m = ok && vv ? pv / vv : NaN; d.vwapSd[i] = ok && vv ? Math.sqrt(Math.max(0, p2 / vv - m * m)) : NaN; return m;
   });
   // developing POC: the price with the most volume since the session start (day; a week, from Monday, on 4h / 1d candles)
   const tfms = d.t.length > 1 ? d.t[1] - d.t[0] : 864e5, sp = tfms >= 144e5 ? 1 : 0, bin = niceStep(d.c[d.c.length - 1], 0.001);
   let sk = null, hist = new Map(), best = null, bestV = 0, okP = whole(sessStart(d.t[0], sp));
-  const addP = (t, h, l, v) => {
+  const addP = (t, ps) => {
     const s = sessStart(t, sp), nw = s !== sk; if (nw) { sk = s; hist = new Map(); best = null; bestV = 0; }
-    const a = Math.round(l / bin), b = Math.round(h / bin), share = v / (b - a + 1);
-    for (let k = a; k <= b; k++) { const x = (hist.get(k) || 0) + share; hist.set(k, x); if (x > bestV) { bestV = x; best = k; } }
+    for (const [h, l, v] of ps) {
+      const a = Math.round(l / bin), b = Math.round(h / bin), share = v / (b - a + 1);
+      for (let k = a; k <= b; k++) { const x = (hist.get(k) || 0) + share; hist.set(k, x); if (x > bestV) { bestV = x; best = k; } }
+    }
     return nw;
   };
-  for (const [t, h, l, , v] of pre) addP(t, h, l, v);
-  d.dpoc = d.c.map((c, i) => { if (addP(d.t[i], d.h[i], d.l[i], d.v[i]) && i) okP = true; return okP && best != null ? best * bin : NaN; });
+  for (const [t, h, l, v] of pre) addP(t, [[h, l, v]]);
+  d.dpoc = d.c.map((c, i) => { if (addP(d.t[i], parts(d, i, 'v')) && i) okP = true; return okP && best != null ? best * bin : NaN; });
 }
-// volume by price of the candles i0…i1, in $: a candle's volume is spread evenly over its range. VPROWS rows whatever the scale, so the POC
+// the pieces of a candle's volume, [high, low, volume]: its finer candles (Pane.loadFine) and what came after them, or the candle as a
+// whole. Finer candles with more volume than the candle itself don't belong to it
+const FINE = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'], FINEMAX = 3000;
+function parts(d, i, f) {
+  const e = d.fine?.get(d.t[i]), all = d[f][i]; if (!e?.rows.length || e.q > d.qv[i] * 1.02) return [[d.h[i], d.l[i], all]];
+  const n = f === 'v' ? 2 : 3, out = e.rows.map(x => [x[0], x[1], x[n]]), left = all - out.reduce((s, x) => s + x[2], 0);
+  if (left > all * 1e-6) out.push([d.h[i], d.l[i], left]);
+  return out;
+}
+// volume by price of the candles i0…i1, in $: the volume of each piece (parts) is spread evenly over its range. VPROWS rows whatever the scale, so the POC
 // and the value area don't move when the chart is stretched. The value area grows from the POC towards the bigger neighbour until it holds 70 %
 const VPROWS = 200;
+const profRows = (G, V) => clamp(Math.round((G.Y(V.lo) - G.Y(V.hi)) / C('vpPx')), 1, V.rows);   // the rows it is drawn in
+const sUsd = v => (v < 0 ? '−' : '+') + '$' + fmtUsd(Math.abs(v)), pctOf = (a, b) => (a < 0 ? '−' : '') + Math.abs(a / b * 100).toFixed(0) + '%';
 export function volProfile(d, i0, i1) {
   let lo = Infinity, hi = -Infinity; for (let i = i0; i <= i1; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }
   if (!(hi > lo)) return null;
   const rows = VPROWS, sz = (hi - lo) / rows, vp = Array(rows).fill(0), row = p => clamp(Math.floor((p - lo) / sz), 0, rows - 1); let tot = 0;
-  for (let i = i0; i <= i1; i++) { const a = row(d.l[i]), b = row(d.h[i]), share = d.qv[i] / (b - a + 1); tot += d.qv[i]; for (let k = a; k <= b; k++) vp[k] += share; }
+  for (let i = i0; i <= i1; i++) for (const [h, l, q] of parts(d, i, 'qv')) { const a = row(l), b = row(h), share = q / (b - a + 1); tot += q; for (let k = a; k <= b; k++) vp[k] += share; }
   const max = Math.max(...vp), iPoc = vp.indexOf(max); if (!max) return null;
   let a = iPoc, b = iPoc, acc = max;
   while (acc < tot * 0.7 && (a > 0 || b < rows - 1)) { const da = a > 0 ? vp[a - 1] : -1, db = b < rows - 1 ? vp[b + 1] : -1; if (db >= da) acc += vp[++b]; else acc += vp[--a]; }
@@ -957,7 +1070,7 @@ function drawLine(g, G, arr, col, dash = [], brk = null, lw = 1.4) {   // brk[i]
   for (let i = G.s; i <= G.e; i++) { if (!isFinite(arr[i])) continue; g[s0 && !brk?.[i] ? 'lineTo' : 'moveTo'](G.X(i), G.Y(arr[i])); s0 = true; }
   g.strokeStyle = col; g.lineWidth = lw; g.stroke(); g.setLineDash([]); g.restore();
 }
-const avwap = (d, t) => { const i0 = K.barAt(d.t, t), arr = Array(d.c.length).fill(NaN); let pv = 0, vv = 0; for (let i = i0; i < d.c.length; i++) { pv += (d.h[i] + d.l[i] + d.c[i]) / 3 * d.v[i]; vv += d.v[i]; arr[i] = vv ? pv / vv : NaN; } return arr; };
+const avwap = (d, t) => { const i0 = K.barAt(d.t, t), arr = Array(d.c.length).fill(NaN); let pv = 0, vv = 0; for (let i = i0; i < d.c.length; i++) { pv += d.qv[i]; vv += d.v[i]; arr[i] = vv ? pv / vv : NaN; } return arr; };
 function drawStep(g, G, arr, col) {   // a level that jumps between bars (developing POC)
   g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
   g.beginPath(); let prev = null;

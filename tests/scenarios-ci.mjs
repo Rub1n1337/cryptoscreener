@@ -522,6 +522,72 @@ scenario('channel-limits', async () => {
   const B2 = await tab(ctx); await click(B2, '#cset'); await B2.fill('#Nv', '150'); await B2.keyboard.press('Enter'); await until(A, () => /150/.test(document.querySelector('#bPop [data-v=bbN]')?.textContent || '') && /Канал 150/.test(document.querySelector('#bPanes .bchips').textContent), null, 'another tab: the open window and the chart follow');
   await click(A, '#bPop [data-def=bb]'); await quiet(A); eq(await bb(), [210, 3], '«По умолчанию»');
 });
+// the numbers of volume (28.12): VWAP from each candle's turnover, the profile and the developing POC from its minute candles. The hours
+// here are made of minutes whose volume sits at one end, so a count by the hour's middle or spread over its range gives another answer
+scenario('volume-exact', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}), asked = [], H = 36e5, M1 = 6e4;
+  const minute = t => { const m = Math.floor(t / M1), h = Math.floor(t / H), b = 50000 + 400 * Math.sin(h / 5), k = m % 60, p = b + (k < 50 ? k * 0.4 : (k - 49) * 60), v = k < 50 ? 1 + (m * 7 % 5) : 0.1; return [t, p, p + 4, p - 4, p + 1, v, t + M1 - 1, v * p, 10, v / 2, v * p / 2]; };
+  const bar = (t, tf) => { const R = []; for (let x = t; x < Math.min(t + tf, Date.now()); x += M1) R.push(minute(x)); const s = i => R.reduce((a, x) => a + x[i], 0); return [t, R[0][1], Math.max(...R.map(x => x[2])), Math.min(...R.map(x => x[3])), R.at(-1)[4], s(5), t + tf - 1, s(7), s(8), s(9), s(10), 0].map((x, i) => i && i !== 6 && i !== 8 ? String(x) : x); };
+  await ctx.route(/\/api\/v3\/klines/, r => { const q = new URL(r.request().url()).searchParams, tf = TF[q.get('interval')], n = Math.min(+q.get('limit') || 500, 1000); if (q.get('symbol') !== 'BTCUSDT') return r.fallback(); asked.push([q.get('interval'), n]);
+    const last = Math.floor(Math.min(+q.get('endTime') || Date.now(), Date.now()) / tf) * tf, from = q.get('startTime') ? Math.ceil(+q.get('startTime') / tf) * tf : last - (n - 1) * tf; const out = []; for (let t = from; t <= last && out.length < n; t += tf) out.push(bar(t, tf)); return json(r, out); });
+  const A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp'); await until(A, () => !!document.querySelector('#bPanes .bcv') && !!document.querySelector('#bCoinPx b'), null, 'the full screen');
+  await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(); m.sel.clear(); for (const x of ['vp', 'poc', 'dpoc', 'vwap']) m.sel.add(x); p.tf = '1h'; await p.restart(); p.setView({ span: 40, endOff: 0 }); });
+  await until(A, async () => { const p = (await import('/app/chart-pane.js')).act(), g = p.geo; return p.tf === '1h' && g && p.d.fine && p.d.t.slice(g.s, g.e + 1).every(t => p.d.fine.get(t)?.iv === '1m'); }, null, 'the minutes of the visible part');
+  const got = await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), d = p.d, g = p.geo, i = g.e - 1, V = m.volProfile(d, g.s, i); return { t: d.t[i], vwap: d.vwap[i], dpoc: d.dpoc[i], a: d.t[g.s], lo: V.lo, sz: V.sz, tot: V.tot, poc: V.poc }; });
+  let v = 0, q = 0; const day = Math.floor(got.t / 864e5) * 864e5; for (let t = day; t < got.t + H; t += M1) { const x = minute(t); v += x[5]; q += x[7]; }
+  ok(Math.abs(got.vwap - q / v) < 0.01, `VWAP ${got.vwap}, by the minutes ${q / v}`);
+  const vp = Array(200).fill(0), row = p => Math.max(0, Math.min(199, Math.floor((p - got.lo) / got.sz))); let tot = 0; for (let t = got.a; t < got.t + H; t += M1) { const x = minute(t), a = row(x[3]), b = row(x[2]); tot += x[7]; for (let k = a; k <= b; k++) vp[k] += x[7] / (b - a + 1); }
+  const poc = got.lo + (vp.indexOf(Math.max(...vp)) + 0.5) * got.sz; ok(Math.abs(got.tot / tot - 1) < 1e-6, 'all of the volume'); ok(Math.abs(got.poc - poc) < 0.01, `POC ${got.poc}, by the minutes ${poc}`);
+  const low = 50000 + 400 * Math.sin(Math.floor(got.t / H) / 5); ok(isFinite(got.dpoc) && got.dpoc < low + 500, 'the developing POC');
+  const n = asked.filter(x => x[0] === '1m').length; ok(n >= 1 && n <= 8, `minutes asked ${n} times`); await A.waitForTimeout(2500); eq(asked.filter(x => x[0] === '1m').length, n, 'not asked again while nothing changed');
+});
+// every indicator says its number under the mouse: the lower panes in their label (with the highest and the lowest on the scale and the
+// value at the cursor), the lines, the profile, the walls and the trades in a note at the cursor. Open interest: at the candle's close,
+// the forming candle's from «now», in $ or in coins, paged back past 500 points; the imbalance counts only what is known of the book
+scenario('read-values', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}), H = 36e5, now = Date.now(), first = Math.floor(now / H) * H, asked = [], n0 = 700;
+  const oi = t => 1e5 + (first - t) / H, px = 50000, bar = t => [t, px, px + 100, px - 100, px + 20, 10, t + H - 1, 10 * px, 77, 7, 7 * px, 0];
+  await ctx.route(/^https:\/\/fapi\.binance\.com\//, r => { const u = new URL(r.request().url()), q = u.searchParams, end = +q.get('endTime') || Date.now(), n = +q.get('limit') || 500;
+    if (/openInterestHist$/.test(u.pathname)) { asked.push(+q.get('endTime') || 0); const out = []; for (let t = Math.floor(end / H) * H; out.length < n && t > first - n0 * H; t -= H) out.unshift({ timestamp: t, sumOpenInterest: String(oi(t)), sumOpenInterestValue: String(oi(t) * px) }); return json(r, out); }
+    if (/openInterest$/.test(u.pathname)) return json(r, { openInterest: '123456', symbol: 'BTCUSDT', time: now });
+    if (/klines$/.test(u.pathname) && q.get('interval') === '1h') { const out = [], from = +q.get('startTime') || 0; for (let t = Math.floor(end / H) * H; out.length < n && t >= from; t -= H) out.unshift(bar(t)); return json(r, out); }
+    return /premiumIndex/.test(u.pathname) ? r.fallback() : json(r, []); });
+  await ctx.route(/railway\.app\/(symbols|fp)/, r => json(r, /symbols/.test(r.request().url()) ? { symbols: ['BTCUSDT'], futures: ['BTCUSDT'] } : { base: 50, bars: [[first - 2 * H + 6e4, 1000, [5], [5]], [first - H, 1000, [7], [7]]] }));
+  await ctx.addInitScript(() => { const P = CanvasRenderingContext2D.prototype, clear = P.clearRect, text = P.fillText; window.__tx = [];
+    P.clearRect = function (...a) { if (this.canvas.classList.contains('bcv')) window.__tx = []; return clear.apply(this, a); }; P.fillText = function (t, ...a) { if (this.canvas.classList.contains('bcv')) window.__tx.push(String(t)); return text.call(this, t, ...a); }; });
+  const A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp'); await until(A, () => !!document.querySelector('#bPanes .bcv') && !!document.querySelector('#bCoinPx b'), null, 'the full screen');
+  await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(); m.sel.clear(); for (const x of ['vol', 'delta', 'oi', 'vwap', 'bb', 'vp', 'poc']) m.sel.add(x); p.mkt = 'fut'; p.tf = '1h'; await p.restart(); });
+  await until(A, async () => { const p = (await import('/app/chart-pane.js')).act(), d = p.d; return p.geo && d?.oi?.length === d?.t.length && isFinite(d.oi.at(-1)); }, null, 'open interest');
+  const vals = await A.evaluate(async () => { const { d } = (await import('/app/chart-pane.js')).act(), n = d.t.length - 1; return { n: d.oiN[n], usd: d.oi[n], t: d.t[n - 5], was: d.oiN[n - 5], wasUsd: d.oi[n - 5], c: d.c[n] }; });
+  eq([vals.n, vals.usd], [123456, 123456 * vals.c], 'the forming candle: open interest of now'); eq([vals.was, vals.wasUsd], [oi(vals.t + H), oi(vals.t + H) * px], 'a closed one: at its close');
+  // the mouse over a place of the chart; what the canvas says then
+  const place = name => A.evaluate(async name => { const p = (await import('/app/chart-pane.js')).act(), G = p.geo, c = p.cv.getBoundingClientRect(), i = p.d.t.length - 6, X = G.X?.(i) ?? G.padL + (i - G.f + 0.5) * G.bw;
+    const y = { oi: G.H - 40, vwap: G.Y(p.d.vwap[i]), up: G.Y(p.d.B.up[i]), poc: G.Y(p.d.c[i]) }[name]; return [c.x + (name === 'poc' ? G.padL + 40 : X), c.y + y]; }, name);
+  const say = async name => { await A.mouse.move(...await place(name)); await A.waitForTimeout(250); return A.evaluate(() => window.__tx); };
+  const has = (tx, re, what) => ok(tx.some(t => re.test(t)), `${what}: ${tx.join(' | ').slice(0, 700)}`);
+  let tx = await say('oi'); has(tx, /^\$5\.00B · 100\.0K BTC$/, 'open interest of the candle'); has(tx, /^\$500K · 10\.00 BTC$/, 'its volume'); has(tx, /^\+\$200K · 40% объёма$/, 'its delta');
+  ok(tx.filter(t => /^\d\.\d\dB$/.test(t)).length >= 2, 'the scale of open interest: ' + tx.join(' | '));
+  has(await say('vwap'), /^VWAP сессии: 50 000$/, 'VWAP under the mouse'); has(await say('poc'), /^объём \$.+ · \d+\.\d% · /, 'a row of the profile');
+  await A.mouse.move(5, 5); await A.waitForTimeout(250); tx = await A.evaluate(() => window.__tx); ok(!tx.some(t => /BTC$|VWAP сессии:|^объём \$/.test(t)), 'the mouse is away: nothing of it stays');
+  // in coins
+  await A.evaluate(async () => { const m = await import('/app/chart-pane.js'); m.cfg.oiUnit = 1; m.act().draw(); });
+  has(await say('oi'), /^100\.0K BTC · \$5\.00B$/, 'in coins');
+  // back past the first 500 points: asked once more, and no further than there is
+  await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); await p.loadOlder(); p.setView({ span: 60, endOff: 900 }); }); await until(A, async () => (await import('/app/chart-pane.js')).act().oiH.end, null, 'older open interest');
+  await A.waitForTimeout(600); const older = asked.filter(Boolean).length; ok(older >= 1 && older <= 2, `older points asked ${older} times`);
+  eq(await A.evaluate(async () => { const { d } = (await import('/app/chart-pane.js')).act(); return d.oi.filter(isFinite).length; }), n0 + 1, 'all there is');
+  // the imbalance: the snapshot reaches ±0.2 %, beyond it one changed order is known and the server has the whole book
+  const im = await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(); m.sel.add('imb'); await m.loadLive(); p.step ||= 25;
+    p.book = { ok: true, ver: 1, bids: new Map([[49999, 1], [49900, 1], [49700, 100]]), asks: new Map([[50001, 1], [50100, 1]]), minB: 49900, maxA: 50100 };
+    const alone = p.imbalance(0.01); p.far = [[49725, 4e6, 'b'], [50275, 4e6, 'a'], [49925, 9e9, 'b']]; p.farBase = 50; const whole = p.imbalance(0.01); return [alone, whole]; });
+  eq([Math.round(im[0].share * 100), im[0].pct], [50, 0.2], 'without the server: only as far as the snapshot'); eq([Math.round(im[1].share * 100), im[1].pct], [50, 1], 'with it: the whole zone');
+  // clusters: the server keeps a day, so the candle its history begins in is a part of a candle — not drawn
+  eq(await A.evaluate(async H => { const m = await import('/app/chart-pane.js'), p = m.act(); m.sel.add('fp'); p.sel.add('fp'); p.setView({ span: 60, endOff: 0 }); for (let k = 0; k < 30 && !p.fpHist; k++) { await p.loadFp(); await new Promise(r => setTimeout(r, 100)); } return p.fpHist && [...p.fpHist.cols.keys()].map(t => (p.d.t.at(-1) - t) / H); }, H), [1], 'only the whole candle');
+  // the book's dynamics beyond the snapshot: a level first seen is not «put up»; taken off and put back, both count
+  eq(await A.evaluate(async () => { const m = await import('/app/chart-live.js'), out = [], b = { id: 1, ok: true, minB: 90, maxA: 110, bids: new Map([[95, 1]]), asks: new Map([[105, 1]]), onChange: (p, d) => out.push([p, d]) }; let u = 1;
+    for (const [x, y] of [[[[80, 5]], []], [[[80, 0]], []], [[[80, 5]], [[120, 2]]], [[], [[120, 0]]], [[], [[120, 2]]], [[[95, 3]], []]]) { m.applyDepth(b, { pu: u, U: u + 1, u: u + 1, b: x, a: y }); u++; } return out; }),
+  [[80, -400], [80, 400], [120, -240], [120, 240], [95, 190]], 'put up and taken off');
+});
 // the range profile drawn by hand and the indicator «Профиль объёма»: one count (volProfile), the same marks; the range opens at a click
 // and goes by its window, Delete, the eraser and undo; the indicator switched off leaves it (it is the person's drawing)
 scenario('range-profile', async () => {

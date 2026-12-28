@@ -281,16 +281,18 @@ function renderChart(cv, d, o = {}) {
   g.strokeStyle = PC.rsi; g.stroke(); g.restore();
   if (isFinite(R[e])) { g.fillStyle = PC.rsi; g.fillText(R[e].toFixed(0), W - padR + RC + 6, RY(R[e])); }
   }
+  // under the mouse the lower panes say their value at that candle, in the label, and their highest and lowest on the scale
+  const hv = o.hoverI != null && o.hoverI >= s && o.hoverI <= e ? o.hoverI : null, LP = [];
   if (ST) {
     let y0 = pH;
     for (const p of ST) {
       const yT = y0 + 16, yB = y0 + p.h - 2, ph2 = yB - yT; y0 += p.h;
       g.setLineDash([]); g.fillStyle = BD ? BD.line : PC.grid; g.fillRect(0, y0 - p.h, W, 1);
-      const inT = BD?.rsiIn && p.kind === 'rsi' && isFinite(R[e]);
-      g.font = BD ? '11px ' + BD.sans : AF; g.fillStyle = PC.label; g.fillText(p.label + (inT ? ' · ' : ''), padL + (BD ? 8 : 2), yT - 7);
-      if (inT) { const x = padL + 8 + g.measureText(p.label + ' · ').width; g.font = AF; g.fillStyle = PC.mute; g.fillText(R[e].toFixed(0), x, yT - 7); }
+      const inT = BD?.rsiIn && p.kind === 'rsi' && isFinite(R[e]), sv = p.kind === 'vol' ? v : p.kind === 'rsi' ? R : p.values, bars = p.kind === 'vol' || p.kind === 'bars';
+      const say = p.fmt || (x => x.toFixed(0)), at = hv == null ? inT ? say(R[e]) : '' : !isFinite(sv[hv]) ? 'нет данных' : p.at ? p.at(hv) : say(sv[hv]), lab = (hv != null && p.name || p.label) + (at ? ' · ' : '');
+      g.font = BD ? '11px ' + BD.sans : AF; g.fillStyle = PC.label; g.fillText(lab, padL + (BD ? 8 : 2), yT - 7);
+      if (at) { const x = padL + (BD ? 8 : 2) + g.measureText(lab).width; g.font = AF; g.fillStyle = hv == null ? PC.mute : PC.price; g.fillText(at, x, yT - 7); }
       g.font = AF;
-      const sv = p.kind === 'vol' ? v : p.kind === 'rsi' ? R : p.values, bars = p.kind === 'vol' || p.kind === 'bars';
       let a = Infinity, b = -Infinity;
       for (let i = s; i <= e; i++) if (isFinite(sv[i])) { a = Math.min(a, sv[i]); b = Math.max(b, sv[i]); }
       if (bars) { a = Math.min(a, 0); b = Math.max(b, 0); }
@@ -318,7 +320,12 @@ function renderChart(cv, d, o = {}) {
         g.strokeStyle = PC.rsi; g.lineWidth = 1.3; g.stroke();
       }
       g.restore();
-      if (p.kind !== 'vol' && !inT && isFinite(sv[e])) { g.fillStyle = PC.rsi; g.fillText(p.fmt ? p.fmt(sv[e]) : sv[e].toFixed(0), W - padR + RC + 6, clamp(SY(sv[e]), yT, yB - 5)); }
+      const yv = p.kind !== 'vol' && !inT && isFinite(sv[e]) ? clamp(SY(sv[e]), yT, yB - 5) : null;
+      if (hv != null && isFinite(a) && b > a) {
+        LP.push({y0:yT, y1:yB, val:y => b - (y - yT) / ph2 * (b - a), say});
+        if (p.kind !== 'rsi') for (const [x, y] of [[b, yT + 3], [a, yB - 5]]) if (x && (yv == null || Math.abs(y - yv) >= 12) && !(Math.abs(y - o.hoverY) < 14)) { g.fillStyle = PC.mute; g.fillText(say(x), W - padR + RC + 6, y); }
+      }
+      if (yv != null) { g.fillStyle = PC.rsi; g.fillText(say(sv[e]), W - padR + RC + 6, yv); }
     }
   }
   // extra layers drawn by the caller on top of everything (Beta: trade bubbles, walls)
@@ -356,6 +363,12 @@ function renderChart(cv, d, o = {}) {
       g.setLineDash([3, 3]); crossLine(padL, hy, W - padR, hy); g.setLineDash([]);
       if (FS) { const s2 = base ? pctTxt(price) : ax(price), w = g.measureText(s2).width + 12; plate(s2, Math.min(W - padR + RC + 2, W - w - 2), hy, w); }   // as the price's own tag, inside the scale
       else { const lx = Math.min(W - padR + RC + 2, W - lw - 2); g.fillStyle = PC.cross; g.fillRect(lx, hy - 9, lw, 18); g.fillStyle = PC.canvas; g.fillText(lbl, lx + 5, hy); }
+    }
+    const lp = hy != null && LP.find(q => hy >= q.y0 && hy <= q.y1);   // the same in a lower pane: its own value at the cursor
+    if (lp) {
+      const lbl = lp.say(lp.val(hy)), w = g.measureText(lbl).width + 12, x1 = Math.min(W - padR + RC + 2, W - w - 2);
+      g.setLineDash([3, 3]); crossLine(padL, hy, W - padR, hy); g.setLineDash([]);
+      if (FS) plate(lbl, x1, hy, w); else { g.fillStyle = PC.cross; g.fillRect(x1, hy - 9, w, 18); g.fillStyle = PC.canvas; g.fillText(lbl, x1 + 5, hy); }
     }
     const D = new Date(t[hi]), tl = FS ? `${D.toLocaleDateString('ru', {day:'numeric', month:'short', ...(D.getFullYear() !== new Date().getFullYear() && {year:'numeric'})}).replace('.', '').replace(' г.', '')} · ${hm(t[hi])}` : D.toLocaleDateString('ru', {weekday:'short'}) + ' ' + dt(t[hi]), tw = g.measureText(tl).width + (FS ? 12 : 10), tx = clamp(x - tw / 2, padL, W - padR - tw);
     if (FS) plate(tl, tx, axY, tw); else { g.fillStyle = PC.cross; g.fillRect(tx, axY - 8, tw, 17); g.fillStyle = PC.canvas; g.fillText(tl, tx + 5, axY); }
