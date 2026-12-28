@@ -600,7 +600,8 @@ scenario('chart-edges', async () => {
 scenario('full-address', async () => {
   const srv = fakeServer(), ctx = await context(srv, {});
   await ctx.route(/symbol=NOPEUSDT/, r => r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
-  await ctx.route(/^https:\/\/fapi\.binance\.com\/fapi\/v1\/klines/, r => { if (/NOPEUSDT/.test(r.request().url())) return r.fallback(); const H = 36e5, end = Math.floor(Date.now() / H) * H; return json(r, Array.from({ length: 500 }, (_, i) => [end - (499 - i) * H, 100, 101, 99, 100, 10, end - (499 - i) * H + H - 1, 1000, 7, 5, 500, 0])); });
+  await ctx.route(/^https:\/\/fapi\.binance\.com\//, r => { const u = r.request().url(); if (/NOPEUSDT|premiumIndex/.test(u)) return r.fallback(); if (!/\/klines\?/.test(u)) return json(r, []);   // every futures request: the real Binance refuses CI's machines
+    const H = 36e5, end = Math.floor(Date.now() / H) * H; return json(r, Array.from({ length: 500 }, (_, i) => [end - (499 - i) * H, 100, 101, 99, 100, 10, end - (499 - i) * H + H - 1, 1000, 7, 5, 500, 0])); });
   const A = await tab(ctx), where = () => A.evaluate(() => [location.hash, document.title.split(' ')[0]]), is = (h, t, m) => until(A, ([h, t]) => location.hash === h && document.title.split(' ')[0] === t, [h, t], m);
   const full = async () => { await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp'); await until(A, async () => document.querySelector('#market').classList.contains('bx') && (await import('/app/chart-pane.js')).act?.()?.d?.c.length > 100, null, 'the full chart'); };
   const coin = (sym, mkt) => A.evaluate(async ([sym, mkt]) => { const p = (await import('/app/chart-pane.js')).act(); p.prevSym = p.sym; if (mkt !== p.mkt) p.prevMkt = p.mkt; p.mkt = mkt; p.sym = sym; await p.restart(); }, [sym, mkt]);
