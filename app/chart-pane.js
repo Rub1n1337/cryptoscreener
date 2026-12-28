@@ -6,7 +6,7 @@
 // The page around the charts (toolbar, windows, the list, chips; «Стакан» and «Развернуть») stays in beta.js: it fills `ui`
 // with its functions and changes the shared state below through put(). Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
-import {lazy, CHAN, axPx} from './core.js';
+import {lazy, CHAN, axPx, dt, hm} from './core.js';
 
 let K = null;                       // toolkit from app/main.js, window.__sr.kit (renderChart, attachZoom, api, fp, …)
 const $ = s => document.querySelector(s);
@@ -15,6 +15,25 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // and plain floor then puts it a row lower
 const fl = x => Math.floor(x + 1e-9);
 // 1w: the «Канал» on Pane only (app/chart-ch.js); beta.js leaves it out of its list
+// funding of a period in %: 0.01 is the usual one, so four digits
+const fPct = v => (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(4);
+const PER = {'1m':'5m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'1h', '4h':'4h', '1d':'1d', '1w':'1d'};   // the nearest period of Binance's futures history
+// the futures histories of the lower panes «Лонги и шорты» and «Фандинг» (Pane.loadSer): the request, a row → [time, value], when a newer
+// one is due, and the values by candle
+const HIST = {
+  longs:{n:500, url:(s, per) => `/futures/data/globalLongShortAccountRatio?symbol=${s}&period=${per}&limit=500`, row:x => [+x.timestamp, x.longAccount * 100], due:() => true,
+    put:(d, pts, tf) => { let j = 0, cur = NaN; return d.t.map(t => { while (j < pts.length && pts[j][0] <= t + tf) cur = pts[j++][1]; return cur; }); }},   // at the candle's close, as open interest
+  // a payment belongs to the candle it closes or falls into, several (a day, a week) are summed; a candle between two payments shows the rate of
+  // its period, that is the next payment's; the period now — the rate Binance expects
+  funding:{n:1000, url:s => `/fapi/v1/fundingRate?symbol=${s}&limit=1000`, row:x => [Math.round(x.fundingTime / 6e4) * 6e4, x.fundingRate * 100], due:H => { const p = H.pts, n = p.length; return Date.now() > H.last + (n > 1 ? p[n - 1][0] - p[n - 2][0] : 36e5); },
+    put:(d, pts, tf, fund) => { let j = 0; const say = [], out = d.t.map((t, i) => {
+      while (j < pts.length && pts[j][0] <= t) j++;
+      let k = j, s = 0; while (k < pts.length && pts[k][0] <= t + tf) s += pts[k++][1];
+      if (k > j) { say[i] = k - j > 1 ? `выплат: ${k - j}` : 'выплата в ' + hm(pts[j][0]); return s; }
+      if (j < pts.length) { if (pts[j][0] - t - tf > 8 * 36e5) return NaN; say[i] = 'выплата ' + dt(pts[j][0]); return pts[j][1]; }
+      if (!fund || fund.next <= t) return NaN; say[i] = 'пока, выплата в ' + hm(fund.next); return fund.rate * 100; });
+      return Object.assign(out, {say}); }},
+};
 const TFMS = {'1m': 6e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5};
 const TFL = {'1m': '1м', '5m': '5м', '15m': '15м', '30m': '30м', '1h': '1ч', '4h': '4ч', '1d': '1д', '1w': '1н'};
 const RANGES = [[0, 'авто', 'авто'], [1, '1 день', '1д'], [3, '3 дня', '3д'], [7, '7 дней', '7д'], [30, '30 дней', '30д'], [90, '90 дней', '90д'], [180, '180 дней', '180д'], [365, '1 год', '1г']];
@@ -578,14 +597,14 @@ class Pane {
     if (this.ch) { if (this.ch.shown(this)) this.connect(); this.ch.loaded(this); return; }
     if (!this.base) { const p = this.d.c[this.d.c.length - 1]; this.base = M.bookStep(p); this.fine = this.base / 2; renderChips(); }   // chips show steps in $; fine: see drawHeat
     if (loopOn && !this.el.classList.contains('hidden')) this.connect();
-    this.srv = false; this.far = null; this.liqHeat = null; this.fpHist = null; this.rows = null; this.srvFor = null; if (live && this.liveOn()) this.liveData(); this.loadOI(); this.loadPre();
+    this.srv = false; this.far = null; this.liqHeat = null; this.fpHist = null; this.rows = null; this.srvFor = null; if (live && this.liveOn()) this.liveData(); this.loadOI(); this.loadHist(); this.loadPre();
   }
   // futures: open interest by candle, in coins and in $, at the candle's close — from Binance's 5m…1d history (30 days at most, 500 points
   // at once: `older` pages back as the view moves there), refreshed every minute. The history's last point is up to a whole period old
   // (a day on 1d), so the forming candle takes the value of now
   async loadOI(older = false) {
     if (this.mkt !== 'fut' || !this.d || older && (this.oiBusy || Date.now() < (this.oiWait || 0))) return;
-    const per = {'1m':'5m', '5m':'5m', '15m':'15m', '30m':'30m', '1h':'1h', '4h':'4h', '1d':'1d', '1w':'1d'}[this.tf], key = this.key(), was = this.oiH?.key === key ? this.oiH : null;
+    const per = PER[this.tf], key = this.key(), was = this.oiH?.key === key ? this.oiH : null;
     if (older) this.oiBusy = true;
     try {
       const [r, now] = await Promise.all([fapi(`/futures/data/openInterestHist?symbol=${this.sym}&period=${per}&limit=500${older ? '&endTime=' + (was.from - 1) : ''}`),
@@ -605,6 +624,34 @@ class Pane {
     d.oi = []; d.oiN = [];
     d.t.forEach((t, i) => { while (j < pts.length && pts[j][0] <= t + tf) cur = pts[j++][1]; d.oiN[i] = cur ? cur[0] : NaN; d.oi[i] = cur ? cur[1] : NaN; });
     if (H.now && d.t[n] + tf > Date.now()) { d.oiN[n] = H.now; d.oi[n] = H.now * d.c[n]; }
+  }
+  // futures: the share of accounts that are long (30 days at most, as open interest) and the funding payments (years of them), for the
+  // indicators that are on. Kept in this.hist[id]: {key, m: time → value, from, last, end}; older ones when the view moves there
+  loadHist() { for (const id in HIST) if (this.on(id)) this.loadSer(id); }
+  async loadSer(id, older = false) {
+    const Q = HIST[id], key = this.key(), all = this.hist ||= {}, was = all[id]?.key === key ? all[id] : null, w = this.histWait ||= {}, k = id + key + (older ? '<' : '');
+    if (this.mkt !== 'fut' || !this.d || (older ? !was || was.end : was && !Q.due(was)) || Date.now() < (w[k] || 0)) return;
+    w[k] = Date.now() + 5e4;   // asked: not again at once, whether it answers or not (an older page — as soon as this one is here)
+    try {
+      const r = await fapi(Q.url(this.sym, PER[this.tf]) + (older ? '&endTime=' + (was.from - 1) : ''));
+      if (key !== this.key() || !this.d) return;
+      const H = all[id]?.key === key ? all[id] : all[id] = {key, m:new Map(), from:Infinity, last:0, end:false};
+      for (const x of r || []) { const [t, v] = Q.row(x); H.m.set(t, v); }
+      const from = Math.min(...H.m.keys()); if ((older || !was) && ((r?.length || 0) < Q.n || from >= H.from)) H.end = true; H.from = from; H.last = Math.max(...H.m.keys());
+      H.pts = [...H.m].sort((a, b) => a[0] - b[0]); this.d[id] = null; this.dirty = true; if (older) w[k] = 0;
+    } catch { return; }
+  }
+  // the candles' values from them, d[id]; called before a drawing
+  putHist(first) {
+    const d = this.d; if (this.mkt !== 'fut') return;
+    for (const id in HIST) {
+      if (!this.on(id)) continue;
+      const H = this.hist?.[id]; if (H?.key !== this.key()) { this.loadSer(id); continue; }
+      if (!H.end && d.t[first] < H.from) this.loadSer(id, true);
+      const live = id === 'funding' && this.fund ? this.fund.next + '|' + this.fund.rate : '';
+      if (d[id]?.length === d.t.length && d[id].live === live) continue;
+      d[id] = HIST[id].put(d, H.pts, TFMS[this.tf], this.fund); d[id].live = live;
+    }
   }
   // VWAP and the developing POC count from the start of a session (day, week, month), and the chart may hold fewer candles
   // than that (1m: 500 candles are 8 hours). The candles between the earliest session start in use and the first loaded
@@ -679,6 +726,7 @@ class Pane {
       if (d.oi.length !== n) this.putOI();   // a new candle, or older ones paged in
       if (this.oiH && !this.oiH.end && d.t[r.s] < this.oiH.from) this.loadOI(true);
     }
+    this.putHist(r.s);
     const sl = this.yr ? 0 : 0.002, W = this.lastWalls = (this.wc || this.walls?.() || []).filter(w => w.price >= lo * (1 - sl) && w.price <= hi * (1 + sl));   // only walls inside the visible range, so they don't squash the candles
     const cw0 = this.cv.clientWidth, narrow = cw0 < 520;   // phones: walls stay as lines and in the book column, without tags on the scale   // on narrow charts a wall tag is just its size (the colour tells the side)
     const wi0 = Math.max(r.s, n - 1 - Math.round((r.to - r.from) * 0.3));   // wall lines only over the recent third: the book column shows them in full
@@ -816,7 +864,10 @@ class Pane {
       this.on('delta') && {id:'delta', kind:'bars', name:'Дельта объёма', at:i => sUsd(d.delta[i]) + (d.qv[i] ? ` · ${pctOf(d.delta[i], d.qv[i])} объёма` : ''), label:!full ? 'Дельта объёма, $' : layout > 1 || PHONE.matches || LOW.matches ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {id:'cvd', kind:'line', at:sg(d.cvd), label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
       this.on('trades') && {id:'trades', kind:'bars', label:'Сделок в свече', values:d.nt, fmt:v => fmtUsd(v).replace('$', '')},
       this.on('oi') && this.mkt === 'fut' && d.oi && {id:'oi', kind:'line', name:'Открытый интерес', label:vb ? 'Открытый интерес, ' + coin : full ? 'Открытый интерес' : 'Открытый интерес, $', values:vb || d.oi, fmt:vb ? fmtQty : fmtUsd,
-        at:i => vb ? `${fmtQty(d.oiN[i])} ${coin} · $${fmtUsd(d.oi[i])}` : `$${fmtUsd(d.oi[i])} · ${fmtQty(d.oiN[i])} ${coin}`}, this.on('rsi') && {id:'rsi', kind:'rsi', label:'RSI 14', at:i => d.R[i].toFixed(1)}].filter(Boolean).slice(0, 2);
+        at:i => vb ? `${fmtQty(d.oiN[i])} ${coin} · $${fmtUsd(d.oi[i])}` : `$${fmtUsd(d.oi[i])} · ${fmtQty(d.oiN[i])} ${coin}`}, 
+      this.on('funding') && this.mkt === 'fut' && d.funding && {id:'funding', kind:'bars', name:'Фандинг', label:full && layout < 2 && !PHONE.matches && !LOW.matches ? 'Фандинг, % · выше нуля платят лонги, ниже — шорты' : 'Фандинг, %', values:d.funding, fmt:v => fPct(v), at:i => `${fPct(d.funding[i])}% · ${d.funding.say[i]}`},
+      this.on('longs') && this.mkt === 'fut' && d.longs && {id:'longs', kind:'line', name:'Аккаунты', label:'Лонги, % аккаунтов', values:d.longs, fmt:v => v.toFixed(1) + '%', at:i => `лонги ${d.longs[i].toFixed(1)}% · шорты ${(100 - d.longs[i]).toFixed(1)}%`},
+      this.on('rsi') && {id:'rsi', kind:'rsi', label:'RSI 14', at:i => d.R[i].toFixed(1)}].filter(Boolean).slice(0, 2);
     if (!full && low.length < 2) return null;
     const n = d.v.length, vs = d.v.slice(Math.max(0, n - 21), n - 1), avg = vs.reduce((a, b) => a + b, 0) / (vs.length || 1), vol = this.on('vol');
     const P = [...(vol ? [{id:'vol', kind:'vol', h:64, name:'Объём', fmt:fmtQty, at:i => `$${fmtUsd(d.qv[i])} · ${fmtQty(d.v[i])} ${coin}`, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];

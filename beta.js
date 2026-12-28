@@ -41,6 +41,8 @@ const CATS = [
     {id:'liq', name:'Ликвидации', hint:'принудительные закрытия: красный ромб — ликвидирован лонг, зелёный — шорт (только фьючерсы)'},
     {id:'liqheat', name:'Тепловая карта ликвидаций', hint:'где принудительно закрывали позиции: полоса от свечи вправо, ярче — больше; красный — лонги, зелёный — шорты; история с нашего сервера (топ-20 монет)'},
     {id:'oi', name:'Открытый интерес', hint:'нижняя панель: сумма открытых позиций в $ или в монетах (только фьючерсы, история до 30 дней)'},
+    {id:'funding', name:'Фандинг', hint:'нижняя панель: ставка финансирования за период свечи; выше нуля платят лонги, ниже — шорты (только фьючерсы)'},
+    {id:'longs', name:'Лонги и шорты', hint:'нижняя панель: доля аккаунтов в лонге, остальные в шорте; по числу аккаунтов, а не по размеру позиций (только фьючерсы, история до 30 дней)'},
   ]},
   {name:'Кластерный анализ', items:[
     {id:'fp', name:'Таблицы кластеров (футпринт)', hint:'покупки × продажи по ценам внутри свечи; приблизьте график — появятся цифры; история с нашего сервера, живые — с открытия вкладки'},
@@ -60,8 +62,9 @@ const CATS = [
     {id:'rsi', name:'RSI', hint:'нижняя панель: перекупленность и перепроданность'},
   ]},
 ];
-const LOWER = ['delta', 'cvd', 'trades', 'oi', 'rsi'];   // two lower panes (v4 Г4): a third chosen replaces the one chosen first
+const LOWER = ['delta', 'cvd', 'trades', 'oi', 'funding', 'longs', 'rsi'];   // two lower panes (v4 Г4): a third chosen replaces the one chosen first
 // v4 Г3 (IndicatorRules): one background — two can't be read; choosing one of these replaces the other, as the lower panes do
+const FUT = ['liq', 'liqheat', 'oi', 'funding', 'longs'];   // nothing to draw on spot
 const BACK = ['heat', 'liqheat', 'dtint'];
 // t just chosen: the others of its group (lower pane, background) leave the set; returns those that left (a lesson's undo puts them back)
 const oneOf = t => { const g = [LOWER, BACK].find(x => x.includes(t)); if (!g || !sel.has(t)) return []; const was = [...sel].filter(x => x !== t && g.includes(x)), out = g === LOWER ? was.slice(0, -1) : was; out.forEach(x => { sel.delete(x); hidden.delete(x); }); return out; };
@@ -350,8 +353,8 @@ function tfPop() {
 }
 // «Наборы» (board ChartFullSet)
 const LNAME = {dom:'стакан', imb:'дисбаланс', act:'динамика', tape:'лента', obsum:'Σ стакана', heat:'карта', walls:'стены', bubbles:'пузыри', vol:'объём', delta:'дельта', cvd:'CVD', trades:'сделки', dtint:'подсветка дельты',
-  liq:'ликвидации', liqheat:'карта ликвидаций', oi:'открытый интерес', fp:'футпринт', mk:'маркеры', vp:'профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экрана', bb:'канал', rsi:'RSI'};
-const FEM = ['act', 'tape', 'obsum', 'heat', 'liqheat', 'delta', 'dtint'], PLUR = ['walls', 'bubbles', 'trades', 'liq', 'mk'];
+  liq:'ликвидации', liqheat:'карта ликвидаций', oi:'открытый интерес', funding:'фандинг', longs:'лонги и шорты', fp:'футпринт', mk:'маркеры', vp:'профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экрана', bb:'канал', rsi:'RSI'};
+const FEM = ['act', 'tape', 'obsum', 'heat', 'liqheat', 'delta', 'dtint'], PLUR = ['walls', 'bubbles', 'trades', 'liq', 'longs', 'mk'];
 const setTxt = (word, ids) => ids.length ? `${word}${ids.length > 1 || PLUR.includes(ids[0]) ? 'ы' : FEM.includes(ids[0]) ? 'а' : ''} ${ids.slice(0, 3).map(id => `«${SHORT[id]}»`).join(', ')}${ids.length > 3 ? ` и ещё ${ids.length - 3}` : ''}` : '';
 function setPop() {
   const p = act(); if (!p) return; const cur = setOf(p.set), own = ownSets(), ch = cur && setChanged(p), ph = PHONE.matches, d = ch && setDiff(p, cur), mk = m => m === 'fut' ? 'фьючерсы' : 'спот';
@@ -707,7 +710,7 @@ function renderList() {
 }
 
 // ---------- indicator chips on every chart (like order-flow terminals): short name + key settings, hide / settings / remove ----------
-const SHORT = {mk:'Маркеры', act:'Динамика', tape:'Лента', fp:'Футпринт', liqheat:'Карта ликв.', obsum:'Σ стакана', liq:'Ликвидации', oi:'ОИ', dom:'Стакан', imb:'Дисбаланс', heat:'Тепл. карта', walls:'Стены', bubbles:'Пузыри', vol:'Объём', delta:'Дельта', cvd:'CVD', trades:'Сделки',
+const SHORT = {mk:'Маркеры', act:'Динамика', tape:'Лента', fp:'Футпринт', liqheat:'Карта ликв.', obsum:'Σ стакана', liq:'Ликвидации', oi:'ОИ', funding:'Фандинг', longs:'Лонги/шорты', dom:'Стакан', imb:'Дисбаланс', heat:'Тепл. карта', walls:'Стены', bubbles:'Пузыри', vol:'Объём', delta:'Дельта', cvd:'CVD', trades:'Сделки',
   dtint:'Подсв. дельты', vp:'Профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экр.', bb:'Канал', rsi:'RSI'};
 let chipsOpen = true;   // kept: sr_bchips
 // the full screen's labels (ChartFull, ChartBook): an icon and the name; with 2 or 4 charts — short names in the chart's header (ChartGrid4).
@@ -757,7 +760,7 @@ function wireChips() {
 const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 // an icon per indicator in the picker (instead of one generic icon for all)
 const ICONS = {dom:'dom', imb:'imb', act:'act', tape:'tape', obsum:'sigma', heat:'heat', walls:'wall', bubbles:'bubble', vol:'volbars', delta:'delta', cvd:'cvd', trades:'trades', dtint:'tint',
-  liq:'liq', liqheat:'liqheat', oi:'oi', fp:'fp', mk:'mk', vp:'vp', poc:'poc', dpoc:'dpoc', vwap:'vwap', vwapv:'vwapv', bb:'channel', rsi:'rsi'};
+  liq:'liq', liqheat:'liqheat', oi:'oi', funding:'funding', longs:'longs', fp:'fp', mk:'mk', vp:'vp', poc:'poc', dpoc:'dpoc', vwap:'vwap', vwapv:'vwapv', bb:'channel', rsi:'rsi'};
 function renderInd() {
   // drawn anew with every press: the keyboard stays on what it pressed
   const a = document.activeElement, box = ['bCats', 'bSel'].find(i => $('#' + i).contains(a)), key = box && ['tog', 'eye', 'cfg'].find(k => a.dataset[k]), was = key && a.dataset[key];
@@ -814,7 +817,8 @@ function wire() {
   $('#bInd').addEventListener('click', e => {
     const t = e.target.closest('[data-tog]')?.dataset.tog, eye = e.target.closest('[data-eye]')?.dataset.eye, cf = e.target.closest('[data-cfg]')?.dataset.cfg;
     if (e.target.closest('[data-indclear]')) { sel.clear(); hidden.clear(); saveInd(); }
-    if (t) { PHONE.matches && hidden.has(t) ? (hidden.delete(t), oneOf(t)) : sel.has(t) ? takeOff(t) : putOn(t); saveInd(); }
+    if (t) { PHONE.matches && hidden.has(t) ? (hidden.delete(t), oneOf(t)) : sel.has(t) ? takeOff(t) : putOn(t); saveInd();
+      if (FUT.includes(t) && sel.has(t) && act()?.mkt === 'spot') K.toast('Этот индикатор — для фьючерсов', 'Переключите график со спота на фьючерсы.', 'info'); }
     if (eye) { hidden.has(eye) ? hidden.delete(eye) : hidden.add(eye); saveInd(); }
     if (cf) { closeInd(); setTimeout(() => cfgPop(cf)); }
   });
@@ -996,7 +1000,7 @@ export function open(kit, sym, tf = null) {
   if (loopOn) { bookOn(); return; }
   put({loopOn:true}); bookOn(); renderList();
   let tick = 0, tickAt = Date.now();
-  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); syncFoot(); coinPx(); pool.forEach(fitChips); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
+  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadHist(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); syncFoot(); coinPx(); pool.forEach(fitChips); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
   for (const p of panes) p.d ? p.connect() : p.restart();
   ui.frame();
 }

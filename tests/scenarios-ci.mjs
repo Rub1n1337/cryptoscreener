@@ -596,6 +596,30 @@ scenario('chart-edges', async () => {
   // a tool is chosen: the press draws
   await A.focus('#bPanes .bcv'); await A.keyboard.press('r'); await A.mouse.move(z.x, z.top.delta + 1); await A.waitForTimeout(100); ok(!/resize/.test((await at()).cur), 'with a tool the edge is not taken');
 });
+// futures: the funding payments and the share of long accounts by candle (owner 28.12), older ones as the view moves back, nothing on spot
+scenario('fut-history', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {}), H = 36e5, now = Date.now(), first = Math.floor(now / H) * H, last = Math.floor(now / (8 * H)) * 8 * H, asked = { f: 0, l: 0 }, bar = t => [t, 100, 101, 99, 100, 10, t + H - 1, 1000, 7, 5, 500, 0];
+  const rate = t => ((t / (8 * H)) % 5 - 2) / 1e4, share = t => 0.5 + ((t / H) % 40) / 100, F = 120;
+  await ctx.route(/^https:\/\/fapi\.binance\.com\//, r => { const u = new URL(r.request().url()), q = u.searchParams, end = +q.get('endTime') || Date.now(), n = +q.get('limit') || 500, out = [];
+    if (/fundingRate$/.test(u.pathname)) { asked.f++; for (let t = Math.floor(end / (8 * H)) * 8 * H; out.length < n && t > last - F * 8 * H; t -= 8 * H) out.unshift({ fundingTime: t + 3, fundingRate: rate(t).toFixed(8) }); return json(r, out); }
+    if (/globalLongShortAccountRatio$/.test(u.pathname)) { asked.l++; for (let t = Math.floor(end / H) * H; out.length < n && t > first - 700 * H; t -= H) out.unshift({ timestamp: t, longAccount: share(t).toFixed(4) }); return json(r, out); }
+    if (/klines$/.test(u.pathname) && q.get('interval') === '1h') { const from = +q.get('startTime') || 0; for (let t = Math.floor(end / H) * H; out.length < n && t >= from; t -= H) out.unshift(bar(t)); return json(r, out); }
+    return /premiumIndex/.test(u.pathname) ? r.fallback() : json(r, []); });
+  const A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp'); await until(A, async () => (await import('/app/chart-pane.js')).act?.()?.d?.c.length > 100, null, 'the full chart');
+  // on spot: chosen in the window, it says where it works
+  await click(A, '#bIndBtn'); await click(A, '#bCats [data-tog=funding]'); await until(A, () => /для фьючерсов/.test(document.body.innerText), null, 'the word about futures'); eq(asked, { f: 0, l: 0 }, 'nothing asked on spot');
+  await A.keyboard.press('Escape'); await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(); p.sel.clear(); for (const x of ['funding', 'longs']) p.sel.add(x); p.mkt = 'fut'; p.tf = '1h'; await p.restart(); });
+  await until(A, async () => { const p = (await import('/app/chart-pane.js')).act(); return p.d?.funding?.length === p.d?.t.length && p.d.longs?.length === p.d.t.length; }, null, 'both histories');
+  await A.evaluate(async next => { const p = (await import('/app/chart-pane.js')).act(); p.fund = { rate: 0.0002, next, mark: 100 }; p.dirty = true; }, last + 8 * H); await A.waitForTimeout(600);   // the stream's word: no futures stream here
+  const got = await A.evaluate(async () => { const { d, fund } = (await import('/app/chart-pane.js')).act(); return { t: d.t, f: [...d.funding], say: d.funding.say, l: [...d.longs], fund }; });
+  const near = (a, b) => Math.abs(a - b) < 1e-6; let bad = 0; got.t.forEach((t, i) => { const T = Math.ceil((t + 1) / (8 * H)) * 8 * H; if (T <= last && !near(got.f[i], rate(T) * 100)) bad++; if (t < first - H && !near(got.l[i], +share(t + H).toFixed(4) * 100)) bad++; });
+  eq(bad, 0, "every candle has its period's rate and the share at its close"); const p = got.t.indexOf(last - H); ok(/^выплата в /.test(got.say[p]) && /^выплата \d/.test(got.say[p - 1]), 'said: ' + got.say.slice(p - 1, p + 1)); if (first >= last) ok(/^пока/.test(got.say.at(-1)) && near(got.f.at(-1), got.fund.rate * 100), 'the period now: ' + got.say.at(-1));
+  const n0 = { ...asked }; await A.waitForTimeout(2500); eq(asked, n0, 'not asked again and again'); ok(n0.f === 1 && n0.l === 1, 'asked once: ' + JSON.stringify(n0));
+  await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); await p.loadOlder(); p.setView({ span: 60, endOff: 900 }); }); await until(A, async () => (await import('/app/chart-pane.js')).act().hist.longs.end, null, 'older shares'); await A.waitForTimeout(500);
+  eq(await A.evaluate(async () => (await import('/app/chart-pane.js')).act().hist.longs.m.size), 700, 'all there is'); ok(asked.l <= 3 && asked.f === 1, 'pages: ' + JSON.stringify(asked));
+  // a week's candle sums its payments
+  eq(await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(), h = p.hist.funding; const D = 864e5, T = h.last - 3 * D; return h.pts.filter(x => x[0] > T && x[0] <= T + D).length; }), 3, 'three payments a day');
+});
 // the defaults (owner 28.12 «Поставить»): VWAP's start fits the candle, the notice of a new wall fits the coin; one's own choice stays
 scenario('ind-defaults', async () => {
   const srv = fakeServer(), ctx = await context(srv, {}), A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp');
