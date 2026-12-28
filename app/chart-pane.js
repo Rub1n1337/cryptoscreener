@@ -595,6 +595,7 @@ class Pane {
     }
     this.prevSym = null; this.prevMkt = null; this.toSpot = false;
     if (this.ch) { if (this.ch.shown(this)) this.connect(); this.ch.loaded(this); return; }
+    if (this === act()) K.coinHere?.();   // the address and the tab's title: this coin
     if (!this.base) { const p = this.d.c[this.d.c.length - 1]; this.base = M.bookStep(p); this.fine = this.base / 2; renderChips(); }   // chips show steps in $; fine: see drawHeat
     if (loopOn && !this.el.classList.contains('hidden')) this.connect();
     this.srv = false; this.far = null; this.liqHeat = null; this.fpHist = null; this.rows = null; this.srvFor = null; if (live && this.liveOn()) this.liveData(); this.loadOI(); this.loadHist(); this.loadPre();

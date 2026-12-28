@@ -596,6 +596,30 @@ scenario('chart-edges', async () => {
   // a tool is chosen: the press draws
   await A.focus('#bPanes .bcv'); await A.keyboard.press('r'); await A.mouse.move(z.x, z.top.delta + 1); await A.waitForTimeout(100); ok(!/resize/.test((await at()).cur), 'with a tool the edge is not taken');
 });
+// the address and the tab's title follow the full screen's coin (owner 28.12): a reload, «Назад», a coin that is not there
+scenario('full-address', async () => {
+  const srv = fakeServer(), ctx = await context(srv, {});
+  await ctx.route(/symbol=NOPEUSDT/, r => r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  await ctx.route(/^https:\/\/fapi\.binance\.com\/fapi\/v1\/klines/, r => { if (/NOPEUSDT/.test(r.request().url())) return r.fallback(); const H = 36e5, end = Math.floor(Date.now() / H) * H; return json(r, Array.from({ length: 500 }, (_, i) => [end - (499 - i) * H, 100, 101, 99, 100, 10, end - (499 - i) * H + H - 1, 1000, 7, 5, 500, 0])); });
+  const A = await tab(ctx), where = () => A.evaluate(() => [location.hash, document.title.split(' ')[0]]), is = (h, t, m) => until(A, ([h, t]) => location.hash === h && document.title.split(' ')[0] === t, [h, t], m);
+  const full = async () => { await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp'); await until(A, async () => document.querySelector('#market').classList.contains('bx') && (await import('/app/chart-pane.js')).act?.()?.d?.c.length > 100, null, 'the full chart'); };
+  const coin = (sym, mkt) => A.evaluate(async ([sym, mkt]) => { const p = (await import('/app/chart-pane.js')).act(); p.prevSym = p.sym; if (mkt !== p.mkt) p.prevMkt = p.mkt; p.mkt = mkt; p.sym = sym; await p.restart(); }, [sym, mkt]);
+  await full(); await is('#market/BTC', 'BTC', 'opened with the card\'s coin'); const steps = await A.evaluate(() => history.length);
+  if (!await A.evaluate(() => !!document.querySelector('#bList [data-sym=ETHUSDT]')?.offsetWidth)) await click(A, '#bCoinBtn');
+  await click(A, '#bList [data-sym=ETHUSDT]'); await is('#market/ETH', 'ETH', 'a coin from the list'); eq(await A.evaluate(() => history.length), steps, 'no step of its own for «Назад»');
+  await coin('NOPEUSDT', 'spot'); await A.waitForTimeout(1200); eq(await where(), ['#market/ETH', 'ETH'], 'no such coin: nothing changed');
+  await coin('ONLYFUTUSDT', 'fut'); await until(A, () => /^ONLYFUT /.test(document.title), null, 'a futures-only coin: the title'); ok(!/ONLYFUT/.test((await where())[0]), 'and not in the address: the card can\'t open it');
+  await A.goBack(); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'folded'); await A.waitForTimeout(400); const [h, t] = await where(); eq(h, '#market/' + t, 'the card: its own coin in both');
+  // «Назад» from another coin: the card takes it
+  await full(); await click(A, '#bList [data-sym=SOLUSDT]'); await is('#market/SOL', 'SOL', 'SOL'); await A.goBack(); await until(A, () => !document.querySelector('#market').classList.contains('bx'), null, 'folded again'); await A.waitForTimeout(400); eq(await where(), ['#market/SOL', 'SOL'], 'the card took it');
+  // an address typed over the full screen
+  await full(); await click(A, '#bList [data-sym=ETHUSDT]'); await is('#market/ETH', 'ETH', 'ETH'); await A.evaluate(() => { location.hash = '#market/BTC'; }); await A.waitForTimeout(900); eq([await where(), await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))], [['#market/BTC', 'BTC'], false], 'a typed address wins');
+  // a reload opens the coin that was on the screen
+  await full(); await click(A, '#bList [data-sym=SOLUSDT]'); await is('#market/SOL', 'SOL', 'SOL again'); await A.reload(); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'reloaded'); eq(await where(), ['#market/SOL', 'SOL'], 'after a reload');
+  // two charts: the active one's coin
+  await A.evaluate(() => localStorage.setItem('sr_blay', '2')); await A.reload(); await full(); const syms = () => A.evaluate(async () => (await import('/app/chart-pane.js')).panes.map(p => p.d ? p.sym.replace('USDT', '') : '')); await until(A, async () => { const m = await import('/app/chart-pane.js'); return m.panes.length === 2 && m.panes.every(p => p.d); }, null, 'two charts');
+  const box = async i => { const b = await A.locator('#bPanes .bcv').nth(i).boundingBox(); await A.mouse.click(b.x + b.width / 2, b.y + b.height / 3); }; await box(1); await click(A, '#bList [data-sym=ETHUSDT]'); await is('#market/ETH', 'ETH', 'the second chart: ' + await syms()); await box(0); await is('#market/SOL', 'SOL', 'the first one made active: ' + await syms());
+});
 // futures: the funding payments and the share of long accounts by candle (owner 28.12), older ones as the view moves back, nothing on spot
 scenario('fut-history', async () => {
   const srv = fakeServer(), ctx = await context(srv, {}), H = 36e5, now = Date.now(), first = Math.floor(now / H) * H, last = Math.floor(now / (8 * H)) * 8 * H, asked = { f: 0, l: 0 }, bar = t => [t, 100, 101, 99, 100, 10, t + H - 1, 1000, 7, 5, 500, 0];
@@ -2139,7 +2163,7 @@ scenario('market-place', async () => {
   const P = await tab(await context(srv, {}, UID1, true)), syms = await P.evaluate(() => [...document.querySelectorAll('#tb tr.row')].map(r => r.dataset.sym));
   await P.evaluate(() => document.querySelector('#tb tr.row').click()); await P.waitForTimeout(700); eq(await P.evaluate(() => [...document.querySelectorAll('[data-cnav]')].map(b => b.getAttribute('aria-disabled'))), ['true', 'false'], 'the first coin');
   const x = () => P.evaluate(() => { const r = document.querySelector('[data-cnav="1"]').getBoundingClientRect(); return [r.x, r.y]; }), x0 = await x();
-  for (let i = 1; i <= 14; i++) { await P.tap('[data-cnav="1"]'); await until(P, s => document.querySelector('#tb tr.sel')?.dataset.sym === s, syms[i], 'the next one: ' + syms[i], 5000); eq(await x(), x0, 'the button stays'); }
+  for (let i = 1; i <= 14; i++) { await P.tap('[data-cnav="1"]'); await until(P, s => document.querySelector('#tb tr.sel')?.dataset.sym === s, syms[i], 'the next one: ' + syms[i], 5000); await until(P, () => { const b = document.querySelector('[data-cnav="1"]'); return !b.getAnimations().length && ['none', '1'].includes(getComputedStyle(b).scale) && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(b).transform); }, null, 'the press is over'); eq(await x(), x0, 'the button stays'); }
   await P.waitForTimeout(500); await P.evaluate(() => document.querySelector('#sheetBack').click()); await P.waitForTimeout(700); { const r = await P.evaluate(s => { const r = document.querySelector(`#tb tr[data-sym="${s}"]`).getBoundingClientRect(); return [...[r.top, r.bottom, innerHeight, scrollY].map(Math.round), document.body.className, document.querySelector('#mtable thead').getBoundingClientRect().bottom, document.querySelector('#market .tpanel>.mk-bar').getBoundingClientRect().bottom, document.querySelector('#tb tr.sel')?.dataset.sym, history.state && JSON.stringify(history.state)]; }, syms[14]); ok(r[0] > 56 && r[1] < r[2] - 60, 'the list stands at it: ' + r); }
 });
 // the candles of the last visit (IndexedDB «sigma-candles»): the next one asks only the new ones and shows the same table; a spoilt

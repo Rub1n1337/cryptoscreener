@@ -27,7 +27,7 @@ import * as JOURNAL from './journal.js';   // wave 5
 import {SHOWN} from './trades.js';
 import {renderJournal, drawCard, drawCardSoon, openTrade, closeModal} from './journal.js';
 import * as MK from './market.js';   // wave 7
-import {S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
+import {fullCoin, S, favs, barsFor, rows, cache, cacheTag, scan, tickFoot, scanTimer, chartSym, setChartSym, chart, cmode, bexp, drawChartSoon,
   loadChart, drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin,
   tgSettings, setLevelMode, betaWhere, betaSync, setCmode, showOb, setExp, expandOb, loadBeta, marketLeave, coinBt, labelOf, pxHtml} from './market.js';
 // ?history=off: the backtest ignores the stored history and loads everything from Binance, as before 2.78 — to run the same
@@ -43,7 +43,7 @@ let sound = false;
 
 // ---------- the market: app/market.js (wave 7); what it ran at load starts here and further down, at the same places ----------
 SCROLL.start();   // the page's scrollbar on the long lists
-MK.start({page:() => page, sound:() => sound, go:(...a) => go(...a), setHash:(...a) => setHash(...a), notifyUser:(...a) => notifyUser(...a)});
+MK.start({page:() => page, sound:() => sound, go:(...a) => go(...a), setHash:(...a) => setHash(...a), setTitle:() => setTitle(), notifyUser:(...a) => notifyUser(...a)});
 
 // ---------- account: sign-in and the profile sync are app/account.js; what they ran at load starts here ----------
 // its calls into this page go through wrappers: some of these are declared further down. One after the other: each may ask
@@ -150,14 +150,14 @@ function openJournal(m) { setJMode(m); save('sr_jmode', m); go('journal'); }
 // the browser tab says where it is — «PLUME · Sigma Radar», «Журнал · Sigma Radar» — so several open tabs can be told apart
 const PAGE_TITLE = {journal:'Журнал', backtest:'Бэктест', learn:'Учёба', help:'Как это работает', changes:'Что нового', legal:'Правовая информация', gate:'Вход'};
 function setTitle() {
-  const sub = page === 'market' ? base(chartSym) : page === 'learn' ? learnLesson()?.l.title || (/^gloss/.test(learnPath) ? 'Словарь' : PAGE_TITLE.learn) : PAGE_TITLE[page];
+  const sub = page === 'market' ? base(fullCoin()?.sym || chartSym) : page === 'learn' ? learnLesson()?.l.title || (/^gloss/.test(learnPath) ? 'Словарь' : PAGE_TITLE.learn) : PAGE_TITLE[page];
   document.title = sub ? sub + ' · Sigma Radar' : 'Sigma Radar';
 }
 // push: a change of section is a step «Назад» returns from (before 2.96 «Назад» left the site); a new coin and the rest
 // replace the address. The sheet and «Развернуть» add their own steps (openSheet, expandOb); a replaced address keeps the
 // step's mark (history.state): without it «Монеты» and «Свернуть» stop going back and leave their step behind
 function setHash(push = false) {
-  const h = '#' + page + (page === 'market' && chartSym ? '/' + base(chartSym) : page === 'learn' && learnPath ? '/' + learnPath : '');
+  const f = fullCoin(), at = f?.card ? f.sym : chartSym, h = '#' + page + (page === 'market' && at ? '/' + base(at) : page === 'learn' && learnPath ? '/' + learnPath : '');
   if (location.hash !== h) push ? history.pushState(null, '', h) : history.replaceState(history.state, '', h);
   setTitle();
 }
@@ -804,5 +804,5 @@ setInterval(checkUpdate, 3 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 window.__sr = {get rows() { return rows; }, get J() { return J; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
 // the toolkit the Beta module (beta.js) builds on — the same chart, zoom, data and helpers as the rest of the site
-window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, iconIn:MOTION.iconIn, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), chan:set => MK.chan(set), setLevels:(sym, L) => MK.setLv(L, sym),
+window.__sr.kit = {coinHere:() => MK.coinHere(), renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, iconIn:MOTION.iconIn, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), chan:set => MK.chan(set), setLevels:(sym, L) => MK.setLv(L, sym),
   PC, winOpen:CORE.winOpen, grab:CORE.grab, favTgl:sym => MK.favTgl(sym), winClosed:CORE.winClosed, get rows() { return rows; }, get favs() { return favs; }, get cache() { return cache; }};

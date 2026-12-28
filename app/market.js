@@ -1199,7 +1199,8 @@ function setExp(on, own) {
     if (on) { if (document.body.classList.contains('sheet')) closeSheet(true); }
     else {
       const a = !own && betaMod?.activeSym();   // a spot coin, or one the market scans, can be the card's coin; a futures-only one can't
-      if (a && a.sym !== chartSym && (a.mkt === 'spot' || rows.some(r => r.sym === a.sym))) loadChart(a.sym);
+      if (a && a.sym !== chartSym && cardCan(a)) loadChart(a.sym);
+      hooks.setTitle();
       if (isSheet() && !own) { openSheet(); if (fullPage) fullSheet(); }
       fullPage = false;
     }
@@ -1213,11 +1214,17 @@ function setExp(on, own) {
 // went back and waits for popstate — a second press must not go back twice
 // fullPage: it was opened from the coin's whole page, not the half sheet — that page comes back
 let bexpTok = 0, folding = false, fullPage = false;
+// the address and the tab's title follow the full screen's active chart, once its candles are here (a coin Binance doesn't have never gets
+// there). full: its coin; card: the market's card can show it, so a reload or a link can open it — a futures-only coin leaves the address alone
+let full = null, fullFrom = '';   // fullFrom: the address the full screen was opened from («Назад» lands on it)
+const cardCan = a => a.mkt === 'spot' || rows.some(r => r.sym === a.sym);
+export const fullCoin = () => bexp && full ? {sym:full.sym, card:cardCan(full)} : null;
+export function coinHere() { const a = bexp && betaMod?.activeSym(); if (a?.ready) { full = a; if (hooks.page() === 'market') setHash(); } }
 function expandOb() {
   if (bexp) return;
   fullCh = {sym:chartSym, tf:S.tf}; if (levelMode) setLevelMode(false);
   fullPage = document.body.classList.contains('sheet-full');
-  bexpTok = Date.now();
+  bexpTok = Date.now(); full = null; fullFrom = document.body.classList.contains('sheet') ? '' : location.hash;
   if (document.body.classList.contains('sheet')) history.replaceState({bexp:bexpTok}, ''); else history.pushState({bexp:bexpTok}, '');
   setExp(true);
 }
@@ -1589,7 +1596,7 @@ window.addEventListener('popstate', () => {
   else if (history.state?.sheet && isSheet() && !bexp) setTimeout(() => { if (hooks.page() === 'market' && history.state?.sheet && !document.body.classList.contains('sheet')) { const full = history.state.full; openSheet(); if (full) fullSheet(); } });
   // #coin/ and #charts/ links fold it themselves (readHash: the link's coin, the sheet after the address): folding here
   // too opened the phone's sheet first and left an extra step, so «Назад» brought the link back and reopened the card
-  else if (bexp && history.state?.bexp !== bexpTok && /^(#market(\/.*)?)?$/.test(location.hash)) setExp(false);
+  else if (bexp && history.state?.bexp !== bexpTok && /^(#market(\/.*)?)?$/.test(location.hash)) setExp(false, !!fullFrom && !history.state && location.hash !== fullFrom && location.hash.includes('/'));   // an address of another coin typed over it: that coin's card, not the chart's
 });
 matchMedia(SHEET_MQ).addEventListener('change', e => { if (!e.matches && document.body.classList.contains('sheet')) { closeSheet(true); drawChart(); } betaSync(); });   // rotated to a wide screen
 // summary cards are shortcuts to the matching filter; a second tap clears it
@@ -1668,7 +1675,7 @@ cardSrc();
 // Not kept over a reload, as «Развернуть» itself
 const side = $('.bside'), why = $('#bSideWhy');
 whyCopy = () => { if (!bexp || side.dataset.tab !== 'why') return;
-  const a = betaMod?.activeSym(), ok = a && (a.mkt === 'spot' || rows.some(r => r.sym === a.sym));
+  const a = betaMod?.activeSym(), ok = a && cardCan(a);
   if (a && !ok) { why.innerHTML = `<div class="bk-m">Разбор есть у монет спота, которые сканирует «Рынок». ${base(a.sym)} на этом графике — фьючерсы: переключите график на спот.</div>`; return; }
   if (a && a.sym !== chartSym) { loadChart(a.sym); return; }   // the card redraws for this coin; the observer below copies it
   const h = whyHtml();

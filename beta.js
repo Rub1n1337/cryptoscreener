@@ -118,7 +118,7 @@ function syncBar() {
   const p = act(); if (!p) return;
   $('#bTfL').textContent = TFL[p.tf]; $('#bTfBtn').classList.toggle('other', !document.querySelector(`#bTfs [data-tf="${p.tf}"]`));   // the four candles stand in the bar; any other is named on the arrow
   press('#bTfs [data-tf]', b => b.dataset.tf === p.tf); press('#bMkt .tab', b => b.dataset.mkt === p.mkt);
-  syncRange(); syncSet(); coinPx(); syncStar();
+  syncRange(); syncSet(); coinPx(); syncStar(); K.coinHere?.();   // another chart made active: its coin in the address
   $('#bLink').setAttribute('aria-pressed', link); $('#bLink').classList.toggle('hidden', layout === 1);
 }
 // the header's «Набор: …» — the active chart's; a gold dot when its indicators are no longer the set's
@@ -1040,7 +1040,7 @@ export function setMkt(m) {
 // a coin picked in the full screen's panel («Ещё сигналы»): on the active chart
 export const pickSym = sym => { setSym(sym); closeSide(); };
 // the active chart's coin and market: «Свернуть» gives the card that coin
-export const activeSym = () => { const p = act(); return p ? {sym:p.sym, mkt:p.mkt} : null; };
+export const activeSym = () => { const p = act(); return p ? {sym:p.sym, mkt:p.mkt, ready:!!p.d} : null; };
 // out of view the streams close (no traffic in the background); the heatmap collected so far stays in memory. The indicator
 // window covers the whole page, so it closes too
 // The crosshair goes too: a tap leaves it with no mouseleave, and it stood at the old place on «Стакан» again
