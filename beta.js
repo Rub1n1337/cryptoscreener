@@ -449,10 +449,10 @@ function openCoins() {
 }
 // «Вид»: how many charts, how the price is drawn, what is written on the chart; the window stays open — the chart answers behind it
 const CTYPES = [['', 'Свечи'], ['bars', 'Бары'], ['line', 'Линия']];
-const MARKS = [['labels', 'Подписи уровней', 'Текст у стен, VWAP и POC на графике', () => labels], ['count', 'Время до закрытия свечи', 'Рядом с ценой на шкале', () => prefs.count], ['chp', 'Цены канала на шкале', 'Верхняя граница, середина и нижняя граница канала', () => K.chPrices()]];
+const MARKS = [['labels', 'Подписи уровней', 'Текст у стен, VWAP и POC на графике', () => labels], ['count', 'Время до закрытия свечи', 'Рядом с ценой на шкале', () => prefs.count], ['mark', 'Цена маркировки', 'Только фьючерсы: цена, по которой биржа считает ликвидации', () => prefs.mark], ['chp', 'Цены канала на шкале', 'Верхняя граница, середина и нижняя граница канала', () => K.chPrices()]];
 const marksHtml = () => `<div class="pmarks">${MARKS.map(([k, l, t, on]) => `<label class="ind-lbl" title="${t}"><input type="checkbox" data-mark="${k}"${on() ? ' checked' : ''}> ${l}</label>`).join('')}</div>`;
 function setMark(k, on) {
-  if (k === 'labels') { put({labels:on}); K.save('sr_blabels', on); } if (k === 'count') { prefs.count = on; K.save('sr_bcount', on); } if (k === 'chp') K.chPrices(on);
+  if (k === 'labels') { put({labels:on}); K.save('sr_blabels', on); } if (k === 'count') { prefs.count = on; K.save('sr_bcount', on); } if (k === 'mark') { prefs.mark = on; K.save('sr_bmark', on); if (on && act()?.mkt === 'spot') K.toast('Цена маркировки есть только у фьючерсов', 'Переключите график со спота на фьючерсы.', 'info'); } if (k === 'chp') K.chPrices(on);
   redrawAll();
 }
 function lookPop(btn) {
@@ -990,10 +990,13 @@ let wired = false, sampler = null;
 // at — {t0, t1}: a trade to show (goTrade); the bots trade spot, so its chart is the spot one, and the next coin goes back to futures by itself
 export function open(kit, sym, tf = null, at = null) {
   put({K:kit});
+  let first = false;
   if (!wired) {
     wired = true;
     // the first chart's; who never opened the full chart starts with the set «Канал» (owner 28.12), on the card's candle
-    const first = !K.load('sr_bind', null), sel = new Set(K.load('sr_bind', SETS[0].ind));
+    first = !K.load('sr_bind', null); const sel = new Set(K.load('sr_bind', SETS[0].ind));
+    // and with the channel's prices on the scale: its borders are often off the screen, there the prices carry an arrow. A switch already touched stays
+    if (first && K.load('sr_settings', {})?.chp == null) K.chPrices(true);
     if (!K.load('sr_bvol', false)) { sel.add('vol'); K.save('sr_bvol', true); K.save('sr_bind', [...sel]); }   // volume became optional: keep it on for everyone once
     // v4 Г3, the settings' move (docs/PLAN-V4.md §3.4), once per profile (sr_v4mv — in the profile, so a second device doesn't turn
     // the channel on again after it was taken off): the channel on the chart, as the card's chart always shows it; of two or three
@@ -1006,7 +1009,7 @@ export function open(kit, sym, tf = null, at = null) {
     // v4 Г4: each chart has its own indicators — at the move every chart gets the ones shown until now (sr_binds, see indConf)
     if (!K.load('sr_bind', null)) K.save('sr_bind', [...sel]);
     if (!Array.isArray(K.load('sr_binds', null))) K.save('sr_binds', Array.from({length:4}, () => ({ind:[...sel], set:first ? SETS[0].id : null})));
-    prefs.count = !!K.load('sr_bcount', false); put({labels:K.load('sr_blabels', true), cfg:K.load('sr_bcfg', {}) || {}}); if (cfg.domStep && cfg.domStp == null) { cfg.domStp = cfg.domStep + 5; delete cfg.domStep; }   // the book step list got 5 finer steps in front
+    prefs.count = !!K.load('sr_bcount', false); prefs.mark = !!K.load('sr_bmark', false); put({labels:K.load('sr_blabels', true), cfg:K.load('sr_bcfg', {}) || {}}); if (cfg.domStep && cfg.domStp == null) { cfg.domStp = cfg.domStep + 5; delete cfg.domStep; }   // the book step list got 5 finer steps in front
     put({drawings:K.load('sr_bdraw', {}) || {}, link:K.load('sr_blink', true), active:K.load('sr_bact', 0)});
     // v4 Г4: the price scale, the magnet and hidden drawings — this device's (sr_bscale, sr_bmag, sr_bdhide)
     const sc = K.load('sr_bscale', ''); prefs.scale = sc === 'log' || sc === 'pct' ? sc : ''; prefs.mag = !!K.load('sr_bmag', false); prefs.hide = !!K.load('sr_bdhide', false); syncDrawActs(); syncSteps();
@@ -1020,6 +1023,7 @@ export function open(kit, sym, tf = null, at = null) {
     chipsOpen = K.load('sr_bchips', true); wire(); wireChips();
   }
   if (!pool.length) { closePop(); applyLayout(); shell(); }
+  if (first) $('#bSideTabs [data-bs=why]').click();   // the newcomer's panel says in words what the chart shows, not the list of coins (owner 28.12)
   chanSync();
   if (sym) want(sym, tf);
   if (at) { const p = act(); if (p.mkt === 'fut') { p.mkt = 'spot'; p.autoSpot = true; p.d = null; savePanes(); syncBar(); p.label(); if (loopOn) p.restart(); } setTimeout(() => goTrade(p, sym, p.tf, at)); }

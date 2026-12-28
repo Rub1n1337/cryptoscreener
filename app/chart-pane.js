@@ -179,7 +179,7 @@ let bookWant = false;
 // v4 Г4, the same for every live chart (beta.js sets them from device keys): the price scale ('' / 'log' / 'pct', sr_bscale), the
 // magnet that puts a drawing's points on the candle's O / H / L / C (sr_bmag), drawings hidden (sr_bdhide: not drawn, not clickable)
 // size: the lower panes' heights by kind and the book's width, in times of the usual ones (sr_bsize, this device's; owner 28.12)
-export const prefs = {scale:'', mag:false, hide:false, ctype:'', count:false, size:{w:1, h:{}}};   // count: the time to the candle's close beside the price (sr_bcount; off, as on the boards — owner 21.12)
+export const prefs = {scale:'', mag:false, hide:false, ctype:'', count:false, mark:false, size:{w:1, h:{}}};   // count: the time to the candle's close beside the price (sr_bcount; off, as on the boards — owner 21.12); mark: the futures' mark price (sr_bmark; off — owner 28.12)
 // the drawings with two points stretched like Fibonacci; trend / ray / rect are v4 Г4 (a 3.x tab skips them and keeps them, §3.4)
 const LINES = ['trend', 'ray', 'rect'], TWO = ['ruler', 'frvp', 'fib', 'raff', ...LINES];
 const act = () => panes[active];
@@ -580,7 +580,7 @@ class Pane {
     this.wsFails = 0; if (++this.nMsg === 50) this.quietN = 0;   // a steady flow again: the next silence counts from the shortest wait
     if (stream.endsWith('@aggTrade')) { this.onTrade(data); return true; }
     if (stream.endsWith('@forceOrder')) { this.onLiq(data.o); return true; }
-    if (stream.includes('@markPrice')) { this.fund = {rate:+data.r, next:+data.T, mark:+data.p}; return true; }
+    if (stream.includes('@markPrice')) { this.fund = {rate:+data.r, next:+data.T, mark:+data.p, at:Date.now()}; if (prefs.mark) this.dirty = true; return true; }
     if (stream.includes('@kline_')) { this.onKline(data.k); return true; }
     return false;
   }
@@ -806,7 +806,9 @@ class Pane {
     const lv = lvOf(this.sym), pos = K.positions?.(this.sym) || [];
     this.wantFine(r, dr);
     this.prof = null;   // the visible part's volume profile, counted once a drawing (visProfile)
-    const tags = [...pos.flatMap(({p}) => [[p.tp, 'тейк ', PC.lo], [p.entry, 'вход ', boardColors().text], [p.sl, 'стоп ', PC.up]].map(([v, w, col]) => ({v, text:(labels && !narrow ? w : '') + axPx(v), col, pin:v !== p.entry}))), ...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
+    // the mark price: only while the stream says it — an old one would lie
+    const mk = prefs.mark && this.mkt === 'fut' && this.fund?.mark > 0 && Date.now() - this.fund.at < 15e3 ? this.fund.mark : NaN;
+    const tags = [...(isFinite(mk) ? [{v:mk, text:(narrow ? 'м ' : 'марк. ') + axPx(mk), col:PC.mute, pin:true}] : []), ...pos.flatMap(({p}) => [[p.tp, 'тейк ', PC.lo], [p.entry, 'вход ', boardColors().text], [p.sl, 'стоп ', PC.up]].map(([v, w, col]) => ({v, text:(labels && !narrow ? w : '') + axPx(v), col, pin:v !== p.entry}))), ...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + axPx(a.arr[e]), col:PC.vwap, pin:true})),
       ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + axPx(vv[e]), col:PC.vwap, pin:true}] : []),
       ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + axPx(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
@@ -833,6 +835,7 @@ class Pane {
           drawLine(g, G, d.vwap, PC.vwap, [], d.vwapNew, 2);
           for (let m = 1; m <= C('vwapBand'); m++) for (const sg of [1, -1]) drawLine(g, G, d.vwap.map((v, i) => v + sg * m * d.vwapSd[i]), PC.vwap + (m === 1 ? '80' : '4d'), [2, 3], d.vwapNew);
         }
+        if (mk >= G.mn && mk <= G.mx) { const y = G.Y(mk); g.save(); g.strokeStyle = PC.label; g.lineWidth = 1; g.setLineDash([8, 5]); g.beginPath(); g.moveTo(G.padL, y); g.lineTo(G.W - G.padR, y); g.stroke(); g.restore(); }
         if (vv) drawLine(g, G, vv, PC.vwap, [5, 4], null, 1.6);
         for (const a of av) this.drawAvwap(g, G, a);
         if (this.on('dpoc')) drawStep(g, G, d.dpoc, PC.vp);
@@ -854,7 +857,7 @@ class Pane {
         if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);
-        else if (!mirror && !tool && hI != null && hY != null) this.hoverTip(g, G, hI, hY, {vv, av, dr, walls:W, wi0});
+        else if (!mirror && !tool && hI != null && hY != null) this.hoverTip(g, G, hI, hY, {vv, av, dr, walls:W, wi0, mk});
         // the heatmap only has what was collected while the tab was open: said on the left, off the signal's label; a wide full screen says it in the footer
         if (labels && this.on('heat') && this.heatMs < 15 * 6e4 && !(full && !PHONE.matches && !LOW.matches && this.state() === 'live')) {
           const m = Math.floor(this.heatMs / 6e4), st = this.state(), t = st === 'live' ? `карта копится · ${m} мин` : STATE_SHORT[st];
@@ -881,12 +884,13 @@ class Pane {
   }
   // what is under the mouse, in words and numbers: a trade, a liquidation, a cluster, a line, a wall, a row of the profile, a cell of a
   // heatmap (the lower panes say theirs in their labels). A few rows by the cursor, the smallest things first
-  hoverTip(g, G, i, y, {vv, av, dr, walls, wi0}) {
+  hoverTip(g, G, i, y, {vv, av, dr, walls, wi0, mk}) {
     const d = this.d, PC = K.PC, x = this.hoverX, R = []; if (y < G.T0 || y > G.pH || x == null) return;
     const hit = this.tips.filter(t => t.at(x, y)).pop(); if (hit) R.push(hit.say());
     const onPlot = i >= G.s && i <= G.e && x <= G.W - G.padR;
     if (onPlot) {
       const line = (name, v) => { if (isFinite(v) && Math.abs(G.Y(v) - y) <= 5) R.push(`${name}: ${axPx(v)}`); };
+      line('Цена маркировки', mk);
       if (this.on('vwap')) { line('VWAP сессии', d.vwap[i]); for (let m = 1; m <= C('vwapBand'); m++) for (const s of [1, -1]) line(`VWAP сессии ${s > 0 ? '+' : '−'}${m}σ`, d.vwap[i] + s * m * d.vwapSd[i]); }
       if (vv) line('VWAP видимой части', vv[i]);
       for (const a of av) line('VWAP от точки', a.arr[i]);
