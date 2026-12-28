@@ -410,13 +410,15 @@ async function syncStartNow(atStart) {
   let take = rows.length > 0;
   // closing the question (Esc, a tap beside it) decides nothing: before 2.82 it meant «Оставить эти» and replaced the profile's
   // settings with this device's. Nothing is synced until it is answered; it comes again at the next start
-  if (rows.length && local.length) take = await ask({title:'Настройки в профиле', text:'В профиле уже есть настройки с другого устройства: монеты, профили бота, вид графиков. Взять их или заменить настройками этого устройства? Журнал этого устройства не меняется.', ok:'Взять из профиля', no:'Оставить эти', dismiss:null});
+  // what this device writes by itself (QUIET: a newcomer's mark) is not settings of theirs: no question about it
+  if (rows.length && local.some(k => !QUIET.has(k))) take = await ask({title:'Настройки в профиле', text:'В профиле уже есть настройки с другого устройства: монеты, профили бота, вид графиков. Взять их или заменить настройками этого устройства? Журнал этого устройства не меняется.', ok:'Взять из профиля', no:'Оставить эти', dismiss:null});
   if (take == null) { syncPostponed = true; return; }
   SYNCV = {uid, v:Object.fromEntries(rows.map(r => [r.key, r.version])), h:Object.fromEntries(rows.map(r => [r.key, valFp(r.value)])), t:{}};
   save('sr_sync', SYNCV);
   syncReady = true;
   if (take) return syncApply(rows, true);
-  // «Оставить эти»: this device's values win; what it doesn't have comes from the profile
+  // «Оставить эти»: this device's values win; what it doesn't have comes from the profile, and so do the quiet ones
+  quietRows(rows);
   for (const r of rows) if (localStorage.getItem(r.key) == null && fits(r.key, r.value)) try { localStorage.setItem(r.key, JSON.stringify(r.value)); } catch { /* full storage */ }
   local.forEach(k => syncDirty.add(k));
   await syncPush();   // at once: a locked page reloads right after this

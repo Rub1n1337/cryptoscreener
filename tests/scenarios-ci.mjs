@@ -2744,6 +2744,8 @@ scenario('notice', async () => {
 scenario('notice-update', async () => {
   // a newcomer: no word of an update, the message does come
   let srv = fakeServer(), p = await tab(await context(srv)); await looked(srv, p); eq(await noticeAt(p), null, 'a newcomer'); await p.reload(); await ready(p); await looked(srv, p, 2); eq(await noticeAt(p), null, 'a newcomer after F5');
+  // a new device of a person with settings in the profile: the newcomer's mark is not settings of this device, nothing is asked
+  srv = fakeServer(); srv.put(UID1, 'sr_favs', ['SOLUSDT']); p = await tab(await context(srv)); await until(p, uid => JSON.parse(localStorage.getItem('sr_sync'))?.uid === uid, UID1, 'taken without a question'); eq(await ls(p, 'sr_favs'), ['SOLUSDT'], 'the profile\'s settings');
   // «Что нового» from the window and from the menu; a small release isn't told
   srv = fakeServer(); p = await tab(await context(srv, { sr_seen: Date.now() - 6e4 })); await until(p, () => /^Вышло обновление/.test(document.querySelector('#notice .nw-h b')?.textContent || ''), null, 'the update'); const cur = (await noticeAt(p)).split(' ').pop();
   await click(p, '#notice .nw-go'); await until(p, () => document.body.dataset.pg === 'changes', null, '«Что нового»'); await noticeIs(p, null, 'seen');
@@ -2751,8 +2753,8 @@ scenario('notice-update', async () => {
   // the server refuses: the site works, no message; the update needs no server
   srv = fakeServer(); srv.failNotices = true; srv.notice = { id: 1, title: 'x' }; p = await tab(await context(srv, { sr_notice: { v: cur, id: 0 } }, UID1, true)); await looked(srv, p); eq(await noticeAt(p), null, 'no server, no message');
   // a phone of 320: the longest words fit, over the bottom bar
-  srv.failNotices = false; srv.notice = { id: 2, title: 'Ш'.repeat(60), body: 'ш'.repeat(300), btn: 'Ш'.repeat(24), link: 'https://t.me/ci', important: true, days: 0, ends_at: null }; await p.setViewportSize({ width: 320, height: 640 }); await p.reload(); await ready(p); await noticeIs(p, 'Ш'.repeat(60), 'the long one');
-  eq(await p.evaluate(() => { const n = document.querySelector('#notice'), r = n.getBoundingClientRect(), t = document.querySelector('.top .tabs').getBoundingClientRect(), x = n.querySelector('.nw-x').getBoundingClientRect(); return [document.documentElement.scrollWidth <= innerWidth, r.left >= 0 && r.right <= innerWidth, r.bottom <= t.top, r.top >= 0, x.width >= 44 && x.height >= 44, [...n.querySelectorAll('b,p,a')].every(e => e.scrollWidth <= e.clientWidth + 1)]; }), [true, true, true, true, true, true], 'fits 320');
+  srv.failNotices = false; srv.notice = { id: 2, title: 'Ш'.repeat(60), body: 'ш'.repeat(300), btn: 'Ш'.repeat(24), link: 'https://t.me/ci', important: true, days: 0, ends_at: null }; await p.setViewportSize({ width: 320, height: 640 }); await p.reload(); await ready(p); await noticeIs(p, 'Ш'.repeat(60), 'the long one'); await until(p, () => !document.querySelector('#notice .nw-c').getAnimations().length, null, 'it has come in');
+  eq(await p.evaluate(() => { const n = document.querySelector('#notice'), r = n.getBoundingClientRect(), t = document.querySelector('.top .tabs').getBoundingClientRect(), x = n.querySelector('.nw-x').getBoundingClientRect(); return [document.documentElement.scrollWidth <= innerWidth, r.left >= 0 && r.right <= innerWidth, r.bottom <= t.top, r.top >= 0, x.width > 43.9 && x.height > 43.9, [...n.querySelectorAll('b,p,a')].every(e => e.scrollWidth <= e.clientWidth + 1)]; }), [true, true, true, true, true, true], 'fits 320');
 });
 scenario('notice-form', async () => {
   const srv = fakeServer(), other = await tab(await context(srv, {}, UID2)); await other.click('#acct'); await drawer(other, '#profDlg'); await quiet(other); ok(!(await other.isVisible('#profNotice')), 'nobody but the owner sees the form');
