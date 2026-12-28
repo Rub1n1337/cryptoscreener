@@ -613,7 +613,7 @@ let cmdItems = [], cmdIdx = 0, cmdBack = null, cmdAsked = false;
 const recentGet = () => load('sr_recent', []);
 const recentAdd = id => save('sr_recent', [id, ...recentGet().filter(x => x !== id)].slice(0, 5));
 // a coin's row: logo, what is happening with it, the price
-const cmdCoin = r => ({id:'c:' + r.sym, sym:r.sym, run:() => openCoin(r.sym), hint:r.rev ? `<span class="tag ${r.side === 'low' ? 'loc' : 'upc'}${r.score < S.minScore ? ' weak' : ''}">${labelOf(r)}</span>` : r.label ? `<span class="cst">${labelOf(r)}</span>` : '—', px:pxHtml(r.price)});
+const cmdCoin = r => ({id:'c:' + r.sym, sym:r.sym, run:() => openCoin(r.sym), hint:MK.pastAt ? '—' : r.rev ? `<span class="tag ${r.side === 'low' ? 'loc' : 'upc'}${r.score < S.minScore ? ' weak' : ''}">${labelOf(r)}</span>` : r.label ? `<span class="cst">${labelOf(r)}</span>` : '—', px:MK.pastAt ? '' : pxHtml(r.price)});   // the last visit's signal and price are not today's: only the coin
 function cmdBuild(raw) {
   const q = raw.trim().toLowerCase(), qs = q ? [...new Set([q, layoutFix(q)])] : [];
   const hit = (label, kw = []) => qs.some(x => label.toLowerCase().includes(x) || kw.some(k => k.startsWith(x) || (x.length >= 3 && k.includes(x))));
@@ -623,7 +623,7 @@ function cmdBuild(raw) {
     const known = [...pages, ...rows.map(cmdCoin)];
     const rec = recentGet().map(id => known.find(x => x.id === id)).filter(Boolean);
     if (rec.length) groups.push(['Недавние', rec]);
-    const sig = rows.filter(r => r.rev).sort((a, b) => b.score - a.score).slice(0, 5).map(cmdCoin);
+    const sig = rows.filter(r => r.rev && !MK.pastAt).sort((a, b) => b.score - a.score).slice(0, 5).map(cmdCoin);
     if (sig.length) groups.push(['Сигналы сейчас', sig]);
     groups.push(['Разделы', pages]);
     return groups;
@@ -713,7 +713,7 @@ if (LOCKED) {   // signed out: only the sign-in screen and the legal page; nothi
 if (location.hash.startsWith('#p=')) { sharedIn = parseShared(location.hash); history.replaceState(null, '', '#journal'); setJMode('mine'); save('sr_jmode', 'mine'); }   // remembered, like openJournal
 $('#mlive').innerHTML = liveTag(0, 3 * SCAN_MS); tickLive();
 const startPage = readHash();
-syncInputs(); renderGuard(); go(startPage, false); setHash(); loadChart(); coinLink(); scan(); fetchShared(); placeBack();
+syncInputs(); renderGuard(); go(startPage, false); setHash(); loadChart(); coinLink(); scan(); MK.pastShow(); fetchShared(); placeBack();
 if (sharedIn?.p) showImport(sharedIn.p); else if (sharedIn?.error) toast('Не получилось открыть профиль', sharedIn.error, 'warn');
 setInterval(scan, SCAN_MS);
 let secAt = Date.now(), shAt = secAt;
@@ -805,4 +805,4 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 window.__sr = {get rows() { return rows; }, get J() { return J; }, get SJ() { return SJ; }, get btHist() { return btHist; }, openTrade, M, KEYS};
 // the toolkit the Beta module (beta.js) builds on — the same chart, zoom, data and helpers as the rest of the site
 window.__sr.kit = {renderChart, attachZoom, viewRange, wheelPx, wheelZoom, hoverIndex, priceAt, barAt, api, fp, usd, money, dt, hm, base, pair, toast, fieldBad:CORE.fieldBad, iconIn:MOTION.iconIn, load, save, isPhone, plural:CORE.plural, netErr:CORE.netErr, openCoin, coinQ, normQ, coin:CORE.coin, levels:MK.lvOf, sig:(...a) => MK.cardSig(...a), chPrices:v => MK.chPrices(v), chan:set => MK.chan(set), setLevels:(sym, L) => MK.setLv(L, sym),
-  PC, winOpen:CORE.winOpen, grab:CORE.grab, favTgl:sym => MK.favTgl(sym), winClosed:CORE.winClosed, get rows() { return rows; }, get favs() { return favs; }, get cache() { return cache; }};
+  PC, winOpen:CORE.winOpen, grab:CORE.grab, favTgl:sym => MK.favTgl(sym), winClosed:CORE.winClosed, get rows() { return MK.pastAt ? [] : rows; }, get favs() { return favs; }, get cache() { return cache; }};

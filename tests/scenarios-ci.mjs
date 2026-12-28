@@ -155,7 +155,7 @@ async function until(page, fn, arg, what, ms = 15_000) {
   for (const t = Date.now(); Date.now() - t < ms; await page.waitForTimeout(150)) if (await page.evaluate(fn, arg).catch(() => false)) return;
   throw new Error('timed out: ' + what);
 }
-const ready = page => until(page, () => !!window.__sr && (document.documentElement.classList.contains('locked') || !!document.querySelector('[data-fav]')), null, 'the page started', 30_000);
+const ready = page => until(page, () => !!window.__sr && (document.documentElement.classList.contains('locked') || !!document.querySelector('#market:not(.past) [data-fav]')), null, 'the page started', 30_000);   // this visit's numbers, not the last one's
 const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
 // waits for the element (a reload may be under way), then clicks it as a person would (Element.click: the page's own handlers)
 async function click(page, sel) {
@@ -732,6 +732,55 @@ scenario('first-load', async () => {
   mode = 'hold'; await click(A, '#tb [data-retry]'); await A.waitForTimeout(300); eq(await st(), wait, '«Повторить» — the first load again');
   set('ok'); await until(A, () => document.querySelectorAll('#tb tr.row').length >= 10 && !!window.__sr.chx.panes()[0]?.geo && !document.querySelector('#market .wv'), null, 'the data'); eq(await st(), none, 'nothing shimmers');
   mode = 'hold'; await A.evaluate(() => { import('/app/market.js').then(m => { m.scan(); }); }); await A.waitForTimeout(10_700); eq(await st(), none, 'a refresh that hangs');
+  set('ok');
+});
+
+// the last visit's market shown at once (owner 28.12, app/market.js pastShow): with its own time, nothing announced by it, a signal past
+// its time not shown, the fresh numbers over it without moving the list; kept when Binance fails; never for other settings, another
+// person or after a day
+scenario('market-past', async () => {
+  const ctx = await context(fakeServer(), { sr_sound: true }); let mode = 'ok'; const held = [];
+  await ctx.route(/^https:\/\/(data-api\.binance\.vision|api\.binance\.com)\//, async r => {
+    if (mode === 'hold') await new Promise(f => held.push(f));
+    return (mode === 'fail' ? r.abort() : r.fallback()).catch(() => {});
+  });
+  const set = m => { mode = m; held.splice(0).forEach(f => f()); };
+  const A = await tab(ctx); await until(A, () => !!localStorage.getItem('sr_last'), null, 'the market is kept');
+  const kept = await ls(A, 'sr_last'), now = Date.now(), old = kept.rows.map(r => ({ ...r }));
+  const sig = { rev: true, wasRev: false, touch: true, kind: 'sig', side: 'low', label: '▲ сигнал LONG', cls: 'loc', score: 90, atClose: null };
+  const [b, e] = ['BTCUSDT', 'ETHUSDT'].map(s => old.find(r => r.sym === s)), px = b.price;
+  Object.assign(b, sig, { touchTime: now, price: px / 2 }); Object.assign(e, sig, { touchTime: now - 90 * 864e5 });
+  const PAST = { ...kept, t: now - 3 * 36e5, rows: old };
+  // a reload with these in the storage; the page is asked while Binance is silent
+  const visit = async (last, m = 'hold', st = {}) => {
+    // the scan under way ends and writes its own first: it would replace what is put here
+    set('ok'); await until(A, () => !document.querySelector('#refresh.busy'), null, 'the scan ended'); await A.waitForTimeout(500);
+    await A.evaluate(([last, st]) => { localStorage.setItem('sr_last', JSON.stringify(last)); for (const k in st) localStorage.setItem(k, JSON.stringify(st[k])); }, [last, st]);
+    mode = m; await A.reload(); await until(A, () => !!window.__sr?.kit, null, 'the page started');
+  };
+  const look = () => A.evaluate(() => ({ past: document.querySelector('#market').classList.contains('past'), rows: document.querySelectorAll('#tb tr.row').length, sk: document.querySelectorAll('#tb tr.sk').length > 0,
+    live: document.querySelector('#mlive').innerText, kit: window.__sr.kit.rows.length }));
+  await visit(PAST, 'hold', { sr_lv: { BTCUSDT: [px * 0.75] } }); let s = await look();
+  ok(s.past && s.rows === old.length && !s.sk && s.kit === 0, 'the rows are there before Binance answers: ' + JSON.stringify(s));
+  ok(/\d\d:\d\d · обновляю/.test(s.live) && /3 ч назад/.test(await A.evaluate(() => document.querySelector('#c1t').innerText)), 'with their time: ' + s.live);
+  eq(await A.evaluate(() => ['BTC', 'ETH'].map(b => { const t = document.querySelector(`#tb tr[data-sym=${b}USDT] .tag`); return t && [t.textContent.trim(), getComputedStyle(t).backgroundColor]; })), [['▲ LONG', 'rgba(0, 0, 0, 0)'], null], 'a signal is an outline, one past its time is gone');
+  const ev = JSON.stringify(await ls(A, 'sr_events')), [y, sel] = await A.evaluate(() => { scrollTo({ top: 300, behavior: 'instant' }); const r = document.querySelector('#tb tr.row:nth-child(6)'); r.click(); return [scrollY, r.dataset.sym]; }); ok(y > 100, 'the page is scrolled');
+  set('ok'); await until(A, () => !document.querySelector('#market').classList.contains('past') && !document.querySelector('#refresh.busy'), null, 'the fresh numbers'); await quiet(A);
+  s = await look(); ok(!s.past && s.kit === s.rows && /обновлено \d/.test(s.live), 'the fresh ones stand: ' + JSON.stringify(s));
+  eq(await A.evaluate(() => [scrollY, document.querySelector('#tb tr.sel').dataset.sym]), [y, sel], 'the scroll and the chosen row stay');
+  eq([JSON.stringify(await ls(A, 'sr_events')), await A.evaluate(() => document.querySelectorAll('#toasts .toast').length)], [ev, 0], 'nothing is announced against the past numbers (a signal, a level)');
+  await visit(PAST, 'fail'); await until(A, () => /не ответил/.test(document.querySelector('#mlive').innerText), null, 'the error is said'); s = await look();
+  ok(s.past && s.rows === old.length && /\d\d:\d\d · Binance не ответил/.test(s.live), 'no connection: the past numbers stay with their time: ' + s.live);
+  ok(await A.evaluate(() => /ошибка загрузки/.test(document.querySelector('#foot').textContent) && !document.querySelector('#foot').classList.contains('quiet')), 'the reason under the table');
+  await visit(PAST); await A.evaluate(() => { const t = document.querySelector('#tf'); t.value = '1d'; t.dispatchEvent(new Event('change')); });
+  s = await look(); ok(!s.past && !s.rows && s.sk, 'another timeframe chosen over them: the placeholders: ' + JSON.stringify(s));
+  const S0 = await ls(A, 'sr_settings');
+  for (const x of [{ tf: '1d' }, { tf: '4h', N: 100 }, { tf: '4h', N: 210, k: 2 }, { tf: '4h', N: 210, k: 3, method: 'ewma' }, { tf: '4h', method: 'log', N: 210, k: 3, top: 50 }]) {
+    await visit(PAST, 'hold', { sr_settings: { ...S0, top: 150, ...x } }); s = await look(); ok(!s.past && !s.rows && s.sk, 'not for ' + JSON.stringify(x));
+  }
+  const same = { sr_settings: { ...S0, tf: '4h' } };
+  await visit(PAST, 'hold', same); ok((await look()).past, 'the same settings again');
+  for (const [x, what] of [[{ uid: UID2 }, 'another person\'s'], [{ t: now - 25 * 36e5 }, 'older than a day'], [{ rows: 'x' }, 'a broken one']]) { await visit({ ...PAST, ...x }, 'hold', same); s = await look(); ok(!s.past && !s.rows && s.sk, what); }
   set('ok');
 });
 

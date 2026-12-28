@@ -7,7 +7,7 @@ import * as M from '../supabase/functions/_shared/math.js';
 import {$, glide, dataIn, fadeWin, LV_MS, noMotion, DEF, SCAN_MS, SLOW_MS, SLOW_TXT, netErr, lazy, load, save, PC, fp, hm, dur, base, pair, coin, numWord, coinList, toast, api, tickers, klines, pool, slots, esc, beep, METHOD_NAME,
   TFL, hlOpts, isPhone, isSheet, SHEET_MQ, coinQ, normQ, keepFocus, bump, liveTag, tickLive, plural, ago, winOpen, winClosed, winTop, grab} from './core.js';
 import {nextEvents} from './events.js';
-import {LOCKED} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
+import {LOCKED, authUid} from './account.js';   // keeps the order: S, favs, sr_msort, chartSym, cmode and levels read the storage below, after the profile's values
 import {priceAt, perFrame, barAt} from './chart.js';
 import {rollFrom, iconIn, tipAt, tipIn, tipOut} from './motion.js';
 import {renderJournal, drawCardSoon} from './journal.js';
@@ -58,7 +58,43 @@ const sortNow = () => { const t = tabNow(), s = MS[t]; return Array.isArray(s) &
 let [sortKey, sortDir] = sortNow();
 // the first load (canvas «Загрузка», 15.12): the placeholders are in the markup and kept here for «Повторить» after a failed one;
 // longer than 10 s — a line under the rows says what it waits for. Only while the rows are placeholders: never on a refresh
-const SK = Object.fromEntries(['tb', 'c1t', 'c1', 'c1s'].map(id => [id, $('#' + id).innerHTML]));
+const SK = Object.fromEntries(['tb', 'c1t', 'c1', 'c1s', 'c2', 'c3', 'c4', 'c5'].map(id => [id, $('#' + id).innerHTML]));
+// ---------- the last visit's market (owner 28.12): shown at once with its own time, until the first scan of this visit ends ----------
+// sr_last = {v, uid, ctx, t, rows}: the numbers a row shows and the closes of its line. pastAt — their time, 0 once the numbers are this
+// visit's. Past rows are for the eyes only: lastScan stays 0, cache stays empty, nothing is announced and no level is checked by them.
+// Another person, other settings of the analysis or a day gone by — they are not shown. PAST_V: raise it when an old row must not be read
+const PAST_V = 1, PAST_MAX = 864e5;
+let pastAt = 0, pastFor = '';
+const pastCtx = (s = S) => JSON.stringify([s.method, s.N, s.k, s.tf, s.top]);
+const PAST_KEYS = ['sym', 'price', 'pB', 'z', 'hl', 'squeeze', 'volX', 'volZ', 'touchTime', 'wasRev', 'rev', 'score', 'label', 'cls', 'kind', 'side', 'ch', 'qv'];
+function pastSave(list, set, t) {
+  const uid = authUid(); if (!uid) return;
+  // a number that is not one (T½ of a trend, no 24 hours) is left out: null would read as 0
+  const num = (k, v) => typeof v === 'number' && !isFinite(v) ? undefined : v;
+  const rs = list.map(r => ({...Object.fromEntries(PAST_KEYS.map(k => [k, r[k]])), touch:!!r.touch, atClose:r.atClose && {rev:r.atClose.rev}, sp:cache[r.sym]?.slice(-SPK_N).map(k => +k[4])}));
+  // its own try, not save(): a full storage must not cost the person a warning, or the journal its room, for this
+  try { localStorage.setItem('sr_last', JSON.stringify({v:PAST_V, uid, ctx:pastCtx(set), t, rows:rs}, num)); } catch { try { localStorage.removeItem('sr_last'); } catch { /* no storage */ } }
+}
+function pastShow() {
+  const p = load('sr_last', null), age = Date.now() - p?.t;
+  if (rows.length || p?.v !== PAST_V || !p.uid || p.uid !== authUid() || p.ctx !== pastCtx() || !(age >= 0 && age < PAST_MAX) || !Array.isArray(p.rows) || !p.rows.length) return;
+  // a signal whose time for an entry is over by now is not shown at all
+  rows = p.rows.map(r => r.touchTime && sigEnd(r) <= Date.now() && r.kind !== 'out' ? {...r, touch:false, rev:false, wasRev:false, kind:'', label:'', cls:'', score:null, touchTime:null} : r);
+  pastAt = p.t; pastFor = p.ctx; pastMark(); if (scanning) pastLive('обновляю…');   // the first scan is already asking (main.js): drawing these must not hold it
+  renderCards(); renderTable();
+}
+// other settings chosen while the past ones are still on the screen: they are not for these — back to the placeholders
+function pastDrop() {
+  if (!pastAt || pastFor === pastCtx()) return;
+  pastAt = 0; rows = []; scanErr = null; pastMark();
+  for (const id in SK) $('#' + id).innerHTML = SK[id];
+  $('#creg').innerHTML = $('#fchips').innerHTML = ''; $('#c1r .rd-dots')?.replaceChildren(); renderCards(); qSync();
+  pastLive('загружаю монеты…');
+}
+const pastMark = () => { for (const s of ['#market', '#radWin']) $(s).classList.toggle('past', !!pastAt); };
+const pastWord = () => new Date(pastAt).toDateString() === new Date().toDateString() ? `Данные на ${hm(pastAt)}` : `Вчерашние данные, ${hm(pastAt)}`;
+// the page's header line while the numbers are not this visit's; a phone has room for the time only
+const pastLive = (t, bad) => { $('#mlive').innerHTML = `<span class="live ${bad || pastAt ? 'stale' : 'wait'}"><i></i><span>${!pastAt ? t : (isPhone() ? pastWord().replace('Данные ', '').replace('Вчерашние данные,', 'вчера') : pastWord()) + ' · ' + t}</span></span>`; };
 let slowT = 0;
 function slowLine(on) {
   if (!on) { clearTimeout(slowT); slowT = 0; $('#mkSlow').textContent = ''; return; }
@@ -78,7 +114,7 @@ async function scan() {
   $('#refresh').classList.add('busy'); $('#refresh').setAttribute('aria-busy', 'true');
   const foot = $('#foot'), tf = S.tf, set = {...S};
   // the first load says how far it is in the page's header line, not only in the footer nobody sees (04.12)
-  const firstLoad = t => { if (!lastScan) $('#mlive').innerHTML = `<span class="live wait"><i></i><span>${t}</span></span>`; };
+  const firstLoad = t => { if (!lastScan) pastLive(pastAt ? 'обновляю…' : t); };
   try {
     foot.textContent = 'загружаю список пар…'; firstLoad('загружаю список монет…'); slowLine(true);
     if (!document.hidden) radSweep();   // the radar's sweep turns once: a scan is really running
@@ -104,12 +140,15 @@ async function scan() {
       // a new signal is announced when it is confirmed on a closed candle — the moment the bots enter and Telegram says
       // "✔ подтверждён" (before 2.34 it rang a candle earlier, on the forming one); it stays confirmed through the next candle
       const conf = r => { const c = M.tradeRow(r); return c?.rev ? c : null; };
+      if (pastAt) { pastAt = 0; rows = []; pastMark(); }   // the last visit's rows: nothing is compared with them
       const prevSig = new Set(rows.filter(r => conf(r) || r.wasRev).map(r => r.sym));   // a weakened signal coming back is not new
       const prevPx = new Map(rows.map(r => [r.sym, r.price]));   // for the user's level-crossing alerts
       const prevRows = rows;
       rows = res; lastScan = Date.now(); slowLine(false);
       // the settings changed while the scan ran: its candles belong to the old tf/N and are not cached
       if (S.tf === tf && S.N === set.N) { cache = fresh; cacheTag = {tf, N:set.N}; }
+      // for the next visit; not a scan where most coins failed (this minute's times are kept with the numbers, not the writing's)
+      if (cache === fresh && fails < list.length / 2) { const t = lastScan; setTimeout(() => pastSave(res, set, t), 300); }
       const newSig = prevScanDone ? rows.filter(r => conf(r)?.score >= S.minScore && !prevSig.has(r.sym)) : [];
       flashSyms = new Set(newSig.map(r => r.sym)); setTimeout(() => { flashSyms = new Set(); }, 3000);   // new signals glow once in the table
       if (newSig.length) {
@@ -137,7 +176,7 @@ async function scan() {
   } catch (e) {
     scanErr = netErr(e); slowLine(false); chartFail(chartBad);
     footBase = rows.length ? 'ошибка загрузки данных: ' + scanErr + ' — повторю через минуту' : '';   // nothing loaded: the list says it
-    if (!lastScan) $('#mlive').innerHTML = `<span class="live stale"><i></i><span>${matchMedia('(max-width:700px)').matches ? 'нет связи' : 'Binance не ответил'}</span></span>`;
+    if (!lastScan) pastLive(matchMedia('(max-width:700px)').matches ? 'нет связи' : 'Binance не ответил', true);
     // a drawing error must not leave `scanning` set: every later scan would return at once and the market would never update
     try { renderTable(); renderCards(); } catch (e2) { console.error(e2); }
   } finally {
@@ -227,7 +266,7 @@ function radRender() {
   const ph = isPhone();
   if (ph ? radSel && !rows.some(r => r.sym === radSel) : !radSel || !rows.some(r => r.sym === radSel)) radSel = ph ? null : (sig.sort((a, b) => b.score - a.score)[0] || rows[0]).sym;
   radarPaint($('#radSvg'), rows);
-  $('#radSub').textContent = `${rows.length} ${plural(rows.length, ['монета', 'монеты', 'монет'])} · ${TFL[S.tf] || S.tf} · ${lastScan ? ago(Date.now() - lastScan) + ' назад' : 'ждём данные'}`;
+  $('#radSub').textContent = `${rows.length} ${plural(rows.length, ['монета', 'монеты', 'монет'])} · ${TFL[S.tf] || S.tf} · ${pastAt || lastScan ? ago(Date.now() - (pastAt || lastScan)) + ' назад' : 'ждём данные'}`;
   $('#radLg').innerHTML = [['rd-lo', 'Дешевле', rows.filter(r => r.pB < 0.1).length], ['rd-hi', 'Дороже', rows.filter(r => r.pB > 0.9).length], ['rd-sig', 'Сигналы', sig.length]]
     .map(([c, l, n]) => `<span class="rad-k"><i class="${c}"></i>${l} <span class="mono">${n}</span></span>`).join('');
   if (ph) return radPhone(sig);
@@ -338,12 +377,12 @@ function renderCards() {
   }
   if (V.classList.contains('wait')) dataIn(V);
   V.classList.remove('wait', 'err');
-  const stale = !!scanErr, N = rows.length;
+  const stale = !!scanErr || !!pastAt, N = rows.length;
   const med = median(rows.map(r => clamp(r.pB, 0, 1))) * 100, mood = med < 35 ? 'Распродажа' : med > 65 ? 'Разогрет' : 'Спокойный';
   const cold = rows.filter(r => r.pB < 0.1).length, hot = rows.filter(r => r.pB > 0.9).length;
   // "strong" = what a bot would act on: a confirmed reversal with strength at the threshold; weaker ones are counted apart
   const strong = rows.filter(r => r.rev && r.score >= S.minScore).sort((a, b) => b.score - a.score), weakN = rows.filter(r => r.rev && r.score < S.minScore).length;
-  $('#c1t').innerHTML = stale ? `<span class="mk-old">Данные устарели · обновлено ${ago(Date.now() - lastScan)} назад</span>` : `Настроение рынка · ${TFL[S.tf] || S.tf}`;
+  $('#c1t').innerHTML = pastAt ? `<span class="mk-old">${pastWord()} · ${ago(Date.now() - pastAt)} назад</span>` : stale ? `<span class="mk-old">Данные устарели · обновлено ${ago(Date.now() - lastScan)} назад</span>` : `Настроение рынка · ${TFL[S.tf] || S.tf}`;
   $('#c1').textContent = mood; bump($('#c1'), mood, scanCtx);
   // the regime: the shared bot's own measure (app/bot.js mktReg, the same as in «Журнал»), not a second calculation
   const R = mktReg(), rw = R?.reg === 'flat' ? 'Боковик' : R?.reg === 'up' ? 'Импульс вверх' : R?.reg === 'down' ? 'Импульс вниз' : 'Нет данных';
@@ -358,7 +397,7 @@ function renderCards() {
   const many = () => strong.length === 2 ? `Сильных разворотов два — ${names[0]} и ${names[1]}.` : `Сильных разворотов ${strong.length}.`;
   const chg = stale ? '' : moodChange(cold, hot);
   // a phone says it shorter (board «Рынок на телефоне»: «59 из 149 дешевле обычного. Сильный разворот — REQ.»); CSS shows one of the two
-  const long = stale ? `${a} ${ofN} ${a === 1 ? 'была' : 'были'} ${aw} обычного. Пробуем обновить снова.`
+  const long = stale ? `${a} ${ofN} ${a === 1 ? 'была' : 'были'} ${aw} обычного. ${scanErr ? 'Пробуем обновить снова.' : 'Обновляю.'}`
     : `${a} ${ofN} ${aw} обычного, ${b < 5 ? `${bw} — ${NW[b]}` : `${b} — ${bw}`}. `
       + (!strong.length ? 'Сильных разворотов пока нет.' : strong.length === 1 ? `Сильный разворот один — ${names[0]}.` : many()) + chg;
   const short = stale ? long : `${a} из ${N} ${aw} обычного. `
@@ -416,11 +455,13 @@ let scanTk = null, scanAsked = new Set(), botMemo = null, scanCtx = '';   // sca
 // coins the last scan didn't ask for come with a scan now (a coin Binance doesn't have is asked once, not on every return)
 function botRefresh() {
   const P = activeProfile();
-  if (rows.length && P?.coins.mode === 'list' && P.coins.list.some(s => !scanAsked.has(s))) scan();
+  if (rows.length && !pastAt && P?.coins.mode === 'list' && P.coins.list.some(s => !scanAsked.has(s))) scan();
   else if ($('#fl').value === 'bot') renderTable();
 }
 function botSet() {
   const P = activeProfile(); if (!P) return new Set();
+  // the last visit's rows have no ticker with them: the same coins by their own turnover
+  if (pastAt && P.coins.mode !== 'list') return new Set([...rows].sort((a, b) => (b.qv || 0) - (a.qv || 0)).slice(0, P.coins.top).map(r => r.sym));
   const key = P.id + JSON.stringify(P.coins) + (scanTk?.now || 0);
   if (botMemo?.key !== key) botMemo = {key, set:new Set(P.coins.mode === 'list' ? P.coins.list : scanTk ? M.pickSymbols(scanTk.d, P.coins.top, [], scanTk.now) : [])};
   return botMemo.set;
@@ -524,10 +565,10 @@ const pxHtml = p => { const s = fp(p); return s[0] === '$' ? '<span class="cur">
 // the way of the price: the closes of the last SPK_N candles as one quiet line (owner 25.12, п. 23). The scan already holds the candles;
 // drawn once for each set of them
 const SPK_N = 30, spkOf = new WeakMap();
-function spark(sym) {
-  const K = cache[sym]; if (!K || K.length < 5) return '';
+function spark(r) {
+  const K = pastAt ? r.sp : cache[r.sym]; if (!K || K.length < 5) return '';
   let h = spkOf.get(K); if (h) return h;
-  const c = K.slice(-SPK_N).map(k => +k[4]), mn = Math.min(...c), mx = Math.max(...c), H = 16;
+  const c = pastAt ? K : K.slice(-SPK_N).map(k => +k[4]), mn = Math.min(...c), mx = Math.max(...c), H = 16;
   h = `<svg class="spk" viewBox="0 0 48 ${H}" aria-hidden="true"><path d="M${c.map((v, i) => `${(1 + i / (c.length - 1) * 46).toFixed(1)},${(mx > mn ? 1 + (mx - v) / (mx - mn) * (H - 2) : H / 2).toFixed(1)}`).join('L')}"/></svg>`;
   spkOf.set(K, h); return h;
 }
@@ -537,6 +578,7 @@ function cell(c, r) {
   if (c === 'pB') return `<td class="num" data-l="диапазон">${gauge(r.pB)}</td>`;
   if (c === 'z') return `<td class="num ${Math.abs(r.z) >= S.k ? (r.z > 0 ? 'neg' : 'pos') : 'mute'}" data-l="откл.">${(r.z > 0 ? '+' : r.z < 0 ? '−' : '') + Math.abs(r.z).toFixed(2)}σ</td>`;
   if (c === 'label') {
+    if (pastAt) return `<td class="mc-sig${r.label ? '' : ' nil'}" data-l="">${r.label ? `<span class="tag" title="${pastWord()}: сигнал прошлого раза, сейчас обновляется">${labelOf(r)}</span>` : ''}</td>`;
     const weak = r.rev && r.score < S.minScore, tip = weak ? `Сила ${r.score} ниже порога ${S.minScore} — бот по такому сигналу не войдёт. ` : '';
     return `<td class="mc-sig${r.label ? '' : ' nil'}" data-l="">${r.label ? `<span class="tag ${r.wasRev && !r.rev && r.kind === 'touch' ? (r.side === 'low' ? 'loc' : 'upc') + ' weak' : r.cls + (weak ? ' weak' : '')}"${r.touchTime && (r.rev || r.wasRev) ? ` title="${tip}${sigTip(r)}"` : weak ? ` title="${tip}"` : ''}>${labelOf(r)}</span>` : ''}</td>`;
   }
@@ -611,7 +653,7 @@ function renderTableNow() {
   const cols = TABS[tabNow()].cols, day = !cols.includes('ch');   // the other two tabs have a column for the day's change
   const html = list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
-    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px${day ? ' px2' : ''} ${tickCls(r.sym, r.price)}">${spark(r.sym)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
+    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px${day ? ' px2' : ''} ${pastAt ? '' : tickCls(r.sym, r.price)}">${spark(r)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
   if ($('#tb tr.sk')) dataIn($('#tb'));
   const full = !!$('#tb tr.row'); html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
   if (!html && full) dataIn($('#tb td'));   // the last row gone (the last favourite, a filter): the words in its place come up softly, once
@@ -698,13 +740,13 @@ function cardStar(sym) {
 function cardWait(sym, px) {
   detR = null; detailWait(true);
   if (px) $('#cpx').innerHTML = '<span class="cpx-v wv" aria-hidden="true">$00 000.00</span>';
-  const row = rows.find(x => x.sym === sym);
+  const row = pastAt ? null : rows.find(x => x.sym === sym);
   $('#csig').innerHTML = row ? csigBlock(row).html.replace('class="csig-b"', 'class="csig-b wv fit" aria-hidden="true"') : '<div class="csig-b wv" aria-hidden="true"></div>';
 }
 // «Разбор» under the chart keeps its place and size while the next candles load: its lines as a shimmer, the rest unseen (app.css .dwait)
 function detailWait(on) { for (const s of ['#detail', '#dmore']) { $(s).classList.toggle('dwait', on); $(s).setAttribute('aria-busy', String(on)); } }
 // the card's change over 24 hours: the table's number; a card drawn before the first scan ended gets it when the scan does
-const ch24 = () => rows.find(r => r.sym === chartSym)?.ch, chTxt = ch => `${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%`;
+const ch24 = () => pastAt ? undefined : rows.find(r => r.sym === chartSym)?.ch, chTxt = ch => `${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}%`;
 let pxOf = null;   // the coin whose price is on the card
 function syncCh() { const el = $('#cpx .cpx-ch'), ch = ch24(); if (el && chartOf === chartId() && isFinite(ch)) el.textContent = chTxt(ch); }
 function computeChart() {
@@ -1026,6 +1068,7 @@ export const chan = set => {
 };
 const slideFill = e => e.style.setProperty('--k', ((e.value - e.min) / (e.max - e.min)).toFixed(3));   // the gold part of a slider (app.css .cf)
 function syncInputs() {
+  pastDrop();
   $('#tf').value = S.tf; $('#method').value = S.method; $('#top').value = S.top;
   document.querySelectorAll('#chM [data-m]').forEach(b => { const on = b.dataset.m === S.method; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; b.title = METHOD_HINT[b.dataset.m]; });
   for (const [r, f, key] of [['#N', '#Nv', 'N'], ['#k', '#kv', 'k']]) { const e = $(r); e.value = $(f).value = S[key]; slideFill(e); }
@@ -1036,7 +1079,7 @@ function syncInputs() {
 }
 let scanTimer;
 // the server bot's config has no market settings: Telegram's «Рынок» keeps its own, saved by its button (alerts.mkt)
-const rescanSoon = () => { save('sr_settings', S); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); };
+const rescanSoon = () => { pastDrop(); save('sr_settings', S); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); };
 // the same three typed as numbers: taken when confirmed (Enter, leaving the field, its arrows), the nearest allowed value for
 // one out of range; an empty field returns to the current value
 const typed = (sel, key, dig, apply) => $(sel).onchange = e => {
@@ -1696,7 +1739,7 @@ function whyHtml() {
     else h += `<div class="bw-wt mono">${row(near('ask'), 'ask')}<span>${n(cw.m)}</span><span>цена</span><span></span>${row(near('bid'), 'bid')}</div>`
       + '<div class="bw-wn">Снимок стакана спота, раз в 30 с. На сигнал и бота стены не влияют.</div>';
   }
-  const more = rows.filter(x => x.sym !== chartSym && x.side && (x.rev || x.touch)).sort((a, b) => !!b.rev - !!a.rev || b.score - a.score).slice(0, 3);
+  const more = rows.filter(x => !pastAt && x.sym !== chartSym && x.side && (x.rev || x.touch)).sort((a, b) => !!b.rev - !!a.rev || b.score - a.score).slice(0, 3);
   if (more.length) h += `<div class="bw-hr"></div><div class="bw-mh">Ещё сигналы</div><div class="bw-ms">${more.map(x => `<button data-bsym="${x.sym}" title="Открыть ${base(x.sym)} на этом графике"><span><b>${base(x.sym)}</b> <span class="${x.rev ? x.side === 'low' ? 'pos' : 'neg' : ''}">${x.rev ? x.side === 'low' ? 'LONG' : 'SHORT' : `касание ${x.side === 'low' ? '↓' : '↑'}`}</span></span><span class="mono">${x.score}</span></button>`).join('')}</div>`;
   return h;
 }
@@ -1728,6 +1771,6 @@ export const setChartSym = s => { chartSym = s; };
 export function marketLeave() { popClose(); if (levelMode) setLevelMode(false); }
 export const loadBeta = async () => betaMod = await betaLoad();   // the lessons' «Проверьте сами»
 
-export {S, favs, barsFor, rows, cache, cacheTag, scan, wake, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
+export {S, favs, barsFor, rows, pastAt, pastShow, cache, cacheTag, scan, wake, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
   betaWhere, betaSync, setCmode, showOb, setExp, expandOb, favTgl, renderCards, coinBt, labelOf, pxHtml};

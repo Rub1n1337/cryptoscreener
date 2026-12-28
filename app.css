@@ -4228,3 +4228,10 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 #jcards #jper .tab{height:28px;padding:0 14px;border-radius:var(--r-pill);font-size:var(--fs-12);font-weight:400;color:var(--mute)}
 #jcards #jper .tab.on{background:var(--s3);color:var(--text);box-shadow:none}
 @media(max-width:700px){#jcards .jper{margin-top:0}#jcards #jper .tab{height:36px}}
+/* ---------- the last visit's market until the first scan ends (owner 28.12; app/market.js pastShow): the numbers one step quieter, a
+   signal as a grey outline with no colour of a direction — it must not pass for a fresh one ---------- */
+#market.past #mtable tr.row :is(td,td span,td b),#market.past #mtable tr.row td::before,#market.past #mtable tr.row td::after{color:var(--mute)!important}
+:is(#market,#radWin).past :is(#tb,#radTip,#radCoin) .tag{background:none!important;color:var(--mute)!important;box-shadow:inset 0 0 0 1px var(--line2)!important}
+#market.past #tb .gauge i{background:var(--mid)!important}
+#market.past #c1r,#radWin.past #radSvg{opacity:.45}#market.past #cards .card .v{color:var(--mute)}
+#market.past .mk-s{min-height:3em;min-height:2lh}@media(max-width:359.98px){#market.past .mk-s{min-height:4.5em;min-height:3lh}}   /* the place of the full sentence, as under the placeholders: the table must not move when it comes */
