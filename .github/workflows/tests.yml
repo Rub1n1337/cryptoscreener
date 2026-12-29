@@ -66,6 +66,9 @@ jobs:
       - name: Sigma Line's calculation
         if: always()
         run: node tests/sigma-line.test.mjs
+      - name: The calculation of «Обычный размах»
+        if: always()
+        run: node tests/range-fan.test.mjs
   # The browser checks, one job each so they run side by side; each sets up only the engine it needs
   # (.github/actions/playwright: Node, Playwright 1.47.2 with its browser cached, the server on 8000)
   math:

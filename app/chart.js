@@ -241,7 +241,7 @@ function renderChart(cv, d, o = {}) {
   }
   // time axis
   g.font = AF; g.fillStyle = BD ? PC.label : PC.axis;
-  if (!BD?.plain) for (const L of tLabels) g.fillText(L.txt, L.x0, axY);
+  if (!BD?.plain) for (const L of tLabels) { if (o.ahead) g.fillStyle = L.x > X(n - 0.5) ? PC.rsi : BD ? PC.label : PC.axis; g.fillText(L.txt, L.x0, axY); }   // o.ahead: the days to come in the fan's colour
   // volume
   if (showV) {
   let vmax = 0; for (let i = s; i <= e; i++) vmax = Math.max(vmax, v[i]);
@@ -390,12 +390,13 @@ const priceAt = (geo, cv, ev) => { if (!geo) return null; const y = ev.clientY -
 // both may be fractional: the view moves with the finger / wheel by a part of a candle, not in candle steps.
 // from / to are fractional too; s…e are the whole bars at least partly in view (for loops over the data)
 const MIN_SPAN = 8;
-function viewRange(n, minFrom, view, defSpan, flush = false) {   // flush: by default the last candle stands at the plot's edge (the coin card's boards)
+// ahead: bars of the future the right side has room for («Обычный размах»), at most 0.7 of the view
+function viewRange(n, minFrom, view, defSpan, flush = false, ahead = 0) {   // flush: by default the last candle stands at the plot's edge (the coin card's boards)
   const room = Math.max(20, n - minFrom);
   // (MIN_SPAN: the closest zoom — 8 candles, enough room for footprint numbers inside a candle)
   const span = clamp(view?.span ?? Math.round(defSpan), Math.min(MIN_SPAN, room), room);
   // negative endOff = empty bars to the right of the last candle (up to 8% of the view); default leaves a small margin
-  const endOff = clamp(view?.endOff ?? (flush ? 0 : -Math.round(Math.max(2, span * 0.03))), -Math.max(3, span * 0.08), room - span);   // a small margin; at most 8% empty space on the right
+  const endOff = clamp(view?.endOff ?? (flush ? 0 : -Math.round(Math.max(2, span * 0.03))) - (view?.endOff == null ? Math.min(ahead, span * 0.7) : 0), -Math.max(3, span * 0.08, Math.min(ahead, span * 0.7) + (flush ? 0 : 3)), room - span);   // a small margin; at most 8% empty space on the right
   const to = n - 1 - endOff, from = to - span + 1;
   return {from, to, span, endOff, s:Math.max(0, Math.floor(from + 1e-6)), e:Math.min(n - 1, Math.ceil(to - 1e-6))};
 }
@@ -458,7 +459,7 @@ function attachZoom(cv, api) {
     if (yDrag.scale) { const c = (a + b) / 2, h = (b - a) / 2 * Math.exp(dy / 160); setY({mn:from(c - h), mx:from(c + h)}); }
     else { const sh = dy / g.ph0 * (b - a); setY({mn:from(a + sh), mx:from(b + sh)}); }
   };
-  const range = st => viewRange(st.n, st.minFrom, st.view, st.defSpan, st.flush);
+  const range = st => viewRange(st.n, st.minFrom, st.view, st.defSpan, st.flush, st.ahead);
   // positions in bars: bar i spans i − ½ … i + ½, the view's left edge is from − ½. Several events can arrive before the
   // next redraw, so the bar width comes from the current view and the plot width (geo.bw may be a step behind)
   const posAt = (st, r, x) => r.from - 0.5 + (x - cv.getBoundingClientRect().left - st.geo.padL) / st.geo.pw * r.span;

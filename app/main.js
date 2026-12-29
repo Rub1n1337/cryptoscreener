@@ -767,7 +767,7 @@ PICK.start();   // the opened lists and the calendar
 // the page, its styles and every module it imports (the <link>s in <head>: one list for preloading and for this), plus beta.js and its chart engine,
 // loaded on first use. Until 16.11 (after 2.129) a hand-kept list here missed history.js: a change to it alone reloaded no open tab.
 // v4 Г3: the card's chart (app/chart-ch.js on app/chart-pane.js) loads at start for everyone — both are in the <link>s
-const UPDATE_FILES = [location.pathname, ...[...document.querySelectorAll('link[rel=stylesheet], link[rel=modulepreload]')].map(l => l.href), './beta.js', './app/chart-live.js', './app/fp-history.js', './app/sigma-line.js', './app/sigma-calc.js']
+const UPDATE_FILES = [location.pathname, ...[...document.querySelectorAll('link[rel=stylesheet], link[rel=modulepreload]')].map(l => l.href), './beta.js', './app/chart-live.js', './app/fp-history.js', './app/sigma-line.js', './app/sigma-calc.js', './app/range-fan.js', './app/range-calc.js']
   .map(p => new URL(p, location.href)).filter(u => u.origin === location.origin).map(u => u.pathname);
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
 const IS_DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // no auto-reload while developing locally
@@ -775,7 +775,7 @@ const IS_DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // no aut
 // from the browser's cache. Before 2.111 every check (~870 KB raw) was downloaded whole: a unique ?_= and no-store skipped the cache
 // first: this tab's own version, from the browser's cache — what it really runs, and nothing downloaded while the prices load; the
 // files not loaded at start are asked from the server (the cache may hold an older visit's)
-const fetchVersion = first => Promise.all(UPDATE_FILES.map(p => fetch(p, {cache:first && !/\/(beta|chart-live|fp-history|sigma-line|sigma-calc)\.js$/.test(p) ? 'force-cache' : 'no-cache', signal:AbortSignal.timeout(15000)}).then(r => r.ok ? r.text() : null)))
+const fetchVersion = first => Promise.all(UPDATE_FILES.map(p => fetch(p, {cache:first && !/\/(beta|chart-live|fp-history|sigma-line|sigma-calc|range-fan|range-calc)\.js$/.test(p) ? 'force-cache' : 'no-cache', signal:AbortSignal.timeout(15000)}).then(r => r.ok ? r.text() : null)))
   .then(ts => ts.includes(null) ? null : hashText(ts.join('\n'))).catch(() => null);
 let selfHash = null;
 setTimeout(() => fetchVersion(true).then(h => { selfHash ??= h; }), 5000);   // after the first prices

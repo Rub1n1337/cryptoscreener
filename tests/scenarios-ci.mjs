@@ -671,6 +671,32 @@ scenario('sigma-line', async () => {
   await A.reload(); await open(); await st('none'); await click(A, '.sl-no button'); await st('ok'); const by = (await got())[0]; eq([by[1], by[3]], [25, 25], 'every hour by candles'); eq(await A.evaluate(() => !!document.querySelector('.sl-no')), false, 'the question is gone');
   await A.evaluate(async () => { const m = await import('/app/chart-pane.js'); m.sel.delete('sl'); m.redrawAll(); }); await until(A, async () => !(await import('/app/chart-pane.js')).act().sl && !document.querySelector('#bSideSl').textContent, null, 'taken off: nothing stays');
 });
+// «Обычный размах»: the room to the right of the last candle, the bands' prices in the panel, its settings over a reload, a short candle
+// (a shorter fan and the words about it), a chart moved to the past and back, an open position; taken off, nothing stays
+scenario('range-fan', async () => {
+  const H = 36e5, ctx = await context(fakeServer(), { sr_bind: ['rg', 'vol'], sr_bvol: true, sr_v4mv: true }); let fail = true;
+  const px = t => { const h = t / H; return 100 * Math.exp(0.03 * Math.sin(h / 9) + 0.05 * Math.sin(h / 61) + 0.004 * Math.sin(h * h % 97)); };
+  await ctx.route(/binance\.(vision|com)\/api\/v3\/klines/, r => { const q = new URL(r.request().url()).searchParams, iv = q.get('interval'), ms = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': H, '4h': 4 * H, '1d': 24 * H }[iv], to = Math.floor((+q.get('endTime') || Date.now()) / ms) * ms, from = +q.get('startTime') || 0, L = [];
+    if (fail && iv === '1h' && q.get('limit') === '1000') return r.abort();
+    for (let i = (+q.get('limit') || 500) - 1; i >= 0; i--) { const t = to - i * ms, o = px(t), c = px(t + ms); if (t >= from) L.push([t, String(o), String(Math.max(o, c) * 1.001), String(Math.min(o, c) * 0.999), String(c), '10', t + ms - 1, '1000', 5, '6', '600', '0']); } return json(r, L); });
+  const A = await tab(ctx), open = async () => { await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await click(A, '#cExp'); await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); };
+  const tf = tf => A.evaluate(async tf => { const p = (await import('/app/chart-pane.js')).act(); if (p.tf !== tf) { p.tf = tf; await p.restart(); } p.setView(null); }, tf);
+  const st = (s, h) => until(A, async ([s, h]) => { const p = (await import('/app/chart-pane.js')).act(); return p.rg?.st === s && (!h || p.rg.h === h) && p.d; }, [s, h], `the fan: ${s} ${h || ''}`);
+  const room = () => A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(); p.draw(); const g = p.geo, o = p.rg; return { right: Math.round(g.f + g.pw / g.bw - p.d.t.length), in: o?.st === 'ok' && [1, -1].every(s => { const v = o.px * Math.exp(s * o.end[3]); return v <= g.mx && v >= g.mn; }), prev: !!o?.prev }; });
+  await open(); await st('err'); fail = false; await tf('1h');
+  await A.evaluate(async () => { for (const s of (await import('/app/range-fan.js'))._srcs.values()) s.wait = 0; }); await st('ok', 24); eq(await room(), { right: 25, in: true, prev: true }, 'a day of room, the whole fan in sight');
+  await click(A, '#bSideTabs [data-bs=why]'); await until(A, () => /через сутки[^]*50 раз из 100[^]*90 раз из 100[^]*Проверка веера/.test(document.querySelector('#bSideRg').textContent), null, 'the panel');
+  // the past: nothing of the fan holds the scale; back to the last candle by its button
+  await A.evaluate(async () => (await import('/app/chart-pane.js')).act().setView({ span: 100, endOff: 60 })); eq((await room()).right, -60, 'moved to the past'); await A.evaluate(async () => (await import('/app/chart-pane.js')).act().setView(null)); eq((await room()).right, 25, 'and back');
+  // an open position: its stop and target among the rows, and off with the switch
+  await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), x = p.d.c.at(-1); m.K.positions = () => [{ who: 'мой', closed: false, p: { id: 't1', sym: p.sym, side: 'long', entry: x, sl: x * 0.98, tp: x * 1.03, time: p.d.t.at(-9) } }]; });
+  await until(A, () => /Ваша сделка[^]*стоп −2%[^]*цель \+3%/.test(document.querySelector('#bSideRg').textContent), null, 'the position');
+  await click(A, '.bchips [data-lchip=rg]'); await click(A, '#bPop [data-k=rgH][data-val="3"]'); await click(A, '#bPop [data-swk=rgPrev]'); await click(A, '#bPop [data-swk=rgTrade]'); await st('ok', 72); eq(await room(), { right: 73, in: true, prev: false }, 'three days, without the old fan');
+  await until(A, () => !/Ваша сделка/.test(document.querySelector('#bSideRg').textContent), null, 'the position is off');
+  await A.reload(); await open(); await tf('1h'); await st('ok', 72); eq((await room()).prev, false, 'kept over a reload');
+  await tf('5m'); await st('ok', 4); eq((await room()).right, 49, 'five minutes: four hours fit'); await click(A, '#bSideTabs [data-bs=why]'); await until(A, () => /не помещаются: веер на 4 часа/.test(document.querySelector('#bSideRg').textContent), null, 'and it says so');
+  await A.evaluate(async () => { const m = await import('/app/chart-pane.js'); m.sel.delete('rg'); m.redrawAll(); }); await until(A, async () => !(await import('/app/chart-pane.js')).act().rg && !document.querySelector('#bSideRg').textContent, null, 'taken off'); eq((await room()).right, 0, 'and the room with it');
+});
 // more than two lower panes (owner 28.12, the mock-up's variant A): the last three opened are open, two on a phone, the rest are lines;
 // a caption folds and opens, the buttons move and take off, a held caption is dragged; all of it is kept over a reload
 for (const phone of [false, true]) scenario('low-panes' + (phone ? '-phone' : ''), async () => {

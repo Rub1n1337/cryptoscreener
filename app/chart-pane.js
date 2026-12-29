@@ -90,6 +90,10 @@ const PARAMS = {
     {k:'slSide', name:'Линии', def:0, opts:[[0, 'обе'], [1, 'покупки'], [2, 'продажи']]},
     {k:'slW', name:'Ширина зоны', tip:'Шире — линия спокойнее. Тоньше — точнее', min:0.05, max:0.5, step:0.05, def:0.15, u:v => '±' + (+v).toFixed(2) + '%'},
     {k:'slFut', name:'Линия второго рынка', tip:'На графике спота — фьючерсы, на графике фьючерсов — спот', def:0, opts:[[0, 'выкл'], [1, 'вкл']]}],
+  rg:[{k:'rgH', name:'На сколько вперёд', def:2, opts:[[0, '4 часа'], [1, '12 часов'], [2, 'Сутки'], [3, '3 дня']]},
+    {k:'rgBand', name:'Полосы', note:'В узкой цена остаётся 50 раз из 100, в широкой — 90.', def:0, opts:[[0, 'Обе'], [1, 'Широкая'], [2, 'Узкая']]},
+    {k:'rgPrev', name:'Прошлый веер', note:'Каким он был и осталась ли цена внутри', def:PHONE.matches ? 0 : 1, sw:true},
+    {k:'rgTrade', name:'Стоп и цель сделки', note:'Как часто цена доходила так далеко', def:1, sw:true}],
   oi:[{k:'oiUnit', name:'Считать', tip:'В монетах линия не зависит от цены: видно, открывают позиции или закрывают', def:1, opts:[[0, 'в $'], [1, 'в монетах']]}],
   vp:[{k:'vpPx', num:1, name:'Толщина строки профиля', min:2, max:10, step:1, def:4, u:v => v + ' px'},
     {k:'vpW', num:1, name:'Ширина профиля', min:10, max:50, step:5, def:22, u:v => v + '% графика'}],
@@ -226,7 +230,7 @@ class Pane {
     cv.addEventListener('touchmove', e => {
       if (ruler?.live && ruler.pane === this) { e.preventDefault(); const pt = this.pointAt(e.touches[0], LINES.includes(ruler.kind)); if (pt) { ruler.b = pt; this.dirty = true; } } }, {passive:false});
     this.zs = K.attachZoom(cv, {
-      state:() => !this.dead && this.d && this.geo && {n:this.d.c.length, minFrom:this.d.N - 1, defSpan:this.defSpan(), flush:this.flush(), view:this.view, geo:this.geo},
+      state:() => !this.dead && this.d && this.geo && {n:this.d.c.length, minFrom:this.d.N - 1, defSpan:this.defSpan(), flush:this.flush(), ahead:this.ahead, view:this.view, geo:this.geo},
       set:v => this.setView(v, true), yr:() => this.yr, setY:r => this.setY(r), rc:() => this.rc, tool:() => tool, pick:e => this.pick(e),
       // v4 Г4 (ChartFull's footer «% log авто»): the price scale in percent or by the logarithm, for every live chart; pressed again — plain
       tools:'<button data-z="pct" class="ct-sc" aria-pressed="false" title="Шкала в процентах от первой свечи на экране" aria-label="Шкала в процентах">%</button><button data-z="log" class="ct-sc" aria-pressed="false" title="Логарифмическая шкала" aria-label="Логарифмическая шкала">log</button>'
@@ -383,7 +387,8 @@ class Pane {
   flush() { return !!ui.full?.(); }   // the boards: the last candle stands at the plot's edge
   defSpan() {
     if (this.ch) return this.ch.defSpan(this);
-    const avail = this.d.c.length - this.d.N;
+    const avail = this.d.c.length - this.d.N, ah = this.ahead || 0;   // the hours to come are added to the candles, not taken from them
+    if (ah && !this.range) { this.ahead = 0; const s = this.defSpan(); this.ahead = ah; return Math.min(avail, s + ah); }
     // «авто» in the full screen: as many candles as on the boards (ChartFull 110 on 1440, ChartBook 90, ChartGrid4 — a candle about 11 px)
     // a phone (ChartPhone): a candle is 6 px
     // with the clusters on, a candle is 26 px at once: at 6 they are only a line asking to zoom in
@@ -406,7 +411,7 @@ class Pane {
         const qtf = TFMS[q.tf], qn = q.d.c.length, span = Math.max(8, v.span * tf / qtf);
         if (v.endOff == null) { q.view = {span}; } else {
           const right = this.d.t[n - 1] + tf - v.endOff * tf;
-          q.view = {span, endOff:Math.max(-span * 0.12, (q.d.t[qn - 1] + qtf - right) / qtf)};
+          q.view = {span, endOff:Math.max(-Math.max(span * 0.12, q.ahead || 0), (q.d.t[qn - 1] + qtf - right) / qtf)};
         }
       }
       q.dirty = true; q.zs.sync();
@@ -438,7 +443,7 @@ class Pane {
   // a press on the chart: tools take it first; otherwise a finished ruler is cleared and the press pans the chart
   pick(e) {
     if (!tool) {
-      const h = this.hitAt(e); if (h) { const x = e.clientX, y = e.clientY; setTimeout(() => h.obj.type === 'pos' ? K.openPos(h.obj.x) : h.obj.type === '_domstep' ? cfgPop('dom', {left:x, bottom:y, top:y}) : h.obj.type === '_sl' ? this.sigmaPop(x, y) : objPop(this, h.obj, x, y)); return true; }
+      const h = this.hitAt(e); if (h) { const x = e.clientX, y = e.clientY; setTimeout(() => h.obj.type === 'pos' ? K.openPos(h.obj.x) : h.obj.type === '_domstep' ? cfgPop('dom', {left:x, bottom:y, top:y}) : h.obj.type === '_sl' ? this.sigmaPop(x, y) : h.obj.type === '_rg' ? this.rangePop(x, y) : objPop(this, h.obj, x, y)); return true; }
       if (ruler && !ruler.live) { ruler = null; redrawAll(); }
       return false;
     }
@@ -782,7 +787,10 @@ class Pane {
     if (this.ch) return this.ch.draw(this);   // the «Канал»: its layers, as the old chart draws them
     const d = this.d; if (!d || (!live && this.liveOn())) return;   // the live part is still loading: draw once, with it
     const slOn = this.on('sl'); if (slOn && !this.sigma) loadSigma().catch(() => {}); if (slOn) this.sigma?.(); else if (this.sl) this.slOff();   // app/sigma-line.js
-    const n = d.c.length, r = K.viewRange(n, d.N - 1, this.view, this.defSpan(), this.flush()), PC = K.PC;
+    const rgOn = this.on('rg'); if (rgOn && !this.fan) loadRange().catch(() => {}); if (rgOn) this.fan?.(); else this.rg = null;   // app/range-fan.js
+    const ah = rgOn && this.rangeAhead?.() || 0; if (ah !== (this.ahead || 0)) { if (this.view?.endOff != null && Math.abs(this.view.endOff + (this.ahead || 0)) < 3) this.view = {...this.view, endOff:-ah}; }
+    this.ahead = ah;   // a chart that stands at its last candle makes room, or takes it back
+    const n = d.c.length, r = K.viewRange(n, d.N - 1, this.view, this.defSpan(), this.flush(), ah), PC = K.PC;
     if (this.view && r.from - (d.N - 1) < r.span * 0.25) this.loadOlder();   // moved close to the first candle shown: page back
     let lo = Infinity, hi = -Infinity;
     for (let i = r.s; i <= r.e; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }   // r.from / r.to may be fractional: r.s…r.e are whole bars
@@ -818,7 +826,7 @@ class Pane {
     const tags = [...(isFinite(mk) ? [{v:mk, text:(narrow ? 'м ' : 'марк. ') + axPx(mk), col:PC.mute, pin:true}] : []), ...pos.flatMap(({p}) => [[p.tp, 'тейк ', PC.lo], [p.entry, 'вход ', boardColors().text], [p.sl, 'стоп ', PC.up]].map(([v, w, col]) => ({v, text:(labels && !narrow ? w : '') + axPx(v), col, pin:v !== p.entry}))), ...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + axPx(a.arr[e]), col:PC.vwap, pin:true})),
       ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + axPx(vv[e]), col:PC.vwap, pin:true}] : []),
-      ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + axPx(d.dpoc[e]), col:PC.vp, pin:true}] : []), ...(slOn && this.sigmaTags?.() || [])];
+      ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + axPx(d.dpoc[e]), col:PC.vp, pin:true}] : []), ...(slOn && this.sigmaTags?.() || []), ...(rgOn && this.rangeTags?.(r) || [])];
     // the column at the price scale, left to right: the tape's lane, the book dynamics strip, the book (or just the imbalance strip)
     const cw = this.cv.clientWidth;
     const aside = this.bookAside();
@@ -830,11 +838,11 @@ class Pane {
     this.panesNow = stack && stack.map(p => ({id:p.id, h:p.h, usual:p.usual, fold:p.fold}));
     this.geo = K.renderChart(this.cv, {...d, B}, {from:r.from, to:r.to, levels, tags, live:true, hoverI:hI, hoverY:hY, hoverLine:mirror, top:full && layout > 1 || PHONE.matches || LOW.matches ? 10 : full ? 66 : 44, sub, vol:this.on('vol'), lower:!!sub || this.on('rsi'), stack, noTip:true,
       ulevels:lv, solidTags:full, vgrid:!full, noMarks:true, board:full ? {...boardFonts(), ...(PHONE.matches ? {gut:48, size:10, ax:18} : LOW.matches ? {ax:18} : null), grid:layout > 1, rsiIn:layout < 2 && !PHONE.matches, card:{...boardColors(), op:0.6}, sig:layout < 2 && this.on('bb') && this.mkt === 'spot' ? sigMark(d, K.sig?.(this.sym, this.tf), true) : null} : null,
-      priceCol:full ? PC.price : d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:prefs.count ? this.countdown() : '', fitPrice:!full || !this.on('bb') || bandFar(d, r, lo, hi), thin:true,
+      priceCol:full ? PC.price : d.c[n - 1] >= d.o[n - 1] ? PC.lo : PC.up, priceSub:prefs.count ? this.countdown() : '', fitPrice:!full || !this.on('bb') || bandFar(d, r, lo, hi), thin:true, ahead:ah, fitY:rgOn && this.rangeFit?.(r) || [],
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
       under:(g, G) => { const bg = [...this.sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && this.on(x));
-        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp')) this.drawProfile(g, G); if (slOn) this.sigmaUnder?.(g, G); for (const x of pos) this.drawPosZone(g, G, x); },
+        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp')) this.drawProfile(g, G); if (rgOn) this.rangeUnder?.(g, G); if (slOn) this.sigmaUnder?.(g, G); for (const x of pos) this.drawPosZone(g, G, x); },
       over:(g, G) => {
         if (this.on('vwap')) {
           // v4 (IndicatorRules): the average price in its own colour, told apart by the pattern — the session's solid and thicker,
@@ -862,6 +870,7 @@ class Pane {
         if (this.on('mk') && !nums) this.drawMarkers(g, G);
         if (this.on('bubbles') && !nums) this.drawBubbles(g, G);
         if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
+        if (rgOn) this.rangeOver?.(g, G);
         if (slOn) this.sigmaOver?.(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);
@@ -1324,6 +1333,8 @@ let live = false;
 export const loadLive = lazy(q => import('./chart-live.js' + q).then(m => { m.install(Pane); live = true; redrawAll(); }));
 // Sigma Line: its data, drawing and panel — with the indicator
 export const loadSigma = lazy(q => import('./sigma-line.js' + q).then(m => { m.install(Pane); redrawAll(); return m; }));
+// «Обычный размах»: the same
+export const loadRange = lazy(q => import('./range-fan.js' + q).then(m => { m.install(Pane); redrawAll(); return m; }));
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, PART, WS, WSF_PUB, WSF_MKT,
   sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, CHK, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,

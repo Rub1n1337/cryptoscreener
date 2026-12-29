@@ -59,6 +59,7 @@ const CATS = [
     {id:'vwapv', name:'VWAP видимой части', hint:'от первой свечи на экране: средняя цена того, что вы сейчас видите'},
   ]},
   {name:'Цена', items:[
+    {id:'rg', name:'Обычный размах', hint:'веер вправо от цены: как далеко она обычно уходит за сутки; куда — он не знает; по часовым свечам за год'},
     {id:'bb', name:'Канал Боллинджера', hint:'лог-канал, как на рынке (длина и ширина — в настройках)'},
     {id:'rsi', name:'RSI', hint:'нижняя панель: перекупленность и перепроданность'},
   ]},
@@ -120,7 +121,7 @@ const dayT = t => { const d = new Date(t); return `${d.getDate()} ${MON[d.getMon
 function syncRange() {
   const p = act(); if (!p) return;
   if (p.day && p.d) {   // left behind: the view moved away
-    const n = p.d.t.length, v = K.viewRange(n, p.d.N - 1, p.view, p.defSpan()), at = i => p.d.t[clamp(Math.round(i), 0, n - 1)], end = n - 1 - v.endOff;
+    const n = p.d.t.length, v = K.viewRange(n, p.d.N - 1, p.view, p.defSpan(), p.flush(), p.ahead), at = i => p.d.t[clamp(Math.round(i), 0, n - 1)], end = n - 1 - v.endOff;
     if (at(end - v.span) > p.day + 864e5 || at(end) < p.day) p.day = null;
   }
   const r = RANGES.find(r => r[0] === p.range), D = p.day && new Date(p.day), t = D ? D.getFullYear() === new Date().getFullYear() ? dayT(p.day) : D.toLocaleDateString('ru', {day:'2-digit', month:'2-digit', year:'2-digit'}) : wide() ? r[1] : r[2], el = $('#bRangeL');
@@ -377,7 +378,7 @@ function tfPop() {
 }
 // «Наборы» (board ChartFullSet)
 const LNAME = {dom:'стакан', imb:'дисбаланс', act:'динамика', tape:'лента', obsum:'Σ стакана', heat:'карта', walls:'стены', bubbles:'пузыри', vol:'объём', delta:'дельта', cvd:'CVD', trades:'сделки', dtint:'подсветка дельты',
-  liq:'ликвидации', liqheat:'карта ликвидаций', oi:'открытый интерес', funding:'фандинг', longs:'лонги и шорты', fp:'футпринт', mk:'маркеры', sl:'Sigma Line', vp:'профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экрана', bb:'канал', rsi:'RSI'};
+  liq:'ликвидации', liqheat:'карта ликвидаций', oi:'открытый интерес', funding:'фандинг', longs:'лонги и шорты', fp:'футпринт', mk:'маркеры', sl:'Sigma Line', rg:'обычный размах', vp:'профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экрана', bb:'канал', rsi:'RSI'};
 const FEM = ['act', 'tape', 'obsum', 'heat', 'liqheat', 'delta', 'dtint'], PLUR = ['walls', 'bubbles', 'trades', 'liq', 'longs', 'mk'];
 const setTxt = (word, ids) => ids.length ? `${word}${ids.length > 1 || PLUR.includes(ids[0]) ? 'ы' : FEM.includes(ids[0]) ? 'а' : ''} ${ids.slice(0, 3).map(id => `«${SHORT[id]}»`).join(', ')}${ids.length > 3 ? ` и ещё ${ids.length - 3}` : ''}` : '';
 function setPop() {
@@ -494,8 +495,8 @@ function rangePop() {
 }
 // settings of one indicator, next to the chart (like order-flow terminals): choices as segmented buttons, numbers as
 // sliders with the value on the right; changes apply at once
-const ctl = p => p.opts
-  ? `<div class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}</span><div class="cf-s" role="group" aria-label="${p.name}">${p.opts.map(([v, l, t]) => `<button data-k="${p.k}" data-val="${v}" class="${C(p.k) === v ? 'on' : ''}" aria-pressed="${C(p.k) === v}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('')}</div></div>`
+const ctl = p => p.sw ? `<label class="cf cf-w"><span><b>${p.name}</b><i>${p.note}</i></span><input type="checkbox" class="tog" role="switch" data-swk="${p.k}"${C(p.k) ? ' checked' : ''}></label>` : p.opts
+  ? `<div class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}</span><div class="cf-s" role="group" aria-label="${p.name}">${p.opts.map(([v, l, t]) => `<button data-k="${p.k}" data-val="${v}" class="${C(p.k) === v ? 'on' : ''}" aria-pressed="${C(p.k) === v}"${t ? ` title="${t}"` : ''}>${l}</button>`).join('')}</div>${p.note ? `<span class="cf-n">${p.note}</span>` : ''}</div>`
   : `<div class="cf"${p.tip ? ` title="${p.tip}"` : ''}><span class="cf-h">${p.name}${cfgV(p)}</span><input type="range" data-k="${p.k}" aria-label="${p.name}" min="${p.min}" max="${p.max}" step="${p.step}" value="${C(p.k)}" style="--k:${cfgK(p)}" aria-valuetext="${p.u(C(p.k))}"><span class="cf-e">${[p.min, p.max].map(v => `<i${/\d/.test(p.u(v)) ? '' : ' class="w"'}>${p.u(v)}</i>`).join('')}</span></div>`;
 const cfgVal = p => p.num ? `<button type="button" class="cf-v" data-num="${p.k}" title="Ввести число: ${p.min}–${p.max}" aria-label="${p.name}: ${p.u(C(p.k))}. Ввести число">${p.u(C(p.k))}</button>` : p.u(C(p.k));
 const cfgV = p => `<b data-v="${p.k}"${/\d/.test(p.u(C(p.k))) ? '' : ' class="w"'}>${cfgVal(p)}</b>`;   // «авто — по масштабу» is words, not a number: no mono
@@ -505,7 +506,7 @@ const cfgK = p => ((C(p.k) - p.min) / (p.max - p.min)).toFixed(3);
 const PARTN = {imb:'Дисбаланс', tape:'Лента сделок', act:'Динамика заявок', obsum:'Сумма заявок', poc:'POC — цена с наибольшим объёмом', dpoc:'Динамический POC'};
 const partsHtml = id => { const L = partsOf(id); return !L.length ? '' : `<div class="cf"><span class="cf-h">${id === 'dom' ? 'Показывать вместе со стаканом' : 'Показывать вместе с профилем'}</span><div class="pmarks">${L.map(x => `<label class="ind-lbl" title="${ITEMS.find(i => i.id === x).hint}"><input type="checkbox" data-part="${x}"${sel.has(x) && !hidden.has(x) ? ' checked' : ''}> ${PARTN[x]}</label>`).join('')}</div></div>`
   + L.filter(x => PARAMS[x]).map(x => `<div class="cf-of" data-of="${x}"${sel.has(x) && !hidden.has(x) ? '' : ' inert'}>${PARAMS[x].map(ctl).join('')}</div>`).join(''); };   // a part's own settings are there all the time, out while it is off: nothing jumps under the pointer
-const CHINT = {sl:'где больше всего рыночных сделок', act:'где за последние секунды заявки ставили и снимали', imb:'доля покупателей и продавцов у цены', walls:'заявок намного больше обычного', fp:'покупки × продажи по ценам внутри свечи', mk:'уровни внутри свечей, где прошло особенно много',
+const CHINT = {rg:'как далеко обычно уходит цена', sl:'где больше всего рыночных сделок', act:'где за последние секунды заявки ставили и снимали', imb:'доля покупателей и продавцов у цены', walls:'заявок намного больше обычного', fp:'покупки × продажи по ценам внутри свечи', mk:'уровни внутри свечей, где прошло особенно много',
   vp:'объём по ценам в видимой части', vwap:'средняя цена с учётом объёма'};
 const chintOf = id => id === 'bb' ? `${METHOD_NAME[K.chan().method]}, общий с «Рынком»` : CHINT[id];
 const CNOTE = {sl:'Пунктир — спорный уровень: есть второй, почти такой же. Линия — не сигнал, на бота не влияет. Она пересчитывается раз в минуту, прошлые точки не меняются; с новым разворотом линия начинается заново.', walls:'По умолчанию — те же пороги, что у стен в карточке монеты на «Рынке». Дальше ±1–2% от цены стены видны только с данными нашего сервера.'};
@@ -627,6 +628,7 @@ function wirePop() {
     setCfg(k, +e.target.value);
   });
   pop.addEventListener('change', e => {
+    if (e.target.dataset.swk) { cfg[e.target.dataset.swk] = +e.target.checked; applyCfg(); return; }
     const {mark, part} = e.target.dataset, on = e.target.checked; if (mark) setMark(mark, on);
     if (part) { on ? sel.add(part) : sel.delete(part); hidden.delete(part); saveInd(); const o = pop.querySelector(`[data-of="${part}"]`); if (o) o.inert = !on; }
   });
@@ -734,12 +736,12 @@ function renderList() {
 }
 
 // ---------- indicator chips on every chart (like order-flow terminals): short name + key settings, hide / settings / remove ----------
-const SHORT = {mk:'Маркеры', sl:'Sigma Line', act:'Динамика', tape:'Лента', fp:'Футпринт', liqheat:'Карта ликв.', obsum:'Σ стакана', liq:'Ликвидации', oi:'ОИ', funding:'Фандинг', longs:'Лонги/шорты', dom:'Стакан', imb:'Дисбаланс', heat:'Тепл. карта', walls:'Стены', bubbles:'Пузыри', vol:'Объём', delta:'Дельта', cvd:'CVD', trades:'Сделки',
+const SHORT = {mk:'Маркеры', sl:'Sigma Line', rg:'Обычный размах', act:'Динамика', tape:'Лента', fp:'Футпринт', liqheat:'Карта ликв.', obsum:'Σ стакана', liq:'Ликвидации', oi:'ОИ', funding:'Фандинг', longs:'Лонги/шорты', dom:'Стакан', imb:'Дисбаланс', heat:'Тепл. карта', walls:'Стены', bubbles:'Пузыри', vol:'Объём', delta:'Дельта', cvd:'CVD', trades:'Сделки',
   dtint:'Подсв. дельты', vp:'Профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экр.', bb:'Канал', rsi:'RSI'};
 let chipsOpen = true;   // kept: sr_bchips
 // the full screen's labels (ChartFull, ChartBook): an icon and the name; with 2 or 4 charts — short names in the chart's header (ChartGrid4).
 // The book's parts (dynamics, the tape, the imbalance, Σ) are one label with the book, as on the board
-const LCOL = {sl:'c-rsi', vol:'lo', heat:'lo', walls:'lo', bubbles:'lo', rsi:'c-rsi'}, GNAME = {heat:'Карта', oi:'Откр. интерес', rsi:'RSI 14'};
+const LCOL = {rg:'c-rsi', sl:'c-rsi', vol:'lo', heat:'lo', walls:'lo', bubbles:'lo', rsi:'c-rsi'}, GNAME = {heat:'Карта', oi:'Откр. интерес', rsi:'RSI 14'};
 const chipIds = p => [...p.sel].filter(id => SHORT[id] && !merged(p.sel, id));
 const chipName = id => id === 'bb' ? `Канал ${C('bbN')} / ${C('bbK')}` : layout > 1 || innerWidth <= 900 ? GNAME[id] || SHORT[id] : id === 'rsi' ? 'RSI 14' : ITEMS.find(x => x.id === id).name;
 const PNAME = {liqheat:'Карта ликвидаций'};
@@ -783,7 +785,7 @@ function wireChips() {
 // ---------- indicator picker ----------
 const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 // an icon per indicator in the picker (instead of one generic icon for all)
-const ICONS = {sl:'sigmaline', dom:'dom', imb:'imb', act:'act', tape:'tape', obsum:'sigma', heat:'heat', walls:'wall', bubbles:'bubble', vol:'volbars', delta:'delta', cvd:'cvd', trades:'trades', dtint:'tint',
+const ICONS = {rg:'fan', sl:'sigmaline', dom:'dom', imb:'imb', act:'act', tape:'tape', obsum:'sigma', heat:'heat', walls:'wall', bubbles:'bubble', vol:'volbars', delta:'delta', cvd:'cvd', trades:'trades', dtint:'tint',
   liq:'liq', liqheat:'liqheat', oi:'oi', funding:'funding', longs:'longs', fp:'fp', mk:'mk', vp:'vp', poc:'poc', dpoc:'dpoc', vwap:'vwap', vwapv:'vwapv', bb:'channel', rsi:'rsi'};
 function renderInd() {
   // drawn anew with every press: the keyboard stays on what it pressed
@@ -1032,7 +1034,7 @@ export function open(kit, sym, tf = null, at = null) {
   if (loopOn) { bookOn(); return; }
   put({loopOn:true}); bookOn(); renderList();
   let tick = 0, tickAt = Date.now();
-  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadHist(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); sigmaSide(); syncFoot(); coinPx(); pool.forEach(fitChips); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
+  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadHist(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); sigmaSide(); rangeSide(); syncFoot(); coinPx(); pool.forEach(fitChips); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
   for (const p of panes) p.d ? p.connect() : p.restart();
   ui.frame();
 }
@@ -1040,6 +1042,11 @@ export function open(kit, sym, tf = null, at = null) {
 const sigmaAt = (p, t) => loadSigma().then(m => m.setOwn({at:{...m.own().at, [p.sym]:t}}));
 function sigmaSide() {
   const box = $('#bSideSl'), p = act(), h = p?.on('sl') && $('.bside').dataset.tab === 'why' ? p.sigmaHtml?.() || '' : '';
+  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+}
+// «Обычный размах»: its part of the same panel (app/range-fan.js)
+function rangeSide() {
+  const box = $('#bSideRg'), p = act(), h = p?.on('rg') && $('.bside').dataset.tab === 'why' ? p.rangeHtml?.() || '' : '';
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
 }
 // a lesson's «Проверьте сами» (learnGo in app/learn-ui.js): show indicators as if picked in the window. Resolves with what really

@@ -3144,7 +3144,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .bs-live i{width:6px;height:6px;border-radius:50%;background:var(--faint)}.bs-live[data-st=live] i{background:var(--lo)}.bs-live[data-st=off] i,.bs-live[data-st=offline] i{background:var(--up)}
 #bWork .bside[data-tab=why] .bsw{display:flex;flex-direction:column;gap:14px;max-height:none;overflow:visible}
 /* Sigma Line: «почему здесь» above «Разбор», and by a press on the line (boards SigmaLine, SigmaLinePhoneWhy) */
-#bWork .bside .bsw:empty{display:none}#bWork .bside #bSideSl{padding-bottom:14px;border-bottom:1px solid var(--line)}
+#bWork .bside .bsw:empty{display:none}#bWork .bside :is(#bSideSl,#bSideRg){padding-bottom:14px;border-bottom:1px solid var(--line)}
 .sl-pop{display:flex;flex-direction:column;gap:13px;margin-top:10px}.sl-pop>.sl-h{display:none}
 .sl-h{display:flex;align-items:center;gap:8px}.sl-h .i{width:18px;height:18px;color:var(--c-rsi)}.sl-h b{flex:1;font-size:var(--fs-15);font-weight:500}.sl-h span{font-size:var(--fs-12);color:var(--faint)}
 .sl-w{display:flex;flex-direction:column;gap:7px}.sl-w p{margin:0;font-size:var(--fs-12);line-height:1.45;color:var(--mute)}
@@ -3156,6 +3156,13 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .sl-pr i,.sl-pr u{height:9px;opacity:.42;text-decoration:none}.sl-pr i{justify-self:end;border-radius:2px 0 0 2px;background:var(--lo)}.sl-pr u{border-radius:0 2px 2px 0;background:var(--up)}
 .sl-pr.on{background:color-mix(in srgb,var(--c-rsi) 16%,transparent)}.sl-pr.on :is(i,u){opacity:1}.sl-pr.on span{color:var(--text)}
 .sl-d{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:var(--fs-12);color:var(--mute)}.sl-d b{font-weight:400;color:var(--text);text-align:right}
+.rg-w{gap:11px}.cf-n{font-size:var(--fs-12);line-height:1.4;color:var(--faint)}
+#bWork .bpop .cf-w{flex-direction:row;align-items:center;gap:12px;cursor:pointer}.cf-w span{flex:1;display:flex;flex-direction:column;gap:2px}.cf-w b{font-size:var(--fs-13);font-weight:400;color:var(--text)}.cf-w i{font-style:normal;font-size:var(--fs-12);line-height:1.4;color:var(--faint)}
+.rg-a{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}#bWork .bpop .rg-a button{height:48px;border:0;border-radius:var(--r-pill);background:var(--s3);font-size:var(--fs-15);font-weight:500;color:var(--text)}#bWork .bpop .rg-a .g{background:var(--acc);color:var(--on-acc)}
+.rg-r{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:var(--fs-12)}.rg-r span{color:var(--mute)}.rg-r b{font-weight:400;text-align:right}
+.rg-b{display:grid;grid-template-columns:92px 1fr 76px;gap:9px 10px;align-items:center;font-size:var(--fs-12);white-space:nowrap}.rg-b span{color:var(--mute)}.rg-b b{font-weight:400;text-align:right}
+.rg-b i{height:6px;border-radius:var(--r-pill);background:var(--s2);overflow:hidden}.rg-b u{display:block;height:100%;border-radius:var(--r-pill);background:var(--c-rsi)}
+.rg-b span.neg{color:var(--up)}.rg-b span.pos{color:var(--lo)}.rg-b u.neg{background:var(--up)}.rg-b u.pos{background:var(--lo)}
 .sl-no{position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;gap:10px;width:min(260px,70%);padding:12px 14px;border-radius:var(--r-m,10px);background:var(--s3);box-shadow:0 0 0 1px var(--line2);font-size:var(--fs-12);line-height:1.45;color:var(--mute)}
 .sl-no button{height:36px;border-radius:var(--r-pill);font-size:var(--fs-12)}
 .bw-h{display:flex;align-items:center;gap:8px}.bw-src{font-size:var(--fs-12);color:var(--mute)}
