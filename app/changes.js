@@ -1,6 +1,10 @@
 // «Что нового»: the newest entries, newest first; CHANGELOG[0].v is the site's version (#ver, the cache key of learn.js?v=, scripts/after-push.sh).
 // Style: CLAUDE.md (for users, official, concise). When the list grows past ~12, its oldest move to changelog.js (OLD, newest first).
 export const CHANGELOG = [
+  {v:'4.5.3', date:'29 декабря 2026', title:'История кластеров', items:[
+    'На полном графике кластеры 75 популярных монет показаны с 2024 года, на споте и фьючерсах.',
+    'История есть на всех таймфреймах, кроме 1м, и пополняется каждый день.',
+  ]},
   {v:'4.5.2', date:'29 декабря 2026', title:'Логотип на экране входа', items:[
     'Логотип на экране входа показан без плитки, как в шапке.',
   ]},
