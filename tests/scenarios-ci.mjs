@@ -1930,7 +1930,8 @@ scenario('trade-links', async () => {
   await A.click('#csig [data-postrade]'); await until(A, () => /открытая/.test(document.querySelector('#mtitle').textContent), null, 'the position opens its card, not the shared journal\'s');
   eq(await A.textContent('#modal [data-v=net]'), at(e * 1.01), 'the same result'); ok(/до тейка/.test(await A.textContent('.tpath-l')), 'the way left');
   await A.click('#tcBig'); await until(A, () => document.querySelector('#market').classList.contains('bx') && document.querySelector('#modal').classList.contains('hidden'), null, 'the big chart');
-  eq((await ls(A, 'sr_bpanes'))[0].sym, 'BTCUSDT', 'its coin'); await A.waitForTimeout(500);
+  // the class comes at once, the panes are saved when the live charts' module has loaded
+  await until(A, () => !!JSON.parse(localStorage.getItem('sr_bpanes'))?.[0], null, 'the panes are saved'); eq((await ls(A, 'sr_bpanes'))[0].sym, 'BTCUSDT', 'its coin'); await A.waitForTimeout(500);
   await A.evaluate(id => window.__sr.kit.openPos({ p: { id }, who: 'мой' }), p.id); await until(A, () => !document.querySelector('#modal').classList.contains('hidden'), null, 'the card over the chart');
   await A.keyboard.press('Escape'); eq(await A.evaluate(() => [document.querySelector('#modal').classList.contains('hidden'), document.querySelector('#market').classList.contains('bx')]), [true, true], 'Escape closes the card alone');
   await A.evaluate(() => { document.querySelector('#bCollapse').click(); }); await A.waitForTimeout(300); await A.evaluate(() => { location.hash = '#journal'; document.querySelector('.jm[data-m=mine]').click(); });
