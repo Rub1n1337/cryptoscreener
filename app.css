@@ -4367,6 +4367,8 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   /* a saved view: the page waits for its places a moment rather than showing the usual ones first (the script in <head>) */
   html.vw-wait #market>:not(.mk-head){visibility:hidden}
   #market .mk-head{position:relative;z-index:12}
+  /* the menu on top: the search keeps its place at the edge (board MarketTop), «Вид» stands before it */
+  :root:not([data-nav=rail]):not(.locked) #market .mk-head .mk-find{order:1;margin-left:0}
   .vw-pw{display:inline-flex;margin-left:auto}.vw-ed{display:flex;gap:var(--sp2);margin-left:auto}
   .vw-b{display:inline-flex;align-items:center;gap:var(--sp2);height:32px;min-height:0;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:none;box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-13);font-weight:400;color:var(--text);white-space:nowrap}
   .vw-b b{font-weight:400}.vw-b .i{width:14px;height:14px;color:var(--mute)}.vw-b .i:last-child:not(:first-child){width:12px;height:12px}
