@@ -2422,6 +2422,25 @@ scenario('views', async () => {
   // narrower than 1100 — the usual page and the phone's columns, back — the view
   await A.setViewportSize({ width: 1024, height: 768 }); await A.waitForTimeout(300); eq([(await vw(A)).act, (await vw(A)).tabs.length, (await vw(A)).heads], [false, 3, ['pB', 'label', 'score', 'hl']], 'a tablet'); await A.setViewportSize({ width: 1440, height: 900 }); await A.waitForTimeout(300); eq((await vw(A)).act, true, 'wide again');
 });
+// what a view has to fit (check of 29.12): the card from the right inside the window, its actions at the window's bottom; the price's line
+// while there is room and never under the price; the settings' frames of the bot and the events round their own words; the tiles' words at once
+scenario('views-fit', async () => {
+  const A = await tab(await context(fakeServer())), size = async (w, h) => { await A.setViewportSize({ width: w, height: h }); await A.waitForTimeout(400); }, box = s => A.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, s);
+  await size(1440, 900); await quiet(A); await vwMenu(A, '[data-pick=tab]');
+  for (const [w, h] of [[1440, 900], [1280, 640]]) {
+    await size(w, h); const L = await A.evaluate(() => [...document.querySelectorAll('#tb tr.row')].map(r => { const s = r.querySelector('.spk').getBoundingClientRect(), v = r.querySelector('.mc-px .px-v'), g = document.createRange(); g.selectNodeContents(v); return s.width > 0 && g.getBoundingClientRect().left >= s.right + 3 && r.querySelector('.mc-coin b').getBoundingClientRect().right <= s.left; }));
+    ok(L.length > 9 && L.every(Boolean), `${w}: the price's line stands between the name and the price`);
+    await click(A, '#tb tr.row:nth-child(2)'); await quiet(A); await A.waitForTimeout(400); const c = await box('#cpanel'), b = await box('#cTg');
+    eq([c[1], c[3]], [0, h], `${w}×${h}: the card is the window's height`); ok(b[3] <= h && b[3] >= h - 24, `${w}×${h}: the last button at the bottom: ${b}`);
+    const S = await A.evaluate(() => { const e = document.querySelector('#cpanel'); e.scrollTop = 1e5; const y = e.scrollTop; e.scrollTop = 0; return [Math.round(y), e.scrollHeight - e.clientHeight, getComputedStyle(e).overflowY]; }); ok(Math.abs(S[0] - S[1]) < 2 && S[2] === 'auto' && (h > 700 || S[0] > 0), `${w}×${h}: the card scrolls to its end: ${S}`); await A.keyboard.press('Escape'); await A.waitForTimeout(400);
+  }
+  await vwMenu(A, '[data-pick=std]');
+  for (const w of [1100, 1280, 1360, 1440]) {
+    await size(w, 800); await vwMenu(A, '.vw-go'); const t = await A.evaluate(() => Math.max(...[...document.querySelectorAll('#botNow *')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect().right))), f = await box('.vw-bx[data-bx=bot]'), e = await box('.vw-bx[data-bx=ev]'), n = await box('#evNext');
+    ok(t <= f[2] && Math.abs(f[2] - e[0]) < 2 && e[0] <= n[0], `${w}: the frames meet between the bot and the events: ${[t, f[2], e[0], n[0]]}`); await click(A, '#vwDone'); await quiet(A);
+  }
+  const sub = () => A.textContent('#c2s'); await vwMenu(A, '.vw-go'); const was = await sub(); await click(A, '#vwSet [data-do=tg][data-x=rad]'); await quiet(A); const now = await sub(); ok(now !== was, 'the first change: the words of a view'); await click(A, '#vwDone'); await quiet(A); eq(await sub(), now, 'and the same after «Готово»'); await vwMenu(A, '[data-pick=std]'); eq(await sub(), was, 'the usual page has its own');
+});
 // the mouse: a line of the list, a block onto another, an edge; Esc drops it where it was; the ready view with lists
 scenario('views-drag', async () => {
   const A = await tab(await context(fakeServer())); await A.setViewportSize({ width: 1440, height: 900 }); await quiet(A); const mid = async s => { const b = await A.locator(s).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2, b]; };

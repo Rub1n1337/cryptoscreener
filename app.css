@@ -4422,7 +4422,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   @media(hover:hover){.vw-l :is(.vw-lh,.vw-lr):is(button):hover{background:var(--hov)}}
 
   /* a view without the card: a coin opens it from the right over the table, as on a tablet (owner 29.12) */
-  html.nocard body.sheet #market.vw.vw:not(.bx) #cpanel.vw-off{display:flex;position:fixed;top:0;right:0;bottom:0;width:var(--card-w);height:auto;max-height:none;z-index:60;margin:0;padding:14px var(--sp6) 0;overflow:auto;overscroll-behavior:none;
+  html.nocard body.sheet #market.vw.vw:not(.bx) #cpanel.vw-off{display:flex;position:fixed;align-self:stretch;--cy:0px!important;top:0;right:0;bottom:0;width:var(--card-w);height:auto!important;max-height:none;z-index:60;margin:0;padding:14px var(--sp6) 0;overflow:auto;overscroll-behavior:none;
     border:0;border-left:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none;animation:drawerin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
   html.nocard body.sheet-out #market.vw.vw:not(.bx) #cpanel.vw-off{opacity:0;transform:translateX(24px);pointer-events:none}
   html.nocard body.sheet::after{content:"";position:fixed;inset:0;z-index:59;background:var(--veil)}
@@ -4461,8 +4461,9 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   .sel>.vw-tb{z-index:21;left:auto;right:10px;top:-14px;padding:0 var(--sp2) 0 var(--sp1);border-radius:var(--r-s);background:var(--s3o,var(--s3));box-shadow:inset 0 0 0 1px var(--line2)}.vw-tb b{font-weight:400;margin-right:var(--sp1)}.sel>.vw-tb .vw-g{height:28px}
   .sel>.vw-tb button{display:grid;place-items:center;width:26px;height:28px;min-height:0;padding:0;border:0;border-radius:var(--r-xs);background:none;box-shadow:none;font-size:var(--fs-15);font-weight:400;color:var(--mute)}.vw-tb button .i{width:14px;height:14px}.sel>.vw-tb button:disabled{opacity:.3}@media(hover:hover){.sel>.vw-tb button:hover:not(:disabled){color:var(--text)}}
   .vw-rz{position:absolute;right:-5px;top:0;bottom:0;z-index:20;width:10px;cursor:ew-resize;touch-action:none}html.vw-drag,html.vw-drag *{cursor:grabbing!important}
-  /* frames of the untouched mood row: its parts stand by their own sizes, not by twelfths */
+  /* frames of the untouched rows (the mood's, the bot's): their parts stand by their own sizes, not by twelfths */
   .vw-bx.one[data-bx=rad]{margin-right:calc(100% - 200px)}.vw-bx.one[data-bx=mood]{margin:0 452px 0 200px}.vw-bx.one[data-bx=cnt]{margin-left:calc(100% - 452px)}
+  .vw-bx.one[data-bx=bot]{margin-right:var(--evw)}.vw-bx.one[data-bx=ev]{margin-left:calc(100% - var(--evw))}   /* where the events start: fitStrip, app/market.js */
   @media(max-width:1439px){.vw-bx.one[data-bx=rad]{margin-right:calc(100% - 188px)}.vw-bx.one[data-bx=mood]{margin:0 359px 0 188px}.vw-bx.one[data-bx=cnt]{margin-left:calc(100% - 359px)}}
   .vw-bx :is(button,.vw-rz):focus-visible,.vw-set :is(button,input):focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 }

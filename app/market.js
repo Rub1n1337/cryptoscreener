@@ -432,7 +432,7 @@ function renderCards() {
 }
 // the tiles of a view (app/view.js): any sets, up to four, each with its name and what it is; the usual four are the page's own words
 const TILE = ['#c2', '#c3', '#c4', '#c5'], tileEl = TILE.map(id => $(id).closest('.card')), TILE0 = tileEl.map(c => [c.dataset.cf, c.title, c.querySelector('.t').innerHTML]);
-const tilesUsual = () => String(VW.tiles()) === String(TILE0.map(x => x[0]));
+const tilesUsual = () => VW.usual() && String(VW.tiles()) === String(TILE0.map(x => x[0]));
 function tiles() {
   const T = VW.tiles(), usual = tilesUsual();
   tileEl.forEach((c, i) => {
@@ -539,6 +539,8 @@ function fitCols(L) {
   if (!wideW() || L.length <= 4) return L.length;
   let w = $('#mtable').clientWidth - 32 - 108 - 100; const n = L.findIndex(c => (w -= cwOf(c)[1]) < 0); return n < 0 ? L.length : Math.max(4, n);
 }
+// the price's line stays while every column has its least width beside it (PXL: the line, the longest price, the cell's edges)
+const PXL = 168, lineFits = L => { const w = $('#mtable').clientWidth - 32; return w >= 640 && w >= 108 + PXL + L.reduce((a, c) => a + cwOf(c)[1], 0); };
 const shownCols = () => { const L = colsOf(tabNow()); return L.slice(0, fitCols(L)); };
 // a heading's hint (canvas Popovers): its words and the way to the dictionary, by a mouse or the keyboard's focus. A touch screen keeps
 // the title (startTips): there is no hover, and a tap sorts
@@ -565,8 +567,8 @@ function renderHead() {
   const t = tabNow(), L = shownCols(), T = $('#mtable'), own = !!ownCols(), O = $('#mtabs [data-mt=own]'); headTipHide(); headHas = headKey();
   if (own && !O) { const b = /** @type {HTMLElement} */ ($('#mtabs [data-mt]').cloneNode(true)); b.dataset.mt = 'own'; b.textContent = 'Свои'; b.title = 'Ваши столбцы'; $('#mtabs').append(b); } else if (!own) O?.remove();
   T.classList.toggle('cw', wideW() && t !== 'sig'); 
-  const c1 = L.length > 6 ? 1 : 1.2; T.style.setProperty('--cw', `minmax(108px,${c1}fr) minmax(100px,1.1fr) ` + L.map(c => `minmax(${cwOf(c)[1]}px,${cwOf(c)[0]}fr)`).join(' '));
-  T.classList.toggle('nosp', T.classList.contains('cw') && (T.clientWidth - 32) * 1.1 / L.reduce((a, c) => a + cwOf(c)[0], c1 + 1.1) < 160);
+  const c1 = L.length > 6 ? 1 : 1.2, line = lineFits(L); T.style.setProperty('--cw', `minmax(108px,${c1}fr) minmax(${line ? PXL : 100}px,1.1fr) ` + L.map(c => `minmax(${cwOf(c)[1]}px,${cwOf(c)[0]}fr)`).join(' '));
+  T.classList.toggle('nosp', T.classList.contains('cw') && !line);
   $('#mhead').innerHTML = '<th data-s="fav" title="Избранное — всегда наверху" aria-label="Избранное">★</th><th data-s="sym">Монета</th><th data-s="price" class="num">Цена</th>'
     + L.map(c => `<th data-s="${c}" class="mc-${c}${COLS[c].num ? ' num' : ''}"${hovers.matches ? '' : ` title="${COLS[c].t}"`}>${headOf(c)}${F.COL_OF[c] ? `<button class="fl-i" tabindex="-1" aria-label="Условие: ${headOf(c)}" title="Условие по этой колонке"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>` : ''}</th>`).join('');
   $('#mhead').querySelectorAll('th').forEach(th => { th.tabIndex = 0; });
@@ -1433,9 +1435,11 @@ function renderEvents() {
 }
 // the bot's line and the events stay one line (canvas 07.12): «последняя сделка» goes when the line has no room for it
 function fitStrip() {
-  const s = $('#mkStrip'), l = s.querySelector('.bn-last'); if (!l || isPhone()) return;
+  const s = $('#mkStrip'), l = s.querySelector('.bn-last'); if (isPhone()) return;
   const b = $('#botNow'), over = () => s.scrollWidth > s.clientWidth + 1 || (b && b.scrollWidth > b.clientWidth + 1);
-  l.style.display = ''; if (over()) l.style.display = 'none';
+  if (l) { l.style.display = ''; if (over()) l.style.display = 'none'; }
+  // the settings' frames of the two meet where the events really start (app.css, .vw-bx.one)
+  if (VW.editing()) $('#market').style.setProperty('--evw', Math.round($('#market').getBoundingClientRect().right - s.querySelector('.mk-ev').getBoundingClientRect().left + 12) + 'px');
 }
 const marketInView = () => hooks.page() === 'market' && !document.hidden;
 // «Мой бот» → Telegram: the card's button, the phone's «События» and «Ещё»

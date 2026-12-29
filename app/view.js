@@ -66,6 +66,8 @@ const btnsOf = (v, own) => [...v.btn.filter(id => F.setInfo(id)), ...own.filter(
 export const buttons = own => wide() ? btnsOf(cur(), own) : null;
 /** the sets of the tiles */
 export const tiles = () => wide() ? cur().num.filter(id => F.setInfo(id)).slice(0, 4) : std().num;
+/** the page as it is without a view: the tiles keep their usual words; the first change in the settings gives them the view's */
+export const usual = () => !on() || edit && key(D) === key(std());
 export const shows = id => !on() || cur().b.some(x => x[0] === id);
 
 // ---------- rows ----------
@@ -112,7 +114,7 @@ function apply() {
       e.dataset.w = String(x.w); e.classList.toggle('vw-end', i === L.length - 1); e.classList.toggle('vw-2', x.w > 7);
       if (x.id === 'cnt') e.style.setProperty('--vn', String(x.w > 6 ? 4 : x.w > 3 ? 2 : 1));
       if (x.id === 'card') { const c = mk('vw-c' + s75); c.style.gridArea = area; m.append(c); }   // where the card's place starts, whatever the scroll (fitCard, app/market.js)
-      if (edit) { const f = boxOf(x, area, one === '#cards', i === L.length - 1); if (s75) f.classList.add('vw-75'); m.append(f); }
+      if (edit) { const f = boxOf(x, area, !!one, i === L.length - 1); if (s75) f.classList.add('vw-75'); m.append(f); }
     });
   });
   for (const s of ['#cards', '#mkStrip', '#market>.grid', '#intro']) $(s).inert = act && edit;
