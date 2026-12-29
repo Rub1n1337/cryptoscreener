@@ -2439,6 +2439,10 @@ scenario('views-fit', async () => {
     await size(w, 800); await vwMenu(A, '.vw-go'); const t = await A.evaluate(() => Math.max(...[...document.querySelectorAll('#botNow *')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect().right))), f = await box('.vw-bx[data-bx=bot]'), e = await box('.vw-bx[data-bx=ev]'), n = await box('#evNext');
     ok(t <= f[2] && Math.abs(f[2] - e[0]) < 2 && e[0] <= n[0], `${w}: the frames meet between the bot and the events: ${[t, f[2], e[0], n[0]]}`); await click(A, '#vwDone'); await quiet(A);
   }
+  // a card scrolled before — from the right, then the page's own — starts from its top in the settings, where it can't be scrolled
+  const down = () => A.evaluate(() => { const e = document.querySelector('#cpanel'); e.scrollTop = 1e5; return e.scrollTop; }), top = () => A.evaluate(() => { const e = document.querySelector('#cpanel'); return [e.scrollTop, document.querySelector('#ctitle').getBoundingClientRect().top >= e.getBoundingClientRect().top]; });
+  await size(1280, 640); await vwMenu(A, '[data-pick=tab]'); await click(A, '#tb tr.row:nth-child(2)'); await quiet(A); ok(await down() > 0, 'the drawer scrolled'); await A.keyboard.press('Escape'); await A.waitForTimeout(400); await vwMenu(A, '[data-pick=std]'); await vwMenu(A, '.vw-go'); eq(await top(), [0, true], 'the drawer\'s scroll is gone'); await click(A, '#vwDone'); await quiet(A);
+  ok(await down() > 0, 'the page\'s card scrolled'); await vwMenu(A, '.vw-go'); eq(await top(), [0, true], 'the card from its top'); await click(A, '#vwDone'); await quiet(A); await size(1440, 800);
   const sub = () => A.textContent('#c2s'); await vwMenu(A, '.vw-go'); const was = await sub(); await click(A, '#vwSet [data-do=tg][data-x=rad]'); await quiet(A); const now = await sub(); ok(now !== was, 'the first change: the words of a view'); await click(A, '#vwDone'); await quiet(A); eq(await sub(), now, 'and the same after «Готово»'); await vwMenu(A, '[data-pick=std]'); eq(await sub(), was, 'the usual page has its own');
 });
 // the mouse: a line of the list, a block onto another, an edge; Esc drops it where it was; the ready view with lists

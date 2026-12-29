@@ -170,7 +170,8 @@ export const setsChanged = () => { if (H.rows && on() && !edit) apply(); };
 function editOn() {
   if (narrow.matches) return;
   const id = now(); D = cp(viewOf(id).v); nm = ownOf(id)?.n || ''; hist = []; tab = 'b'; sel = 'tbl'; addp = ''; late = false; touched = false; seen = [...H.cols()]; edit = true;
-  scrollTo({top:0, behavior:'instant'}); show(); $('#vwSet').focus({preventScroll:true});
+  scrollTo({top:0, behavior:'instant'}); show(); for (const id of ['tbl', 'card']) $(EL[id]).scrollTop = 0;   // scrolled before, they could not be scrolled back: inert
+  $('#vwSet').focus({preventScroll:true});
 }
 function done() {
   const id = now(), v = cp(D); if (!touched) v.cols = cp(viewOf(id).v.cols);
