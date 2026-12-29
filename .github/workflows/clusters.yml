@@ -30,3 +30,4 @@ jobs:
           MAX_GB: '7'
           RUN_MB: '60'
           PAR: '6'
+          REBUILD: '1'   # the first load, taken again with the check of holes

@@ -1,10 +1,10 @@
 // Builds the stored trade clusters (app/fp-history.js) of a few coins: whole days from Binance's archive of trades
 // (data.binance.vision, checked by its SHA-256), the hours after it from our collector (/fp, a day back) — the same trades, so the two
-// agree. env: COINS (BTCUSDT,ETHUSDT), FROM (the first month, 2026-10), R2_* (scripts/r2.mjs), OUT=<folder> writes there instead of R2.
+// agree. env: COINS (BTCUSDT,ETHUSDT), FROM (the first month, 2026-10), REBUILD=1 (all of it anew), R2_* (scripts/r2.mjs), OUT=<folder> writes there instead of R2.
 // Nothing here may cost money (owner 29.12.2026): the bucket is free up to 10 GB, so the job counts all that is stored first and
 // writes nothing past MAX_GB, and one run adds no more than RUN_MB.
 import { createHash } from 'node:crypto';
-import { createInflateRaw } from 'node:zlib';
+import { createInflateRaw, inflateRawSync } from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as R2 from './r2.mjs';
@@ -34,18 +34,28 @@ async function archive(mkt, sym, t, f) {
     return true;
   } catch (e) { if (a >= 3) throw new Error(`${name}: ${e.message}`); await new Promise(r => setTimeout(r, 2000 * (a + 1))); }
 }
+// the 5-minute candles of a day the archive has no trades for, or a part of them: its own candles have more turnover. (27.10.2026, 00:00–00:30:
+// the futures' trades of every coin are missing.) A trade on the edge of two candles may count in the next one: a candle is judged with its neighbours
+async function holes(mkt, sym, t, bars) {
+  const name = `${sym}-5m-${dayOf(t)}`, r = await fetch(`https://data.binance.vision/data/${mkt === 'fut' ? 'futures/um' : 'spot'}/daily/klines/${sym}/5m/${name}.zip`, { signal: AbortSignal.timeout(60000) });
+  if (!r.ok) { warn.push(`${mkt} ${sym} ${dayOf(t)}: not compared with the candles (HTTP ${r.status})`); return []; }
+  const zip = Buffer.from(await r.arrayBuffer()), K = inflateRawSync(zip.subarray(30 + zip.readUInt16LE(26) + zip.readUInt16LE(28))).toString('latin1').split('\n').map(s => s.split(',')).filter(c => +c[0] > 0).map(c => [+c[0] > 1e14 ? +c[0] / 1000 : +c[0], +c[7]]);
+  const mine = K.map(([x]) => { let a = 0; for (const [b, s] of bars.get(x)?.values() || []) a += b + s; return a; });
+  return K.filter(([, q], i) => { if (!(q > 0) || mine[i] > q * 0.9) return false; let a = 0, b = 0; for (let j = Math.max(0, i - 1); j <= Math.min(K.length - 1, i + 1); j++) { a += mine[j]; b += K[j][1]; } return a < b * 0.95; }).map(k => k[0]);
+}
 const binOf = (M, t, k, b, s) => { let col = M.get(t); if (!col) M.set(t, col = new Map()); const c = col.get(k); if (c) { c[0] += b; c[1] += s; } else col.set(k, [b, s]); };
 
 async function month(mkt, sym, m, was) {
   const t0 = monthStart(m), end = monthStart(nextMonth(m)), today = Math.floor(Date.now() / DAY) * DAY, M = { '5m': new Map(), '1h': new Map() };
-  let base = 0, arch = t0, last = t0;
+  let base = 0, arch = t0, last = t0, hole = [];
   if (was && was[3] >= end) return { last: end, arch: end };   // finished
   if (was && was[2] > t0) for (const tf of Object.keys(TF)) {   // what is stored stays: the archive's days, and the collector's hours until the archive has their day
-    const f = unpack(await ungz(await store.get(fileKey(mkt, sym, tf, m)))); base = f.head.base; arch = Math.max(t0, was[3]); last = was[2]; for (const [t, col] of f.bars) M[tf].set(t, col);
+    const f = unpack(await ungz(await store.get(fileKey(mkt, sym, tf, m)))); base = f.head.base; hole = f.head.hole || []; arch = Math.max(t0, was[3]); last = was[2]; for (const [t, col] of f.bars) M[tf].set(t, col);
   }
   for (; arch < Math.min(end, today); arch += DAY) {
     let first = true; const got = await archive(mkt, sym, arch, (T, p, q, sell) => { if (first) { first = false; for (const x of Object.values(M)) for (const t of x.keys()) if (t >= arch && t < arch + DAY) x.delete(t); } base ||= niceBin(p); const k = Math.floor(p / base + 1e-9), $ = p * q; for (const tf of Object.keys(TF)) binOf(M[tf], Math.floor(T / TF[tf]) * TF[tf], k, sell ? 0 : $, sell ? $ : 0); });
     if (!got) break;
+    const h = await holes(mkt, sym, arch, M['5m']); if (h.length) { hole = [...new Set([...hole, ...h])]; warn.push(`${mkt} ${sym}: the archive lacks trades, ${h.length} candles from ${new Date(h[0]).toISOString().slice(0, 16)}`); }
   }
   if (!base) return null;
   // after the archive: the collector's whole hours, when they follow on without a hole
@@ -58,7 +68,7 @@ async function month(mkt, sym, m, was) {
     } else warn.push(`${mkt} ${sym}: the collector starts at ${r.bars?.length ? new Date(r.bars[0][0]).toISOString().slice(0, 16) : '—'}, the stored part ends ${new Date(last).toISOString().slice(0, 16)}`);
   } catch (e) { warn.push(`${mkt} ${sym}: collector ${e.message}`); }
   for (const tf of Object.keys(TF)) {
-    const body = await gz(pack({ mkt, sym, tf, m, base, last }, [...M[tf]].sort((a, b) => a[0] - b[0])));
+    const body = await gz(pack({ mkt, sym, tf, m, base, last, ...(hole.length && { hole }) }, [...M[tf]].sort((a, b) => a[0] - b[0])));
     if (used.bytes + bytes + body.length > MAX) throw new Error(`stopped: the bucket would pass ${MAX / 1e9} GB`);
     if (bytes + body.length > RUN) throw new Error(`stopped: this run would write more than ${RUN / 1e6} MB`);
     await store.put(fileKey(mkt, sym, tf, m), body, 'application/gzip', last >= end ? 'public, max-age=86400' : 'no-cache'); bytes += body.length; files++;
@@ -67,7 +77,7 @@ async function month(mkt, sym, m, was) {
 }
 
 const used = await store.used(); console.log(`stored now: ${(used.bytes / 1e9).toFixed(2)} GB in ${used.files} files; the limit ${MAX / 1e9} GB`);
-const old = await store.get(INDEX), I = old ? JSON.parse(new TextDecoder().decode(old)) : { v: VER, s: {} };
+const old = await store.get(INDEX), I = old && !process.env.REBUILD ? JSON.parse(new TextDecoder().decode(old)) : { v: VER, s: {} };
 const save = async () => { I.updated = new Date().toISOString(); await store.put(INDEX, new TextEncoder().encode(JSON.stringify(I)), 'application/json', 'no-cache'); };
 const jobs = COINS.flatMap(sym => MARKETS.map(mkt => [sym, mkt])), errs = [];
 await Promise.all(Array.from({ length: +process.env.PAR || 3 }, async () => {

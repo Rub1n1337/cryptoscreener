@@ -289,7 +289,7 @@ class Live {
   wantOld(G) {
     const tf = TFMS[this.tf], d = this.d, key = this.key(), {sym, mkt} = this; if (tf < 3e5) return;   // stored by 5 minutes
     if (this.fpOld?.key !== key) {
-      const O = this.fpOld = {key, S:null, m:new Map(), cols:new Map(), memo:new Map(), step:0};
+      const O = this.fpOld = {key, S:null, m:new Map(), cols:new Map(), hole:new Map(), memo:new Map(), step:0};
       FP.has(sym, mkt).then(S => { if (this.fpOld === O) { O.S = S; this.dirty = true; } }); return;
     }
     const O = this.fpOld; if (!O.S || !d) return;
@@ -303,6 +303,7 @@ class Live {
           let to = L.find(x => x[0] === f.head.base); if (!to) L.push(to = [f.head.base, new Map()]);
           for (const [k, [b, s]] of col) { const c = to[1].get(k); if (c) { c[0] += b; c[1] += s; } else to[1].set(k, [b, s]); }
         }
+        for (const t of f.head.hole || []) O.hole.set(barOf(t, tf), (O.hole.get(barOf(t, tf)) || 0) + 3e5);
         O.m.set(m, 'ok'); O.memo.clear(); if (this.fpOld === O) this.dirty = true;
       }, () => { O.m.set(m, Date.now()); });
     }
@@ -312,7 +313,7 @@ class Live {
     const O = this.fpOld, S = O?.key === this.key() && O.S, tf = TFMS[this.tf], end = bar + tf; if (!S || bar >= S.last || bar < Date.parse(S.m0)) return null;
     if (O.step !== step) { O.step = step; O.memo.clear(); }
     if (O.memo.has(bar)) return O.memo.get(bar);
-    if (FP.months(S, bar, end).some(m => O.m.get(m) !== 'ok')) return null;
+    if (FP.months(S, bar, end).some(m => O.m.get(m) !== 'ok') || O.hole.get(bar) > tf * 0.05) return null;   // the archive lacks a noticeable part of the candle: not drawn as a whole one
     const out = new Map(); for (const [base, col] of O.cols.get(bar) || []) FP.addBins(out, col, base, step);
     if (end <= S.last) { O.memo.set(bar, out); return out; }
     const H = this.fpHist, R = this.rows?.fp; if (!H || R?.key !== this.key() || H.from > S.last) return null;   // hours between the two are missing: a part of a candle is not drawn

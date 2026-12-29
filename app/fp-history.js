@@ -21,7 +21,8 @@ export function addBins(out, col, from, to) {
   return out;
 }
 
-// ---------- the file: gzip of a JSON line {v, mkt, sym, tf, m, base, n, last} and varints — for every bar its number from the month's
+// ---------- the file: gzip of a JSON line {v, mkt, sym, tf, m, base, n, last, hole: the 5-minute
+// candles Binance's archive lacks trades of} and varints — for every bar its number from the month's
 // start (as a step from the bar before), the first bin (the same), how many bins, then the buys and the sells: four digits and a power of ten
 const four = v => { v = Math.round(v); let e = 0; while (v > 9999) { v = Math.round(v / 10); e++; } return v * 8 + e; };
 export function pack(head, bars) {
