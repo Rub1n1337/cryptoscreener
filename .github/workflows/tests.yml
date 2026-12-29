@@ -63,6 +63,9 @@ jobs:
       - name: The paper trend bot against its backtest
         if: always()
         run: node tests/trend-live.test.mjs
+      - name: The backtest recounted, no look-ahead, the bot against the backtest
+        if: always()
+        run: node tests/backtest-audit-ci.mjs
   # The browser checks, one job each so they run side by side; each sets up only the engine it needs
   # (.github/actions/playwright: Node, Playwright 1.47.2 with its browser cached, the server on 8000)
   math:
