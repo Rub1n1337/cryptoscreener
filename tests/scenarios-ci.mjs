@@ -599,6 +599,34 @@ scenario('mark-price', async () => {
   await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); p.mkt = 'spot'; await p.restart(); }); eq(await at(100.5), [], 'none on spot');
   await A.reload(); await open(); await fut(); eq((await at(100.5)).length, 1, 'kept over a reload'); await click(A, '#bLookBtn'); await click(A, '#bPop [data-mark=mark]'); eq(await at(100.5), [], 'switched off');
 });
+// the stored clusters (owner 29.12, a trial): the months on the screen and no others, put together with the server's day at the hour the
+// stored part ends in; another step of the bins keeps the dollars; no index — the server's day alone, as before
+scenario('fp-history', async () => {
+  const H = 36e5, now = Math.floor(Date.now() / H) * H, end = now - 6 * H, FP = await import('../app/fp-history.js'), files = [], ctx = await context(fakeServer(), { sr_bind: ['fp', 'vol'], sr_bvol: true, sr_v4mv: true }); let on = true;
+  const mon = t => new Date(t).toISOString().slice(0, 7), first = mon(now - 70 * 864e5);
+  await ctx.route(/history\.sigmaradar\.app\/fp1\//, async r => {
+    const p = new URL(r.request().url()).pathname; if (!on) return r.fulfill({ status: 404, body: '' });
+    if (/index\.json$/.test(p)) return json(r, { v: 1, s: { BTCUSDT: { spot: [first, mon(end - 1), end, end] } } });
+    files.push(p); const [, , mkt, sym, tf, file] = p.split('/'), m = file.slice(0, 7), ms = FP.TF[tf], bars = [];
+    for (let t = Date.parse(m); t < end && mon(t) === m; t += ms) bars.push([t, new Map([[4000, [3 * ms / 3e5, ms / 3e5]], [4001, [0, 2 * ms / 3e5]]])]);
+    return r.fulfill({ body: Buffer.from(await FP.gz(FP.pack({ mkt, sym, tf, m, base: 0.025, last: Math.min(end, Date.UTC(+m.slice(0, 4), +m.slice(5), 1)) }, bars))) });
+  });
+  // the server: a day by the minute, $10 bought and $1 sold in each
+  await ctx.route(/railway\.app\/(symbols|fp)/, r => { const from = +new URL(r.request().url()).searchParams.get('since') || 0; return json(r, /symbols/.test(r.request().url()) ? { symbols: ['BTCUSDT'], futures: [] } : { base: 0.05, bars: Array.from({ length: 1440 }, (_, i) => [now - (1440 - i) * 6e4 + 6e4, 2000, [10], [1]]).filter(b => b[0] >= from) }); });
+  await ctx.route(/binance\.(vision|com)\/api\/v3\/klines/, r => { const q = new URL(r.request().url()).searchParams, ms = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': H, '4h': 4 * H, '1d': 24 * H }[q.get('interval')], n = +q.get('limit') || 500, to = Math.floor((+q.get('endTime') || Date.now()) / ms) * ms; return json(r, Array.from({ length: n }, (_, i) => { const t = to - (n - 1 - i) * ms; return [t, '100', '100.4', '99.8', String(100 + i % 2 * 0.1), '10', t + ms - 1, '1000', 5, '5', '500', '0']; })); });
+  const A = await tab(ctx), open = async () => { await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await click(A, '#cExp'); await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); };
+  // a candle's sums at a step: [buys, sells], by how many hours ago it opened
+  const sum = (ago, step = 0.05) => A.evaluate(async ([t, step]) => { const p = (await import('/app/chart-pane.js')).act(); let b = 0, s = 0; for (const c of p.fpBar(t, step).values()) { b += c[0]; s += c[1]; } return [Math.round(b), Math.round(s)]; }, [ago, step]);
+  const show = (tf, endOff, span) => A.evaluate(async ([tf, endOff, span]) => { const p = (await import('/app/chart-pane.js')).act(); if (p.tf !== tf) { p.tf = tf; await p.restart(); } p.setView({ span, endOff }); }, [tf, endOff, span]), ok1 = () => until(A, async () => { const p = (await import('/app/chart-pane.js')).act(), m = p.fpOld?.m; return p.fpHist && m?.size && [...m.values()].every(x => x === 'ok'); }, null, 'the stored months');
+  await open(); await show('1h', 0, 40); await ok1(); const want = [mon(now - 39 * H), mon(end - 1)].filter((x, i, a) => a.indexOf(x) === i);
+  eq(files.map(p => p.split('/').slice(4).join('/')).sort(), want.map(m => '1h/' + m + '.bin.gz').sort(), 'the months on the screen, no others');
+  eq(await sum(now - 30 * H), [36, 36], 'an hour of the stored part'); eq(await sum(now - 30 * H, 0.07), [36, 36], 'bins of another step: the same dollars'); eq(await sum(now - 3 * H), [600, 60], 'an hour of the server\'s day');
+  // a candle the stored part ends in: its stored hours and the server's minutes after them
+  await show('4h', 0, 20); await ok1(); const b4 = Math.floor((end - 1) / (4 * H)) * 4 * H, k = Math.min(4, (end - b4) / H), to = Math.min(b4 + 4 * H, now); eq((await sum(b4))[0], k * 36 + Math.max(0, to - end) / 6e4 * 10, 'the candle at the joint');
+  files.length = 0; await show('15m', 0, 60); await ok1(); eq(files.every(p => /\/5m\//.test(p)) && files.length > 0, true, 'under an hour — by 5 minutes: ' + files); eq(await sum(now - 30 * H), [9, 9], '15 minutes');
+  on = false; await A.evaluate(async () => { const d = await new Promise(r => { const q = indexedDB.open('sigma-history'); q.onsuccess = () => r(q.result); }); const x = d.transaction(['data', 'meta'], 'readwrite'); x.objectStore('data').clear(); x.objectStore('meta').clear(); d.close(); });
+  await A.reload(); await open(); await show('1h', 0, 40); await until(A, async () => !!(await import('/app/chart-pane.js')).act().fpHist, null, 'the server\'s day'); await A.waitForTimeout(500); eq([await sum(now - 30 * H), await sum(now - 3 * H)], [[0, 0], [600, 60]], 'no stored part: the day alone');
+});
 // more than two lower panes (owner 28.12, the mock-up's variant A): the last three opened are open, two on a phone, the rest are lines;
 // a caption folds and opens, the buttons move and take off, a held caption is dragged; all of it is kept over a reload
 for (const phone of [false, true]) scenario('low-panes' + (phone ? '-phone' : ''), async () => {

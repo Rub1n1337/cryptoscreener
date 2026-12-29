@@ -1,0 +1,32 @@
+# A trial (docs/CHART-POLISH.md «Длинная история кластеров», owner 29.12.2026: three coins, three months): stored trade clusters into the
+# bucket of history.yml, under fp1/. Runs on a push of the job to this branch, again by «Re-run»; no schedule until the trial is accepted.
+# It must cost nothing: the job counts the bucket first and writes nothing past MAX_GB (10 GB are free), no more than RUN_MB a run.
+name: Clusters (trial)
+on:
+  push:
+    branches: ['claude/chart-polish-45a134']
+    paths: ['scripts/clusters-job.mjs', 'scripts/r2.mjs', '.github/workflows/clusters.yml']
+permissions:
+  contents: read
+concurrency:
+  group: clusters
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/clusters-job.mjs
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          COINS: BTCUSDT,ETHUSDT,SOLUSDT
+          FROM: '2026-10'
+          MAX_GB: '7'
+          RUN_MB: '60'
+          PAR: '6'

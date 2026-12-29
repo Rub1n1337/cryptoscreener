@@ -3,6 +3,7 @@
 // markers, liquidations. Loaded by loadLive() in app/chart-pane.js with the first indicator that needs it; install() puts these
 // methods on Pane. Nothing runs at load.
 import * as M from '../supabase/functions/_shared/math.js';
+import * as FP from './fp-history.js';
 import {glide, axPx, isPhone} from './core.js';
 import {K, C, act, panes, labels, loopOn, clamp, fl, fmtUsd, fmtQty, niceNum, niceStep, rest, TFMS, TFL, BOOK_STEPS, DOM_STEPS, QUIET_SHOW, STATE_SHORT,
   WS, WSF_PUB, WSF_MKT, setActive, openPop, head} from './chart-pane.js';
@@ -21,6 +22,8 @@ async function srv(path) {
   const base = srvUrl(); if (!base) return null;
   try { const r = await fetch(base + path, {signal:AbortSignal.timeout(8000)}); return r.ok ? await r.json() : null; } catch { return null; }
 }
+// the chart's candle a moment belongs to: weeks begin on Monday, the epoch's on Thursday
+const barOf = (t, tf) => { const o = tf === 6048e5 ? 3456e5 : 0; return fl((t - o) / tf) * tf + o; };
 // the server follows the top spot coins and the top futures separately: ask per market
 async function srvHas(sym, mkt = 'spot') {
   if (!srvUrl()) return false;
@@ -273,16 +276,53 @@ class Live {
     const tf = TFMS[this.tf], r = await this.srvRows('fp', `/fp?symbol=${this.sym}${this.sq()}`);
     if (!r) return;
     // the server keeps a day: the candle its history begins in has only a part of its trades, and is left out
-    const hist = new Map(), t0 = r.bars.length ? r.bars[0][0] : 0, cut = t0 - Math.floor(t0 / tf) * tf > 0 ? Math.floor(t0 / tf) * tf : -1;
+    const hist = new Map(), t0 = r.bars.length ? r.bars[0][0] : 0, cut = t0 > barOf(t0, tf) ? barOf(t0, tf) : -1;
     for (const [t, k0, buy, sell] of r.bars) {
-      if (Math.floor(t / tf) * tf === cut) continue;
-      const bar = Math.floor(t / tf) * tf; let col = hist.get(bar); if (!col) hist.set(bar, col = new Map());
+      const bar = barOf(t, tf); if (bar === cut) continue;
+      let col = hist.get(bar); if (!col) hist.set(bar, col = new Map());
       buy.forEach((b, i) => { const s = sell[i]; if (!b && !s) return; const c = col.get(k0 + i) || [0, 0]; c[0] += b; c[1] += s; col.set(k0 + i, c); });
     }
-    this.fpHist = {base:r.base, cols:hist, upTo:r.bars.length ? r.bars[r.bars.length - 1][0] + 6e4 : 0}; this.dirty = true;
+    this.fpHist = {base:r.base, cols:hist, from:t0, upTo:r.bars.length ? r.bars[r.bars.length - 1][0] + 6e4 : 0}; this.dirty = true;
   }
-  // one candle's clusters at a given row step: Map row -> [buy $, sell $]; server history first, live trades for the rest
+  // before the server's day: the stored clusters (app/fp-history.js), a month at a time and only the months on the screen, folded into
+  // this chart's candles. fpOld: {key, S: what is stored or null, m: month -> 'load' | 'ok' | when it failed, cols: candle -> [[bin, Map], …]}
+  wantOld(G) {
+    const tf = TFMS[this.tf], d = this.d, key = this.key(), {sym, mkt} = this; if (tf < 3e5) return;   // stored by 5 minutes
+    if (this.fpOld?.key !== key) {
+      const O = this.fpOld = {key, S:null, m:new Map(), cols:new Map(), memo:new Map(), step:0};
+      FP.has(sym, mkt).then(S => { if (this.fpOld === O) { O.S = S; this.dirty = true; } }); return;
+    }
+    const O = this.fpOld; if (!O.S || !d) return;
+    for (const m of FP.months(O.S, d.t[G.s], d.t[G.e] + tf)) {
+      const st = O.m.get(m); if (st === 'ok' || st === 'load' || st && Date.now() - st < 6e4) continue;
+      if ([...O.m.values()].filter(x => x === 'load').length >= 4) break;
+      O.m.set(m, 'load');
+      FP.month(sym, mkt, tf < 36e5 ? '5m' : '1h', m, O.S).then(f => {
+        for (const [t, col] of f.bars) {
+          const bar = barOf(t, tf), L = O.cols.get(bar) || []; if (!L.length) O.cols.set(bar, L);
+          let to = L.find(x => x[0] === f.head.base); if (!to) L.push(to = [f.head.base, new Map()]);
+          for (const [k, [b, s]] of col) { const c = to[1].get(k); if (c) { c[0] += b; c[1] += s; } else to[1].set(k, [b, s]); }
+        }
+        O.m.set(m, 'ok'); O.memo.clear(); if (this.fpOld === O) this.dirty = true;
+      }, () => { O.m.set(m, Date.now()); });
+    }
+  }
+  // a candle from the stored part; the one the stored part ends in goes on with the server's minutes. null — not stored, or a piece of it is not here
+  oldBar(bar, step) {
+    const O = this.fpOld, S = O?.key === this.key() && O.S, tf = TFMS[this.tf], end = bar + tf; if (!S || bar >= S.last || bar < Date.parse(S.m0)) return null;
+    if (O.step !== step) { O.step = step; O.memo.clear(); }
+    if (O.memo.has(bar)) return O.memo.get(bar);
+    if (FP.months(S, bar, end).some(m => O.m.get(m) !== 'ok')) return null;
+    const out = new Map(); for (const [base, col] of O.cols.get(bar) || []) FP.addBins(out, col, base, step);
+    if (end <= S.last) { O.memo.set(bar, out); return out; }
+    const H = this.fpHist, R = this.rows?.fp; if (!H || R?.key !== this.key() || H.from > S.last) return null;   // hours between the two are missing: a part of a candle is not drawn
+    for (const [t, k0, buy, sell] of R.m.values()) if (t >= S.last && t < end) FP.addBins(out, new Map(buy.map((b, i) => [k0 + i, [b, sell[i]]])), R.base, step);
+    if (this.fpMin) for (const [t, col] of this.fpMin) if (t >= H.upTo && t >= bar && t < end) FP.addBins(out, col, this.base, step);
+    return out;
+  }
+  // one candle's clusters at a given row step: Map row -> [buy $, sell $]; stored history, then the server's, live trades for the rest
   fpBar(bar, step) {
+    const old = this.fpHist?.cols.has(bar) ? null : this.oldBar(bar, step); if (old) return old;
     const out = new Map(), addCol = (col, base) => { for (const [k, [b, s]] of col) { const kk = fl(k * base / step), a = out.get(kk) || [0, 0]; a[0] += b; a[1] += s; out.set(kk, a); } };
     const H = this.fpHist, h = H?.cols.get(bar), live = this.fpLive?.get(bar), tf = TFMS[this.tf];
     if (h) {   // the server sends its minutes once a minute: the live trades after its last minute keep the forming candle current
@@ -301,7 +341,7 @@ class Live {
     openPop({left:x, bottom:y, top:y}, head(`Свеча ${K.dt(d.t[i])} · ${TFL[this.tf]}`)
       + `<div class="fps"><span>покупки по рынку<b class="pos">$${fmtUsd(B)}</b></span><span>продажи по рынку<b class="neg">$${fmtUsd(S)}</b></span><span>дельта<b class="${B - S >= 0 ? 'pos' : 'neg'}">${B - S >= 0 ? '+' : ''}${fmtUsd(B - S)} (${((B - S) / ((B + S) || 1) * 100).toFixed(0)}%)</b></span><span>POC<b>${K.fp(poc[0] * step)} – ${K.fp((poc[0] + 1) * step)}</b></span></div>`
       + `<div class="fpr fph"><span>крупнейшие уровни</span><span>продажи</span><span>покупки</span><span>дельта</span></div>${[...top].sort((a, b) => b[0] - a[0]).map(row).join('')}`
-      + `<p class="phint">Шаг строк $${niceNum(step)}. ${this.fpHist?.cols.has(d.t[i]) ? 'История — с нашего сервера.' : 'Только сделки с момента открытия графика.'}</p>`, 'fpp');
+      + `<p class="phint">Шаг строк $${niceNum(step)}. ${this.fpHist?.cols.has(d.t[i]) ? 'История — с нашего сервера.' : this.oldBar(d.t[i], step) ? 'История — из архива сделок Binance.' : 'Только сделки с момента открытия графика.'}</p>`, 'fpp');
   }
   // the cluster row step: the average visible candle range / 10 (like ZeroSynapse), or the fixed step from the settings
   fpStepFor(G) {
@@ -313,6 +353,7 @@ class Live {
   // like ZeroSynapse's markers: circles on the in-candle levels that stand out — big buys / sells, one side outweighing the other, or total volume;
   // the threshold is the top N% of the visible levels, so it adapts to the coin and the zoom
   drawMarkers(g, G) {
+    this.wantOld(G);
     const d = this.d, PC = K.PC, step = this.fpStepFor(G), mode = C('mkMode'), pts = [];
     for (let i = G.s; i <= G.e; i++) for (const [k, [b, s]] of this.fpBar(d.t[i], step)) {
       if (mode === 0) { if (b) pts.push({i, k, v:b, buy:true}); if (s) pts.push({i, k, v:s, buy:false}); }
@@ -347,6 +388,7 @@ class Live {
     const rowPx = Math.abs(G.Y(pMid) - G.Y(pMid + step)), wide = G.bw >= 56 && rowPx >= 11; this.fpStepNow = step;
     const hint = t => { if (!labels) return; g.font = '10.5px system-ui'; g.fillStyle = PC.mute; g.textBaseline = 'middle'; g.fillText(t, G.padL + 6, G.pH - 10); };
     if (G.bw < 6) { hint('футпринт: приблизьте график — свечи слишком узкие'); return; }
+    this.wantOld(G);
     g.save(); g.beginPath(); g.rect(G.padL, G.T0, G.W - G.padL - G.padR, G.pH - G.T0); g.clip();
     g.font = '600 10px system-ui'; g.textBaseline = 'middle';
     for (let i = G.s; i <= G.e; i++) {
