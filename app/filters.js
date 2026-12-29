@@ -354,7 +354,7 @@ export function start(h) {
   p.onchange = ev => { if (ev.target.dataset.v) typed(ev.target, true); };
   p.onkeydown = ev => {
     const t = ev.target;
-    if (ev.key === 'Enter' && t.dataset.v) { ev.preventDefault(); typed(t, true); return H.close(true); }
+    if (ev.key === 'Enter' && t.matches('input[data-v]')) { ev.preventDefault(); typed(t, true); return H.close(true); }
     if (ev.key === 'Enter' && t.id === 'fFind') { ev.preventDefault(); return $('#fList [data-add]')?.click(); }
     const dir = t.dataset.hd && {ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1}[ev.key]; if (!dir) return;
     ev.preventDefault(); const c = C[ed], s = scale(c.k), k = t.dataset.hd, x = X[c.k]; let v = s.at(Math.max(0, Math.min(1, s.to(c[k]) + dir * .01)));

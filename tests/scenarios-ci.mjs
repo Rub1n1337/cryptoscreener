@@ -2174,6 +2174,7 @@ scenario('filter-conditions', async () => {
   eq((await A.evaluate(() => document.querySelector('#fPop [data-ok]').textContent)).replace(/\D/g, ''), String(n55), '«Показать N» counts the rows');
   await A.locator('#fPop [data-hd=a]').focus(); await A.keyboard.press('ArrowLeft'); await quiet(A); eq((await kept())[0].a, 54, 'an arrow — a step');
   const h = await A.locator('#fPop .fl-hist').boundingBox(); await A.mouse.move(h.x + h.width * .54, h.y + 30); await A.mouse.down(); await A.mouse.move(h.x + h.width * .4, h.y + 30, { steps: 4 }); await A.waitForTimeout(100); eq((await kept())[0].a, 54, 'not kept while it is dragged'); await A.mouse.up(); await quiet(A); eq((await kept())[0].a, 40, 'kept when let go');
+  await A.evaluate(() => document.querySelector('#fPop').focus()); await A.keyboard.press('Enter'); await quiet(A); eq([(await kept())[0].a, ctx.errors], [40, []], 'Enter with no field in hand changes nothing');
   await click(A, '#fPop [data-op="-"]'); await quiet(A); eq(await kept(), [{ k: 'rsi', op: '-', a: 0, b: 40 }], 'between'); await click(A, '#fPop [data-op="<"]'); await quiet(A); eq(await kept(), [{ k: 'rsi', op: '<', a: 40 }], 'and back');
   await click(A, '#fPop [data-lim="3"]'); await quiet(A); eq([(await shown(A)).length, await inRow(A), await y()], [10, ['RSI: 10 самых низких'], y0], 'ten lowest');
   await click(A, '#fPop .fl-lk'); await quiet(A); eq([await kept(), await cls(A, '#fPop', 'open'), await on(A), await y()], [[], false, ['all'], y0], '«Убрать условие»');
