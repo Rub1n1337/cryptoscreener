@@ -64,6 +64,7 @@
 <link rel="modulepreload" href="app/notice.js">
 <link rel="modulepreload" href="app/events.js">
 <link rel="modulepreload" href="app/market.js">
+<link rel="modulepreload" href="app/filters.js">
 <link rel="modulepreload" href="app/chart-ch.js">
 <link rel="modulepreload" href="app/chart-pane.js">
 <link rel="modulepreload" href="app/main.js">
@@ -476,43 +477,18 @@
 
       <div class="panel tpanel">
         <div class="mk-bar">
+          <!-- which coins (app/filters.js draws the row): ready sets, or conditions in words -->
+          <div class="fl-top"><button id="more" class="fl-fb" title="Фильтры" aria-label="Фильтры" aria-haspopup="dialog" aria-expanded="false" aria-controls="fPop"><svg class="i" aria-hidden="true"><use href="#i-tune"/></svg><span class="fl-fl">Фильтры</span><em id="flBd"></em></button><div id="mkQs" role="group" aria-label="Какие монеты показать"></div></div>
           <div class="mk-tabs" id="mtabs" role="tablist" aria-label="Колонки таблицы"><button class="mk-tab" role="tab" data-mt="sig" aria-selected="true" title="Обзор: диапазон, сигнал, сила, T½">Обзор</button><button class="mk-tab" role="tab" data-mt="rng" aria-selected="false" title="Диапазон: где цена в своём канале, отклонение, T½, изменение за 24 часа">Диапазон</button><button class="mk-tab" role="tab" data-mt="vol" aria-selected="false" title="Объём: объём к обычному, сигнал, оборот и изменение за 24 часа">Объём</button></div>
-          <span class="mk-pw"><button class="pick-btn mk-ttf" id="ttf" aria-haspopup="dialog" aria-expanded="false" aria-controls="ttfPop" title="Таймфрейм таблицы: сколько времени в одной свече"><span class="mk-ttl">Таблица: </span><b id="ttfL" class="fitw" data-w="15м">4ч</b><svg class="i"><use href="#i-chev"/></svg></button>
-            <div class="mkp" id="ttfPop" role="dialog" aria-label="Таймфрейм таблицы"><div class="mkp-h"><b>Таймфрейм таблицы</b></div><div class="mkp-b"><div class="mk-tfg" id="ttfG"><button data-ttf="5m">5м</button><button data-ttf="15m">15м</button><button data-ttf="1h">1ч</button><button data-ttf="4h">4ч</button><button data-ttf="1d">1д</button><button data-ttf="1w">1н</button></div>
-              <p class="faint">По нему считаются диапазон, сигналы, настроение и «Разбор». Сейчас он общий с графиком карточки.</p></div></div></span>
-          <!-- canvas «Рынок» (07.12): quick chips — «Все N», «Сила ▾», «Сторона ▾», «★ Избранное» on a computer; on a phone «Все»,
-               «Сигналы N», «Дешевле N». The rest (zone, T½, «Бот», «Затишье», how many coins) — in «Фильтры» at the right -->
-          <div class="mk-qs" id="mkQs" role="group" aria-label="Что показать в таблице">
-            <button class="mk-q" data-q="" aria-pressed="true">Все <span class="mk-qn" id="qAll"></span></button>
-            <button class="mk-q q-p" data-q="sig" aria-pressed="false"><i class="mk-qdot q-sig" aria-hidden="true"></i>Сигналы <span class="mk-qn" id="qSig"></span></button>
-            <button class="mk-q q-p" data-q="lo" aria-pressed="false"><i class="mk-qdot q-lo" aria-hidden="true"></i>Дешевле <span class="mk-qn" id="qLo"></span></button>
-            <span class="mk-pw q-d"><button class="mk-q" data-qp="#fmin" aria-haspopup="dialog" aria-expanded="false" aria-controls="qPop"><span class="mk-ql fitw" data-w="Сила">Сила</span><svg class="i"><use href="#i-chev"/></svg></button></span>
-            <span class="mk-pw q-d"><button class="mk-q" data-qp="#fside" aria-haspopup="dialog" aria-expanded="false" aria-controls="qPop"><span class="mk-ql fitw" data-w="Сторона">Сторона</span><svg class="i"><use href="#i-chev"/></svg></button>
-              <div class="mkp" id="qPop" role="dialog" aria-labelledby="qPopT"><div class="mkp-h"><b id="qPopT"></b></div><div class="mkp-b"><div class="mk-chips" id="qPopB"></div></div></div></span>
-            <button class="mk-q q-d" data-q="fav" aria-pressed="false"><svg class="i st-i" aria-hidden="true"><use href="#i-star"/></svg>Избранное</button>
-          </div>
-          <span class="mk-pw mk-more"><button id="more" class="icon" title="Фильтры" aria-label="Фильтры" aria-haspopup="dialog" aria-expanded="false" aria-controls="fPop"><svg class="i"><use class="wd" href="#i-sliders"/><use class="ph" href="#i-tune"/></svg></button>
-            <div class="mkp mkp-r mk-fpop" id="fPop" role="dialog" aria-label="Фильтры"><div class="mkp-h"><b>Фильтры</b><button class="mk-quiet" data-fclear>Сбросить</button></div><div class="mkp-b" id="fGroups"></div>
-              <div class="mkp-f"><button class="mk-quiet" data-fclear>Сбросить</button><button class="primary" id="fShow">Показать</button></div></div></span>
+          <div class="fl-tot hidden" id="flTot"><span><b></b><i></i></span><button class="mk-quiet">Сбросить</button></div>
+          <span class="mk-pw"><button class="pick-btn mk-ttf" id="ttf" aria-haspopup="dialog" aria-expanded="false" aria-controls="ttfPop" title="Таймфрейм таблицы и сколько монет проверять"><span class="mk-ttl">Таблица: </span><b id="ttfL" class="fitw" data-w="15м">4ч</b><svg class="i"><use href="#i-chev"/></svg></button>
+            <div class="mkp mkp-r" id="ttfPop" role="dialog" aria-label="Таблица"><div class="mkp-h"><b>Таблица</b></div><div class="mkp-b"><div class="mk-oh">Таймфрейм, общий с графиком карточки</div><div class="mk-tfg" id="ttfG"><button data-ttf="5m">5м</button><button data-ttf="15m">15м</button><button data-ttf="1h">1ч</button><button data-ttf="4h">4ч</button><button data-ttf="1d">1д</button><button data-ttf="1w">1н</button></div>
+              <div class="mk-oh">Сколько монет проверять</div><div class="mk-tfg mk-tf4" id="topG"><button data-top="100">100</button><button data-top="150">150</button><button data-top="250">250</button><button data-top="400">400</button></div></div></div></span>
+          <!-- the window of the filters, one for its four views (app/filters.js): the choice of a measure, a condition, all of them, the ready sets -->
+          <div class="mkp fl-pop" id="fPop" role="dialog" aria-labelledby="fTitle" tabindex="-1"><div class="mkp-h"><b id="fTitle">Фильтры</b><button class="mk-quiet" id="fClear">Сбросить</button></div><div class="mkp-b" id="fGroups"></div><div class="mkp-f" id="fFoot"></div></div>
+          <span class="sr" id="flSay" role="status"></span>
         </div>
-        <!-- the 3.x row (search, quick segment, refresh) stays for the code that reads it; hidden since the canvas check (07.12):
-             a coin is found with Ctrl K («/» opens it too), the segment's filters are in «Фильтры», the scan refreshes itself -->
-        <div class="filters hidden">
-          <div class="search" style="flex:1 1 110px"><svg class="i"><use href="#i-search"/></svg><input id="fs" type="search" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Поиск монеты" title="Горячая клавиша: /"><kbd class="skey" aria-hidden="true">/</kbd></div>
-          <div class="seg mini" id="flseg"><button class="tab on" data-fl="">Все</button><button class="tab" data-fl="sig">Сигналы <span class="cnt" id="cntSig"></span></button><button class="tab" data-fl="sq">Затишье <span class="cnt" id="cntSq"></span></button></div>
-          <button id="refresh" class="icon" title="Обновить сейчас" aria-label="Обновить сейчас"><svg class="i"><use href="#i-refresh"/></svg></button>
-        </div>
-        <!-- the filters' values live in these selects (sr_tfilt, filtersChanged); the «Фильтры» window shows them as chips -->
-        <div class="hidden" id="morebar">
-          <select id="fz" title="Где сейчас цена относительно канала"><option value="">Любая зона</option><option value="lo">У нижней границы</option><option value="hi">У верхней границы</option><option value="out">За границей</option><option value="in">Внутри диапазона</option></select>
-          <select id="fmin" title="Только монеты с силой сигнала не ниже"><option value="0">Любая сила</option><option value="40">Сила от 40</option><option value="50">Сила от 50</option><option value="60">Сила от 60</option><option value="70">Сила от 70</option><option value="80">Сила от 80</option></select>
-          <select id="fhl" title="Только монеты, которые быстро возвращаются к центру: T½ в свечах выбранного таймфрейма"><option value="0">Любой T½</option><option value="20">T½ ≤ 20 свечей</option><option value="40">T½ ≤ 40 свечей</option></select>
-          <select id="fside" title="Сторона касания: LONG — у нижней границы, SHORT — у верхней"><option value="">LONG и SHORT</option><option value="low">Только LONG</option><option value="up">Только SHORT</option></select>
-          <select id="fset" class="hidden"><option value="">Все монеты</option><option value="bot">Бот</option><option value="fav">Избранное</option></select>
-          <select id="fl" class="hidden"><option value="">Все</option><option value="sig">Сигналы</option><option value="touch">Касания</option><option value="sq">Затишье</option></select>
-          <select id="top" title="Сколько самых ликвидных монет проверять"><option value="100">100 монет</option><option value="150">150 монет</option><option value="250">250 монет</option><option value="400">400 монет</option></select>
-        </div>
-        <div class="fchips hidden" id="fchips" aria-live="polite"></div>
+        <button id="refresh" class="hidden" aria-label="Обновить сейчас"></button>
         <div class="tablewrap" id="mtable"><table>
           <thead><tr id="mhead"><th data-s="fav">★</th><th data-s="sym">Монета</th><th data-s="price" class="num">Цена</th><th data-s="pB" class="mc-pB num">Диапазон</th><th data-s="label" class="mc-label">Сигнал</th><th data-s="score" class="mc-score num">Сила</th><th data-s="hl" class="mc-hl num">T½</th></tr></thead>
           <tbody id="tb">

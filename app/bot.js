@@ -1046,7 +1046,7 @@ $('#bhero').onclick = $('#bwhy').onclick = e => {
   if (k === 'mkt') {   // the market tab switches to the profile's timeframe and channel, so its signals are the ones the bot weighs
     const S = hooks.S(), ps = profSet(profById(x));
     Object.assign(S, {tf:ps.tf, method:ps.method, N:ps.N, k:ps.k}); save('sr_settings', S); syncInputs();
-    go('market'); document.querySelector('#flseg [data-fl=sig]')?.click(); loadChart(); hooks.rescanNow();
+    go('market'); hooks.showSig(); loadChart(); hooks.rescanNow();
     toast(`Рынок показан как у профиля «${profById(x).name}»`, `${TFL[ps.tf] || ps.tf}, ${METHOD_NAME[ps.method]} ${ps.N}/${ps.k}. Сигнал бот возьмёт при силе от ${ps.minScore}${ps.regimeOnly === 'flat' ? ' и только в боковике' : ps.regimeOnly === 'impulse' ? ' и только в импульсе' : ''}.`, 'info');
   }
   if (k === 'use') pickProfile(x);

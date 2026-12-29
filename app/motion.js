@@ -138,7 +138,7 @@ function growStart() {
 }
 // a button sinks to 0.97 while it is held. Not what is a choice, a row or a tab (they are pressed all day, and their neighbours stand
 // close), and not at the very edge: there the button would slip from under the pointer and the click would be lost
-const STAY = '.tab, .chip, .chipb, .lchip, [role], [aria-pressed], [aria-selected], [aria-current], [data-tf], [data-q], [data-res], nav button, .mk-tabs button, .cmdi, .bli, .csub-r, .tday-r, .tcal-d, .pset, .pr-seg button, .dseg button, .dtoc button, #navSheet button, .evp button, .botnow, .bn-go, .mk-evb, .star, .mk-q, .mk-ttf, #acct, #guardPill, #cmdbtn';
+const STAY = '.tab, .chip, .chipb, .lchip, [role], [aria-pressed], [aria-selected], [aria-current], [data-tf], [data-q], [data-res], nav button, .mk-tabs button, .cmdi, .bli, .csub-r, .tday-r, .tcal-d, .pset, .pr-seg button, .dseg button, .dtoc button, #navSheet button, .evp button, .botnow, .bn-go, .mk-evb, .star, #mkQs button, .fl-pop button, .mk-ttf, #acct, #guardPill, #cmdbtn';
 function pressStart() {
   let cur = null;
   const up = () => { if (!cur) return; const a = cur; cur = null; a.onfinish = () => a.cancel(); a.reverse(); };

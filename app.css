@@ -199,7 +199,7 @@
 :root:not([data-theme=light])[data-glass="3"] #market:not(.bx) #tb td.num>b{--acc:var(--acc-t)}
 :root:not([data-theme=light])[data-glass="3"] .banner.away{--mute:var(--gl-mute)}
 @media(min-width:1100px){:root:not([data-theme=light])[data-glass="3"] #market:not(.bx) #cpanel{--mute:var(--gl-mute);--faint:var(--gl-faint);--ft:var(--gl-faint);--up:var(--gl-red);--up-t:var(--gl-red);--cur-op:.8}}
-:root:not([data-theme=light])[data-glass="3"] .wrap :is(.radar,.gauge,.mk-qdot,.dot,.mkp,.bpop,.rad-tip){--up:var(--red0);--up-t:var(--redt0)}
+:root:not([data-theme=light])[data-glass="3"] .wrap :is(.radar,.gauge,.fl-dot,.dot,.mkp,.bpop,.rad-tip){--up:var(--red0);--up-t:var(--redt0)}
 /* text on glass (any step but «Выкл»): a step stronger so it keeps 4.5:1 over what shows through */
 :root:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#B4B8BE;--faint:#A3A7AE}
 :root[data-theme=light]:not([data-glass="0"]) :is(.top,.dlgbox,.cmdbox,.evp,.toast,.guard){--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
@@ -305,10 +305,10 @@ input:not([type=checkbox]):not([type=range]):focus,select:focus,button:focus-vis
 /* a field drawn by its wrapper (an icon and an input, two selects in one): the ring goes round the whole field, not inside it (board Interact) */
 .dfind:focus-within{outline:2px solid var(--focus);outline-offset:2px}.dfind input:not([type=checkbox]):not([type=range]):focus{outline:none}
 /* rows and chips in a box that scrolls: its edge would cut an outer ring */
-:is(.mk-op,.mk-q,.lchip,#bList button,summary[data-srv],[data-tmore],.jx button,#fGroups button,#radLg button):is(:focus,:focus-visible){outline-offset:-2px!important}
+:is(#mkQs button,.lchip,#bList button,summary[data-srv],[data-tmore],.jx button,#fGroups button,#radLg button):is(:focus,:focus-visible){outline-offset:-2px!important}
 /* a word in a bar that changes with the choice: its place is as wide as the longest (data-w), so nothing beside it moves */
 @media(min-width:701px){.fitw{display:inline-grid;justify-items:start}.fitw::after{content:attr(data-w);height:0;overflow:hidden;visibility:hidden}}
-@media(min-width:701px){#bWork #bCoinBtn{white-space:nowrap}#market .mk-more{margin-left:-4px}}@media(min-width:701px) and (max-width:1099px){#bWork #bCoinPx i{display:none}}
+@media(min-width:701px){#bWork #bCoinBtn{white-space:nowrap}}@media(min-width:701px) and (max-width:1099px){#bWork #bCoinPx i{display:none}}
 #bCoinPx.wait>*{opacity:.4}#bCoinPx.was>*{visibility:hidden}
 input::placeholder{color:var(--faint)}
 input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px}
@@ -449,10 +449,7 @@ tr.row:focus-visible .gauge{--ring:var(--s2)}@media(hover:hover){tr.row:hover .g
 .gauge.rsi{--a:30%;--b:70%}
 .tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--s3);color:var(--tag-t);white-space:nowrap}
 .tag.weak{opacity:.55;filter:saturate(.6)}   /* a confirmed reversal below the bot threshold: visible, but not an invitation */
-#more.dot{position:relative}#more.dot::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--acc)}   /* table filters are on */
-.filters select.on{border-color:var(--acc);color:var(--text)}   /* a table filter that is set */
 .fchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 10px;font-size:12px}
-.fhint{flex-basis:100%;color:var(--mute);font-size:12px;line-height:1.45}
 .chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--acc);background:var(--accbg);color:var(--text);font-size:12px;cursor:pointer}
 .chip span{color:var(--mute);font-size:14px;line-height:1}@media(hover:hover){.chip:hover span{color:var(--text)}}.chip.clear{border-color:var(--line2);color:var(--mute)}
 @media (pointer:coarse){.chip{height:36px}}
@@ -1026,24 +1023,13 @@ h1,h2,h3,h4,.card .t,.toast b{text-wrap:balance}
   .cards .card .t{font-size:11px}.cards .card .v{font-size:18px;margin:2px 0 0}
   #market .grid{display:flex;flex-direction:column;align-items:stretch;gap:12px}
   #market .tpanel{order:-1;padding:10px}
-  /* the search + quick filters stay under the header while scrolling the list */
-  .tpanel>.filters{position:sticky;top:59px;z-index:6;background:var(--s1);margin:-10px -10px 8px;padding:10px;border-radius:var(--r) var(--r) 0 0}
   #cpanel{display:none}
   body.sheet #cpanel{display:block;position:fixed;inset:0;z-index:60;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;background:var(--bg);padding:0 12px 24px}
   body.sheet #cv{height:52vh}
   #refresh{display:none}
   /* chart toolbar above the canvas, not over it */
   .cvwrap{display:flex;flex-direction:column-reverse}#bWork .bpane .cvwrap>.ctools{margin:0}.ctools{position:static;opacity:1;margin-bottom:6px;flex-wrap:wrap}
-  .tpanel>.filters .seg{flex:1 1 auto;min-width:0}.tpanel>.filters .seg .tab{flex:1;padding:0 8px}
 }
-/* five quick filters on a narrow phone: «Бот» without its count (the line «Показано N из …» has it while the filter is on),
-   and at 320 tighter tabs that still keep 36 px for the finger */
-@media(max-width:359px){#flseg .tab{flex:1 0 auto;padding:0 5px;min-width:36px}#flseg .cnt{display:none}}   /* at 320 the counts are in the summary cards above */
-/* the list's filter row: on a computer the quick filters and buttons keep their size; a phone puts the filter button next to
-   the search and gives the quick filters a row of their own, evenly (2.96) */
-.tpanel>.filters>#flseg,.tpanel>.filters>.icon{flex:0 0 auto}
-@media(max-width:700px){.tpanel>.filters>#more{order:1}.tpanel>.filters>#flseg{order:2;flex:1 1 100%}
-  .tpanel>.filters>.search{flex:1 1 0!important}}   /* beats the phones' «every search on its own row» */
 /* the coin table on one background: the pinned coin column and the header are opaque, and the panel's sheen under the
    other cells made them look like dark blocks at «Ярко» */
 .tpanel .tablewrap{background:var(--s1)}
@@ -1413,7 +1399,6 @@ th{border-bottom-color:var(--glass-top)}
   /* the table header is frosted: rows blur under it while the list scrolls (the sticky coin column's cell too) */
   th,#mhead th:nth-child(2){background:var(--th-glass);backdrop-filter:blur(var(--glass-blur-s)) saturate(120%);-webkit-backdrop-filter:blur(var(--glass-blur-s)) saturate(120%)}
   /* phone: the search and filters bar that sticks under the header — the list scrolls under it */
-  @media(max-width:700px){.tpanel>.filters{background:var(--th-glass);backdrop-filter:blur(var(--glass-blur-s));-webkit-backdrop-filter:blur(var(--glass-blur-s))}}
 }
 h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 /* only from 16 px: smaller words are not squeezed (the calendar's cells, .tcal-*, are: their numbers have to fit) */
@@ -1461,10 +1446,10 @@ h1,h2,h3,h4{letter-spacing:-.01em}.card .v{letter-spacing:-.02em}
 @media(max-width:700px){.top .tools{flex:1 1 auto;min-width:0;justify-content:flex-end}.top .tools #guardPill:not(.ok,.load){flex:0 1 auto;min-width:0}}
 /* the signed-in profile (Lovable v5): the sign-in steps in the same dialog stay as they were */
 /* «Выкл» means no blur at all (less work for a weak device) */
-:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters){backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-glass="0"] :is(.top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead){backdrop-filter:none;-webkit-backdrop-filter:none}
 /* «reduce transparency» in the system: solid surfaces, no blur */
 @media(prefers-reduced-transparency:reduce){
-  .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead,.tpanel>.filters{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .top,.top .tabs,.cmdbox,.dlgbox,.mbox,.evp,.guard,.toast,.ctools button:not(.on),th,#mhead th:nth-child(2),.mhead{background:var(--s1);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 /* ---------- v4 windows (docs/PLAN-V4.md wave 2; canvas boards «Окна и сообщения», «Поповеры», «Подтверждение на телефоне»,
    «Состояния элементов»). One look for every window: the dialog (#dlg, ask), sign-in / profile (#authDlg), the quick jump
@@ -1780,11 +1765,9 @@ html.win-open{overflow:hidden}
 .mk-ttf{height:32px;border-radius:var(--r-pill);padding:0 var(--sp3);font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:var(--sp1)}
 .mk-ttf b{font-weight:500}.mk-ttf .i{width:12px;height:12px;stroke-width:var(--lw-icon-s)}
 .mk-tfg{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp2);margin-bottom:var(--sp2)}
-.mk-tfg button,.mk-chip{height:36px;border-radius:var(--r-pill);padding:0 var(--sp4);background:var(--s2);border-color:var(--line2);font-weight:500}
-.mk-tfg button[aria-pressed=true],.mk-chip[aria-pressed=true]{background:var(--accbg);color:var(--text);border-color:var(--acc)}
-.mk-chips{display:flex;flex-wrap:wrap;gap:var(--sp2)}.mk-chip .cnt{color:var(--faint);font-weight:400}
-.mk-fh{font-size:var(--fs-12);color:var(--mute);margin:var(--sp3) 0 var(--sp2)}.mk-fg:first-child .mk-fh{margin-top:0}
-.tpanel>.filters>.mk-pw{flex:0 0 auto;min-width:0}
+.mk-tfg button{height:36px;border-radius:var(--r-pill);padding:0 var(--sp4);background:var(--s2);border-color:var(--line2);font-weight:500}
+.mk-tfg button[aria-pressed=true]{background:var(--accbg);color:var(--text);border-color:var(--acc)}
+.mk-tf4{grid-template-columns:repeat(4,1fr)}.mk-tf4 button{padding:0}.mk-oh{margin:var(--sp4) 0 var(--sp1);font-size:var(--fs-12);line-height:1.45;color:var(--faint)}.mk-oh:first-child{margin-top:0}
 #mtable :is(th,td).num{text-align:right}:is(#mtable th.num,#jclosed td.td-dur,#btTrades td.td-dur){font-family:var(--sans)}   /* the headings are words */
 #mtable td.mc-sig{padding-left:var(--sp4)}
 .coin i{position:relative;overflow:hidden;flex:none}   /* the logo (img) is laid over the letter inside this circle — everywhere coin() is used, not only in the table */
@@ -1807,13 +1790,11 @@ html.win-open{overflow:hidden}
   color:var(--text);text-align:left;white-space:normal;font-weight:400;cursor:auto}
 .mkp:not(.open,[data-closing]){display:none}
 .mkp.open{animation:growin var(--dur-2) var(--ease)}
-.mkp-r{left:auto;right:0}.mk-fpop{width:380px}
+.mkp-r{left:auto;right:0}
 .mkp-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp2);margin-bottom:var(--sp2)}.mkp-h b{font-size:var(--fs-14);font-weight:500}
 .mkp-h .mk-quiet{height:32px;padding:0 var(--sp2)}
 .mkp-b p{margin:0 0 var(--sp2)}.mkp-b p:last-child{margin-bottom:0}
 .mkp-f{margin-top:var(--sp4)}.mkp-f button{width:100%;height:40px}
-/* «Фильтры» is taller than a laptop's window under the bar: it ends at the window's bottom (--room, popShow), its groups scroll, the head and «Показать» stay */
-@media(min-width:701px){.mk-fpop:is(.open,[data-closing]){display:flex;flex-direction:column;max-height:max(280px,var(--room,100dvh))}.mk-fpop .mkp-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.mk-fpop :is(.mkp-h,.mkp-f){flex:none}}
 :root[data-theme=light] .mkp{--s1:#F1F1EE;--s2:#E7E7E3;--s3:#FFFFFF}
 :root:not([data-theme=light]) .mkp{--faint:#8B9098}
 :root:not([data-glass="0"]) .mkp{background:var(--gl-win);backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));-webkit-backdrop-filter:blur(var(--gl-blur-win)) saturate(var(--gl-sat-win));
@@ -1821,26 +1802,13 @@ html.win-open{overflow:hidden}
 :root[data-theme=light]:not([data-glass="0"]) .mkp{--mute:#3A3F46;--faint:#4C5158;--lo:#086039;--up:#9C2236;--acc:#745100}
 .mk-veil{position:fixed;inset:0;z-index:59;background:var(--backdrop)}
 @media (prefers-reduced-motion:reduce){.mkp.open{animation:none}}
-/* the filters' windows on a computer (canvas Popovers): lists with a tick; a phone keeps its sheet of chips */
+/* the market's windows on a computer (canvas Popovers) */
 @media(min-width:701px){
   /* canvas MarketEvents, MarketTf, MoodStates: the events, the table's timeframe, «Как считается» */
   :is(#evPop,#ttfPop){padding:14px}:is(#evPop,#ttfPop) .mkp-h b{font-size:var(--fs-13);line-height:17px}#evPop{width:360px}#evPop .mkp-h{margin-bottom:10px}#evPop .mk-evr{line-height:17px}#evPop .mk-evr+.mk-evr{margin-top:4px}#evPop .mk-evr :is(.mono,.faint){font-size:var(--fs-12);line-height:15px}#evPop .mk-evn{margin-top:4px;line-height:1.45}
   #ttfPop{width:300px}#ttfPop .mkp-h{margin-bottom:10px}#ttfPop .mk-tfg{gap:6px;margin-bottom:10px}#ttfPop .mk-tfg button{height:34px;min-height:0;border:0;border-radius:var(--r-s);background:var(--s1);font-size:var(--fs-12);font-weight:400;color:var(--mute)}#ttfPop .mk-tfg [aria-pressed=true]{background:var(--accbg);color:var(--text);box-shadow:inset 0 0 0 1px var(--acc)}#ttfPop p{font-size:var(--fs-12);line-height:1.45}
   #howPop{padding:16px 18px}#howPop .mkp-h{margin-bottom:12px}#howPop .mkp-h b{font-size:var(--fs-15)}#howPop .mkp-b{line-height:1.5;color:var(--mute)}#howPop p{margin:0 0 12px}#howPop p:last-child{margin:0}#howPop p b{font-weight:500;color:var(--text)}#howPop .mk-dl{grid-template-columns:92px 1fr;gap:6px 10px;margin:0 0 12px}#howPop .mk-dl dt{font-family:var(--mono);color:inherit}
-  :is(#fPop,#qPop){width:310px;padding:6px}:is(#fPop,#qPop)>.mkp-h{display:none}
-  .mk-op{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:36px;min-height:0;padding:0 10px;border:0;border-radius:var(--r-s);background:transparent;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute);text-align:left}
-  .mk-op[aria-pressed=true]{background:var(--s2);color:var(--text)}.mk-op .i{width:16px;height:16px;margin-left:auto;color:var(--acc)}.mk-op .cnt{margin-left:auto;font:400 var(--fs-12)/1 var(--mono);color:var(--faint)}
-  @media(hover:hover){.mk-op:hover{background:var(--hov);color:var(--text)}}
-  #qPopB{gap:0}
-  .mk-oh{padding:8px 10px 4px;font-size:var(--fs-12);line-height:15px;font-weight:500;color:var(--faint)}
-  .mk-oc{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 6px}.mk-oc .mk-oh{flex:0 0 100%;margin:0 -10px;padding:8px 10px 2px}
-  .mk-oc .mk-chip{height:30px;min-height:0;padding:0 11px;border:0;background:transparent;box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-12);font-weight:400;color:var(--mute)}
-  .mk-oc .mk-chip[aria-pressed=true]{background:var(--accbg);box-shadow:inset 0 0 0 1px var(--acc);color:var(--text)}.mk-oc .cnt{font-family:var(--mono)}
-  .mk-o1{flex-wrap:nowrap;align-items:center;padding-top:6px}.mk-o1 .mk-oh{flex:1 1 auto;margin:0;padding:0;white-space:nowrap}.mk-o1 .mk-chip{padding:0 8px}
-  #fPop .mkp-f{display:flex;justify-content:space-between;margin-top:6px;padding:8px 6px 4px;border-top:1px solid var(--line)}
-  #fPop .mkp-f button{width:auto;height:34px;min-height:0;padding:0 14px;border:0;font-size:var(--fs-13);font-weight:500}
 }
-@media(max-width:700px){#fPop .mkp-f .mk-quiet{display:none}}
 /* «Канал» (canvas Popovers): the chart's settings beside the card */
 .ch-pop{width:420px}.ch-pop .mkp-h{margin-bottom:14px}.ch-pop .mkp-b{display:flex;flex-direction:column;gap:12px}.ch-pop .mkp-b p{margin:0;font-size:var(--fs-12);line-height:1.5}
 .ch-l,.ch-n label{font-size:var(--fs-12);line-height:16px;color:var(--faint)}.ch-l{margin-bottom:-6px}
@@ -1891,7 +1859,7 @@ html.win-open{overflow:hidden}
   #mkStrip .botnow{display:block;font-size:var(--fs-13);color:var(--text)}#mkStrip .bn-go{display:none}
   .mk-ev{margin:0}.mk-ev .mk-evb{width:100%;justify-content:flex-start;padding:0;height:36px;background:none}.mk-evb .mk-chev{margin-left:auto;transform:rotate(-90deg)}
   .mk-pw{position:static}
-  .mkp,.mk-fpop{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:60;
+  .mkp{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:60;
     border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:0 var(--sp4) calc(var(--sp4) + env(safe-area-inset-bottom));font-size:var(--fs-15);line-height:var(--lh-15)}
   .mkp.open{animation:sheetup var(--dur-2) var(--ease);transition:transform var(--dur-2) var(--ease)}
   .mkp-h{position:sticky;top:0;z-index:1;background:inherit;padding:0 0 var(--sp2);touch-action:none}
@@ -1937,16 +1905,6 @@ html.win-open{overflow:hidden}
 .mk-bar{gap:var(--sp2);margin-bottom:var(--sp3)}
 .mk-tabs{gap:var(--sp3);margin-right:0}.mk-tabs button{font-size:var(--fs-13)}
 .mk-ttf{height:var(--hc-xs);background:transparent;padding:0 11px}
-.mk-qs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.mk-q{height:var(--hc-xs);padding:0 11px;border:0;border-radius:var(--r-pill);background:transparent;box-shadow:inset 0 0 0 1px var(--line2);color:var(--mute);
-  font-size:var(--fs-12);font-weight:400;display:inline-flex;align-items:center;gap:var(--sp1);white-space:nowrap}
-@media(hover:hover){.mk-q:hover{background:var(--hov);color:var(--text)}}
-.mk-q[aria-pressed=true],.mk-q.on{background:var(--s2);box-shadow:none;color:var(--text)}
-.mk-q .i{width:11px;height:11px;flex:none;stroke-width:var(--lw-icon-s)}#more .ph{display:none}.mk-qn:empty{display:none}
-.mk-qdot{width:7px;height:7px;border-radius:50%;flex:none}.mk-qdot.q-sig{box-shadow:inset 0 0 0 2px var(--acc)}.mk-qdot.q-lo{background:var(--lo)}
-.mk-qs .q-p{display:none}
-.mk-more{margin-left:auto}.mk-more #more{width:var(--hc-s);height:var(--hc-s);background:transparent;border-color:transparent}
-.mk-more #more[aria-expanded=true]{background:var(--s2)}@media(hover:hover){.mk-more #more:hover{background:var(--s2)}}
 #mhead th[data-s=fav],#tb td.mc-fav{display:none}
 #tb tr.sel{background:var(--s2);box-shadow:none}
 /* phone and tablet: the card is a sheet / drawer, so a coin is «chosen» only while it is open; the list alone marks none (owner 08.12:
@@ -2042,11 +2000,10 @@ html.win-open{overflow:hidden}
   .mk-find{display:none}
   #market>.mk-verd{padding-top:0}
   .mk-strip{border:0;padding:var(--sp2) var(--sp3)}#mkStrip .botnow{white-space:normal}
-  .mk-tabs,.mk-qs .q-d{display:none}.mk-qs .q-p{display:inline-flex}
-  .mk-bar{flex-wrap:nowrap;gap:5px}.mk-qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0}.mk-qs::-webkit-scrollbar{display:none}
+  .mk-tabs{display:none}
+  .mk-bar{flex-wrap:nowrap;gap:5px}
   .mk-ttf .mk-ttl{display:none}
-  .mk-q,.mk-ttf{height:var(--hc);padding:0 10px;font-size:var(--fs-13);flex:none}
-  .mk-more #more{width:var(--hc);height:var(--hc);background:var(--s2)}
+  .mk-ttf{height:var(--hc);padding:0 10px;font-size:var(--fs-13);flex:none}
   #market .mk-note{display:none}
   #market .tpanel{margin:0 -10px;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
   #market .tpanel .tablewrap{background:none;border:0;border-radius:0}
@@ -2080,11 +2037,6 @@ html.win-open{overflow:hidden}
   #tb tr.row>td[data-l]:not([data-l=""])::before{font-family:Onest,system-ui,sans-serif}
   #tb tr.row>td:nth-child(n+4){color:var(--mute)}
   #tb tr.row>td.mc-sig>.faint{display:none}
-  #market #fchips{padding:0 var(--sp4)}   /* «Показано N из M» and the active filters keep the gutter of the full-bleed list */
-  /* the chips that scroll sideways fade out at an edge with more behind it, instead of being cut by a hard line at «4ч» or the
-     filters button (data-l / data-r — fadeQs in app/market.js) */
-  .mk-qs{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
-  .mk-qs[data-l]{--fl:24px}.mk-qs[data-r]{--fr:24px}
   #tb tr.sel td:nth-child(2),#tb tr.row:hover td:nth-child(2){background:none}
   #tb tr.sel .coin i{background:var(--s3)}
   .mk-ev .mk-evb:is(:focus,[aria-expanded=true]){background:none;border-color:transparent;outline:none}@media(hover:hover){.mk-ev .mk-evb:hover{background:none;border-color:transparent;outline:none}}.mk-ev .mk-evb:focus-visible{outline:2px solid var(--focus)}
@@ -2124,17 +2076,8 @@ html[data-sec=market]:not(#_)::-webkit-scrollbar{display:none}
   #market .mk-bar{flex-wrap:nowrap;padding:14px var(--sp5);gap:var(--sp2);margin:0}
   .mk-tabs{gap:15px;margin-right:var(--sp2)}
   .mk-tabs button{height:auto;padding:6px 0;line-height:normal}
-  .mk-ttf,.mk-q{height:auto;padding:5px 11px;line-height:normal}
+  .mk-ttf{height:auto;padding:5px 11px;line-height:normal}
   .mk-ttf{gap:0;border:0;box-shadow:inset 0 0 0 1px var(--line2);line-height:1.35}.mk-ttf b{font-weight:inherit}.mk-ttf .mk-ttl{margin-right:.25em}.mk-ttf .i{margin-left:1px}   /* «Таблица: 4ч ▾»: the space a flex item drops */
-  /* «Фильтры» (not on the board; the owner keeps it, 15.12): right after the last chip, 8 on, at every width and zoom — at the bar's
-     right edge it wandered with the table's width (far from the chips at 1920, into the bar's padding, under a window scrollbar
-     at 1024). Where the bar is short (768, 1100–1170) the chips scroll sideways and it stays after them, never wrapping */
-  .mk-more{flex:none;margin:-2px calc(-1 * var(--sp2)) -2px 0}   /* its 32 px does not make the bar taller than the tabs; 8 into the bar's padding: at 1440 and 1180 every chip fits whole */
-  .mk-qs{flex:0 1 auto}
-  .mk-q{gap:3px}   /* «Сила ▾»: the board's glyph is narrower than the icon with a 4 px gap */
-  .mk-qs{gap:var(--sp2);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:5px 4px;margin:-5px -4px}   /* one line, as the board: where «Фильтры» leaves too little room (768) the chips scroll sideways */
-  .mk-qs::-webkit-scrollbar{display:none}
-  .mk-q[aria-pressed=true],.mk-q.on{color:var(--mute)}
   /* the table: the board's six columns (1.2 1.1 0.9 1.3 0.6 0.7) 16 in from the edges, a head 25 high, rows of 40 */
   #mtable table,#mtable thead,#mtable tbody{display:block;width:100%}
   #mtable tr{display:grid;grid-template-columns:1.2fr 1.1fr .9fr 1.3fr .6fr .7fr;align-items:center;padding:0 var(--sp4)}
@@ -2193,16 +2136,9 @@ html[data-sec=market]:not(#_)::-webkit-scrollbar{display:none}
   #market:not(.bx) .tpanel>.mk-bar{position:sticky;top:calc(var(--top-h) + 8px);z-index:6}#market .mk-bar.stk{background:var(--bg)}:root[data-glass="3"] #market .mk-bar.stk{background:var(--gl-page-ph),var(--bg);background-attachment:fixed}
   #market .mk-bar.stk::before{content:"";position:absolute;inset:-8px 0 100%;background:inherit}
   .ch-sw .wide{display:none}
-  .mk-more{padding-left:3px}
-  .mk-qs{gap:5px;padding:2px 0;margin:-2px 0}
-  .mk-q,.mk-ttf{position:relative;height:var(--hc-s);padding:0 9px;border:0;box-shadow:none}
+  .mk-ttf{position:relative;height:var(--hc-s);padding:0 9px;border:0;box-shadow:none}
   .mk-ttf{box-shadow:inset 0 0 0 1px var(--line2);gap:0}
-  .mk-q[aria-pressed=true],.mk-q.on{background:var(--s3);color:var(--text)}
-  .mk-q:not([aria-pressed=true]):not(.on){background:var(--s2);color:var(--mute)}
-  .mk-more #more{width:var(--hc);height:var(--hc-s);border:0}
-  .mk-pw:has(>.mk-ttf){flex:none}.mk-ttf .i{display:none}.mk-ttf b::after{content:"";display:inline-block;margin-left:2px;vertical-align:-1px;width:10px;height:10px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}.mk-more #more svg.i{width:17px;height:17px}#more .wd{display:none}#more .ph{display:inline}.mk-q .mk-qn{font-family:var(--mono);margin-left:2px}#qAll{display:none}   /* the board's phone chip says «Все» alone */
-  .mk-more #more::after{content:"";position:absolute;inset:-2px 0}   /* 36 for a finger (the pills: the coarse rule below) */
-  .mk-more #more{position:relative}
+  .mk-pw:has(>.mk-ttf){flex:none}.mk-ttf .i{display:none}.mk-ttf b::after{content:"";display:inline-block;margin-left:2px;vertical-align:-1px;width:10px;height:10px;background:currentColor;-webkit-mask:var(--i-dn) 50%/100% no-repeat;mask:var(--i-dn) 50%/100% no-repeat}
   #market #mtable{border-top:1px solid var(--line)}
   #tb tr.row{padding:11px var(--sp4) 11px 58px;row-gap:2px}
   #tb tr.row>td{line-height:normal}
@@ -2216,13 +2152,12 @@ html[data-sec=market]:not(#_)::-webkit-scrollbar{display:none}
   #mtable tr.row>td[data-l="24ч"]{order:6;margin-left:auto}#mtable #tb tr.row>td:is([data-l="24ч"],[data-l="откл."])::before{content:none}
   #mtable tr.row .ch-u{color:var(--lo)}#mtable tr.row .ch-d{color:var(--up)}
   #mtable tr.row>td[data-l="откл."]{color:var(--mute)}#mtable tr.row>td[data-l="за 24ч"]{order:5}#mtable #tb tr.row>td[data-l="за 24ч"]::before{content:"· оборот "}#mtable[data-tab=rng] #tb tr.row>td[data-l="T½"]::before{content:"· T½ "}
-  #fPop .mk-what{margin:0;font-size:var(--fs-12);line-height:1.45;color:var(--mute)}#fPop .mk-what a{white-space:nowrap}
 }
 @media(max-width:359px){#mtable[data-tab=rng] tr.row .gauge{display:none}#mtable #tb tr.row>td[data-l="за 24ч"]::before{content:"· "}}
 /* a finger's targets on the market's controls: the board's sizes stay, an invisible 36 px band (40 for the tabs) over each takes
    the touch (canvas check 15.12: the 36 px pills and 40 px tabs were taller than the board) */
-@media(pointer:coarse){:is(.mk-tabs button,.mk-ttf,.mk-q,#mkStrip .bn-go){position:relative}
-  :is(.mk-tabs button,.mk-ttf,.mk-q,#mkStrip .bn-go)::after{content:"";position:absolute;left:0;right:0;top:50%;height:36px;margin-top:-18px}
+@media(pointer:coarse){:is(.mk-tabs button,.mk-ttf,#mkStrip .bn-go){position:relative}
+  :is(.mk-tabs button,.mk-ttf,#mkStrip .bn-go)::after{content:"";position:absolute;left:0;right:0;top:50%;height:36px;margin-top:-18px}
   .mk-tabs button::after{height:40px;margin-top:-20px}
   #tb .star{min-width:36px;min-height:36px}.mk-how{display:inline-flex;align-items:center;min-height:36px}}
 /* ---------- «Сделки» v4 (waves 7 / 9): the journal's and the backtest's trades view is one (app/trades.js) ---------- */
@@ -3296,8 +3231,8 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
   :root[data-glass="3"] .top::before{backdrop-filter:blur(var(--gl-blur-phone)) saturate(var(--gl-sat-phone));-webkit-backdrop-filter:blur(var(--gl-blur-phone)) saturate(var(--gl-sat-phone))}
   :root[data-glass="3"] #market #mtable{margin:0 8px;border:1px solid transparent;border-radius:16px 16px 0 0;background:var(--gl-pane-ph);
     backdrop-filter:blur(var(--gl-blur-pane-ph)) saturate(var(--gl-sat-pane-ph));-webkit-backdrop-filter:blur(var(--gl-blur-pane-ph)) saturate(var(--gl-sat-pane-ph));--line:var(--gl-in-ln)}
-  :root:not([data-theme=light])[data-glass="3"] #market .mk-q:not([aria-pressed=true]):not(.on){background:var(--gl-chip)}
-  :root:not([data-theme=light])[data-glass="3"] #market :is(.mk-q[aria-pressed=true],.mk-q.on){background:var(--gl-chip-on)}
+  :root:not([data-theme=light])[data-glass="3"] #market :is(.fl-q,.fl-c,#more){background:var(--gl-chip)}
+  :root:not([data-theme=light])[data-glass="3"] #market .fl-q[aria-pressed=true]{background:var(--gl-chip-on)}
 }
 /* ---- «Стекло» on the other screens (no boards of their own: the treatment of MarketGlass and MarketPhoneGlass; docs/PLAN-GLASS-ALL.md) ----
    A block of its own is a pane, a table or a page of text a long pane, what lies inside them their glass (--gl-in-*). No blur: under
@@ -3372,8 +3307,6 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 @keyframes cfpin-gl{from{transform:translateY(min(0px,calc(11px - var(--cy,0px))))}to{transform:none}}
 @keyframes cf-up{from{--cf-up:var(--cy,0px)}to{--cf-up:0px}}
 @media(prefers-reduced-transparency:reduce){:root[data-glass="3"] body{background:var(--bg)}}
-/* «Сила ▾» / «Сторона ▾» hang their window from the bar, not from the chips' row that scrolls sideways and cut it off (popShow) */
-@media(min-width:701px){#market .mk-qs .mk-pw.q-d{position:static}}
 /* «Стекло»: each frosted pane is a layer of its own, so a window opened in the verdict («Как считается») or the bot's line (events)
    went under the table and the card that come later — these two lie over them */
 @media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) #cards{position:relative;z-index:8}:root[data-glass="3"] body #market:not(.bx) #mkStrip{position:relative;z-index:9}}
@@ -3382,8 +3315,6 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 /* a window inside a frosted pane can blur only the pane's own content (the pane is the browser's backdrop root): what lies under the
    pane showed through it. Inside the panes the windows are nearly solid */
 @media(min-width:701px){:root[data-glass="3"] body #market:not(.bx) :is(#cards,.tpanel,#cpanel) .mkp{background:var(--gl-win-in)}}
-/* «Показано N из M» and the active filters' chips: the same gutter as the bar of tabs above them (they sat at the panel's very edge) */
-@media(min-width:1100px){body:not(.wide) #market:not(.bx) #fchips{padding:0 var(--sp5);margin:0 0 var(--sp2)}}
 /* ---------- «Мой бот»: the profile form and Telegram, drawers from the right (canvas «BotForm», «TelegramAlerts»; v4 wave 8) ----------
    Windows with data: always solid, no glass. The light theme's own steps and --faint are in the lists of the windows above */
 .cmdk.drw{align-items:stretch;justify-content:flex-end;padding:0;background:var(--dimd)}
@@ -3757,17 +3688,8 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 /* the two sheets of «Рынок» (FiltersSheetPhone, EventsCalPhone) */
 .rad-hs{display:none}
 @media(max-width:700px){
-  :is(#fPop,#evPop) .mkp-h{flex-wrap:wrap;margin:0;padding:0 0 4px;gap:0}:is(#fPop,#evPop) .mkp-h b{font-size:17px;line-height:21px}
-  :is(#fPop,#evPop) .mkp-h .mk-quiet{display:block;height:40px;padding:0 4px;font-size:var(--fs-14);font-weight:400;color:var(--mute)}
-  #fPop{padding-bottom:0}:is(#fPop,#evPop) .mkp-h{position:static;background:none}#fPop .mkp-h{margin-top:-3px}
-  #fPop .mk-fg{display:flex;flex-direction:column;gap:8px;padding:12px 0}#fPop .mk-fg .mk-fh{margin:0;line-height:16px;color:var(--faint)}
-  #fPop .mk-chip{height:38px;padding:0 14px;gap:6px;border:0;background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-14);font-weight:400;color:var(--mute)}
-  #fPop .mk-chip[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent);color:var(--text)}
-  #fPop .mk-chip .cnt{font-family:var(--mono);font-size:var(--fs-12)}
-  #fPop .mkp-f{margin:0 -16px;padding:12px 16px calc(26px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#fPop .mkp-f button{height:50px;font-size:var(--fs-15);font-weight:500}
-  /* the button stays in sight: the groups scroll between the heading and it */
-  #fPop:is(.open,[data-closing]){display:flex;flex-direction:column;overflow:hidden}#fPop .mkp-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}#fPop :is(.mkp-h,.mkp-f){flex:none}
-  #fPop:is(.open,[data-closing]){height:calc(100dvh - 112px);max-height:none}
+  #evPop .mkp-h{flex-wrap:wrap;margin:0;padding:0 0 4px;gap:0}#evPop .mkp-h b{font-size:17px;line-height:21px}
+  #evPop .mkp-h{position:static;background:none}
   #evPop{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
   #evPop .mkp-h{padding-bottom:6px}#evPop .mkp-h b{margin:8.5px 0}   /* the height of the board's row with the button that went */#evPop .mk-evr{gap:3px 12px;margin:0 -16px;padding:12px 16px;font-size:var(--fs-15);line-height:20px}#evPop .mk-evr .mono{font-size:var(--fs-14)}#evPop .mk-evr .faint{font-size:var(--fs-12);line-height:16px}
   #evPop .mk-evn{margin:0 -16px;padding:12px 16px;line-height:1.45}
@@ -4307,3 +4229,91 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 @media(pointer:coarse){.pr-nt summary,.pr-nt input:not(.tog){min-height:var(--hc-touch)}}
 .pr-nt input::placeholder{opacity:1}
 @media(max-width:400px){.nt-2{grid-template-columns:minmax(0,1fr)}#profDlg #ntDays button{font-size:var(--fs-12);padding:0 4px}}
+
+/* ---------- the market's filters (docs/PLAN-MARKET-CONSTRUCTOR.md wave 1, app/filters.js; the drawing of 29.12) ----------
+   The bar over the table is two lines from 701: which coins (.fl-top) and what to show (tabs, «5 из 50», «Таблица: 4ч»). Both are
+   always there and one height each, so no choice of a filter moves the table. A phone has one line: timeframe, sets, «Фильтры» */
+.fl-top{display:flex;align-items:center;gap:var(--sp3);height:32px;min-width:0}
+.fl-fb,.fl-q,.fl-plus{display:inline-flex;align-items:center;gap:var(--sp2);flex:none;height:32px;min-height:0;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);font-size:var(--fs-13);font-weight:400;white-space:nowrap}
+.fl-fb{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+.fl-fb .i{width:14px;height:14px;flex:none}
+#flBd{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 var(--sp1);box-sizing:border-box;border-radius:var(--r-pill);background:var(--acc);color:var(--on-acc);font:500 var(--fs-11)/1 var(--sans)}#flBd:empty{display:none}
+#mkQs{--fl:0px;--fr:0px;display:flex;align-items:center;gap:var(--sp2);flex:1 1 0;min-width:0;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+#mkQs::-webkit-scrollbar{display:none}#mkQs[data-l]{--fl:28px}#mkQs[data-r]{--fr:28px}
+.fl-q{background:var(--s1);color:var(--mute);box-shadow:none}.fl-q .fl-n{font:400 var(--fs-12)/1 var(--mono);color:var(--faint)}.fl-n:empty{display:none}.fl-q .i{width:12px;height:12px;flex:none}
+.fl-q[aria-pressed=true]{background:var(--s3);color:var(--text)}.fl-q[aria-pressed=true]:not([data-use=all]){box-shadow:inset 0 0 0 1.5px var(--acc)}.fl-q[aria-pressed=true] .fl-n{color:var(--mute)}
+.fl-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--faint)}.fl-dot.lo{background:var(--lo)}.fl-dot.hi{background:var(--up)}.fl-dot.sig{background:none;box-shadow:inset 0 0 0 2px var(--acc)}
+/* a condition in words and its ✕ */
+.fl-c{display:inline-flex;align-items:center;flex:none;height:32px;border-radius:var(--r-s);background:var(--s2);white-space:nowrap}.fl-c.on{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.fl-c button{height:100%;min-height:0;padding:0 var(--sp1) 0 var(--sp3);border:0;border-radius:var(--r-s);background:none;box-shadow:none;color:var(--text);font-size:var(--fs-13);font-weight:400}
+.fl-c .fl-x{padding:0 var(--sp2) 0 var(--sp1);color:var(--faint)}.fl-x .i{width:12px;height:12px;display:block}
+.fl-plus{width:32px;padding:0;justify-content:center;background:none;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line2)}.fl-plus .i{width:14px;height:14px}
+.fl-tot{display:flex;align-items:center;gap:var(--sp4);margin-left:auto;font-size:var(--fs-12);color:var(--mute);white-space:nowrap}.fl-tot b{font:500 var(--fs-13)/1 var(--mono);color:var(--text)}.fl-tot i{font-style:normal}
+.fl-tot button{height:28px;min-height:0;padding:0;border:0;background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute)}
+/* the arrow of a heading opens the condition on its number; a heading with one is gold */
+#mhead .fl-i{position:absolute;right:-16px;top:50%;display:grid;place-items:center;width:16px;height:24px;min-height:0;margin-top:-12px;padding:0;border:0;background:none;box-shadow:none;color:inherit;opacity:0;z-index:3}
+#mhead .fl-i .i{width:12px;height:12px}#mhead th.fl-on{color:var(--acc-t,var(--acc))}
+#mhead th:is(:focus-visible,.fl-on) .fl-i{opacity:1}
+@media(hover:hover){#mhead th:hover .fl-i{opacity:1}#mhead .fl-i:hover{color:var(--text)}
+  .fl-q:hover,.fl-c .fl-x:hover,.fl-plus:hover,.fl-fb:hover,.fl-tot button:hover{color:var(--text)}.fl-c:hover{background:var(--s3)}.fl-fb:hover,.fl-plus:hover{background:var(--hov)}}
+/* the window: its four views; the numbers change in place */
+.fl-pop{outline:none}.fl-pop .mkp-b{margin:0 calc(-1 * var(--sp2));padding:0 var(--sp2)}
+.fl-pop[data-v=pick] #fFoot,.fl-pop[data-v=sets] #fFoot,.fl-pop:not([data-v=flt]) #fClear{display:none}
+.fl-pop :is(.fl-p,.fl-h){font-size:var(--fs-12);line-height:1.45}.fl-pop .fl-p{margin:0 0 var(--sp3);color:var(--mute)}.fl-scr+.fl-p{margin:var(--sp3) 0 0!important}.fl-p a{white-space:nowrap}
+.fl-h{margin:var(--sp4) 0 var(--sp1);color:var(--faint)}.fl-h:first-child{margin-top:0}.fl-scr>.fl-h{padding:0 var(--sp2)}.fl-2{display:flex;justify-content:space-between}
+.fl-find{display:flex;align-items:center;gap:var(--sp2);height:36px;margin-bottom:var(--sp2);padding:0 var(--sp3);border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line2)}.fl-find:focus-within{box-shadow:inset 0 0 0 2px var(--focus)}
+.fl-find .i{width:15px;height:15px;flex:none;color:var(--faint)}.fl-find input[type=search]{flex:1;min-width:0;height:100%;min-height:0;padding:0;border:0;background:none;box-shadow:none;outline:none!important;font-size:var(--fs-13)}
+.fl-it{display:grid;align-items:center;width:100%;height:auto;min-height:36px;padding:0 var(--sp2);border:0;border-radius:var(--r-s);background:none;box-shadow:none;text-align:left;font-size:var(--fs-13);font-weight:400;line-height:1.3;white-space:normal;color:var(--mute)}
+.fl-it b{font-weight:400;color:var(--text)}.fl-it span{font-size:var(--fs-12)}.fl-it em{font:400 var(--fs-12)/1.4 var(--mono);color:var(--mute)}
+.fl-1{grid-template-columns:auto 1fr;gap:0 var(--sp3)}.fl-1 span{text-align:right;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-s{grid-template-columns:1fr auto;gap:1px var(--sp3);padding:var(--sp2)}.fl-s span{grid-column:1/-1}
+.fl-it[aria-pressed=true]{background:var(--hov)}@media(hover:hover){.fl-it:hover{background:var(--hov)}}
+.fl-chs{display:flex;flex-wrap:wrap;gap:var(--sp2)}
+.fl-ch{display:inline-flex;align-items:center;gap:var(--sp2);height:32px;min-height:0;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute);white-space:nowrap}
+.fl-ch em{font:400 var(--fs-12)/1 var(--mono);color:var(--faint)}.fl-ch em:empty{display:none}.fl-ch i{font-style:normal}.fl-ch i.no{visibility:hidden}.fl-ch.z{opacity:.5}
+.fl-ch[aria-pressed=true]{background:var(--accbg);box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--text);opacity:1}@media(hover:hover){.fl-ch:hover{color:var(--text)}}
+.fl-hist{position:relative;height:72px;margin:var(--sp5) var(--sp2) 0;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}.fl-bars{display:flex;align-items:flex-end;gap:var(--sp1);height:100%}.fl-bars i{flex:1;background:var(--line2);border-radius:2px 2px 0 0}.fl-bars i.on{background:var(--acc)}
+.fl-pop .fl-hd{position:absolute;top:-4px;bottom:-8px;width:24px;height:auto;min-height:0;margin-left:-12px;padding:0;border:0;background:none;box-shadow:none;cursor:ew-resize;touch-action:none}
+.fl-hd::before{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:8px;width:2px;background:var(--text)}.fl-hd::after{content:"";position:absolute;left:calc(50% - 7px);bottom:0;width:14px;height:14px;border-radius:50%;background:var(--text)}
+.fl-ax{display:flex;justify-content:space-between;margin:var(--sp3) 0 var(--sp4);font-size:var(--fs-11);line-height:1.3;color:var(--faint)}.fl-pop.rank .fl-ax span:nth-child(2){visibility:hidden}.fl-pop.rank .fl-un{display:none}
+.fl-ins{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp2)}
+.fl-seg{display:flex;flex:1 1 184px;gap:var(--sp1);height:36px;padding:var(--sp1);box-sizing:border-box;border-radius:var(--r-pill);background:var(--s1)}
+.fl-seg button{flex:1;height:100%;min-height:0;padding:0 var(--sp2);border:0;border-radius:var(--r-pill);background:none;box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute);white-space:nowrap}.fl-seg button[aria-pressed=true]{background:var(--s3);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+.fl-ins input{flex:1 1 56px;width:56px;min-width:0;height:36px;min-height:0;padding:0 var(--sp3);border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font:400 var(--fs-14)/1 var(--mono);color:var(--text)}.fl-un{font-size:var(--fs-13);color:var(--mute);white-space:nowrap}
+#fFoot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp2);margin-top:var(--sp5)}#fFoot button{width:auto;min-height:0}#fFoot .primary{height:36px;margin-left:auto;padding:0 var(--sp4);border:0;border-radius:var(--r-pill);font-size:var(--fs-13);font-weight:500}
+.fl-lk{padding:0;border:0;background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute)}@media(hover:hover){.fl-lk:hover{color:var(--text)}}
+.fl-line{display:flex;align-items:center;gap:var(--sp3);margin-bottom:var(--sp2)}.fl-line .fl-c{flex:1;min-width:0;height:36px}.fl-line .fl-c>:first-child{flex:1;min-width:0;justify-content:flex-start;text-align:left;overflow:hidden;text-overflow:ellipsis}.fl-left{width:32px;padding-right:var(--sp2);font:400 var(--fs-13)/1 var(--mono);text-align:right;color:var(--mute)}
+.fl-add{display:flex;align-items:center;justify-content:center;gap:var(--sp2);width:100%;height:36px;min-height:0;border:0;border-radius:var(--r-pill);background:none;box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-13);font-weight:400;color:var(--mute)}.fl-add .i{width:14px;height:14px}
+@media(min-width:701px){
+  #market .mk-bar{flex-wrap:wrap;padding-top:var(--sp4);row-gap:14px}#market .mk-bar>.fl-top{flex:0 0 100%}body:not(.wide) #market:not(.bx) .tpanel>.mk-bar{padding-top:var(--sp4)}
+  #market .mk-bar :is(.mk-tabs,.mk-ttf,.fl-tot){height:28px}#market .mk-bar .fl-tot~.mk-pw{margin-left:auto}#market .mk-bar .fl-tot:not(.hidden)~.mk-pw{margin-left:var(--sp2)}
+  #fPop{width:360px;padding:var(--sp4);right:auto}#fPop:is(.open,[data-closing]){display:flex;flex-direction:column;max-height:max(280px,var(--room,100dvh))}
+  #fPop .mkp-h{height:auto;min-height:21px;margin-bottom:var(--sp2);flex:none}#fPop .mkp-h .mk-quiet{height:21px;min-height:0;padding:0;font-size:var(--fs-13);font-weight:400}#fPop .mkp-b{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+  #fPop:is([data-v=pick],[data-v=sets]) .mkp-b{display:flex;flex-direction:column;overflow:hidden}#fPop .fl-scr{flex:0 1 auto;min-height:0;max-height:430px;margin:0 calc(-1 * var(--sp2));padding:0 var(--sp2);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #mtable #mhead th{position:relative;line-height:18px}
+  #market .tpanel .tablewrap{min-height:510px}   /* a list cut to a few coins keeps the page's height */
+  body #market:not(.bx) #tb tr{scroll-margin-top:calc(var(--top-h) + var(--mbar-h,104px) + 43px)}
+}
+@media(min-width:701px) and (max-width:1279px){.fl-tot{gap:var(--sp3)}}
+@media(min-width:701px) and (max-width:1099px){
+  .fl-top,.fl-top :is(.fl-fb,.fl-q,.fl-c,.fl-plus){height:40px}.fl-plus{width:40px}.fl-top .fl-c .fl-x{padding:0 var(--sp3) 0 var(--sp2)}
+  #market .mk-bar :is(.mk-tabs,.mk-ttf,.fl-tot,.fl-tot button){height:36px}#mhead .fl-i{display:none}#mtable #mhead th{line-height:32px}
+  .fl-pop :is(.fl-ch,.fl-find,.fl-add),.fl-pop #fFoot .primary,.fl-line .fl-c{height:40px}.fl-pop .fl-ch{font-size:var(--fs-13)}.fl-pop .fl-lk{height:40px}.fl-pop :is(.fl-seg,.fl-ins input){height:44px}.fl-pop .fl-1{min-height:44px}.fl-pop .fl-s{padding:var(--sp3) var(--sp2)}
+}
+@media(max-width:700px){
+  .fl-top{display:contents}.fl-tot,.fl-fl{display:none}#market .mk-bar{height:36px;padding-top:0;box-sizing:content-box}
+  #market .mk-bar>.mk-pw{order:0}#mkQs{order:1;height:44px;margin:-4px 0;gap:var(--sp1)}.fl-fb{order:2}
+  .fl-q,.fl-plus,.fl-c,.fl-fb{height:36px}.fl-q,.fl-c button,.fl-plus,.fl-fb,.mk-bar .mk-ttf{position:relative}:is(.fl-q,.fl-c button,.fl-plus,.fl-fb)::after{content:"";position:absolute;inset:-4px 0}#market .mk-bar .mk-ttf::after{content:"";position:absolute;inset:-6px 0;height:auto;margin:0}
+  .fl-c .fl-x{padding:0 var(--sp3)}.fl-plus{width:36px}.fl-q .fl-n{margin:0}
+  .fl-fb{width:36px;margin-left:3px;padding:0;justify-content:center;background:var(--s1);box-shadow:none;color:var(--mute)}.fl-fb .i{width:16px;height:16px}.fl-fb.on{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}#flBd{position:absolute;right:-3px;top:-3px}
+  #fPop{border-radius:20px 20px 0 0;padding:0 var(--sp4);overflow:hidden}#fPop:is(.open,[data-closing]){display:flex;flex-direction:column;max-height:calc(100dvh - 70px)}
+  #fPop .mkp-h{position:static;flex:none;padding:0;margin-bottom:var(--sp2);background:none}#fPop .mkp-h b{font-size:var(--fs-18);line-height:var(--lh-18)}#fPop .mkp-h .mk-quiet{height:44px;margin:-10px 0;padding:0;font-size:var(--fs-14);font-weight:400}
+  #fPop .mkp-b{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}#fPop .fl-scr{margin:0 calc(-1 * var(--sp2))}
+  #fPop .fl-p{font-size:var(--fs-13)}#fPop .fl-ch{height:44px;font-size:var(--fs-14)}.fl-find{height:44px}.fl-find input[type=search],#fPop .fl-ins input{font-size:16px}#fPop .fl-1{min-height:44px}.fl-it b{font-size:var(--fs-15)}.fl-s span{font-size:var(--fs-13)}
+  .mk-tfg button{height:44px}
+  .fl-hist{height:96px}.fl-pop .fl-hd{width:44px;margin-left:-22px}#fPop :is(.fl-seg,.fl-ins input){height:44px}.fl-seg button{position:relative;font-size:var(--fs-14)}.fl-seg button::after{content:"";position:absolute;inset:-4px 0}
+  .fl-line .fl-c{height:44px;background:none}.fl-line .fl-c button{height:44px;font-size:var(--fs-14)}.fl-line .fl-x{width:44px;padding:0;display:grid;place-items:center}.fl-line .fl-x::after,.fl-line .fl-c button::after{content:none}.fl-add{height:44px}
+  #fFoot{flex-direction:column-reverse;align-items:stretch;gap:var(--sp1);flex:none;padding-bottom:calc(var(--sp5) + env(safe-area-inset-bottom))}.fl-pop:is([data-v=pick],[data-v=sets]) .mkp-b{padding-bottom:calc(var(--sp5) + env(safe-area-inset-bottom))}#fFoot .primary{width:100%;height:48px;margin:0;font-size:var(--fs-15)}.fl-lk{height:44px;font-size:var(--fs-14)}
+}
+@media(max-width:700px) and (max-height:700px){.fl-hist{height:72px;margin-top:var(--sp3)}.fl-ax{margin:var(--sp2) 0 var(--sp3)}#fFoot{margin-top:var(--sp3)}}
