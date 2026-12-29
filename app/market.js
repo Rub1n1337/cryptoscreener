@@ -587,19 +587,29 @@ function patchRows(html) {
 }
 // the pointer over the table (a mouse): a minute's scan keeps the rows where they are, new numbers in place; the new order comes
 // when the pointer leaves (DESIGN-RULES п. 22). Sorting and filters by hand redraw at once
+let keep = null;   // the list the person is reading: {ctx, syms, none} (renderTableNow)
 let tbHover = false, tickRender = false, resortDue = false;
 // a phone or a tablet scrolled down into the list: a minute's scan must not move the rows under the finger (the new order comes back at the top)
 const rowsHeld = () => isSheet() && $('#tb').getBoundingClientRect().top < innerHeight * 0.25;
+// the order put off while the pointer was over the rows: the coins are the same (keep), only their places are new
+function resort() { if (resortDue) { resortDue = false; tickRender = true; renderTable(); tickRender = false; } }
 function renderTableNow() {
   // before the first scan: keep the skeleton; if it failed: say so and offer a retry, never an empty table
   if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b><i></i>Binance не ответил</b><span class="mute">${/нет связи/.test(scanErr) ? '' : esc(scanErr[0].toUpperCase() + scanErr.slice(1)) + '. '}Повторим сами через минуту.</span><button data-retry>Повторить сейчас</button></div></td></tr>`; return; }
   [sortKey, sortDir] = sortNow();
   if (!$('#mhead').children.length) renderHead();
-  let list = rows.filter(F.pass);
+  let list = rows.filter(F.pass), why = null, fresh = 0;
+  // a minute's scan under conditions: the list the person is reading stays — a coin that no longer fits gets paler in its place, the new
+  // ones wait under «+2 новые» — until the person's next press, or until the page was left (keep, set below)
+  const kept = tickRender && F.active() && keep?.ctx === scanCtx && keep.syms.length ? keep : null;
+  if (kept) {
+    const by = new Map(rows.map(r => [r.sym, r])), n = list.length; list = kept.syms.map(s => by.get(s)).filter(Boolean);
+    why = new Map(list.filter(r => !F.pass(r)).map(r => [r.sym, F.why(r)])); fresh = n - (list.length - why.size);
+  }
   document.querySelectorAll('.card[data-cf]').forEach(c => c.classList.toggle('on', F.isSet(c.dataset.cf)));
-  F.draw(list.length);
+  F.draw(fresh);
   // no coin fits: the ones one condition short, paler, each with the number that didn't fit; a line over them says so (canvas CubeEmpty)
-  const why = list.length || !F.active() || noFavs() ? null : F.nearly(); if (why) list = rows.filter(r => why.has(r.sym));
+  const none = kept ? kept.none : !list.length && F.active() && !noFavs(); if (none && !kept) { why = F.nearly(); list = rows.filter(r => why.has(r.sym)); }
   const kindRank = {sig:4, out:3, touch:2, sq:1, '':0};
   // 'ext': favourites, then confirmed signals by strength, then the coins furthest from the middle of their range. null = no value:
   // such a row goes to the end in both directions (until 08.12 an ascending sort put every «—» first). T½ longer is «worse», so its
@@ -613,17 +623,21 @@ function renderTableNow() {
     if (x == null || y == null) return x == null && y == null ? tie(a, b) : x == null ? 1 : -1;
     return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir || tie(a, b); });
   // the rows under the pointer — or under a phone's finger, scrolled into the list — keep their places; newcomers go to the end
-  if (tickRender && ((tbHover && $('#mtable').matches(':hover')) || rowsHeld())) {
+  if (kept && why.size) list.sort((a, b) => kept.syms.indexOf(a.sym) - kept.syms.indexOf(b.sym));
+  else if (tickRender && ((tbHover && $('#mtable').matches(':hover')) || rowsHeld())) {
     const pos = new Map([...$('#tb').rows].map((tr, i) => [tr.dataset.sym, i]));
     if (pos.size) { list.sort((a, b) => (pos.get(a.sym) ?? 1e9) - (pos.get(b.sym) ?? 1e9)); resortDue = true; }
   }
+  if (!kept) keep = pastAt ? null : {ctx:scanCtx, syms:list.map(r => r.sym), none};   // the list as the person asked for it
+  else keep.syms = list.map(r => r.sym);
   document.querySelectorAll('#mhead th').forEach(th => { const on = th.dataset.s === sortKey; th.classList.toggle('sorted', on); th.dataset.dir = on ? (sortDir > 0 ? 'asc' : 'desc') : ''; th.setAttribute('aria-sort', on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
   // on a computer the number stands beside the name as on the board; one that has no room there (a long name, a long number) — under it, in every row alike
-  const two = why && list.some(r => base(r.sym).length * 8.6 + why.get(r.sym).length * 6.4 > 118);
+  const two = why && list.some(r => why.has(r.sym) && base(r.sym).length * 8.6 + why.get(r.sym).length * 6.4 > 118);
   const cols = TABS[tabNow()].cols, day = !cols.includes('ch');   // the other two tabs have a column for the day's change
-  const html = (why ? F.noneRow(why.size) : '') + list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}${why ? two ? ' near two' : ' near' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
+  const html = (none ? F.noneRow(why.size, kept ? fresh + list.length - why.size : 0) : '') + list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}${why?.has(r.sym) ? two ? ' near two' : ' near' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
-    + `<td class="mc-coin">${coin(r.sym)}${why ? `<em class="fl-why">${esc(why.get(r.sym))}</em>` : ''}</td><td class="num mc-px${day ? ' px2' : ''} ${pastAt ? '' : tickCls(r.sym, r.price)}">${spark(r)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
+    + `<td class="mc-coin">${coin(r.sym)}${why?.has(r.sym) ? `<em class="fl-why">${esc(why.get(r.sym))}</em>` : ''}</td><td class="num mc-px${day ? ' px2' : ''} ${pastAt ? '' : tickCls(r.sym, r.price)}">${spark(r)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('')
+    + (fresh && !none ? `<tr class="fl-msg fl-end" data-sym="+"><td colspan="7"><button data-fnew>Показать ${F.newWord(fresh)}</button></td></tr>` : '');   // a phone: the line at the list's end; a computer has «+2 новые» over the table
   if ($('#tb tr.sk')) dataIn($('#tb'));
   const full = !!$('#tb tr.row'); html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
   if (!html && full) dataIn($('#tb td'));   // the last row gone (the last favourite, a filter): the words in its place come up softly, once
@@ -1436,8 +1450,8 @@ renderEvents();
 setInterval(() => { if (marketInView()) renderEvents(); }, 1000);
 // the pointer over the table holds the rows' places through a scan; leaving it lets the new order in
 $('#mtable').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tbHover = true; });
-$('#mtable').addEventListener('pointerleave', () => { tbHover = false; if (resortDue) { resortDue = false; renderTable(); } });
-addEventListener('scroll', () => { if (resortDue && isSheet() && !tbHover && !rowsHeld()) { resortDue = false; renderTable(); } }, {passive:true});
+$('#mtable').addEventListener('pointerleave', () => { tbHover = false; resort(); });
+addEventListener('scroll', () => { if (resortDue && isSheet() && !tbHover && !rowsHeld()) resort(); }, {passive:true});
 // the table's head sticks right under the bar of tabs and chips (app.css --mbar-h): a fixed offset left a strip the rows showed
 // through when the bar's height differed (zoom, a wrapped chip). Rounded down, so the head overlaps it rather than leaving a gap
 { const bar = document.querySelector('#market .tpanel>.mk-bar');
@@ -1482,7 +1496,7 @@ $('#csym').oninput = e => { // picking from the datalist loads immediately
   const v = coinQ(e.target.value);
   if (rows.some(r => base(r.sym) === v) && e.inputType !== 'insertText' && e.inputType !== 'deleteContentBackward') { loadChart(v + 'USDT'); e.target.value = ''; }
 };
-$('#refresh').onclick = () => { clearTimeout(scanTimer); scan(); };
+$('#refresh').onclick = () => { keep = null; clearTimeout(scanTimer); scan(); };
 // the chart header: the favourite star (the table's star column hides on narrow screens)
 $('#cpanel .chead').onclick = e => {
   if (!e.target.closest('[data-cfav]')) return;
@@ -1501,9 +1515,8 @@ $('#cvHint').onclick = e => { if (e.target.closest('button')) setLevelMode(false
 F.start({rows:() => rows, tf:() => S.tf, ctx:() => scanCtx, favs:() => favs, bot:botSet, botHint, changed:filtersChanged, show:flShow, close:(focus, then) => popClose(then, focus),
   sorts:flSorts, sortBy:k => { if (k !== sortKey || k !== 'ext') { listTop(); sortBy(k); } }, tabs:flTabs, setTab:k => { if (k !== tabNow()) { listTop(); setTab(k); } }});
 $('#tb').onclick = e => {
-  const fd = e.target.closest('[data-fdrop]');
-  if (fd) { F.drop(+fd.dataset.fdrop); return; }
-  if (e.target.closest('[data-fclear]')) { F.use('all'); return; }
+  const m = e.target.closest('.fl-msg button');   // the line's button goes with it: the focus stays by the filters
+  if (m) { 'fnew' in m.dataset ? filtersChanged() : 'fdrop' in m.dataset ? F.drop(+m.dataset.fdrop) : F.use('all'); $('#more').focus({preventScroll:true}); return; }
   if (e.target.closest('[data-retry]')) { retryFirst(); return; }
   const f = e.target.closest('[data-fav]');
   if (f) { const s = f.dataset.fav; favs.has(s) ? favs.delete(s) : favs.add(s); save('sr_favs', [...favs]); keepFocus(renderTable); starIn(s); if (s === chartSym) computeChart(); return; }
@@ -1676,6 +1689,7 @@ $('#bCollapse').onclick = () => {
   folding = true; history.back();
   setTimeout(() => { if (folding) setExp(false); }, 1000);   // in case the browser didn't go back
 };
+document.addEventListener('visibilitychange', () => { if (document.hidden) keep = null; });   // looked away: the next scan's list is new
 document.addEventListener('visibilitychange', () => {   // armed once: a repeated «hidden» doesn't restart the minute
   if (document.hidden) { if (betaWhere() && !betaBgTimer) betaBgTimer = setTimeout(() => { betaBgTimer = null; if (document.hidden) { betaPause?.(); betaBgPaused = true; } }, 60000); }
   else { clearTimeout(betaBgTimer); betaBgTimer = null; if (betaBgPaused) { betaBgPaused = false; betaSync(); } }
@@ -1685,7 +1699,7 @@ document.addEventListener('visibilitychange', () => {   // armed once: a repeate
 export const setChartSym = s => { chartSym = s; };
 // another section: an open small window and the level mode belong to the market («Канал» stands in <body> and stayed over the journal
 // after Ctrl+K; «Фильтры» opened by themselves on the way back)
-export function marketLeave() { popClose(); if (levelMode) setLevelMode(false); }
+export function marketLeave() { keep = null; popClose(); if (levelMode) setLevelMode(false); }
 export const loadBeta = async () => betaMod = await betaLoad();   // the lessons' «Проверьте сами»
 
 export {S, favs, rows, pastAt, pastShow, cache, scan, wake, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,

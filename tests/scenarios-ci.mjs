@@ -2195,7 +2195,7 @@ scenario('filter-conditions', async () => {
   // a second tab: it takes them, and an open window of a condition that is gone closes
   await conds(A, [{ k: 'rsi', op: '<', a: 90 }, { k: 'hl', op: '<', a: 400 }]);
   const B = await tab(ctx); await B.setViewportSize({ width: 1440, height: 900 }); await until(B, () => document.querySelectorAll('#tb tr.row').length > 0, null, 'the second tab'); eq(await inRow(B), await inRow(A), 'the same conditions'); await click(B, '#mkQs [data-ed="1"]'); await quiet(B); eq(await cls(B, '#fPop', 'open'), true, 'its window');
-  await click(A, '#flTot button'); await quiet(A); await B.waitForTimeout(300); eq([await inRow(B), await on(B), await cls(B, '#fPop', 'open')], [[], ['all'], false], '«Сбросить» in one — in the other too'); eq(await kept(), [], 'kept');
+  await click(A, '#flTot button:not(#flNew)'); await quiet(A); await B.waitForTimeout(300); eq([await inRow(B), await on(B), await cls(B, '#fPop', 'open')], [[], ['all'], false], '«Сбросить» in one — in the other too'); eq(await kept(), [], 'kept');
   const x = () => A.evaluate(() => document.querySelector('#mkQs [data-use=vol]').getBoundingClientRect().x), x0 = await x(); await click(A, '#mkQs [data-use=fav]'); await quiet(A); eq([await on(A), await x()], [['fav'], x0], 'the favourites, the sets stay in place'); await click(A, '.card[data-cf=sig]'); await quiet(A); eq([await kept(), await A.evaluate(() => document.querySelector('.card[data-cf=sig]').classList.contains('on'))], [[{ k: 'what', v: ['sig'] }], true], 'a card shows the whole market\'s');
 });
 // the person's own sets of conditions: saved, named, in the row and in «Ещё», deleted and brought back; two tabs, a reload, signing out
@@ -2224,6 +2224,8 @@ scenario('own-sets', async () => {
   await click(A, '#mkQs .fl-more'); await quiet(A); const last = () => A.evaluate(() => [...document.querySelectorAll('#fPop .fl-sr')].slice(10).map(e => e.querySelector('b').textContent + ' — ' + e.querySelector('span').textContent)); eq(await last(), ['Моё <b>утро — RSI ниже 44 и T½ ниже 33', 'Объём выше 0.7× — Объём выше 0.7×'], 'in the list');
   await click(A, '#fPop [data-del]'); await quiet(A); eq([await ownRow(A), await ownRow(B), await cls(A, '#fPop', 'open'), await y()], [['Объём выше 0.7×'], ['Объём выше 0.7×'], true, y0], 'deleted in both tabs, the list is still open');
   await click(A, '#toasts .t-act'); await quiet(A); eq([await ownRow(A), (await last()).length], [['Моё <b>утро', 'Объём выше 0.7×'], 2], 'brought back in its place'); await A.keyboard.press('Escape');
+  // the chosen set deleted: its conditions stay, the open list keeps a button to stand by
+  await conds(A, [RSI, HL]); await click(A, '#mkQs .fl-more'); await quiet(A); await click(A, '#fPop [data-del]'); await quiet(A); eq([await inRow(A), await cls(A, '#fPop', 'open')], [['RSI ниже 44', 'T½ ниже 33'], true], 'the conditions stay'); await A.evaluate(() => dispatchEvent(new Event('resize'))); await click(A, '#toasts .t-act'); await quiet(A); eq(await on(A), 'Моё <b>утро', 'the set again'); await A.keyboard.press('Escape'); await quiet(A);
   // a reload, the profile, signing out and in
   for (const t = Date.now(); srvSets(srv).length < 2 && Date.now() - t < 8000;) await quiet(A); eq(srvSets(srv), ['Моё <b>утро', 'Объём выше 0.7×'], 'in the profile');
   await A.reload(); await ready(A); eq(await ownRow(A), ['Моё <b>утро', 'Объём выше 0.7×'], 'over a reload');
@@ -2260,9 +2262,32 @@ scenario('near-coins', async () => {
   // the minute's scan leaves the line and its button in place, a row opens its coin
   await A.focus('#tb .fl-msg button'); await A.evaluate(() => { window.__b = document.querySelector('#tb .fl-msg button'); }); await A.evaluate(async () => { (await import('/app/market.js')).ownSets(); }); eq(await A.evaluate(() => document.activeElement === window.__b), true, 'the button is the same');
   await click(A, '#tb tr.near'); await quiet(A); ok(await A.evaluate(() => document.querySelector('#tb tr.near.sel') !== null), 'a coin opens'); await click(A, '#tb .fl-msg button'); await quiet(A); s = await st(); eq([await inRow(A), s.rows, s.msg, await y()], [['RSI ниже 40'], 3, undefined, y0], 'the condition taken off');
+  // one condition: no pale list, it would be the whole market
+  await conds(A, [{ k: 'rsi', op: '<', a: 1 }]); s = await st(); eq([s.msg, s.btn, s.why.length, await y()], ['Таких монет сейчас нет', 'Показать все', 0, y0], 'one condition');
   // none even one short; an empty list of favourites says how to fill it
   await conds(A, [{ k: 'rsi', op: '<', a: 1 }, { k: 'volX', op: '>', a: 90 }, { k: 'hl', op: '<', a: 1 }]); s = await st(); eq([s.msg, s.btn, s.why.length], ['Таких монет сейчас нет', 'Показать все', 0], 'nothing near'); await click(A, '#tb .fl-msg button'); await quiet(A); ok((await st()).rows > 20, 'all');
   await click(A, '#mkQs [data-use=fav]'); await quiet(A); ok(/В избранном пока пусто/.test(await A.textContent('#tb')), 'no favourites yet');
+});
+// the list being read stays through a minute's scan: a coin that no longer fits gets paler in its place, the new ones wait under
+// «+2 новые» until the person's next press; another tab of the browser looked at — the next scan's list is new
+scenario('held-rows', async () => {
+  const srv = fakeServer(), A = await tab(await context(srv)), P = await tab(await context(srv, {}, UID1, true)); await A.setViewportSize({ width: 1440, height: 900 }); await quiet(A);
+  const rowsOf = p => p.evaluate(() => [...document.querySelectorAll('#tb tr.row')].map(r => r.dataset.sym + (r.classList.contains('near') ? '-' : ''))), y = p => p.evaluate(() => Math.round(document.querySelector('#mtable').getBoundingClientRect().top + scrollY));
+  const tot = p => p.evaluate(() => [document.querySelector('#flTot').getClientRects().length ? document.querySelector('#flNew').textContent : '', document.querySelector('#flTot b').textContent, [...document.querySelectorAll('#tb [data-fnew]')].filter(b => b.getClientRects().length).map(b => b.textContent).join()]);
+  // the third coin by the day's change stops fitting and two others begin to: told to the page before the scan, the scan brings the true numbers
+  const tick = async (p, c, turn) => { const L = await p.evaluate(async c => { const m = await import('/app/market.js'), F = await import('/app/filters.js'), L = [...m.rows].sort((a, b) => b.ch - a.ch).map(r => r.sym), at = i => m.rows.find(r => r.sym === L[i]); if (c.length) { at(2).ch = -99; at(4).ch = -99; at(12).ch = 98; } F.setConds(c); return L; }, c); await quiet(p); const was = await rowsOf(p); if (turn) await turn();
+    await p.evaluate(async () => { await (await import('/app/market.js')).scan(); }); await quiet(p); return { L, was }; };
+  const lim = await A.evaluate(async () => { const v = (await import('/app/market.js')).rows.map(r => r.ch).sort((a, b) => b - a); return (v[7] + v[8]) / 2; }), C = [{ k: 'ch', op: '>', a: lim }];
+  for (const p of [A, P]) { const y0 = await y(p), { L, was } = await tick(p, C), now = await rowsOf(p); eq([now.map(x => x.replace('-', '')), now.filter(x => x.endsWith('-')), await y(p)], [was, [L[12] + '-'], y0], 'the same rows in the same places, one paler');
+    eq(await tot(p), p === A ? ['+2 новые', '6', ''] : ['', '6', 'Показать +2 новые'], 'the new ones as a number'); await click(p, p === A ? '#flNew' : '#tb [data-fnew]'); await quiet(p); eq([(await rowsOf(p)).sort(), (await tot(p))[2], await y(p)], [L.slice(0, 8).sort(), '', y0], 'pressed: the whole list'); eq(await A.evaluate(() => document.querySelector('#flNew').classList.contains('hidden')), true, 'no number'); await conds(p, []); }
+  // a sorting is the person's press; the open window says how many there are
+  let t = await tick(A, C); await click(A, '#mhead th[data-s=sym]'); await quiet(A); eq((await rowsOf(A)).sort(), t.L.slice(0, 8).sort(), 'sorted: the list is new'); await click(A, '#mhead th[data-s=sym]'); await conds(A, []);
+  // a coin opened keeps the list; «Фильтры» → «Показать 8 монет» shows eight
+  t = await tick(A, C); await click(A, '#tb tr.near'); await quiet(A); eq((await rowsOf(A)).filter(x => x.endsWith('-')).length, 1, 'a coin opens, the list stays'); await click(A, '#more'); await quiet(A); eq(await A.evaluate(() => document.querySelector('#fPop [data-ok]').textContent), 'Показать 8 монет', 'all that fit'); await click(A, '#fPop [data-ok]'); await quiet(A); eq((await rowsOf(A)).length, 8, 'eight'); await conds(A, []);
+  // looked away meanwhile: the scan's list is new
+  t = await tick(A, C, () => A.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; })); eq((await rowsOf(A)).sort(), t.L.slice(0, 8).sort(), 'the page was left'); await conds(A, []);
+  // without conditions nothing is held
+  t = await tick(A, []); eq([(await rowsOf(A)).length === t.L.length, (await tot(A))[0]], [true, ''], 'no conditions');
 });
 // the owner, 23.12: messages and the bell. Several events of one moment — a line each, one message; only the word on the right acts;
 // a failure stays; with the list open nothing covers it

@@ -67,7 +67,7 @@ const OWN_MAX = 20, NAME_MAX = 20;
 let OWN = [];
 const ownRaw = () => { const v = load('sr_fsets', null); return {s:Array.isArray(v?.s) ? v.s.filter(o => o?.id) : [], d:{...v?.d}}; };
 function ownLoad() {
-  OWN = ownRaw().s.flatMap(o => { const c = Array.isArray(o.c) ? o.c.map(clean) : []; return typeof o.n === 'string' && o.n && c.length && c.every(Boolean) ? [{id:String(o.id), n:o.n.slice(0, NAME_MAX), c, get d() { return c.map(say).join(' и '); }}] : []; });
+  OWN = ownRaw().s.flatMap(o => { const c = Array.isArray(o.c) ? o.c.map(clean) : []; return /^u[a-z0-9]{5,}$/.test(o.id) && typeof o.n === 'string' && o.n && c.length && c.every(Boolean) ? [{id:o.id, n:o.n.slice(0, NAME_MAX), c, get d() { return c.map(say).join(' и '); }}] : []; });
 }
 const setOf = id => SETS[id] || OWN.find(o => o.id === id);
 const everySet = () => [...Object.entries(SETS), ...OWN.map(o => [o.id, o])];
@@ -126,6 +126,7 @@ export const pass = r => all(r, C);
 export const active = () => C.length;
 export const has = (k, v) => C.some(c => c.k === k && c.v?.includes(v));
 export const isSet = id => { const s = setOf(id); return !!s && same(s.c, C); };
+export const newWord = n => `+${n} ${n % 10 === 1 && n % 100 !== 11 ? 'новая' : 'новые'}`;
 const known = () => everySet().find(([, s]) => same(s.c, C))?.[0];
 export function use(id) { const s = setOf(id); if (s) put(cp(s.c)); }
 export function setConds(c) { put(c.map(clean).filter(Boolean)); }
@@ -156,15 +157,18 @@ function whyOf(r, c) {
   let e = 0; if (!RANK(c.op) && !x.u) while (e < 2 && [c.a, c.b].some(l => l != null && x.f(v, e) === x.f(l, e))) e++;
   return ({comp:'Волат.', z:'Откл.'}[c.k] || nm(c.k)) + ' ' + x.f(v, e);
 }
+/** what a coin has instead of the first condition it doesn't fit */
+export const why = r => { const c = C.find(c => !one(r, c)); return c ? whyOf(r, c) : ''; };
 /** coin → what it has instead of the one condition it doesn't fit */
 export function nearly() {
-  const m = new Map();
-  for (const r of H.rows()) { const no = C.filter(c => !one(r, c)); if (no.length === 1) m.set(r.sym, whyOf(r, no[0])); }
+  const m = new Map(); if (C.length < 2) return m;   // one condition: «one short» would be the whole market (owner 29.12)
+  for (const r of H.rows()) if (C.filter(c => !one(r, c)).length === 1) m.set(r.sym, why(r));
   return m;
 }
-/** the line over them, and the condition without which the fewest coins come (but some) */
-export function noneRow(n) {
-  const o = C.map((_, i) => [i, cnt(C.filter((_, j) => j !== i))]).filter(x => x[1]).sort((a, b) => a[1] - b[1])[0];
+/** the line over them, and the condition without which the fewest coins come (but some). fit — coins that began to fit while it was read */
+export function noneRow(n, fit = 0) {
+  if (fit) return `<tr class="fl-msg" data-sym="!"><td colspan="7"><span>Появились монеты, которые подходят под все условия</span><button data-fnew>Показать ${mon(fit)}</button></td></tr>`;
+  const o = C.length > 1 && C.map((_, i) => [i, cnt(C.filter((_, j) => j !== i))]).filter(x => x[1]).sort((a, b) => a[1] - b[1])[0];
   return `<tr class="fl-msg" data-sym="!"><td colspan="7"><span>${n ? 'Точных совпадений нет. Ниже — монеты, которым не хватило одного условия' : 'Таких монет сейчас нет'}</span>`
     + (o ? `<button data-fdrop="${o[0]}">Без «${esc(say(C[o[0]]))}» — ${mons(o[1])}</button>` : '<button data-fclear>Показать все</button>') + '</td></tr>';
 }
@@ -173,7 +177,7 @@ const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>
 
 // ---------- the row over the table ----------
 let view = '', ed = -1, q = '';   // the open window: '' | 'sets' | 'pick' | 'ed' (the condition number ed) | 'flt' | 'save'
-let was = '', wasN = 0;
+let was = '', wasN = 0, news = 0;   // news: coins that fit and wait under «+2 новые»
 const row = () => $('#mkQs');
 export const edge = () => { const e = row(), more = e.scrollWidth - e.clientWidth;   // the side that has more behind it fades
   e.toggleAttribute('data-l', more > 2 && e.scrollLeft > 2); e.toggleAttribute('data-r', more > 2 && e.scrollLeft < more - 2); };
@@ -181,11 +185,13 @@ function reveal(b) {   // the pressed button whole in the row, clear of the fade
   if (!b) return; const e = row(), r = e.getBoundingClientRect(), x = b.getBoundingClientRect(), m = 32;
   if (x.left < r.left + m) e.scrollLeft -= r.left + m - x.left; else if (x.right > r.right - m) e.scrollLeft += x.right - r.right + m;
 }
-/** the row, the counts and the open window after the table was drawn. shown — how many coins it has */
-export function draw(shown = cnt(C)) {
+/** the row, the counts and the open window after the table was drawn. fresh — how many of the coins that fit aren't in it yet */
+export function draw(fresh = news) {
+  news = Math.min(fresh, cnt(C)); const shown = cnt(C) - news;
   const R = H.rows(), ph = isPhone(), k = known(), cubes = C.length > 0 && (!k || view === 'ed'), e = row(), ctx = H.ctx();
   const ids = [...(ph ? ROW.phone : ROW.wide), ...OWN.map(o => o.id)]; if (k && !ids.includes(k)) ids.push(k);
   const sig = JSON.stringify([ph, cubes ? [C.map(say)] : ids.map(id => id + setOf(id).n)]);
+  let fresh1 = '';
   if (sig !== was) {
     const add = was && C.length > wasN, x = cubes && was.includes('[[') ? e.scrollLeft : 0, a = document.activeElement, f = e.contains(a) && /** @type {HTMLElement} */ (a).dataset;
     e.innerHTML = cubes
@@ -196,8 +202,7 @@ export function draw(shown = cnt(C)) {
         + `<button class="fl-q fl-more" data-win="sets" aria-haspopup="dialog" aria-expanded="false">Ещё${icon('chev')}</button>`;
     e.scrollLeft = add && cubes ? 1e5 : x; was = sig;
     if (f) { const s = f.use ? `[data-use="${f.use}"]` : f.ed ? `[data-ed="${f.ed}"]` : f.win ? `[data-win="${f.win}"]` : f.rm ? `[data-rm="${Math.min(+f.rm, C.length - 1)}"]` : ''; (s && e.querySelector(s) || $('#more')).focus({preventScroll:true}); }
-    if (!cubes && k) reveal(e.querySelector(`[data-use="${k}"]`));
-    edge();
+    fresh1 = !cubes && k;
   }
   wasN = C.length;
   if (cubes) {
@@ -205,9 +210,11 @@ export function draw(shown = cnt(C)) {
     if (ph) e.querySelector('.fl-all span').textContent = R.length ? `${shown} из ${R.length}` : '—';
   } else e.querySelectorAll('.fl-q[data-use]').forEach(b => { const n = cnt(setOf(b.dataset.use).c), s = b.lastElementChild; b.setAttribute('aria-pressed', String(b.dataset.use === k));
     s.textContent = R.length ? String(n) : ''; if (R.length) bump(s, n, ctx); });
+  if (fresh1) reveal(e.querySelector(`[data-use="${fresh1}"]`));   // after its number: that makes the button wider
+  edge();
   e.querySelectorAll('[data-win]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.win === view)));
   // «5 из 50 · Сбросить» in the second line; its place is kept free there, nothing moves
-  $('#flTot').classList.toggle('hidden', !cubes || ph || !R.length); $('#flTot b').textContent = String(shown); $('#flTot i').textContent = ` из ${R.length}`;
+  $('#flTot').classList.toggle('hidden', !cubes && !news || ph || !R.length); $('#flTot').classList.toggle('set', !cubes); $('#flNew').classList.toggle('hidden', !news); $('#flNew').textContent = news ? newWord(news) : ''; $('#flTot b').textContent = String(shown); $('#flTot i').textContent = ` из ${R.length}`;
   $('#flSave').classList.toggle('hidden', !!k); $('#flSave').setAttribute('aria-expanded', String(view === 'save'));   // a set already: nothing to save
   const say2 = !R.length ? '' : C.length ? `Показано ${shown} из ${R.length}` : 'Показаны все монеты'; if ($('#flSay').textContent !== say2) $('#flSay').textContent = say2;
   const m = $('#more'), t = C.length ? `Фильтры: условий ${C.length}` : 'Фильтры'; m.classList.toggle('on', C.length > 0); m.setAttribute('aria-label', t); m.title = t; m.setAttribute('aria-expanded', String(!!view && anchor() === m));
@@ -221,7 +228,7 @@ export const heads = () => document.querySelectorAll('#mhead th').forEach(th => 
 // ---------- the window ----------
 const P = () => $('#fPop');
 /** the button the open window stands by */
-export const anchor = () => view === 'ed' ? row().querySelectorAll('.fl-c')[ed] : view === 'sets' ? row().querySelector('.fl-more') : view === 'save' && !isPhone() ? $('#flSave') : view === 'pick' && row().querySelector('.fl-plus') || $('#more');
+export const anchor = () => view === 'ed' ? row().querySelectorAll('.fl-c')[ed] : view === 'sets' ? row().querySelector('.fl-more') || $('#more') : view === 'save' && !isPhone() ? $('#flSave') : view === 'pick' && row().querySelector('.fl-plus') || $('#more');
 function open(v, i = -1) {
   view = v; ed = i; q = ''; build(); draw();
   H.show(anchor());
@@ -340,7 +347,9 @@ function remove(i, inWin) {
 }
 // ---------- the person's own sets ----------
 /** they came from another tab or the profile */
-export function ownRead() { ownLoad(); if (!H.rows) return; if (view === 'sets') { const B = $('#fGroups .fl-scr'), y = B.scrollTop; build(); $('#fGroups .fl-scr').scrollTop = y; } draw(); }
+export function ownRead() { ownLoad(); if (!H.rows) return; if (view === 'sets') { const B = $('#fGroups .fl-scr'), y = B.scrollTop, f = B.contains(document.activeElement); build(); $('#fGroups .fl-scr').scrollTop = y; if (f) P().focus({preventScroll:true}); } draw(); }
+// later than any change of this set known here, whatever the other device's clock said
+const stamp = (v, id) => Math.max(Date.now(), (v.d[id] || 0) + 1, (v.s.find(o => o.id === id)?.t || 0) + 1);
 function ownPut(fn) { const v = ownRaw(); fn(v); v.s.sort((a, b) => a.id < b.id ? -1 : 1); save('sr_fsets', v); ownRead(); }
 const low = s => s.trim().toLowerCase();
 function nameBad(t) { const i = $('#fName'), p = $('#fNameP'); p.textContent = t; p.classList.add('bad'); i.setAttribute('aria-invalid', 'true'); i.focus(); }
@@ -352,15 +361,15 @@ function saveOwn() {
   const old = OWN.find(o => low(o.n) === low(n)), t = Date.now();
   if (!old && OWN.length >= OWN_MAX) return nameBad(`Своих наборов — не больше ${OWN_MAX}. Лишние можно удалить в списке «Ещё»`);
   const id = old?.id || 'u' + t.toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0'), c = cp(C), was = old && {n:old.n, c:cp(old.c)};
-  ownPut(v => { v.s = v.s.filter(o => o.id !== id); v.s.push({id, n, c, t}); delete v.d[id]; });
+  const set = o => ownPut(v => { const t = stamp(v, id); v.s = v.s.filter(x => x.id !== id); v.s.push({id, ...o, t}); delete v.d[id]; });
+  set({n, c});
   H.close(true);
-  if (was) toast(`Набор «${n}» заменён`, '', 'info', () => ownPut(v => { v.s = v.s.filter(o => o.id !== id); v.s.push({id, ...was, t:Date.now()}); delete v.d[id]; }), 5000, 'Вернуть');
+  if (was) toast(`Набор «${n}» заменён`, '', 'info', () => set(was), 5000, 'Вернуть');
 }
 function delOwn(id) {
   const o = ownRaw().s.find(s => String(s.id) === id); if (!o) return ownRead();
-  ownPut(v => { v.s = v.s.filter(s => s.id !== o.id); v.d[id] = Date.now(); });
-  P().focus({preventScroll:true});   // its button is gone
-  toast(`Набор «${o.n}» удалён`, '', 'info', () => ownPut(v => { if (!v.s.some(s => s.id === o.id)) v.s.push({...o, t:Date.now()}); delete v.d[id]; }), 5000, 'Вернуть');
+  ownPut(v => { v.d[id] = stamp(v, id); v.s = v.s.filter(s => s.id !== o.id); });
+  toast(`Набор «${o.n}» удалён`, '', 'info', () => ownPut(v => { if (!v.s.some(s => s.id === o.id)) v.s.push({...o, t:stamp(v, id)}); delete v.d[id]; }), 5000, 'Вернуть');
 }
 function change(c, part) { put(C.map((x, i) => i === ed ? c : x), part); }
 function setOp(op) {
@@ -399,13 +408,14 @@ export function start(h) {
   // a mouse wheel over a row that does not fit moves it sideways while there is somewhere to go
   e.addEventListener('wheel', ev => { const d = ev.deltaY, more = e.scrollWidth - e.clientWidth; if (ev.deltaX || ev.ctrlKey || more < 3 || (d < 0 ? e.scrollLeft <= 0 : e.scrollLeft >= more - 1)) return; e.scrollLeft += ev.deltaMode ? d * 16 : d; ev.preventDefault(); }, {passive:false});
   new ResizeObserver(edge).observe(e);
-  $('#flTot button').onclick = () => { if (view) H.close(); use('all'); };
+  $('#flNew').onclick = () => { if (view) H.close(); H.changed(); $('#more').focus({preventScroll:true}); };   // the pressed button is gone
+  $('#flTot button:not(#flNew)').onclick = () => { if (view) H.close(); use('all'); };
   $('#flSave').onclick = () => { view === 'save' ? H.close(true) : open('save'); };
   const p = P();
   p.onclick = ev => {
     const b = ev.target.closest('button, a'); if (!b) return; const d = b.dataset;
     if (b.id === 'fClear') use('all');
-    else if ('ok' in d) H.close(true);
+    else if ('ok' in d) { if (news) H.changed(); H.close(true); }
     else if (d.win) open(d.win);
     else if (d.add) add(d.add);
     else if ('save' in d) saveOwn();
