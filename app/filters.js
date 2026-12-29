@@ -173,7 +173,7 @@ export function draw(shown = cnt(C)) {
   $('#flTot').classList.toggle('hidden', !cubes || ph || !R.length); $('#flTot b').textContent = String(shown); $('#flTot i').textContent = ` из ${R.length}`;
   const say2 = !R.length ? '' : C.length ? `Показано ${shown} из ${R.length}` : 'Показаны все монеты'; if ($('#flSay').textContent !== say2) $('#flSay').textContent = say2;
   const m = $('#more'), t = C.length ? `Фильтры: условий ${C.length}` : 'Фильтры'; m.classList.toggle('on', C.length > 0); m.setAttribute('aria-label', t); m.title = t; m.setAttribute('aria-expanded', String(!!view && anchor() === m));
-  $('#flBd').textContent = C.length ? String(C.length) : '';
+  $('#flBd').textContent = C.length && (cubes || ph) ? String(C.length) : '';   // a chosen set says it itself: the number would push the sets aside
   heads();
   if (view) paint();
 }

@@ -2188,7 +2188,7 @@ scenario('filter-conditions', async () => {
   await conds(A, [{ k: 'rsi', op: '<', a: 90 }, { k: 'hl', op: '<', a: 400 }]);
   const B = await tab(ctx); await B.setViewportSize({ width: 1440, height: 900 }); await until(B, () => document.querySelectorAll('#tb tr.row').length > 0, null, 'the second tab'); eq(await inRow(B), await inRow(A), 'the same conditions'); await click(B, '#mkQs [data-ed="1"]'); await quiet(B); eq(await cls(B, '#fPop', 'open'), true, 'its window');
   await click(A, '#flTot button'); await quiet(A); await B.waitForTimeout(300); eq([await inRow(B), await on(B), await cls(B, '#fPop', 'open')], [[], ['all'], false], '«Сбросить» in one — in the other too'); eq(await kept(), [], 'kept');
-  await click(A, '#mkQs [data-use=fav]'); await quiet(A); eq(await on(A), ['fav'], 'the favourites'); await click(A, '.card[data-cf=sig]'); await quiet(A); eq([await kept(), await A.evaluate(() => document.querySelector('.card[data-cf=sig]').classList.contains('on'))], [[{ k: 'what', v: ['sig'] }], true], 'a card shows the whole market\'s');
+  const x = () => A.evaluate(() => document.querySelector('#mkQs [data-use=vol]').getBoundingClientRect().x), x0 = await x(); await click(A, '#mkQs [data-use=fav]'); await quiet(A); eq([await on(A), await x()], [['fav'], x0], 'the favourites, the sets stay in place'); await click(A, '.card[data-cf=sig]'); await quiet(A); eq([await kept(), await A.evaluate(() => document.querySelector('.card[data-cf=sig]').classList.contains('on'))], [[{ k: 'what', v: ['sig'] }], true], 'a card shows the whole market\'s');
 });
 // the owner, 23.12: messages and the bell. Several events of one moment — a line each, one message; only the word on the right acts;
 // a failure stays; with the list open nothing covers it
