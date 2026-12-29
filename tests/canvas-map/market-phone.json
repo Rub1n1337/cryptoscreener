@@ -33,8 +33,6 @@
 
     { "id": "chips", "what": "строка чипов", "board": "div:has(> div > span.chip)", "site": "#market .mk-bar", "rel": [null, "bot"], "props": ["x", "y", "h"] },
     { "id": "chip-tf", "what": "чип «4ч ▾»", "board": "span.chip >> nth=0", "site": "#ttf", "rel": "chips", "props": ["x", "y", "h", "radius", "bg", "border", "fs", "fw", "color"] },
-    { "id": "chip-all", "what": "чип «Все» (выбран)", "board": "span.chip.on", "site": "#mkQs .mk-q[data-q='']", "rel": "chips", "props": ["y", "h", "radius", "bg", "border", "fs", "color"] },
-    { "id": "chip-sig", "what": "чип «Сигналы N»", "board": "span.chip >> nth=2", "site": "#mkQs .mk-q[data-q='sig']", "rel": ["chip-all", null], "props": ["x", "h", "radius", "bg", "border", "fs", "color"] },
     { "id": "filters", "what": "кнопка фильтров", "board": "div:has(> div > span.chip) > button", "site": "#more", "rel": [null, "chips"], "props": ["r", "y", "w", "h", "radius", "bg"] },
 
     { "id": "row", "what": "строка списка", "board": "div.pl > a >> nth=0", "site": "#tb tr.row >> nth=0", "rel": [null, "chips"], "props": ["x", "y", "w", "h", "bg"] },
@@ -58,11 +56,15 @@
     {"id":"bell-i","what":"колокольчик, значок","board":"header.pb >> button >> nth=1 >> svg","site":"#ntf svg","props":["x","y","w","h"]},
     {"id":"bot-dot","what":"точка бота: посередине карточки","board":".sc-host > div > a >> nth=0 >> :scope > span >> nth=0","site":"#mkStrip .bn-dot","rel":"bot","props":["x","y","w","h"]},
     {"id":"bot-arrow","what":"стрелка карточки бота","board":".sc-host > div > a >> nth=0 >> svg","site":"#mkStrip .mk-chev","rel":"bot","props":["r","y","w","h"]},
-    {"id":"chip-n","what":"число в чипе «Сигналы»","board":"span.chip >> nth=2 >> .mono","site":"#qSig","props":["fs","font","color"]},
     {"id":"filters-i","what":"значок фильтров","board":"div:has(> div > span.chip) > button >> svg","site":"#more svg","rel":[null,"chips"],"props":["y","w","h"]},
     {"id":"str-fw","what":"«сила N»: толщина","board":"div.pl > a >> nth=0 >> :scope > span.mono >> nth=1","site":"#tb tr.row >> nth=0 >> td[data-l=\"сила\"] > b","props":["fw"]}
   ],
   "known": [
+    {"row":"chips","prop":"h","owner":"2026-12-29","why":"владелец 29.12: взял новые фильтры «Рынка» («Да, берём»): две строки над таблицей, условия словами; доски пятого круга (docs/PLAN-MARKET-CONSTRUCTOR.md)"},
+    {"row":"filters","prop":"h","owner":"2026-12-29","why":"владелец 29.12: взял новые фильтры «Рынка» («Да, берём»): две строки над таблицей, условия словами; доски пятого круга (docs/PLAN-MARKET-CONSTRUCTOR.md)"},
+    {"row":"filters","prop":"bg","owner":"2026-12-29","why":"владелец 29.12: взял новые фильтры «Рынка» («Да, берём»): две строки над таблицей, условия словами; доски пятого круга (docs/PLAN-MARKET-CONSTRUCTOR.md)"},
+    {"row":"filters-i","prop":"y","owner":"2026-12-29","why":"владелец 29.12: взял новые фильтры «Рынка» («Да, берём»): две строки над таблицей, условия словами; доски пятого круга (docs/PLAN-MARKET-CONSTRUCTOR.md)"},
+    {"row":"row","prop":"y","owner":"2026-12-29","why":"владелец 29.12: взял новые фильтры «Рынка» («Да, берём»): две строки над таблицей, условия словами; доски пятого круга (docs/PLAN-MARKET-CONSTRUCTOR.md)"},
     { "row": "row-gauge", "owner": "2026-12-08", "why": "PLAN-V4-ALIVE п. 2: бегунок диапазона в строке рядом с числом (на телефоне вместо слова «диапазон») — «взять все шесть»" },
     { "row": "row-2-label", "owner": "2026-12-08", "why": "PLAN-V4-ALIVE п. 2: бегунок диапазона в строке рядом с числом (на телефоне вместо слова «диапазон») — «взять все шесть»" },
     {"row":"bot-1","prop":"x","owner":"2026-12-23","why":"одна зелёная точка на экран, остальные только при сбое: у карточки бота точки нет, слова с края («Да, все семь»)"},

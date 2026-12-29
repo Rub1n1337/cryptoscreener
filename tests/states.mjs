@@ -84,7 +84,7 @@ function lib() {
     },
     // a bar's button with a menu: each of its choices, the bar measured with the menu closed
     async menu(i) {
-      const e = window.__els[i], box = () => ['#bPop', '#ttfPop', '#qPop'].map(s => document.querySelector(s)).find(x => x && vis(x)), wait = ms => new Promise(r => setTimeout(r, ms)), res = [];
+      const e = window.__els[i], box = () => ['#bPop', '#ttfPop'].map(s => document.querySelector(s)).find(x => x && vis(x)), wait = ms => new Promise(r => setTimeout(r, ms)), res = [];
       if (!e?.isConnected || !vis(e)) return null; e.click(); await wait(250); let b = box(); if (!b) return { n: name(e), bad: [] };
       const n = Math.min(14, b.querySelectorAll('button').length);
       for (let j = 0; j < n; j++) { b = box(); if (!b) { e.click(); await wait(250); b = box(); } const o = b?.querySelectorAll('button')[j]; if (!o || !vis(o) || /удал|сохран|созда|своб|настро/i.test(o.textContent + (o.title || ''))) continue;
@@ -121,7 +121,7 @@ for (const [id, s] of Object.entries(SCREENS)) {
           if (SHOTS && r.field) await page.screenshot({ path: join(SHOTS, `${id}-${W}-${String(i).padStart(3, '0')}.png`), clip: { x: Math.max(0, r.r[0] - 60), y: Math.max(0, r.r[1] - 40), width: 380, height: 120 } }).catch(() => {});
         }
       } else {
-        for (const [q, fn] of [['select,[type=checkbox],[aria-pressed],[role=radio],[role=tab],.tab', 'values'], ['.pick-btn[aria-haspopup],[data-qp],#ttf', 'menu']]) {
+        for (const [q, fn] of [['select,[type=checkbox],[aria-pressed],[role=radio],[role=tab],.tab', 'values'], ['.pick-btn[aria-haspopup],#ttf', 'menu']]) {
           if (fn === 'menu') await enter();
           const els = await page.evaluate(([r, q]) => window.__st.list(r, q), [s.in, q]), seen = {};
           for (let i = 0; i < els.length; i++) {

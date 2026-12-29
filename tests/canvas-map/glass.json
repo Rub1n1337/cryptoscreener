@@ -25,8 +25,9 @@
     { "id": "pair", "what": "название монеты в карточке", "in": ["MarketGlass", "MarketLightGlass"], "board": "aside div.ci + div > span:nth-child(1)", "site": "#ctitle .ct-t b", "rel": "card", "props": ["x", "y"] },
     { "id": "ph-top", "what": "верхняя полоса телефона", "in": ["MarketPhoneGlass"], "board": "header.pb", "site": "header.top", "sitePseudo": "::before", "props": ["y", "h", "bg", "grads", "blur", "sat"] },
     { "id": "ph-nav", "what": "нижняя панель", "in": ["MarketPhoneGlass"], "board": "nav.pb", "site": "nav.tabs", "props": ["y", "h", "grads", "blur", "sat"] },
-    { "id": "ph-list", "what": "панель списка монет", "in": ["MarketPhoneGlass"], "board": ".pl", "site": "#mtable", "props": ["x", "w", "radius", "bg", "grads", "blur", "sat"] },
-    { "id": "ph-chip", "what": "чип (не выбранный)", "in": ["MarketPhoneGlass"], "board": "span.chip:not(.on) >> nth=0", "site": ".mk-q[aria-pressed=false] >> nth=0", "props": ["bg"] },
-    { "id": "ph-chip-on", "what": "чип выбранный", "in": ["MarketPhoneGlass"], "board": "span.chip.on", "site": ".mk-q[aria-pressed=true]", "props": ["bg"] }
+    { "id": "ph-list", "what": "панель списка монет", "in": ["MarketPhoneGlass"], "board": ".pl", "site": "#mtable", "props": ["x", "w", "radius", "bg", "grads", "blur", "sat"] }
+  ],
+  "known": [
+    {"row":"thead","prop":"y","boards":["MarketGlass","MarketLightGlass"],"owner":"2026-12-29","why":"владелец 29.12: взял новые фильтры «Рынка» («Да, берём»): две строки над таблицей, условия словами; доски пятого круга (docs/PLAN-MARKET-CONSTRUCTOR.md)"}
   ]
 }

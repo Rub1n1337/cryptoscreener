@@ -26,5 +26,9 @@
     {"id":"a4","what":"«Режим»","board":":is(.v4d,.v4l)>section:nth-of-type(1)>div:nth-of-type(1)>div:nth-of-type(2)>span:nth-of-type(1)","site":"#creg>span:nth-of-type(1)","glyphs":true,"props":["x","fs","fw","color"]},
     {"id":"a5","what":"«Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#mkQs>button:nth-of-type(1)","rel":[null,"a4"],"glyphs":true,"props":["y","fs","fw","color"]},
     {"id":"a5b","what":"плашка «Все»","board":":is(.v4d,.v4l)>div:nth-of-type(1)>div:nth-of-type(1)>span:nth-of-type(2)","site":"#mkQs>button:nth-of-type(1)","rel":[null,"a4"],"props":["y","w","h","radius","bg"]}
+  ],
+  "known": [
+    {"row":"a5b","prop":"w","owner":"2026-12-29","why":"владелец 29.12: взял новые фильтры «Рынка» («Да, берём»): две строки над таблицей, условия словами; доски пятого круга (docs/PLAN-MARKET-CONSTRUCTOR.md)"},
+    {"row":"a5b","prop":"h","owner":"2026-12-29","why":"владелец 29.12: взял новые фильтры «Рынка» («Да, берём»): две строки над таблицей, условия словами; доски пятого круга (docs/PLAN-MARKET-CONSTRUCTOR.md)"}
   ]
 }
