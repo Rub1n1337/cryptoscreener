@@ -188,7 +188,7 @@
    glass itself as on the board). Only what lies on the glass: the windows, the full chart and a phone's coin sheet are not on it.
    The marks (the radar's dots, the range's scale) keep the red of the theme */
 :root:not([data-theme=light])[data-glass="3"]{--gl-mute:#D3D6DB;--gl-faint:#C4C8CE;--gl-red:#FFA2AD;--red0:var(--up);--redt0:var(--up-t)}
-:root:not([data-theme=light])[data-glass="3"] :is(.top,.wrap>section:not(#market),#market:not(.bx) :is(.mk-head,#cards,#mkStrip,.tpanel)){
+:root:not([data-theme=light])[data-glass="3"] :is(.top,.wrap>section:not(#market),#market:not(.bx) :is(.mk-head,#cards,#mkStrip,.vw-l,.tpanel)){
   --mute:var(--gl-mute);--faint:var(--gl-faint);--ft:var(--gl-faint);--up:var(--gl-red);--up-t:var(--gl-red);--cur-op:.8}
 /* «Рынок» a step lighter still (the owner, 24.12): its glass stays the board's, and over the gold light the greys were at 3 : 1.
    Not white: the light is so bright there that --text itself gives 4.4 */
@@ -4357,3 +4357,126 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #tb tr.near>.mc-coin{display:flex;align-items:center;flex:0 1 auto}#tb tr.near .fl-why{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:16px}
   #tb tr.near>td.mc-sig{display:flex;flex-wrap:wrap;flex:1 1 0;height:20px;overflow:hidden}#tb tr.near>td.mc-sig::before{content:"";width:1px;height:20px}}
 @media(max-width:359px){#tb tr.near>.mc-coin{max-width:calc(100% - 105px)}#tb tr.near .fl-why{margin-left:6px}}
+
+/* ---------- the market page's own views (docs/PLAN-MARKET-CONSTRUCTOR.md wave 3, app/view.js; the drawing of 29.12) ----------
+   «Вид» in the header and «Настройка страницы», ≥ 1100. #market has .vw only when the open view isn't «Обычный» or the settings are
+   open: without it nothing here touches the page. A view's grid is 12 equal columns; the rows and the blocks' places come from
+   app/view.js (grid-area). A row nobody changed is the page's own box (.vw-one), so opening the settings moves nothing in it */
+.vw-pw,.vw-ed,.vw-set,#market:not(.vw)>:is(.vw-l,.vw-p,.vw-c,.vw-bx),#market.bx>:is(.vw-l,.vw-p,.vw-c,.vw-bx){display:none}
+@media(min-width:1100px){
+  /* a saved view: the page waits for its places a moment rather than showing the usual ones first (the script in <head>) */
+  html.vw-wait #market>:not(.mk-head){visibility:hidden}
+  #market .mk-head{position:relative;z-index:12}
+  /* the menu on top: the search keeps its place at the edge (board MarketTop), «Вид» stands before it */
+  :root:not([data-nav=rail]):not(.locked) #market .mk-head .mk-find{order:1;margin-left:0}
+  .vw-pw{display:inline-flex;margin-left:auto}.vw-ed{display:flex;gap:var(--sp2);margin-left:auto}
+  .vw-b{display:inline-flex;align-items:center;gap:var(--sp2);height:32px;min-height:0;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:none;box-shadow:inset 0 0 0 1px var(--line2);font-size:var(--fs-13);font-weight:400;color:var(--text);white-space:nowrap}
+  .vw-b b{font-weight:400}.vw-b .i{width:14px;height:14px;color:var(--mute)}.vw-b .i:last-child:not(:first-child){width:12px;height:12px}
+  .vw-ed .primary{height:32px;min-height:0;padding:0 var(--sp4);border:0;border-radius:var(--r-pill);font-size:var(--fs-13);font-weight:500}
+  @media(hover:hover){.vw-b:hover:not(:disabled){background:var(--hov)}}
+  #vwPop{width:280px;padding:var(--sp2);max-height:calc(100dvh - 80px);overflow-y:auto;scrollbar-width:thin}
+  :root:not([data-glass="0"]) #market #vwPop{background:var(--gl-win-in)}
+  .vw-i{position:relative}.vw-it{grid-template-columns:1fr auto;gap:var(--sp2) var(--sp3);padding:var(--sp2)}.vw-it b{font-weight:500}.vw-it span{grid-column:1/-1}.vw-it .i{width:14px;height:14px;color:var(--acc)}
+  .vw-del{position:absolute;right:var(--sp6);top:var(--sp2);display:grid;place-items:center;width:28px;height:28px;min-height:0;margin-top:-5px;padding:0;border:0;border-radius:var(--r-s);background:none;box-shadow:none;color:var(--faint)}@media(hover:hover){.vw-del:hover{color:var(--text);background:var(--hov)}}
+  .vw-go{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp2);width:100%;height:44px;min-height:0;padding:0 14px;border:0;border-radius:var(--r-s);background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute)}.vw-go .i{width:13px;height:13px}@media(hover:hover){.vw-go:hover{background:var(--hov);color:var(--text)}}
+
+  /* the columns of a tab and of a view: each has its share of the row (app/market.js, CW) */
+  #mtable.cw tr{grid-template-columns:var(--cw)}#mtable.nosp #tb td.mc-px{display:block}#mtable.nosp #tb td.mc-px>.spk{display:none}   /* many columns: the price's line gives its room to them */
+  @container (max-width:600px){.vw #mtable .gauge{display:none}}
+  #mtable.cw td:not(.mc-px)>.ch-u{color:var(--lo)}#mtable.cw td:not(.mc-px)>.ch-d{color:var(--up)}
+
+  /* the grid of a view */
+  body #market.vw.vw:not(.bx){--gm:0px;grid-template-areas:none;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto;align-content:start}
+  body #market.vw.vw:not(.bx)>.mk-head{grid-area:1/1/2/-1}body #market.vw.vw:not(.bx)>.intro{grid-area:2/1/3/-1}
+  #market.vw:not(.bx)>:is(#cards,#mkStrip):not(.vw-one){display:contents}
+  #market.vw:not(.bx) .vw-off,#market.vw-norad .mk-nt{display:none}
+  #market.vw:not(.bx) .vw-in{position:relative;z-index:1;min-width:0;align-self:stretch}#market.vw:not(.bx) .vw-in:has(.mkp:is(.open,[data-closing])){z-index:10}
+  /* the ground of a row: its bottom line, on «Мягко» and «Стекло» its pane */
+  .vw-p{align-self:stretch;border-bottom:1px solid var(--line);pointer-events:none}
+  #market.vw:not(.bx) #c1r.vw-in{width:min(calc(100% - 40px),200px);height:auto;aspect-ratio:1;align-self:center;justify-self:center;margin:14px 0}
+  #market.vw:not(.bx) .mk-mood.vw-in{padding:14px var(--sp7);justify-content:center}
+  #market.vw:not(.bx) .mk-cnt.vw-in{grid-column:auto;grid-template-columns:repeat(var(--vn,2),minmax(0,1fr));align-content:center;padding:14px var(--sp7)}
+  #market.vw:not(.bx) #botNow.vw-in{display:flex;align-items:center;height:38px;padding:0 var(--sp7);box-sizing:border-box;overflow:hidden;flex-wrap:nowrap;white-space:nowrap;border:0;background:none;box-shadow:none;margin:0;font-size:var(--fs-12);color:var(--mute);gap:var(--sp1) var(--sp3)}#market.vw #botNow.vw-off.vw-off{display:none}
+  #market.vw:not(.bx) .mk-ev.vw-in{display:flex;align-items:center;height:38px;padding:0 var(--sp7);box-sizing:border-box}#market.vw:not(.bx) .mk-ev.vw-in.vw-end{justify-content:flex-end}#market.vw:not(.bx) .mk-ev.vw-in #evPop{right:var(--sp7);max-width:calc(100% - 32px)}#market.vw:not(.bx) .mk-ev.vw-in:not(.vw-end) #evPop{right:auto;left:var(--sp7)}
+  body #market.vw.vw:not(.bx) :is(.tpanel,#cpanel){grid-column-end:auto}
+  body #market.vw.vw:not(.bx) #cpanel:not(.vw-ln){border-left:0}
+  body #market.vw.vw:not(.bx) .vw-ln{border-left:1px solid var(--line)}
+  /* the card beside the table keeps the width it has on the page */
+  @media(min-width:1440px){
+    #market.vw .tpanel.vw-75{margin-right:calc(var(--gm) + var(--card-w) - 100% * 5 / 7)!important}#market.vw .vw-bx.vw-75[data-bx=tbl]{margin-right:calc(var(--card-w) - 100% * 5 / 7)}
+    #market.vw #cpanel.vw-75{margin-left:calc(var(--gm) + 100% - var(--card-w))!important}#market.vw :is(.vw-bx.vw-75[data-bx=card],.vw-c.vw-75){margin-left:calc(100% - var(--card-w))}
+  }
+  /* 1100–1439: the usual row of the mood in a view — the tiles two by two at its right (board Laptop) */
+  @media(max-width:1439px){#market.vw #cards.vw-one{--rad:152px;column-gap:30px;grid-template-columns:auto minmax(0,1fr) 316px}#market.vw #cards.vw-one .mk-cnt{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:1279px){.vw #cpanel .c-act{padding:0 10px}.vwed .vw-l.vw-l{padding:var(--sp3) var(--sp2) var(--sp3) var(--sp5)}.vwed :is(.vw-lh,.vw-lr){grid-template-columns:minmax(0,1fr) auto 52px}}
+  /* a short list */
+  .vw-l{padding:var(--sp3) var(--sp5);box-sizing:border-box;display:grid;grid-template-rows:28px;grid-auto-rows:32px;align-content:start;min-height:180px}
+  .vw-l.vw-2{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--sp8)}.vw-l.vw-2 .vw-lh{grid-column:1/-1}
+  .vw-l :is(.vw-lh,.vw-lr){display:grid;align-items:center;gap:var(--sp2);width:100%;height:100%;min-height:0;padding:0 var(--sp2);border:0;border-radius:var(--r-s);background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;text-align:left;color:var(--text)}
+  .vw-lh{grid-template-columns:minmax(0,1fr) auto 64px}.vw-lr{grid-template-columns:minmax(0,1fr) auto 64px}
+  .vw-lh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vw-lh b{font-weight:500;margin-right:var(--sp3)}.vw-lh em{font:400 var(--fs-13)/1 var(--mono);color:var(--faint)}.vw-lh i{font-style:normal;font-size:var(--fs-11);color:var(--faint);text-align:right}
+  .vw-lh[aria-pressed=true] b{color:var(--acc-t,var(--acc))}
+  .vw-lr i:not(.wv){font:400 var(--fs-12)/1 var(--mono);text-align:right;color:var(--mute)}.vw-lr i:not(.wv).ch-u{color:var(--lo)}.vw-lr i:not(.wv).ch-d{color:var(--up)}
+  .vw-lr .coin :is(b,span){font-weight:400}.vw-lr .coin{min-width:0;gap:var(--sp2);font-size:var(--fs-13);font-weight:400}.vw-lr .coin :is(img,i){width:18px;height:18px;font-size:var(--fs-11)}.vw-lr .wv{height:14px}
+  .vw-l p{margin:var(--sp2);font-size:var(--fs-12);color:var(--faint)}
+  @media(hover:hover){.vw-l :is(.vw-lh,.vw-lr):is(button):hover{background:var(--hov)}}
+
+  /* a view without the card: a coin opens it from the right over the table, as on a tablet (owner 29.12) */
+  html.nocard body.sheet #market.vw.vw:not(.bx) #cpanel.vw-off{display:flex;position:fixed;align-self:stretch;--cy:0px!important;top:0;right:0;bottom:0;width:var(--card-w);height:auto!important;max-height:none;z-index:60;margin:0;padding:14px var(--sp6) 0;overflow:auto;overscroll-behavior:none;
+    border:0;border-left:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none;animation:drawerin var(--dur-2) var(--ease);transition:opacity var(--dur-1) var(--ease),transform var(--dur-1) var(--ease)}
+  html.nocard body.sheet-out #market.vw.vw:not(.bx) #cpanel.vw-off{opacity:0;transform:translateX(24px);pointer-events:none}
+  html.nocard body.sheet::after{content:"";position:fixed;inset:0;z-index:59;background:var(--veil)}
+  html.nocard body.sheet #cpanel .c-back{display:inline-grid;order:9}html.nocard body.sheet #cpanel .c-back .c-chev{display:none}html.nocard body.sheet #cpanel .c-back .c-x{display:block}
+  html.nocard body:not(.sheet) #tb tr.sel:not(:focus-visible):not(:active){background:none}
+
+  /* the settings: the list at the left over the navigation, the blocks in frames */
+  html.vwed{--vs:264px}
+  html.vwed[data-sec=market] .vw-set:not(.hidden){display:flex}
+  .vw-set{position:fixed;left:0;top:var(--top-h);bottom:0;z-index:41;width:var(--vs);box-sizing:border-box;padding:var(--sp5) var(--sp3) var(--sp4);flex-direction:column;gap:var(--sp3);background:var(--bg);border-right:1px solid var(--line);outline:none;font-size:var(--fs-13)}
+  .vw-set>b{padding:0 var(--sp2);font-size:var(--fs-14);font-weight:500;line-height:18px}.vw-set .fl-seg{flex:none}
+  .vw-scr{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .vw-n{display:flex;align-items:center;gap:var(--sp3);padding:0 var(--sp2);color:var(--mute)}.vw-n input{flex:1;min-width:0;width:0;height:36px;min-height:0;font-size:var(--fs-13)}
+  .vw-r{position:relative;display:flex;align-items:center;width:100%;min-height:36px;padding:0;gap:0;border:0;border-radius:var(--r-s);background:none;box-shadow:none;font-size:var(--fs-13);font-weight:400;line-height:1.25;text-align:left;justify-content:flex-start;color:var(--text)}
+  .vw-r>span{flex:1;min-width:0}.vw-r>span:first-child{padding-left:var(--sp2)}.vw-r em{display:block;font-style:normal;font-size:var(--fs-11);color:var(--faint)}.vw-r.over>span{color:var(--faint)}
+  .vw-r.sel{background:var(--s2)}.vw-r.drag{background:var(--s3);box-shadow:var(--shadow)}
+  .vw-g{display:grid;place-items:center;flex:none;width:20px;height:32px;min-height:0;padding:0;border:0;border-radius:var(--r-xs);background:none;box-shadow:none;cursor:grab;touch-action:none}.vw-g i{width:8px;height:12px;background:radial-gradient(circle,var(--faint) 1.2px,transparent 1.4px) 0 0/4px 4px}
+  .vw-m{display:grid;place-items:center;flex:none;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:var(--r-xs);background:none;box-shadow:none;color:var(--faint)}.vw-m .i{width:12px;height:12px}
+  .vw-m:is(.vw-up,.vw-dn){position:absolute;top:4px;width:24px;opacity:0;background:inherit}.vw-up{right:52px}.vw-dn{right:28px}.vw-r:is(:hover,:focus-within,.sel) .vw-m:is(.vw-up,.vw-dn){opacity:1}.vw-r:is(:hover,:focus-within,.sel) .vw-m:disabled{opacity:.3}
+  .vw-r:is(:hover,:focus-within,.sel):has(.vw-up)>span{padding-right:48px}
+  .vw-add{color:var(--mute)}.vw-add .i{width:12px;height:12px;margin:0 var(--sp4) 0 9px;flex:none;color:var(--faint)}
+  .vw-h{margin:var(--sp4) 0 var(--sp1);padding:0 var(--sp2);font-size:var(--fs-12);line-height:16px;color:var(--faint)}.vw-h:first-child{margin-top:0}.vw-note{margin:var(--sp3) var(--sp2) 0;font-size:var(--fs-12);line-height:1.45;color:var(--mute)}
+  @media(hover:hover){.vw-r:is(button):hover{background:var(--hov);color:var(--text)}.vw-m:hover:not(:disabled){color:var(--text)}}
+  /* the rail under the list can't be reached meanwhile; tabs on top stay */
+  html.vwed[data-sec=market][data-nav=rail] .top{visibility:hidden}
+  html.vwed[data-sec=market] #market:not(#_){width:calc(100vw - var(--vs));margin-left:calc(var(--vs) - var(--rail) - var(--sp4))}
+  html.vwed .mk-head .mk-find{display:none}@media(max-width:1279px){html.vwed .mk-head #mlive{display:none}}
+  html.vwed body #market.vw.vw:not(.bx) :is(.tpanel,#cpanel){position:relative;top:0;height:640px;max-height:640px;overflow:hidden}html.vwed #market.vw #cpanel{--cy:0px!important}
+  html.vwed body #market.vw.vw:not(.bx) .tpanel>.mk-bar,html.vwed body #market.vw.vw:not(.bx) #mtable thead{position:static}
+  /* the frames come last in #market and lie over the blocks by that; no layer of their own, so an edge is always over the next frame */
+  html.vwed #market.vw :is(#cards,#mkStrip,.vw-in,.tpanel,#cpanel):not(#_){z-index:0!important}
+  .vw-bx{position:relative;align-self:stretch;box-shadow:inset 0 0 0 1px var(--line);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.vw-bx.sel{box-shadow:inset 0 0 0 1.5px var(--acc)}.vw-bx.drag{background:var(--dimv);opacity:.8}
+  @media(hover:hover){.vw-bx:not(.sel):hover{box-shadow:inset 0 0 0 1px var(--faint)}}
+  .vw-bx:is(.to-l,.to-r)::before{content:"";position:absolute;top:0;bottom:0;width:4px;background:var(--acc)}.vw-bx.to-l::before{left:-2px}.vw-bx.to-r::before{right:-2px}
+  .vw-tb{position:absolute;left:2px;top:4px;display:flex;align-items:center;height:28px;white-space:nowrap;font-size:var(--fs-12)}
+  .sel>.vw-tb{z-index:21;left:auto;right:10px;top:-14px;padding:0 var(--sp2) 0 var(--sp1);border-radius:var(--r-s);background:var(--s3o,var(--s3));box-shadow:inset 0 0 0 1px var(--line2)}.vw-tb b{font-weight:400;margin-right:var(--sp1)}.sel>.vw-tb .vw-g{height:28px}
+  .sel>.vw-tb button{display:grid;place-items:center;width:26px;height:28px;min-height:0;padding:0;border:0;border-radius:var(--r-xs);background:none;box-shadow:none;font-size:var(--fs-15);font-weight:400;color:var(--mute)}.vw-tb button .i{width:14px;height:14px}.sel>.vw-tb button:disabled{opacity:.3}@media(hover:hover){.sel>.vw-tb button:hover:not(:disabled){color:var(--text)}}
+  .vw-rz{position:absolute;right:-5px;top:0;bottom:0;z-index:20;width:10px;cursor:ew-resize;touch-action:none}html.vw-drag,html.vw-drag *{cursor:grabbing!important}
+  /* frames of the untouched rows (the mood's, the bot's): their parts stand by their own sizes, not by twelfths */
+  .vw-bx.one[data-bx=rad]{margin-right:calc(100% - 200px)}.vw-bx.one[data-bx=mood]{margin:0 452px 0 200px}.vw-bx.one[data-bx=cnt]{margin-left:calc(100% - 452px)}
+  .vw-bx.one[data-bx=bot]{margin-right:var(--evw)}.vw-bx.one[data-bx=ev]{margin-left:calc(100% - var(--evw))}   /* where the events start: fitStrip, app/market.js */
+  @media(max-width:1439px){.vw-bx.one[data-bx=rad]{margin-right:calc(100% - 188px)}.vw-bx.one[data-bx=mood]{margin:0 359px 0 188px}.vw-bx.one[data-bx=cnt]{margin-left:calc(100% - 359px)}}
+  .vw-bx :is(button,.vw-rz):focus-visible,.vw-set :is(button,input):focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+}
+@media(min-width:1280px){html.vwed{--vs:224px}}
+/* «Мягко» and «Стекло»: a row of a view is a pane like the page's own */
+@media(min-width:1100px){
+  :root[data-glass="3"] body #market.vw.vw:not(.bx){--gm:10px}
+  :root[data-glass="3"] .vw-p[data-h="2"]{margin:10px;border:1px solid transparent;border-radius:14px;background:var(--gl-pane);box-shadow:var(--gl-pane-sh);backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane));-webkit-backdrop-filter:blur(var(--gl-blur-pane)) saturate(var(--gl-sat-pane))}
+  :root[data-glass="3"] .vw-p[data-h="3"]{display:none}
+  :root[data-glass="3"] #market.vw:not(.bx) :is(.mk-mood,.mk-cnt,.vw-l).vw-in{margin:10px 0;--s1:var(--gl-in-s1);--s2:var(--gl-in-s2);--s3:var(--gl-in-s3);--line:var(--gl-in-ln);--line2:var(--gl-in-ln2)}
+  :root[data-glass="3"] body #market.vw.vw:not(.bx) #cpanel:not(.vw-end){margin:10px;border-right:1px solid transparent;border-radius:14px}
+  :root[data-glass="3"] body #market.vw.vw:not(.bx) :is(.tpanel,#cpanel).vw-ln{border-color:transparent}
+  :root[data-glass="3"] .vw-bx:not(.sel):not([data-bx=bot],[data-bx=ev])>.vw-tb{left:12px;top:14px}
+  :root[data-glass="3"] .vw-set{background:var(--gl-page),var(--bg);background-attachment:fixed}
+}
+@media(prefers-reduced-motion:reduce){html.nocard body.sheet #cpanel{animation:none!important}}

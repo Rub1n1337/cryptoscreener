@@ -9,7 +9,7 @@ import {$, esc, isPhone, load, save, bump, dur, toast} from './core.js';
 
 /** @typedef {{k:string, v?:string[], op?:string, a?:number, b?:number}} Cond */
 /** @type {any} */
-let H = {};   // the market: rows(), tf(), favs(), bot(), botHint(), changed(), show(btn), close(), sorts(), sortBy(k), tabs(), setTab(k)
+let H = {};   // the market: row(own) — a view's own buttons over the table (null: the usual ones), own() — the person's sets changed, rows(), tf(), favs(), bot(), botHint(), changed(), show(btn), close(), sorts(), sortBy(k), tabs(), setTab(k)
 
 // ---------- the measures ----------
 const n0 = (v, d = 0) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d).replace(/\B(?=(\d{3})+(?!\d)(?=\.|$))/g, ' ');
@@ -43,7 +43,9 @@ const X = {
   who:{n:'Список', g:G5, h:'избранное, монеты бота', d:'Ваши избранные или монеты вашего бота', o:{fav:'Избранное', bot:'Монеты бота'}, x:r => [...(H.favs().has(r.sym) ? ['fav'] : []), ...(H.bot().has(r.sym) ? ['bot'] : [])]},
 };
 // the table's column → the measure its heading opens
-export const COL_OF = {pB:'pB', label:'what', score:'score', hl:'hl', z:'z', vol:'volX', qv:'qv', ch:'ch'};
+export const COL_OF = {pB:'pB', label:'what', score:'score', hl:'hl', z:'z', vol:'volX', qv:'qv', ch:'ch', rsi:'rsi', erCh:'erCh', atr:'atr', comp:'comp', er:'er', slope:'slope'};
+/** a column's number of a coin (null — there is none), in words as the conditions say it, and the measure's name */
+export const num = (r, c) => val(r, COL_OF[c]), text = (r, c) => { const v = num(r, c); return v == null ? '—' : X[COL_OF[c]].f(v); }, nameOf = (c, short) => short ? nm(COL_OF[c]) : X[COL_OF[c]].n;
 
 const N = (k, op, a, b) => b == null ? {k, op, a} : {k, op, a, b}, W = (k, ...v) => ({k, v});
 // the ready sets. i — the coloured dot of the market's cards
@@ -72,6 +74,14 @@ function ownLoad() {
 const setOf = id => SETS[id] || OWN.find(o => o.id === id);
 const everySet = () => [...Object.entries(SETS), ...OWN.map(o => [o.id, o])];
 const ROW = {wide:['all', 'fav', 'vol', 'dip'], phone:['all', 'sig', 'lo', 'hi', 'sq', 'fav']};
+// for the page's views (app/view.js): the sets by id — the ready ones, then the person's — and the coins of one, for a tile or a short list
+export const sets = () => everySet().map(([id, s]) => ({id, n:s.n, own:!SETS[id]})), setInfo = id => { const s = setOf(id); return s ? {n:s.n, d:s.d, i:s.i || ''} : null; };
+export const count = id => { const s = setOf(id); return s ? cnt(s.c) : 0; };
+/** the coins of a set in its own order: by the number of its first condition; col — the table's column with that number */
+export function top(id) {
+  const s = setOf(id), c = s?.c.find(c => !c.v), col = c && Object.keys(COL_OF).find(k => COL_OF[k] === c.k && k !== 'ch') || 'pB', up = !!c && (c.op === '<' || c.op === 'low');
+  const L = s ? H.rows().filter(r => all(r, s.c)) : []; return {col, L:L.sort((a, b) => ((num(a, col) ?? (up ? 1e12 : -1e12)) - (num(b, col) ?? (up ? 1e12 : -1e12))) * (up ? 1 : -1) || (a.sym < b.sym ? -1 : 1))};
+}
 
 // ---------- the conditions ----------
 /** @type {Cond[]} */
@@ -189,7 +199,7 @@ function reveal(b) {   // the pressed button whole in the row, clear of the fade
 export function draw(fresh = news) {
   news = Math.min(fresh, cnt(C)); const shown = cnt(C) - news;
   const R = H.rows(), ph = isPhone(), k = known(), cubes = C.length > 0 && (!k || view === 'ed'), e = row(), ctx = H.ctx();
-  const ids = [...(ph ? ROW.phone : ROW.wide), ...OWN.map(o => o.id)]; if (k && !ids.includes(k)) ids.push(k);
+  const own = OWN.map(o => o.id), ids = H.row?.(own) || [...(ph ? ROW.phone : ROW.wide), ...own]; if (k && !ids.includes(k)) ids.push(k);
   const sig = JSON.stringify([ph, cubes ? [C.map(say)] : ids.map(id => id + setOf(id).n)]);
   let fresh1 = '';
   if (sig !== was) {
@@ -350,7 +360,7 @@ function remove(i, inWin) {
 export function ownRead() { ownLoad(); if (!H.rows) return; if (view === 'sets') { const B = $('#fGroups .fl-scr'), y = B.scrollTop, f = B.contains(document.activeElement); build(); $('#fGroups .fl-scr').scrollTop = y; if (f) P().focus({preventScroll:true}); } draw(); }
 // later than any change of this set known here, whatever the other device's clock said
 const stamp = (v, id) => Math.max(Date.now(), (v.d[id] || 0) + 1, (v.s.find(o => o.id === id)?.t || 0) + 1);
-function ownPut(fn) { const v = ownRaw(); fn(v); v.s.sort((a, b) => a.id < b.id ? -1 : 1); save('sr_fsets', v); ownRead(); }
+function ownPut(fn) { const v = ownRaw(); fn(v); v.s.sort((a, b) => a.id < b.id ? -1 : 1); save('sr_fsets', v); ownRead(); H.own?.(); }
 const low = s => s.trim().toLowerCase();
 function nameBad(t) { const i = $('#fName'), p = $('#fNameP'); p.textContent = t; p.classList.add('bad'); i.setAttribute('aria-invalid', 'true'); i.focus(); }
 // a name of an own set again — the set is replaced, as in the full chart's sets; without a name the conditions name it

@@ -15,6 +15,7 @@ import {SJ, BP, activeProfile, myOpen, myClosed, openPnl, fetchServerBot, mktReg
 import {pxNow} from './live-px.js';
 import {boardColors} from './chart-pane.js';
 import * as F from './filters.js';
+import * as VW from './view.js';
 const { TFMS, clamp, median, bands, rsi, parse } = M;
 
 // the page's own functions and values this code needs, given by start(); page and sound are assigned anew there, so they are
@@ -48,7 +49,13 @@ let rows = [], cache = {}, scanning = false, scanQueued = false, lastScan = 0, f
 // «Сигналы». 'ext' — favourites, then signals by strength, then the furthest from the middle — has no header of its own
 const TABS = {sig:{cols:['pB', 'label', 'score', 'hl'], def:['ext', -1]}, rng:{cols:['pB', 'z', 'hl', 'ch'], def:['pB', 1]},
   vol:{cols:['vol', 'label', 'qv', 'ch'], def:['vol', -1]}};
-const okSort = (t, k) => (k === 'ext' && t === 'sig') || ['fav', 'sym', 'price', ...TABS[t].cols].includes(k);
+// ≥ 1100 two tabs have the canvas's columns (owner 29.12), and a view may bring columns of its own: a fourth tab «Свои» (app/view.js),
+// absent when they are one of the tabs'. A phone and a tablet keep TABS until their wave
+const TWIDE = {rng:['pB', 'z', 'hl', 'erCh'], vol:['vol', 'qv', 'ch', 'atr']}, wideW = () => !matchMedia(SHEET_MQ).matches;
+const tabOf = c => Object.keys(TABS).find(t => String(TWIDE[t] || TABS[t].cols) === String(c)) || 'own';
+const ownCols = () => { const c = VW.seenCols() || VW.cols(); return c && tabOf(c) === 'own' ? c : null; };
+const colsOf = t => t === 'own' ? ownCols() || [] : wideW() && TWIDE[t] || TABS[t].cols, defOf = t => t === 'own' ? ['ext', -1] : TABS[t].def, tabsNow = () => [...Object.keys(TABS), ...(ownCols() ? ['own'] : [])];
+const okSort = (t, k) => (k === 'ext' && (t === 'sig' || t === 'own')) || ['fav', 'sym', 'price', ...colsOf(t)].includes(k);
 let MS = load('sr_msort2', null);
 if (!MS || typeof MS !== 'object' || Array.isArray(MS)) {
   const o = load('sr_msort', null); MS = {t:'sig'};
@@ -56,8 +63,8 @@ if (!MS || typeof MS !== 'object' || Array.isArray(MS)) {
   const t = Array.isArray(o) ? (okSort('sig', o[0]) ? 'sig' : okSort('vol', o[0]) ? 'vol' : okSort('rng', o[0]) ? 'rng' : null) : null;
   if (t && o[0] !== 'ext') { MS = {t, [t]:[o[0], o[1] > 0 ? 1 : -1]}; save('sr_msort2', MS); }
 }
-const tabNow = () => TABS[MS.t] ? MS.t : 'sig';   // a phone picks it in «Фильтры» → «Что в строке» (owner 24.12; the canvas has no tabs there)
-const sortNow = () => { const t = tabNow(), s = MS[t]; return Array.isArray(s) && okSort(t, s[0]) ? [s[0], s[1] > 0 ? 1 : -1] : TABS[t].def; };
+const tabNow = () => VW.seenCols() ? tabOf(VW.seenCols()) : TABS[MS.t] || MS.t === 'own' && ownCols() ? MS.t : 'sig';   // a phone picks it in «Фильтры» → «Что в строке» (owner 24.12; the canvas has no tabs there)
+const sortNow = () => { const t = tabNow(), s = MS[t]; return Array.isArray(s) && okSort(t, s[0]) ? [s[0], s[1] > 0 ? 1 : -1] : defOf(t); };
 let [sortKey, sortDir] = sortNow();
 // the first load (canvas «Загрузка», 15.12): the placeholders are in the markup and kept here for «Повторить» after a failed one;
 // longer than 10 s — a line under the rows says what it waits for. Only while the rows are placeholders: never on a refresh
@@ -412,13 +419,30 @@ function renderCards() {
   const short = stale ? long : `${a} из ${N} ${aw} обычного. `
     + (!strong.length ? 'Сильных разворотов пока нет.' : strong.length === 1 ? `Сильный разворот — ${names[0]}.` : many()) + chg;
   $('#c1s').innerHTML = `<span class="mk-sl">${esc(long)}</span><span class="mk-ss">${esc(short)}</span>`;
-  radarPaint($('#c1r'), rows); $('#radTip').classList.add('hidden');
+  if (VW.shows('rad')) radarPaint($('#c1r'), rows); $('#radTip').classList.add('hidden');
   if (!$('#radWin').classList.contains('hidden')) radRender();
+  if (!tilesUsual()) return tiles();
   count('#c2', cold); bump($('#c2'), cold, scanCtx); $('#c2s').textContent = 'возможен отскок вверх';
   count('#c3', hot); bump($('#c3'), hot, scanCtx); $('#c3s').textContent = 'возможен откат вниз';
-  count('#c4', strong.length); $('#c4s').textContent = (strong.length ? `с силой от ${S.minScore}` : 'сильных нет — это нормально') + (weakN ? ` · ещё ${weakN} ${plural(weakN, ['слабый', 'слабых', 'слабых'])}` : '');
+  // ≥ 1100 «Сигналы» is one number everywhere: the set's (owner 29.12); a phone and a tablet keep the strong ones until their wave
+  if (wideW()) { const n = F.count('sig'); count('#c4', n); $('#c4s').textContent = 'разворот у границы'; }
+  else count('#c4', strong.length), $('#c4s').textContent = (strong.length ? `с силой от ${S.minScore}` : 'сильных нет — это нормально') + (weakN ? ` · ещё ${weakN} ${plural(weakN, ['слабый', 'слабых', 'слабых'])}` : '');
   const sqN = rows.filter(r => r.squeeze).length;
   count('#c5', sqN); $('#c5s').textContent = 'вдвое спокойнее обычного';
+}
+// the tiles of a view (app/view.js): any sets, up to four, each with its name and what it is; the usual four are the page's own words
+const TILE = ['#c2', '#c3', '#c4', '#c5'], tileEl = TILE.map(id => $(id).closest('.card')), TILE0 = tileEl.map(c => [c.dataset.cf, c.title, c.querySelector('.t').innerHTML]);
+const tilesUsual = () => VW.usual() && String(VW.tiles()) === String(TILE0.map(x => x[0]));
+function tiles() {
+  const T = VW.tiles(), usual = tilesUsual();
+  tileEl.forEach((c, i) => {
+    const id = T[i]; c.classList.toggle('hidden', !id); if (!id) return;
+    const s = F.setInfo(id), w = TILE0.find(x => x[0] === id), t = c.querySelector('.t'), h = usual ? w[2] : esc(s.n), other = c.dataset.cf !== id;
+    if (t.innerHTML !== h) t.innerHTML = h; c.dataset.cf = id; c.title = w?.[1] || `${s.d}. Нажмите, чтобы показать их.`; c.classList.toggle('on', F.isSet(id));
+    if (usual) return;
+    if (other) $(TILE[i])._ck = null;   // another set's number doesn't roll from this one's
+    if (rows.length) count(TILE[i], F.count(id)); $(TILE[i] + 's').textContent = /^[A-Z]/.test(s.d) ? s.d : s.d[0].toLowerCase() + s.d.slice(1);
+  });
 }
 // colour only at the edges of the range (near a band = a possible signal); the middle is neutral
 const pbCol = pB => pB > 0.9 ? 'var(--up)' : pB < 0.1 ? 'var(--lo)' : 'var(--mid)';
@@ -500,7 +524,24 @@ const COLS = {
   vol:{h:'К обычному', num:1, t:'Объём последней свечи относительно обычного для этой монеты'},
   qv:{h:'Оборот', num:1, t:'Оборот за 24 часа в долларах'},
   ch:{h:'Цена за 24ч', num:1, t:'Изменение цены за 24 часа'},
+  // the columns a view may add (app/view.js)
+  rsi:{h:'RSI', num:1, t:'Перекупленность от 0 до 100: ниже 30 — перепродана, выше 70 — перекуплена'},
+  erCh:{get h() { return F.nameOf('erCh', true); }, num:1, t:'Изменение цены за это время'},
+  atr:{h:'Размах', num:1, t:'Обычный размах одной свечи в процентах от цены'},
+  comp:{h:'Волат.', num:1, t:'Волатильность к обычной: 100% — как всегда, ниже 50% — затишье'},
+  er:{h:'Тренд', num:1, t:'Сила тренда: 0 — цена ходит туда-сюда, 100 — идёт ровно в одну сторону'},
+  slope:{h:'Наклон', num:1, t:'Куда сдвинулась обычная цена за 20 свечей'},
 };
+const HWIDE = {vol:'Объём', ch:'За 24ч'}, headOf = c => wideW() && HWIDE[c] || COLS[c].h;
+// how many of the columns the table has room for (≥ 1100): the last ones that don't fit are left out rather than run over each other
+const CW = {label:[1.3, 134], score:[.6, 52], hl:[.7, 58], rsi:[.6, 48], qv:[1.1, 92], pB:[.9, 96], erCh:[.9, 80], z:[.9, 92]}, cwOf = c => CW[c] || [.9, 74];
+function fitCols(L) {
+  if (!wideW() || L.length <= 4) return L.length;
+  let w = $('#mtable').clientWidth - 32 - 108 - 100; const n = L.findIndex(c => (w -= cwOf(c)[1]) < 0); return n < 0 ? L.length : Math.max(4, n);
+}
+// the price's line stays while every column has its least width beside it (PXL: the line, the longest price, the cell's edges)
+const PXL = 168, lineFits = L => { const w = $('#mtable').clientWidth - 32; return w >= 640 && w >= 108 + PXL + L.reduce((a, c) => a + cwOf(c)[1], 0); };
+const shownCols = () => { const L = colsOf(tabNow()); return L.slice(0, fitCols(L)); };
 // a heading's hint (canvas Popovers): its words and the way to the dictionary, by a mouse or the keyboard's focus. A touch screen keeps
 // the title (startTips): there is no hover, and a tap sorts
 const HTERM = {pB:'range', z:'sigma', score:'score', hl:'hl', vol:'vol'}, hovers = matchMedia('(hover:hover)');
@@ -508,7 +549,7 @@ let hTip = null, hTipFor = null, hTipT = 0;
 function headTipHide() { clearTimeout(hTipT); hTipFor?.removeAttribute('aria-describedby'); hTipFor = null; if (hTip) tipOut(hTip); }
 function headTipShow(th) {
   clearTimeout(hTipT); if (!th.isConnected || hTipFor === th) return;
-  const was = hTip && tipAt(hTip); headTipHide(); const c = COLS[th.dataset.s], id = HTERM[th.dataset.s]; if (!c) return;
+  const was = hTip && tipAt(hTip); headTipHide(); const c0 = COLS[th.dataset.s], id = HTERM[th.dataset.s]; if (!c0) return; const c = {h:headOf(th.dataset.s), t:c0.t, num:c0.num};
   if (!hTip) { hTip = document.createElement('div'); hTip.className = 'thtip'; hTip.id = 'hTip'; hTip.setAttribute('role', 'tooltip'); document.body.append(hTip);
     hTip.onmouseenter = () => clearTimeout(hTipT); hTip.onmouseleave = () => headTipLater(null, 200); hTip.onclick = e => { if (e.target.closest('a')) headTipHide(); }; }
   const own = c.t.startsWith(c.h + ' — ') ? c.t.slice(c.h.length + 3) : c.t;
@@ -519,18 +560,24 @@ function headTipShow(th) {
   tipIn(hTip, was, true);
 }
 const headTipLater = (th, ms) => { clearTimeout(hTipT); hTipT = setTimeout(() => th ? headTipShow(th) : headTipHide(), ms); };
-// the header of the open tab: built when the tab changes (and at start); sorting only moves its marks
+// the header of the open tab: built when the tab or its columns change (and at start); sorting only moves its marks
+let headHas = '';
+const headKey = () => tabNow() + S.tf + shownCols() + (wideW() ? Math.round($('#mtable').clientWidth / 8) : '');   // the timeframe: «За 7 дней» is its own; the width: the shares change with it
 function renderHead() {
-  const t = tabNow(); headTipHide();
+  const t = tabNow(), L = shownCols(), T = $('#mtable'), own = !!ownCols(), O = $('#mtabs [data-mt=own]'); headTipHide(); headHas = headKey();
+  if (own && !O) { const b = /** @type {HTMLElement} */ ($('#mtabs [data-mt]').cloneNode(true)); b.dataset.mt = 'own'; b.textContent = 'Свои'; b.title = 'Ваши столбцы'; $('#mtabs').append(b); } else if (!own) O?.remove();
+  T.classList.toggle('cw', wideW() && t !== 'sig'); 
+  const c1 = L.length > 6 ? 1 : 1.2, line = lineFits(L); T.style.setProperty('--cw', `minmax(108px,${c1}fr) minmax(${line ? PXL : 100}px,1.1fr) ` + L.map(c => `minmax(${cwOf(c)[1]}px,${cwOf(c)[0]}fr)`).join(' '));
+  T.classList.toggle('nosp', T.classList.contains('cw') && !line);
   $('#mhead').innerHTML = '<th data-s="fav" title="Избранное — всегда наверху" aria-label="Избранное">★</th><th data-s="sym">Монета</th><th data-s="price" class="num">Цена</th>'
-    + TABS[t].cols.map(c => `<th data-s="${c}" class="mc-${c}${COLS[c].num ? ' num' : ''}"${hovers.matches ? '' : ` title="${COLS[c].t}"`}>${COLS[c].h}${F.COL_OF[c] ? `<button class="fl-i" tabindex="-1" aria-label="Условие: ${COLS[c].h}" title="Условие по этой колонке"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>` : ''}</th>`).join('');
+    + L.map(c => `<th data-s="${c}" class="mc-${c}${COLS[c].num ? ' num' : ''}"${hovers.matches ? '' : ` title="${COLS[c].t}"`}>${headOf(c)}${F.COL_OF[c] ? `<button class="fl-i" tabindex="-1" aria-label="Условие: ${headOf(c)}" title="Условие по этой колонке"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>` : ''}</th>`).join('');
   $('#mhead').querySelectorAll('th').forEach(th => { th.tabIndex = 0; });
   document.querySelectorAll('#mtabs [data-mt]').forEach(b => { const on = b.dataset.mt === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   $('#mtable').dataset.tab = t; F.heads();
 }
 // another tab opens in its usual order (the owner, 21.12): an order chosen earlier looked like a broken table; the filters stay
 function setTab(t) {
-  if (!TABS[t] || t === tabNow()) return;
+  if (!tabsNow().includes(t) || t === tabNow()) return;
   MS = {t}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow();
   renderHead(); renderTable();
 }
@@ -565,9 +612,11 @@ function cell(c, r) {
     const hlMs = r.hl * TFMS[S.tf], hl = isFinite(hlMs) && hlMs < 30 * 864e5 ? dur(hlMs) : 'тренд';
     return `<td class="num hl ${hlCls(r.hl)}" data-l="T½" title="${hlTip(r.hl)}">${hl}</td>`;
   }
+  if (wideW() && (c === 'vol' || c === 'qv')) return `<td class="num">${F.text(r, c)}</td>`;
   if (c === 'vol') return `<td class="num" data-l="объём" style="color:${r.volZ >= 1 ? 'var(--acc)' : r.volZ <= -1 ? 'var(--faint)' : 'inherit'}" title="z объёма ${r.volZ.toFixed(2)}">${r.volX != null ? '×' + r.volX.toFixed(2) : '—'}</td>`;
   if (c === 'qv') return `<td class="num mute" data-l="за 24ч">${bigUsd(r.qv)}</td>`;
-  if (c === 'ch') return `<td class="num mute" data-l="24ч">${chHtml(r)}</td>`;
+  if (c === 'ch') return `<td class="num${wideW() ? '' : ' mute'}" data-l="24ч">${chHtml(r)}</td>`;
+  if (F.COL_OF[c]) { const v = F.num(r, c); return `<td class="num${v == null ? ' mute' : ''}">${/^(erCh|slope)$/.test(c) && v ? `<span class="${v > 0 ? 'ch-u' : 'ch-d'}">${F.text(r, c)}</span>` : F.text(r, c)}</td>`; }
   return '<td></td>';
 }
 // a new set of rows goes in cell by cell: an unchanged row and an unchanged cell stay the same nodes (a tick changes the price
@@ -590,14 +639,14 @@ function patchRows(html) {
 let keep = null;   // the list the person is reading: {ctx, syms, none} (renderTableNow)
 let tbHover = false, tickRender = false, resortDue = false;
 // a phone or a tablet scrolled down into the list: a minute's scan must not move the rows under the finger (the new order comes back at the top)
-const rowsHeld = () => isSheet() && $('#tb').getBoundingClientRect().top < innerHeight * 0.25;
+const rowsHeld = () => !wideW() && $('#tb').getBoundingClientRect().top < innerHeight * 0.25;
 // the order put off while the pointer was over the rows: the coins are the same (keep), only their places are new
 function resort() { if (resortDue) { resortDue = false; tickRender = true; renderTable(); tickRender = false; } }
 function renderTableNow() {
   // before the first scan: keep the skeleton; if it failed: say so and offer a retry, never an empty table
   if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b><i></i>Binance не ответил</b><span class="mute">${/нет связи/.test(scanErr) ? '' : esc(scanErr[0].toUpperCase() + scanErr.slice(1)) + '. '}Повторим сами через минуту.</span><button data-retry>Повторить сейчас</button></div></td></tr>`; return; }
   [sortKey, sortDir] = sortNow();
-  if (!$('#mhead').children.length) renderHead();
+  if (headHas !== headKey()) renderHead();
   let list = rows.filter(F.pass), why = null, fresh = 0;
   // a minute's scan under conditions: the list the person is reading stays — a coin that no longer fits gets paler in its place, the new
   // ones wait under «+2 новые» — until the person's next press, or until the page was left (keep, set below)
@@ -607,7 +656,7 @@ function renderTableNow() {
     why = new Map(list.filter(r => !F.pass(r)).map(r => [r.sym, F.why(r)])); fresh = n - (list.length - why.size);
   }
   document.querySelectorAll('.card[data-cf]').forEach(c => c.classList.toggle('on', F.isSet(c.dataset.cf)));
-  F.draw(fresh);
+  F.draw(fresh); VW.draw(tickRender);
   // no coin fits: the ones one condition short, paler, each with the number that didn't fit; a line over them says so (canvas CubeEmpty)
   const none = kept ? kept.none : !list.length && F.active() && !noFavs(); if (none && !kept) { why = F.nearly(); list = rows.filter(r => why.has(r.sym)); }
   const kindRank = {sig:4, out:3, touch:2, sq:1, '':0};
@@ -616,7 +665,7 @@ function renderTableNow() {
   // key is -T½ («тренд» = no return at all = the lowest)
   const key = r => sortKey === 'ext' ? (favs.has(r.sym) ? 1e3 : 0) + (r.rev ? 100 + (r.score || 0) / 10 : r.wasRev ? 50 : 0) + Math.min(Math.abs(r.pB - 0.5), 5) / 10
     : sortKey === 'fav' ? (favs.has(r.sym) ? 1 : 0) : sortKey === 'vol' ? (isFinite(r.volX) ? r.volX : null) : sortKey === 'score' ? r.score ?? null
-    : sortKey === 'label' ? (kindRank[r.kind] || null) : sortKey === 'hl' ? (isFinite(r.hl) ? -r.hl : -1e9) : sortKey === 'sym' ? base(r.sym) : isFinite(r[sortKey]) ? r[sortKey] : null;
+    : /^(rsi|erCh|atr|comp|er|slope)$/.test(sortKey) ? F.num(r, sortKey) : sortKey === 'label' ? (kindRank[r.kind] || null) : sortKey === 'hl' ? (isFinite(r.hl) ? -r.hl : -1e9) : sortKey === 'sym' ? base(r.sym) : isFinite(r[sortKey]) ? r[sortKey] : null;
   // equal keys (many «—», one signal kind) keep one order from minute to minute: the stronger signal, then the name
   const tie = (a, b) => (b.score ?? -1) - (a.score ?? -1) || base(a.sym).localeCompare(base(b.sym));
   list.sort((a, b) => { const x = key(a), y = key(b);
@@ -633,7 +682,7 @@ function renderTableNow() {
   document.querySelectorAll('#mhead th').forEach(th => { const on = th.dataset.s === sortKey; th.classList.toggle('sorted', on); th.dataset.dir = on ? (sortDir > 0 ? 'asc' : 'desc') : ''; th.setAttribute('aria-sort', on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
   // on a computer the number stands beside the name as on the board; one that has no room there (a long name, a long number) — under it, in every row alike
   const two = why && list.some(r => why.has(r.sym) && base(r.sym).length * 8.6 + why.get(r.sym).length * 6.4 > 118);
-  const cols = TABS[tabNow()].cols, day = !cols.includes('ch');   // the other two tabs have a column for the day's change
+  const cols = shownCols(), day = !cols.includes('ch');   // the other two tabs have a column for the day's change
   const html = (none ? F.noneRow(why.size, kept ? fresh + list.length - why.size : 0) : '') + list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}${why?.has(r.sym) ? two ? ' near two' : ' near' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
     + `<td class="mc-coin">${coin(r.sym)}${why?.has(r.sym) ? `<em class="fl-why">${esc(why.get(r.sym))}</em>` : ''}</td><td class="num mc-px${day ? ' px2' : ''} ${pastAt ? '' : tickCls(r.sym, r.price)}">${spark(r)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('')
@@ -659,6 +708,7 @@ async function loadChart(sym) {
   if (levelMode && sym && sym !== chartSym) setLevelMode(false);   // the level was meant for the coin that was on the chart
   chartSym = sym || chartSym; save('sr_chart', chartSym); navSync();
   if (hooks.page() === 'market') setHash();
+  if (cardOff()) return;   // a view without the card asks for no candles until a coin opens it (openSheet)
   loadWalls();
   const req = ++chartReq, want = chartSym;
   chartFail(null);
@@ -968,6 +1018,7 @@ $('#dmore').addEventListener('toggle', e => { if (e.target.isConnected) dfoldOpe
 const CW_MS = 30000;
 let cw = null, cwBusy = false;   // cw: {sym, at, m, range, x, min, walls} or {sym, at, err}
 const usdS = v => '$' + (v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : Math.round(v));
+const cardOff = () => document.documentElement.classList.contains('nocard') && !document.body.classList.contains('sheet') && !bexp;
 const cardShown = () => hooks.page() === 'market' && !document.hidden && (!isSheet() || document.body.classList.contains('sheet'));
 async function loadWalls() {
   const sym = chartSym;
@@ -1018,10 +1069,11 @@ function fullSheet() { document.body.classList.add('sheet-full'); if (history.st
 function openSheet() {
   if (bexp) return setExp(false);   // the card is hidden under «Развернуть»: fold it first (setExp opens the sheet itself)
   if (sheetOut) { clearTimeout(sheetOut); sheetOut = 0; document.body.classList.remove('sheet-out'); sheetStep(); return; }   // a coin tapped while the sheet was leaving: it stays
-  if (document.body.classList.contains('sheet')) return;
+  if (document.body.classList.contains('sheet') || VW.editing()) return;
   sheetY = scrollY; document.body.classList.add('sheet'); document.documentElement.style.overflow = 'hidden';
   sheetStep(); $('#cpanel').scrollTop = 0;
   requestAnimationFrame(drawChart);   // the canvas had no size while hidden
+  if (document.documentElement.classList.contains('nocard')) loadChart();   // its candles were not asked for while it was hidden
   loadWalls(); betaSync();
 }
 // the sheet leaves quicker than it came (DESIGN-RULES §13): .sheet-out for --dur-1, then the list is back at the same place.
@@ -1132,14 +1184,22 @@ function otherTab(e) {
   else if (e.key === 'sr_lv') { ULV = load('sr_lv', {}) || {}; renderLv(); drawChart(); }
   else if (e.key === 'sr_tfilt') { F.restore(); renderTable(); }
   else if (e.key === 'sr_fsets') ownSets();
+  else if (e.key === 'sr_views' || e.key === 'sr_view') VW.changed();
   else if (e.key === 'sr_msort2') { const m = load('sr_msort2', null); if (m && typeof m === 'object') { const t0 = tabNow(); MS = m; [sortKey, sortDir] = sortNow(); if (tabNow() !== t0) renderHead(); renderTable(); } }
 }
-export const ownSets = () => F.ownRead();   // the person's own sets came from the profile or another tab
+export const ownSets = () => { F.ownRead(); VW.changed(); };   // the person's own sets or views came from the profile or another tab
+export const setting = () => VW.editing();
 export const showSig = () => F.use('sig');   // the bot's «market»
 function setSort(k, d) { MS = {...MS, [tabNow()]:[k, d]}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow(); renderTable(); }
 
 
 let fitCard = () => {};   // the card's height ≥ 1100 (startWiring)
+// another view of the page, or the settings changed it: the tiles, the head, the table; the card's candles when it came back
+let cardWas = true;
+function viewChanged() {
+  [sortKey, sortDir] = sortNow(); renderHead(); tiles(); if (rows.length) renderCards(); renderTable(); fitStrip(); fitCard();
+  const off = cardOff(); if (!off && !cardWas && !LOCKED) loadChart(); cardWas = !off; drawChartSoon();
+}
 
 // ---------- the user's own levels: per coin, kept in this browser; crossing one sends a notification ----------
 let ULV = load('sr_lv', {}), levelMode = false;
@@ -1152,6 +1212,7 @@ function renderLv() {
 // sym: the live charts set the levels of their own coin (window.__sr.kit.setLevels — app/chart-pane.js)
 function setLv(L, sym = chartSym) { if (L.length) ULV[sym] = L; else delete ULV[sym]; save('sr_lv', ULV); if (sym === chartSym) { renderLv(); drawChart(); } }
 function setLevelMode(on) {
+  if (on && VW.editing()) return;
   levelMode = on;
   $('#cv').classList.toggle('picking', on);
   $('#cLv').classList.toggle('on', on); $('#cLv').setAttribute('aria-pressed', String(on));
@@ -1264,7 +1325,7 @@ const cardCan = a => a.mkt === 'spot' || rows.some(r => r.sym === a.sym);
 export const fullCoin = () => bexp && full ? {sym:full.sym, card:cardCan(full)} : null;
 export function coinHere() { const a = bexp && betaMod?.activeSym(); if (a?.ready) { full = a; if (hooks.page() === 'market') setHash(); } }
 function expandOb() {
-  if (bexp) return;
+  if (bexp || VW.editing()) return;
   // the timeframe chosen in the full screen last is its own (sr_btf) until the card's is changed after it: the card has no 1m
   const own = load('sr_btf', null);
   fullCh = {sym:chartSym, tf:own?.card === S.tf ? own.tf : S.tf}; expandGo();
@@ -1374,9 +1435,11 @@ function renderEvents() {
 }
 // the bot's line and the events stay one line (canvas 07.12): «последняя сделка» goes when the line has no room for it
 function fitStrip() {
-  const s = $('#mkStrip'), l = s.querySelector('.bn-last'); if (!l || isPhone()) return;
+  const s = $('#mkStrip'), l = s.querySelector('.bn-last'); if (isPhone()) return;
   const b = $('#botNow'), over = () => s.scrollWidth > s.clientWidth + 1 || (b && b.scrollWidth > b.clientWidth + 1);
-  l.style.display = ''; if (over()) l.style.display = 'none';
+  if (l) { l.style.display = ''; if (over()) l.style.display = 'none'; }
+  // the settings' frames of the two meet where the events really start (app.css, .vw-bx.one)
+  if (VW.editing()) $('#market').style.setProperty('--evw', Math.round($('#market').getBoundingClientRect().right - s.querySelector('.mk-ev').getBoundingClientRect().left + 12) + 'px');
 }
 const marketInView = () => hooks.page() === 'market' && !document.hidden;
 // «Мой бот» → Telegram: the card's button, the phone's «События» and «Ещё»
@@ -1392,7 +1455,7 @@ window.addEventListener('storage', otherTab);
 // ...the market's part of UI wiring and the phone sheet's buttons...
 export function startWiring() {
 matchMedia('(max-width:700px)').addEventListener('change', () => { renderHead(); renderTable(); });   // the phone's row is «Сигналы» only
-new ResizeObserver(() => fitStrip()).observe($('#mkStrip')); new MutationObserver(() => fitStrip()).observe($('#mkStrip'), {childList:true, subtree:true});
+{ const o = new ResizeObserver(() => fitStrip()); o.observe($('#mkStrip')); o.observe($('#botNow')); } new MutationObserver(() => fitStrip()).observe($('#mkStrip'), {childList:true, subtree:true});
 // ≥ 1100 the card sticks at the top with the window's height; until the page is scrolled to it, it starts lower, and its bottom —
 // with the actions stuck there — was under the window's edge. Its height follows the part of the window it is in (canvas: the
 // card ends at the window's bottom).
@@ -1408,7 +1471,7 @@ fitCard = perFrame(() => {
   const stick = parseFloat(getComputedStyle(c).top) || 0;
   if (cfpin) {   // the card's row starts with a block that does not stick — the verdict 1100–1439 (the card beside it), the table's panel
     // from 1440: its place in the page is the card's unstuck place
-    const row = matchMedia('(min-width:1440px)').matches ? $('#market .tpanel') : $('#market .mk-verd');
+    const row = $('#market>.vw-c') || (matchMedia('(min-width:1440px)').matches ? $('#market .tpanel') : $('#market .mk-verd'));
     let y = 0; for (let e = row; e; e = e.offsetParent) y += e.offsetTop;   // the layout's place: a rect read during the section's entrance (pagein) is off by its shift
     const cy = Math.max(0, Math.round(y - stick));
     c.style.setProperty('--cy', cy + 'px'); c.style.height = ''; return;
@@ -1432,7 +1495,7 @@ $('#mkFind').onclick = () => $('#cmdbtn').click();
 $('#mtabs').onclick = e => { const b = e.target.closest('[data-mt]'); if (b) setTab(b.dataset.mt); };
 $('#mtabs').onkeydown = e => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const ts = Object.keys(TABS), i = (ts.indexOf(tabNow()) + (e.key === 'ArrowRight' ? 1 : ts.length - 1)) % ts.length;
+  const ts = tabsNow(), i = (ts.indexOf(tabNow()) + (e.key === 'ArrowRight' ? 1 : ts.length - 1)) % ts.length;
   e.preventDefault(); setTab(ts[i]); $(`#mtabs [data-mt="${ts[i]}"]`).focus();
 };
 renderHead();
@@ -1451,7 +1514,7 @@ setInterval(() => { if (marketInView()) renderEvents(); }, 1000);
 // the pointer over the table holds the rows' places through a scan; leaving it lets the new order in
 $('#mtable').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tbHover = true; });
 $('#mtable').addEventListener('pointerleave', () => { tbHover = false; resort(); });
-addEventListener('scroll', () => { if (resortDue && isSheet() && !tbHover && !rowsHeld()) resort(); }, {passive:true});
+addEventListener('scroll', () => { if (resortDue && !wideW() && !tbHover && !rowsHeld()) resort(); }, {passive:true});
 // the table's head sticks right under the bar of tabs and chips (app.css --mbar-h): a fixed offset left a strip the rows showed
 // through when the bar's height differed (zoom, a wrapped chip). Rounded down, so the head overlaps it rather than leaving a gap
 { const bar = document.querySelector('#market .tpanel>.mk-bar');
@@ -1512,8 +1575,14 @@ $('#cTg').onclick = tgSettings;
 $('#chartRetry').onclick = () => loadChart();
 $('#cvHint').onclick = e => { if (e.target.closest('button')) setLevelMode(false); };
 // the row of conditions and its window (app/filters.js)
-F.start({rows:() => rows, tf:() => S.tf, ctx:() => scanCtx, favs:() => favs, bot:botSet, botHint, changed:filtersChanged, show:flShow, close:(focus, then) => popClose(then, focus),
+F.start({row:VW.buttons, own:VW.setsChanged, rows:() => rows, tf:() => S.tf, ctx:() => scanCtx, favs:() => favs, bot:botSet, botHint, changed:filtersChanged, show:flShow, close:(focus, then) => popClose(then, focus),
   sorts:flSorts, sortBy:k => { if (k !== sortKey || k !== 'ext') { listTop(); sortBy(k); } }, tabs:flTabs, setTab:k => { if (k !== tabNow()) { listTop(); setTab(k); } }});
+// the page's views (app/view.js). The table's width changes with them: other columns may fit
+VW.start({rows:() => rows, coin, open:openCoin, cols:() => colsOf(tabNow()), names:headOf, fits:() => fitCols(colsOf(tabNow())), tabTo:c => { const t = tabOf(c); if (t !== tabNow() || MS.t !== t) { MS = {...MS, t}; save('sr_msort2', MS); } }, sheetOff:() => { if (document.body.classList.contains('sheet')) { closeSheet(true); if (history.state?.sheet) history.back(); } },
+  changed:viewChanged, show:(b, p) => popShow(b, p), close:f => popClose(null, f)});
+if (VW.cols() && document.querySelector('#market.vw')) viewChanged();
+matchMedia(SHEET_MQ).addEventListener('change', () => viewChanged());
+new ResizeObserver(() => { if (rows.length && headHas !== headKey()) renderTable(); }).observe($('#mtable'));
 $('#tb').onclick = e => {
   const m = e.target.closest('.fl-msg button');   // the line's button goes with it: the focus stays by the filters
   if (m) { 'fnew' in m.dataset ? filtersChanged() : 'fdrop' in m.dataset ? F.drop(+m.dataset.fdrop) : F.use('all'); $('#more').focus({preventScroll:true}); return; }
@@ -1525,7 +1594,7 @@ $('#tb').onclick = e => {
 // the header is rebuilt with the tab: one listener on the row (click, Enter or Space on a header)
 const sortBy = k => setSort(k, sortKey === k ? -sortDir : (k === 'sym' || (k === 'pB' && tabNow() === 'rng') ? 1 : -1));
 // the head: a column's own direction → the other one → the tab's own order again («Сначала сигналы» has no column)
-const headSort = k => { const t = tabNow(), d = k === 'sym' || (k === 'pB' && t === 'rng') ? 1 : -1; if (sortKey === k && sortDir !== d && k !== TABS[t].def[0]) setSort(...TABS[t].def); else sortBy(k); };
+const headSort = k => { const t = tabNow(), d = k === 'sym' || (k === 'pB' && t === 'rng') ? 1 : -1; if (sortKey === k && sortDir !== d && k !== defOf(t)[0]) setSort(...defOf(t)); else sortBy(k); };
 $('#mhead').onclick = e => { headTipHide(); const th = e.target.closest('th[data-s]'); if (th) e.target.closest('.fl-i') ? F.col(th.dataset.s) : headSort(th.dataset.s); };
 $('#mhead').onkeydown = e => { const th = e.target.closest('th[data-s]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); headSort(th.dataset.s); } };
 $('#mhead').onmouseover = e => { const th = e.target.closest('th[data-s]'); if (hovers.matches && th && COLS[th.dataset.s]) headTipLater(th, hTipFor ? 120 : 400); };
@@ -1624,7 +1693,7 @@ chStart = () => chLoad().then(m => {
     layers:posLayers, ulevels:() => lvOf(chartSym), top:cardTop, fit:fitCandles, pick:pickLevel, drop:dropLevelAt, key, expand:expandOb});
   drawChart();
 }, () => chartFail(new Error('нет связи с сайтом')));
-if (!LOCKED) chStart();
+if (!LOCKED && !cardOff()) chStart();
 
 $('#ulv').onclick = e => { const b = e.target.closest('[data-ulv]'); if (!b) return; const L = [...lvOf(chartSym)]; L.splice(+b.dataset.ulv, 1); setLv(L); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && levelMode) setLevelMode(false); });

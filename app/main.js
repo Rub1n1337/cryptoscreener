@@ -796,7 +796,7 @@ async function checkUpdate() {
   // card or the full screen's live charts (a reload folds them and re-syncs their books) — ask once instead (the next check after
   // they end reloads by itself). Until 12.11 (after 2.119) a backtest was waited out silently: one run after another never got the new version
   const dirty = formDirty();
-  if (btBusy || dirty || NOTICE.dirty() || !$('#dlg').classList.contains('hidden') || !$('#modal').classList.contains('hidden') || betaWhere()) {
+  if (btBusy || dirty || NOTICE.dirty() || !$('#dlg').classList.contains('hidden') || !$('#modal').classList.contains('hidden') || MK.setting() || betaWhere()) {
     if (!updWarned) toast('Вышла новая версия сайта', dirty ? 'Сохраните профиль и обновите страницу — до этого всё работает по-старому.'
       : 'Обновите страницу, когда закончите — до этого всё работает по-старому.', 'warn', () => location.reload(), 15000, 'Обновить');
     updWarned = !document.hidden; return;   // a notice shown in a background tab is gone unread in 15 s: it comes again on the return
