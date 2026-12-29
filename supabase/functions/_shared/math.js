@@ -863,7 +863,7 @@ export function dsr(s, N, V = s ? 1 / (s.n - 1) : 0) {
 // as the strategy made and its exits — its stop (stopDist), the take at the strategy's own take : stop (S.rr, or else
 // the ratio of one of its trades drawn at random), the time stop, size by risk and leverage, fee, slippage and borrowing
 // (closeTrade) — and its share of LONGs (else a LONG-only strategy in a rising market beats coin tosses by the market alone; until
-// 4.6 the sides were half and half) — but the moment and the coin are drawn at random. Random trades are independent: no slots, cooldown or
+// 4.8 the sides were half and half) — but the moment and the coin are drawn at random. Random trades are independent: no slots, cooldown or
 // compounding (the stake is the start; R does not depend on the balance). run(k) is repeatable: run k of a seed draws the same
 // trades whatever order the runs go in, so a caller may count them in chunks. backtest(), botTick and the analysis are untouched.
 // Returns null when there is nothing to compare (no trades with R, no coin with candles in the period)

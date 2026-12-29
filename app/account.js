@@ -73,7 +73,7 @@ const KEYS = {
   sr_auth:'device', sr_sync:'device',
   sr_jper:'device',   // the balance chart's period (app/journal.js): what this screen looks at
   // sr_ubot — the profile's server bot (the server knows which it is, see profileBot in app/bot.js). sr_journal, sr_jon — left by the
-  // bot that ran in the browser until 4.6: only shown, saved to a file or deleted by the person (oldJ there); sr_jold — its note is read
+  // bot that ran in the browser until 4.8: only shown, saved to a file or deleted by the person (oldJ there); sr_jold — its note is read
   sr_journal:'device', sr_jon:'device', sr_jold:'device', sr_ubot:'device', sr_ubot_old:'device',
   // change on every open: another device would get a notice each time
   sr_recent:'device', sr_chart:'device', sr_seen:'device', sr_seenv:'device', sr_events:'device', sr_evread:'device',
@@ -89,6 +89,8 @@ const KEYS = {
   sr_bscale:'device', sr_bctype:'device', sr_bmag:'device', sr_bdhide:'device', sr_bsize:'device',
   // the full screen's own timeframe and the card's at that moment, {tf, card} (expandOb in app/market.js)
   sr_btf:'device',
+  // Sigma Line: the candle chosen for each coin and «по свечам» where there are no trades, {at, ap} (app/sigma-line.js)
+  sr_bsl:'device',
   // this browser's notification permission and sound, the intro, caches, the charts' server override
   sr_ntf:'device', sr_sound:'device', sr_intro:'device', sr_pool:'device', sr_bsrv:'device',
   // the market of the last visit, shown until the first scan ends (app/market.js pastShow)

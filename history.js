@@ -109,6 +109,7 @@ async function limited(fn) {
   busy++;
   try { const w = pauseUntil - Date.now(); if (w > 0) await sleep(w); return await fn(); } finally { busy--; waiting.shift()?.(); }
 }
+export { getFile as fetchFile };   // app/fp-history.js reads its files the same way
 async function getFile(key, fresh) {
   let err;
   for (let a = 0; a < 5; a++) {
@@ -243,7 +244,7 @@ function db() {
 const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const done = tx => new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error); });
 
-async function cacheGet(key) {
+export async function cacheGet(key) {
   try {
     const d = await db(); if (!d) return null;
     const tx = d.transaction(['data', 'meta']), [buf, meta] = await Promise.all([req(tx.objectStore('data').get(key)), req(tx.objectStore('meta').get(key))]);
@@ -272,7 +273,7 @@ async function sizeNow(d) {
 }
 // writes are not awaited by the readers; clearCache waits for the ones on the way
 const putting = new Set();
-function cachePut(key, buf, last) {
+export function cachePut(key, buf, last) {
   const p = cachePut0(key, buf, last).finally(() => putting.delete(p));
   putting.add(p);
   return p;

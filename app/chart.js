@@ -241,7 +241,7 @@ function renderChart(cv, d, o = {}) {
   }
   // time axis
   g.font = AF; g.fillStyle = BD ? PC.label : PC.axis;
-  if (!BD?.plain) for (const L of tLabels) g.fillText(L.txt, L.x0, axY);
+  if (!BD?.plain) for (const L of tLabels) { if (o.ahead) g.fillStyle = L.x > X(n - 0.5) ? PC.rsi : BD ? PC.label : PC.axis; g.fillText(L.txt, L.x0, axY); }   // o.ahead: the days to come in the fan's colour
   // volume
   if (showV) {
   let vmax = 0; for (let i = s; i <= e; i++) vmax = Math.max(vmax, v[i]);
@@ -293,13 +293,14 @@ function renderChart(cv, d, o = {}) {
       // fold: a pane folded to a line — its name and value, the drawing small and pale after them; pad: room for the caption's arrow
       const yT = y0 + (p.fold ? 5 : 16), yB = y0 + p.h - (p.fold ? 5 : 2), ph2 = yB - yT, tY = p.fold ? y0 + p.h / 2 : yT - 7, tX = padL + (BD ? 8 : 2) + (p.pad || 0); y0 += p.h;
       g.setLineDash([]); g.fillStyle = BD ? BD.line : PC.grid; g.fillRect(0, y0 - p.h, W, 1);
-      const inT = BD?.rsiIn && p.kind === 'rsi' && isFinite(R[e]), sv = p.kind === 'vol' ? v : p.kind === 'rsi' ? R : p.values, bars = p.kind === 'vol' || p.kind === 'bars';
-      const say = p.fmt || (x => x.toFixed(0)), vi = hv == null && p.fold ? e : hv; let at = vi == null ? inT ? say(R[e]) : '' : !isFinite(sv[vi]) ? 'нет данных' : p.at ? p.at(vi) : say(sv[vi]);
-      const lab = (vi != null && p.name || p.label) + (at ? ' · ' : '');
+      const inT = BD?.rsiIn && p.kind === 'rsi' && isFinite(R[e]), sv = p.kind === 'vol' ? v : p.kind === 'rsi' ? R : p.values, own = p.kind === 'own', bars = p.kind === 'vol' || p.kind === 'bars' || own;   // own: drawn by its indicator (p.draw), folded — as bars of its colour
+      const say = p.fmt || (x => x.toFixed(0)), vi = hv == null && p.fold ? e : hv; let at = own && !p.fold ? '' : vi == null ? inT ? say(R[e]) : '' : !isFinite(sv[vi]) ? 'нет данных' : p.at ? p.at(vi) : say(sv[vi]);
+      const lab = (vi != null && !(own && !p.fold) && p.name || p.label) + (at ? ' · ' : '');
       g.font = BD ? '11px ' + BD.sans : AF; g.fillStyle = PC.label; g.fillText(lab, tX, tY);
       let tE = tX + g.measureText(lab).width; p.capW = tE; g.font = AF;
       if (at) { if (p.fold && isFinite(sv[vi]) && tE + g.measureText(at).width > padL + pw * 0.75) at = (p.brief || say)(sv[vi]); g.fillStyle = vi == null ? PC.mute : PC.price; g.fillText(at, tE, tY); tE += g.measureText(at).width; }
       g.font = AF;
+      if (own && !p.fold) { p.draw(g, {X, s, e, bw, y0:y0 - p.h, yB, padL, tE, tY, xr:W - padR, gx:W - padR + RC + 6, hi:hv}); g.font = AF; g.textBaseline = 'middle'; g.textAlign = 'left'; continue; }
       let a = Infinity, b = -Infinity;
       for (let i = s; i <= e; i++) if (isFinite(sv[i])) { a = Math.min(a, sv[i]); b = Math.max(b, sv[i]); }
       if (bars) { a = Math.min(a, 0); b = Math.max(b, 0); }
@@ -318,8 +319,8 @@ function renderChart(cv, d, o = {}) {
       if (bars) for (let i = s, top = -1; i <= e; i++) {
         if (!isFinite(sv[i])) continue;
         // several candles on one pixel: the largest of them stands for all
-        if (bw < 0.5) { if (top < 0 || Math.abs(sv[i]) > Math.abs(sv[top])) top = i; if (i < e && Math.floor(X(i + 1)) === Math.floor(X(i))) continue; const y0 = SY(0), y1 = SY(sv[top]); g.fillStyle = (p.kind === 'vol' ? c[top] >= op[top] : sv[top] >= 0) ? PC.volup : PC.voldn; g.fillRect(Math.floor(X(i)), Math.min(y0, y1), 1, Math.abs(y1 - y0) || 1); top = -1; continue; }
-        const z = SY(0), y1 = SY(sv[i]); g.fillStyle = (p.kind === 'vol' ? c[i] >= op[i] : sv[i] >= 0) ? PC.volup : PC.voldn;
+        if (bw < 0.5) { if (top < 0 || Math.abs(sv[i]) > Math.abs(sv[top])) top = i; if (i < e && Math.floor(X(i + 1)) === Math.floor(X(i))) continue; const y0 = SY(0), y1 = SY(sv[top]); g.fillStyle = own ? PC.rsi : (p.kind === 'vol' ? c[top] >= op[top] : sv[top] >= 0) ? PC.volup : PC.voldn; g.fillRect(Math.floor(X(i)), Math.min(y0, y1), 1, Math.abs(y1 - y0) || 1); top = -1; continue; }
+        const z = SY(0), y1 = SY(sv[i]); g.fillStyle = own ? PC.rsi : (p.kind === 'vol' ? c[i] >= op[i] : sv[i] >= 0) ? PC.volup : PC.voldn;
         g.fillRect(X(i) - Math.max(0.5, bw * 0.35), Math.min(z, y1), Math.max(1, bw * 0.7), Math.abs(y1 - z) || 1);
       } else {
         g.beginPath(); let st = false;
@@ -390,12 +391,13 @@ const priceAt = (geo, cv, ev) => { if (!geo) return null; const y = ev.clientY -
 // both may be fractional: the view moves with the finger / wheel by a part of a candle, not in candle steps.
 // from / to are fractional too; s…e are the whole bars at least partly in view (for loops over the data)
 const MIN_SPAN = 8;
-function viewRange(n, minFrom, view, defSpan, flush = false) {   // flush: by default the last candle stands at the plot's edge (the coin card's boards)
+// ahead: bars of the future the right side has room for («Обычный размах»), at most 0.7 of the view
+function viewRange(n, minFrom, view, defSpan, flush = false, ahead = 0) {   // flush: by default the last candle stands at the plot's edge (the coin card's boards)
   const room = Math.max(20, n - minFrom);
   // (MIN_SPAN: the closest zoom — 8 candles, enough room for footprint numbers inside a candle)
   const span = clamp(view?.span ?? Math.round(defSpan), Math.min(MIN_SPAN, room), room);
   // negative endOff = empty bars to the right of the last candle (up to 8% of the view); default leaves a small margin
-  const endOff = clamp(view?.endOff ?? (flush ? 0 : -Math.round(Math.max(2, span * 0.03))), -Math.max(3, span * 0.08), room - span);   // a small margin; at most 8% empty space on the right
+  const endOff = clamp(view?.endOff ?? (flush ? 0 : -Math.round(Math.max(2, span * 0.03))) - (view?.endOff == null ? Math.min(ahead, span * 0.7) : 0), -Math.max(3, span * 0.08, Math.min(ahead, span * 0.7) + (flush ? 0 : 3)), room - span);   // a small margin; at most 8% empty space on the right
   const to = n - 1 - endOff, from = to - span + 1;
   return {from, to, span, endOff, s:Math.max(0, Math.floor(from + 1e-6)), e:Math.min(n - 1, Math.ceil(to - 1e-6))};
 }
@@ -458,7 +460,7 @@ function attachZoom(cv, api) {
     if (yDrag.scale) { const c = (a + b) / 2, h = (b - a) / 2 * Math.exp(dy / 160); setY({mn:from(c - h), mx:from(c + h)}); }
     else { const sh = dy / g.ph0 * (b - a); setY({mn:from(a + sh), mx:from(b + sh)}); }
   };
-  const range = st => viewRange(st.n, st.minFrom, st.view, st.defSpan, st.flush);
+  const range = st => viewRange(st.n, st.minFrom, st.view, st.defSpan, st.flush, st.ahead);
   // positions in bars: bar i spans i − ½ … i + ½, the view's left edge is from − ½. Several events can arrive before the
   // next redraw, so the bar width comes from the current view and the plot width (geo.bw may be a step behind)
   const posAt = (st, r, x) => r.from - 0.5 + (x - cv.getBoundingClientRect().left - st.geo.padL) / st.geo.pw * r.span;

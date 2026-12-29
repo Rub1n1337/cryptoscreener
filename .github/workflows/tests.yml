@@ -66,6 +66,15 @@ jobs:
       - name: The backtest recounted, no look-ahead, the bot against the backtest
         if: always()
         run: node tests/backtest-audit-ci.mjs
+      - name: Sigma Line's calculation
+        if: always()
+        run: node tests/sigma-line.test.mjs
+      - name: The calculation of «Обычный размах»
+        if: always()
+        run: node tests/range-fan.test.mjs
+      - name: The calculation of «Всплески объёма»
+        if: always()
+        run: node tests/burst.test.mjs
   # The browser checks, one job each so they run side by side; each sets up only the engine it needs
   # (.github/actions/playwright: Node, Playwright 1.47.2 with its browser cached, the server on 8000)
   math:
@@ -100,21 +109,21 @@ jobs:
         run: node tests/smoke-ci.mjs http://localhost:8000/index.html
   # two tabs of one browser, a reload, sign-out / sign-in, the bot's buttons — asserted on storage, the fake server's requests
   # and the page's text (tests/scenarios-ci.mjs; docs/PLAN-DEV-QUALITY.md item 7)
-  # in two parts side by side: 82 scenarios one after another ran into the ten minutes (25.12)
+  # in parts side by side: 82 scenarios one after another ran into the ten minutes (25.12), two parts did too (29.12)
   scenarios:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/playwright
         with:
           engine: chromium
       - name: Scenarios (tabs, reload, sign-in, bot buttons)
-        run: node tests/scenarios-ci.mjs --part=${{ matrix.part }}/2 http://localhost:8000/index.html
+        run: node tests/scenarios-ci.mjs --part=${{ matrix.part }}/3 http://localhost:8000/index.html
       - name: Chart fixes (log scale, stale and failed loads, a dead stream)
         if: matrix.part == 1
         run: node tests/chart-fixes.mjs

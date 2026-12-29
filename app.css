@@ -44,11 +44,10 @@
   --topbg:rgba(10,11,13,calc(1 - .18*var(--g)));--navbg:rgba(10,11,13,calc(1 - .06*var(--g)));--backdrop:rgba(10,11,13,.84);--veil:rgba(10,11,13,.45);--dim:rgba(5,6,8,.6);--dim-soft:rgba(5,6,8,.35);--dimv:rgba(10,11,13,.72);--gl-top-btn:rgba(255,255,255,.09);--ring:rgba(255,255,255,.05);
   --hover:#414448;--row-line:#1c1d20;--sel:#272416;--canvas:#0e0f11;   /* selected row: a gold tint, as in the light theme */
   --intro:linear-gradient(135deg,#1c1912,#131517);--intro-line:#403723;
-  --glow:rgba(242,179,61,calc(.07*var(--g)));--logo-glow:0 0 0 1px rgba(242,179,61,calc(.4*var(--g))),0 8px 30px -10px rgba(242,179,61,calc(.5*var(--g)));   /* gold light behind the logo */
+  --glow:rgba(242,179,61,calc(.07*var(--g)));   /* gold light behind the logo */
   /* the mark itself, the same in both themes (an app icon keeps its colours): ruby band, gold price with a bright turn,
-     emerald band, on a graphite glass tile */
-  --logo-tile:#1a1b1e;--logo-hi:#dc5465;--logo-gold:#f3a44a;--logo-shine:#f8d376;--logo-lo:#49b67f;
-  --logo-sheen:rgba(255,255,255,.1);--logo-rim:rgba(255,255,255,.07);
+     emerald band. On the page it stands without a tile (owner 29.12); the tile is only the tab's icon */
+  --logo-hi:#dc5465;--logo-gold:#f3a44a;--logo-shine:#f8d376;--logo-lo:#49b67f;
   /* glass (Lovable's smoky graphite with a cool edge; their oklch / color-mix values baked to rgba, so a browser without them
      still gets a header): fill of blurred menus, top edge, bottom shade, pearl and cool reflections, warm light, press */
   --glass-fill:rgba(19,24,26,calc(1 - .14*var(--g)));--glass-edge:rgba(207,229,229,calc(.23*var(--g)));--glass-shine:rgba(226,245,245,calc(.1*var(--g)));--glass-shade:rgba(0,3,3,calc(.32*var(--g)));
@@ -94,7 +93,7 @@
   --topbg:rgba(246,246,244,calc(1 - .15*var(--g)));--navbg:rgba(255,255,255,calc(1 - .06*var(--g)));--backdrop:rgba(246,246,244,.88);--veil:rgba(246,246,244,.45);--dim:rgba(20,22,26,.3);--dim-soft:rgba(20,22,26,.14);--dimv:var(--dim);--gl-top-btn:rgba(10,11,13,.06);--ring:rgba(15,23,42,.06);
   --hover:#b9c1ce;--row-line:#edf0f4;--sel:#fff6dc;--canvas:#ffffff;
   --intro:linear-gradient(135deg,#fffaf0,#f6f8fc);--intro-line:#ecdcb4;
-  --glow:rgba(245,183,10,calc(.1*var(--g)));--logo-glow:0 0 0 1px rgba(194,138,0,calc(.35*var(--g))),0 8px 24px -10px rgba(194,138,0,calc(.45*var(--g)));
+  --glow:rgba(245,183,10,calc(.1*var(--g)));
   /* pearl glass */
   --glass-fill:rgba(245,252,252,calc(1 - .09*var(--g)));--glass-edge:rgba(255,255,255,calc(.95*var(--g)));--glass-shine:rgba(255,255,255,calc(.52*var(--g)));--glass-shade:rgba(49,59,59,calc(.1*var(--g)));
   --glass-pearl:rgba(255,255,255,calc(.72*var(--g)));--glass-cool:rgba(133,188,188,calc(.09*var(--g)));--glass-rim:rgba(92,131,131,calc(.25*var(--g)));--glass-warm:rgba(228,200,146,calc(.11*var(--g)));
@@ -182,8 +181,6 @@
     linear-gradient(160deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06)) border-box;
   --gl-in-s1:rgba(10,11,13,.03);--gl-in-s2:rgba(10,11,13,.05);--gl-in-s3:rgba(10,11,13,.08);--gl-in-ln:rgba(10,11,13,.07);--gl-in-ln2:rgba(10,11,13,.13)}
 :root[data-glass="0"]{--gl-blur-win:0px;--gl-blur-head:0px;--gl-blur-phone:0px;--gl-sat-win:100%;--gl-sat-head:100%;--gl-sat-phone:100%;--gl-win:var(--s3);--gl-rim:none}
-/* the logo is flat with the glass off: sheen, rim and glow only in «Мягко» and «Стекло» */
-:root[data-glass="0"]{--logo-sheen:transparent;--logo-rim:transparent;--logo-glow:none}
 /* text in windows (dark): --faint one step lighter, the windows sit on --s3-like fills; the same on a selected or hovered table
    row (gold --sel / --s2 under #7D828A is 4.0–4.2 : 1) */
 :root:not([data-theme=light]) :is(.dlgbox,.mbox,.cmdbox,.evp,.toast,tr.sel,.tab.on){--faint:var(--ft,#8B9098)}@media(hover:hover){:root:not([data-theme=light]) tr.row:hover{--faint:var(--ft,#8B9098)}}
@@ -242,7 +239,6 @@ svg.i.go-i.go-i{width:14px;height:14px;margin:-2px 0 -2px 4px;vertical-align:-.1
 /* the gold light from the top-left corner (Lovable v1): one still layer under everything; panels stay opaque, so it shows on
    the page around them and in the frosted header, which carries the same patch */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--glow-bg)}
-.brand svg{border-radius:var(--r-s);box-shadow:var(--logo-glow)}
 .topin{max-width:1500px;margin:0 auto;padding:0 16px;height:58px;display:flex;align-items:center;gap:18px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:500;font-size:var(--fs-15);white-space:nowrap}
 @media (pointer:coarse){.brand{min-width:36px;min-height:36px}}   /* the logo alone on a phone was a 28 px target */
@@ -3147,6 +3143,31 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 #bWork .bside[data-tab=book] .bs-live{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-11);color:var(--faint)}
 .bs-live i{width:6px;height:6px;border-radius:50%;background:var(--faint)}.bs-live[data-st=live] i{background:var(--lo)}.bs-live[data-st=off] i,.bs-live[data-st=offline] i{background:var(--up)}
 #bWork .bside[data-tab=why] .bsw{display:flex;flex-direction:column;gap:14px;max-height:none;overflow:visible}
+/* Sigma Line: «почему здесь» above «Разбор», and by a press on the line (boards SigmaLine, SigmaLinePhoneWhy) */
+#bWork .bside .bsw:empty{display:none}#bWork .bside :is(#bSideSl,#bSideRg,#bSideBu){padding-bottom:14px;border-bottom:1px solid var(--line)}
+.sl-pop{display:flex;flex-direction:column;gap:13px;margin-top:10px}.sl-pop>.sl-h{display:none}
+.sl-h{display:flex;align-items:center;gap:8px}.sl-h .i{width:18px;height:18px;color:var(--c-rsi)}.sl-h b{flex:1;font-size:var(--fs-15);font-weight:500}.sl-h span{font-size:var(--fs-12);color:var(--faint)}
+.sl-w{display:flex;flex-direction:column;gap:7px}.sl-w p{margin:0;font-size:var(--fs-12);line-height:1.45;color:var(--mute)}
+.sl-t{display:flex;align-items:baseline;gap:8px}.sl-t b{font-size:var(--fs-13);font-weight:500}.sl-t span{flex:1;font-size:var(--fs-12);color:var(--faint)}
+.sl-t em{padding:1px 8px;border-radius:var(--r-pill);font-style:normal;font-size:var(--fs-11);line-height:17px;color:var(--mute);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 45%,transparent)}.sl-t .f2{color:var(--lo)}.sl-t .f0{color:var(--warn,var(--acc))}
+.sl-r{display:grid;grid-template-columns:1fr auto auto;gap:5px 14px;font-size:var(--fs-12)}.sl-r span{font-family:var(--sans)}.sl-r b{font-weight:400}.sl-r i{font-style:normal;text-align:right;color:var(--faint)}
+.sl-p{display:flex;flex-direction:column;gap:1px}.sl-ph{display:flex;justify-content:space-between;padding-bottom:3px;font-size:var(--fs-11);color:var(--faint)}
+.sl-pr{display:grid;grid-template-columns:1fr 58px 1fr;align-items:center;height:14px;border-radius:3px}.sl-pr span{text-align:center;font-size:10px;color:var(--faint)}
+.sl-pr i,.sl-pr u{height:9px;opacity:.42;text-decoration:none}.sl-pr i{justify-self:end;border-radius:2px 0 0 2px;background:var(--lo)}.sl-pr u{border-radius:0 2px 2px 0;background:var(--up)}
+.sl-pr.on{background:color-mix(in srgb,var(--c-rsi) 16%,transparent)}.sl-pr.on :is(i,u){opacity:1}.sl-pr.on span{color:var(--text)}
+.sl-d{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:var(--fs-12);color:var(--mute)}.sl-d b{font-weight:400;color:var(--text);text-align:right}
+.rg-w{gap:11px}.cf-n{font-size:var(--fs-12);line-height:1.4;color:var(--faint)}
+#bWork .bpop .cf-w{flex-direction:row;align-items:center;gap:12px;cursor:pointer}.cf-w span{flex:1;display:flex;flex-direction:column;gap:2px}.cf-w b{font-size:var(--fs-13);font-weight:400;color:var(--text)}.cf-w i{font-style:normal;font-size:var(--fs-12);line-height:1.4;color:var(--faint)}
+.rg-a{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}#bWork .bpop .rg-a button{height:48px;border:0;border-radius:var(--r-pill);background:var(--s3);font-size:var(--fs-15);font-weight:500;color:var(--text)}#bWork .bpop .rg-a .g{background:var(--acc);color:var(--on-acc)}
+.rg-r{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:var(--fs-12)}.rg-r span{color:var(--mute)}.rg-r b{font-weight:400;text-align:right}
+.rg-b{display:grid;grid-template-columns:92px 1fr 76px;gap:9px 10px;align-items:center;font-size:var(--fs-12);white-space:nowrap}.rg-b span{color:var(--mute)}.rg-b b{font-weight:400;text-align:right}
+.rg-b i{height:6px;border-radius:var(--r-pill);background:var(--s2);overflow:hidden}.rg-b u{display:block;height:100%;border-radius:var(--r-pill);background:var(--c-rsi)}
+.bsw#bSideBu .sl-t{gap:6px}#bSideBu .sl-t span{letter-spacing:-.02em}
+.bu-b{grid-template-columns:76px 1fr 48px}.rg-b u.z{background:var(--mute)}
+.bu-l{display:grid;grid-template-columns:1fr 48px 60px;gap:9px 10px;align-items:baseline;font-size:var(--fs-12);white-space:nowrap}.bu-l span{color:var(--mute)}.bu-l span.on{color:var(--text)}.bu-l b{font-weight:400;text-align:right}.bu-l b.z{color:var(--mute)}
+.rg-b span.neg{color:var(--up)}.rg-b span.pos{color:var(--lo)}.rg-b u.neg{background:var(--up)}.rg-b u.pos{background:var(--lo)}
+.sl-no{position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;gap:10px;width:min(260px,70%);padding:12px 14px;border-radius:var(--r-m,10px);background:var(--s3);box-shadow:0 0 0 1px var(--line2);font-size:var(--fs-12);line-height:1.45;color:var(--mute)}
+.sl-no button{height:36px;border-radius:var(--r-pill);font-size:var(--fs-12)}
 .bw-h{display:flex;align-items:center;gap:8px}.bw-src{font-size:var(--fs-12);color:var(--mute)}
 .bw-tag{padding:3px 9px;border-radius:999px;font-size:var(--fs-11);font-weight:500;background:var(--s2);color:var(--mute)}
 .bw-tag.lo{background:var(--lo-tint);color:var(--lo)}.bw-tag.up{background:var(--up-tint);color:var(--up)}
@@ -3476,7 +3497,7 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
 /* ---------- wave 11: the sign-in, the first visit, the person's profile (canvas «Вход через Telegram», «Первый визит», «Профиль», «Вид», «Состояния») ---------- */
 /* signed out: the only thing on the page is the card of the canvas «Состояния» */
 .gate{width:min(352px,calc(100% - 32px));margin:8vh auto 0;padding:36px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;border-radius:var(--r);background:var(--s1)}
-.gate-l{width:40px;height:40px;border-radius:var(--r-s)}
+.gate-l{width:40px;height:40px}   /* the viewBox starts at the sign's left edge: it stands on the heading's line */
 .gate h1{margin:0;font-size:var(--fs-28);line-height:1.15;font-weight:500;letter-spacing:-.01em;text-wrap:balance}
 .gate p{margin:0;font-size:var(--fs-15);line-height:1.55;color:var(--mute)}.gate p.faint{font-size:var(--fs-12);line-height:1.5;color:var(--faint)}
 .gate button.gate-in{height:var(--hc-xl);margin-top:var(--sp4);border:0;background-image:none;box-shadow:none;font-size:var(--fs-15);font-weight:500}
