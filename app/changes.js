@@ -1,6 +1,11 @@
 // «Что нового»: the newest entries, newest first; CHANGELOG[0].v is the site's version (#ver, the cache key of learn.js?v=, scripts/after-push.sh).
 // Style: CLAUDE.md (for users, official, concise). When the list grows past ~12, its oldest move to changelog.js (OLD, newest first).
 export const CHANGELOG = [
+  {v:'4.7.1', date:'29 декабря 2026', title:'Всплески объёма: точнее', items:[
+    'Всплеск виден сразу, не дожидаясь конца пяти минут.',
+    'Из всплесков подряд точкой отмечен самый сильный.',
+    'Всплеск отмечается, если за 5 минут прошло не меньше $10 000; о малоторгуемой монете сказано в «Разборе».',
+  ]},
   {v:'4.7', date:'29 декабря 2026', title:'Всплески объёма', items:[
     'Добавлен индикатор «Всплески объёма»: во сколько раз торгуют больше обычного для этого времени суток.',
     'Показаны спот и фьючерсы вместе; порог отметок и способ сравнения выбираются в настройках.',
