@@ -74,11 +74,12 @@ export const months = (S, from, to) => { const a = monthOf(from), b = monthOf(Ma
 const onWay = new Map();
 export function month(sym, mkt, tf, m, S) {
   const k = fileKey(mkt, sym, tf, m) + S.last; let p = onWay.get(k);
-  if (!p) onWay.set(k, p = load(sym, mkt, tf, m, S).finally(() => onWay.delete(k)));
+  // held until the browser's copy is written: asked again before that (the timeframe switched at once), it was downloaded twice
+  if (!p) { let put; onWay.set(k, p = load(sym, mkt, tf, m, S, x => { put = x; }).finally(() => { Promise.resolve(put).catch(() => {}).finally(() => onWay.delete(k)); })); }
   return p;
 }
-async function load(sym, mkt, tf, m, S) {
+async function load(sym, mkt, tf, m, S, saved) {
   const key = fileKey(mkt, sym, tf, m), end = Math.min(S.last, monthStart(nextMonth(m))), read = async buf => { const f = unpack(await ungz(buf)); if (f.head.sym !== sym || f.head.mkt !== mkt || f.head.tf !== tf || f.head.m !== m) throw new Error('clusters: another file'); return f; };
   const hit = await cacheGet(key); if (hit && hit.last >= end) try { return await read(hit.buf); } catch {}
-  const buf = await fetchFile(key, true), f = await read(buf); cachePut(key, buf, f.head.last); return f;
+  const buf = await fetchFile(key, true), f = await read(buf); saved(cachePut(key, buf, f.head.last)); return f;
 }
