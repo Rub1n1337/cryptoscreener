@@ -480,11 +480,8 @@ function botHint() {
   return `Сейчас это профиль «${P.name}»${BP.mode === 'auto' ? ' (выбран по рынку)' : ''}, ${what}.`
     + (P.coins.mode !== 'list' && P.coins.top > S.top ? ` В таблице — только из ${S.top} проверяемых.` : '');
 }
-function emptyRow() {
-  const msg = F.has('who', 'fav') && !favs.size ? 'В избранном пока пусто — откройте монету и нажмите звёздочку ☆ рядом с её названием, и она будет здесь и вверху списка'
-    : 'Нет монет под эти фильтры.<button data-fclear>Сбросить фильтры</button>';   // the button stands on its own line (td.tbl-empty button): no dash left hanging
-  return `<tr><td colspan="7" class="mute tbl-empty">${msg}</td></tr>`;
-}
+const noFavs = () => F.has('who', 'fav') && !favs.size;
+const emptyRow = () => '<tr><td colspan="7" class="mute tbl-empty">В избранном пока пусто — откройте монету и нажмите звёздочку ☆ рядом с её названием, и она будет здесь и вверху списка</td></tr>';
 let scanErr = null, flashSyms = new Set();
 // a large count of the market: the same settings' next scan rolls it, another timeframe's puts it at once
 function count(id, n) { const el = $(id), was = el._ck === scanCtx ? el.textContent : null; el._ck = scanCtx; el.textContent = n; rollFrom(el, was); }
@@ -598,9 +595,11 @@ function renderTableNow() {
   if (!rows.length) { if (scanErr) $('#tb').innerHTML = `<tr><td colspan="7"><div class="tbl-err"><b><i></i>Binance не ответил</b><span class="mute">${/нет связи/.test(scanErr) ? '' : esc(scanErr[0].toUpperCase() + scanErr.slice(1)) + '. '}Повторим сами через минуту.</span><button data-retry>Повторить сейчас</button></div></td></tr>`; return; }
   [sortKey, sortDir] = sortNow();
   if (!$('#mhead').children.length) renderHead();
-  const list = rows.filter(F.pass);
+  let list = rows.filter(F.pass);
   document.querySelectorAll('.card[data-cf]').forEach(c => c.classList.toggle('on', F.isSet(c.dataset.cf)));
   F.draw(list.length);
+  // no coin fits: the ones one condition short, paler, each with the number that didn't fit; a line over them says so (canvas CubeEmpty)
+  const why = list.length || !F.active() || noFavs() ? null : F.nearly(); if (why) list = rows.filter(r => why.has(r.sym));
   const kindRank = {sig:4, out:3, touch:2, sq:1, '':0};
   // 'ext': favourites, then confirmed signals by strength, then the coins furthest from the middle of their range. null = no value:
   // such a row goes to the end in both directions (until 08.12 an ascending sort put every «—» first). T½ longer is «worse», so its
@@ -619,10 +618,12 @@ function renderTableNow() {
     if (pos.size) { list.sort((a, b) => (pos.get(a.sym) ?? 1e9) - (pos.get(b.sym) ?? 1e9)); resortDue = true; }
   }
   document.querySelectorAll('#mhead th').forEach(th => { const on = th.dataset.s === sortKey; th.classList.toggle('sorted', on); th.dataset.dir = on ? (sortDir > 0 ? 'asc' : 'desc') : ''; th.setAttribute('aria-sort', on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
+  // on a computer the number stands beside the name as on the board; one that has no room there (a long name, a long number) — under it, in every row alike
+  const two = why && list.some(r => base(r.sym).length * 8.6 + why.get(r.sym).length * 6.4 > 118);
   const cols = TABS[tabNow()].cols, day = !cols.includes('ch');   // the other two tabs have a column for the day's change
-  const html = list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
+  const html = (why ? F.noneRow(why.size) : '') + list.map(r => `<tr tabindex="0" class="row${r.sym === chartSym ? ' sel' : ''}${flashSyms.has(r.sym) ? ' newsig' : ''}${r.staleAt ? ' stale' : ''}${why ? two ? ' near two' : ' near' : ''}" data-sym="${r.sym}"${r.staleAt ? ' title="Не обновилась в эту минуту — показаны прошлые данные"' : ''}>`
     + `<td class="mc-fav"><button class="star${favs.has(r.sym) ? ' on' : ''}" data-fav="${r.sym}" aria-pressed="${favs.has(r.sym)}" aria-label="${favs.has(r.sym) ? 'Убрать из избранного' : 'В избранное'}: ${pair(r.sym)}">${favs.has(r.sym) ? '★' : '☆'}</button></td>`
-    + `<td class="mc-coin">${coin(r.sym)}</td><td class="num mc-px${day ? ' px2' : ''} ${pastAt ? '' : tickCls(r.sym, r.price)}">${spark(r)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
+    + `<td class="mc-coin">${coin(r.sym)}${why ? `<em class="fl-why">${esc(why.get(r.sym))}</em>` : ''}</td><td class="num mc-px${day ? ' px2' : ''} ${pastAt ? '' : tickCls(r.sym, r.price)}">${spark(r)}<span class="px-v">${pxHtml(r.price)}</span>${day && isFinite(r.ch) ? `<span class="px-d" title="Изменение цены за 24 часа">${chHtml(r)}</span>` : ''}</td>` + cols.map(c => cell(c, r)).join('') + '</tr>').join('');
   if ($('#tb tr.sk')) dataIn($('#tb'));
   const full = !!$('#tb tr.row'); html ? patchRows(html) : $('#tb').innerHTML = emptyRow();
   if (!html && full) dataIn($('#tb td'));   // the last row gone (the last favourite, a filter): the words in its place come up softly, once
@@ -1116,8 +1117,10 @@ function otherTab(e) {
   else if (e.key === 'sr_settings') { Object.assign(S, load('sr_settings', {})); syncInputs(); loadChart(); clearTimeout(scanTimer); scanTimer = setTimeout(scan, 600); }
   else if (e.key === 'sr_lv') { ULV = load('sr_lv', {}) || {}; renderLv(); drawChart(); }
   else if (e.key === 'sr_tfilt') { F.restore(); renderTable(); }
+  else if (e.key === 'sr_fsets') ownSets();
   else if (e.key === 'sr_msort2') { const m = load('sr_msort2', null); if (m && typeof m === 'object') { const t0 = tabNow(); MS = m; [sortKey, sortDir] = sortNow(); if (tabNow() !== t0) renderHead(); renderTable(); } }
 }
+export const ownSets = () => F.ownRead();   // the person's own sets came from the profile or another tab
 export const showSig = () => F.use('sig');   // the bot's «market»
 function setSort(k, d) { MS = {...MS, [tabNow()]:[k, d]}; save('sr_msort2', MS); [sortKey, sortDir] = sortNow(); renderTable(); }
 
@@ -1329,7 +1332,7 @@ addEventListener('resize', () => { if (popOpen?.pop.id === 'fPop' && !popOpen.ho
 function flShow(btn) {
   const pop = $('#fPop');
   if (popOpen?.pop === pop) { popOpen.btn = btn; if (!isPhone()) flPlace(btn); } else popShow(btn, pop);
-  const f = hovers.matches && pop.querySelector('#fFind'); (f || pop).focus({preventScroll:true});
+  const f = pop.querySelector('#fName') || hovers.matches && pop.querySelector('#fFind'); (f || pop).focus({preventScroll:true});
 }
 // «Порядок» in the phone's sheet: the only way to sort there (no column headings). The chosen one again — the other direction
 function flSorts() {
@@ -1498,6 +1501,8 @@ $('#cvHint').onclick = e => { if (e.target.closest('button')) setLevelMode(false
 F.start({rows:() => rows, tf:() => S.tf, ctx:() => scanCtx, favs:() => favs, bot:botSet, botHint, changed:filtersChanged, show:flShow, close:(focus, then) => popClose(then, focus),
   sorts:flSorts, sortBy:k => { if (k !== sortKey || k !== 'ext') { listTop(); sortBy(k); } }, tabs:flTabs, setTab:k => { if (k !== tabNow()) { listTop(); setTab(k); } }});
 $('#tb').onclick = e => {
+  const fd = e.target.closest('[data-fdrop]');
+  if (fd) { F.drop(+fd.dataset.fdrop); return; }
   if (e.target.closest('[data-fclear]')) { F.use('all'); return; }
   if (e.target.closest('[data-retry]')) { retryFirst(); return; }
   const f = e.target.closest('[data-fav]');

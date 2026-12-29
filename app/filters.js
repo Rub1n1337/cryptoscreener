@@ -5,7 +5,7 @@
 // A condition: {k, v:[…]} — one of the words, or {k, op:'>' | '<' | '-' | 'top' | 'low', a, b}. Both ends are included.
 // Kept in sr_tfilt as {v:2, c:[…]}; what the versions up to 4.6 kept there ({'#fz':'lo', …}) is read by fromOld()
 import * as M from '../supabase/functions/_shared/math.js';
-import {$, esc, isPhone, load, save, bump, dur} from './core.js';
+import {$, esc, isPhone, load, save, bump, dur, toast} from './core.js';
 
 /** @typedef {{k:string, v?:string[], op?:string, a?:number, b?:number}} Cond */
 /** @type {any} */
@@ -13,7 +13,7 @@ let H = {};   // the market: rows(), tf(), favs(), bot(), botHint(), changed(), 
 
 // ---------- the measures ----------
 const n0 = (v, d = 0) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d).replace(/\B(?=(\d{3})+(?!\d)(?=\.|$))/g, ' ');
-const pc = d => v => n0(v, d) + '%', sg = d => v => (v > 0 ? '+' : '') + n0(v, d) + '%';
+const pc = d => (v, e = 0) => n0(v, d + e) + '%', sg = d => (v, e = 0) => (v > 0 ? '+' : '') + n0(v, d + e) + '%', un = (d, u = '') => (v, e = 0) => n0(v, d + e) + u;   // e — more digits (whyOf)
 const big = v => v >= 1e9 ? '$' + n0(v / 1e9, 1) + ' млрд' : v >= 1e6 ? '$' + n0(v / 1e6, v < 1e7 ? 1 : 0) + ' млн' : '$' + n0(v / 1e3) + ' тыс';
 // the «7 days» of math.js are 300 candles at most: on 5m and 15m that is less, and the words say so
 const wk = () => { const d = M.erBars(H.tf()) * M.TFMS[H.tf()] / 864e5; return d >= 7 ? '7 дней' : d >= 2 ? '3 дня' : 'сутки'; };
@@ -25,21 +25,21 @@ const X = {
   what:{n:'Событие', g:G1, h:'сигнал, касание, за границей', d:'Что сейчас происходит у границы диапазона', o:{sig:'Сигнал', touch:'Касание', out:'За границей'},
     x:r => [...(r.rev || r.wasRev ? ['sig'] : []), ...(r.touch || r.kind === 'out' ? ['touch'] : []), ...(r.pB < 0 || r.pB > 1 ? ['out'] : [])]},
   side:{n:'Сторона', g:G1, h:'LONG или SHORT', d:'LONG — от нижней границы, SHORT — от верхней. Есть только у монет, коснувшихся границы', o:{L:'LONG', S:'SHORT'}, x:r => r.side === 'low' ? ['L'] : r.side ? ['S'] : []},
-  score:{n:'Сила', g:G1, h:'оценка сигнала, 0–100', d:'Оценка сигнала от 0 до 100. Есть только у монет, коснувшихся границы', f:v => n0(v), q:[['Заметная', '>', 40], ['Сильная', '>', 60]], r:[0, 100], st:1, x:r => r.score},
+  score:{n:'Сила', g:G1, h:'оценка сигнала, 0–100', d:'Оценка сигнала от 0 до 100. Есть только у монет, коснувшихся границы', f:un(0), q:[['Заметная', '>', 40], ['Сильная', '>', 60]], r:[0, 100], st:1, x:r => r.score},
   pB:{n:'Диапазон', g:G2, h:'место между границами', d:'Место в обычном диапазоне: 0% — нижняя граница, 100% — верхняя', f:pc(0), q:[['У низа', '<', 10], ['Ниже середины', '<', 50], ['У верха', '>', 90]], r:[-20, 120], st:1, neg:1, x:r => r.pB * 100},
   ch:{n:'Цена за 24ч', s:'За 24ч', g:G2, h:'рост или падение за сутки', d:'Изменение цены за сутки', f:sg(1), q:[['Падает', '<', -3], ['Растёт', '>', 3], ['Стоит', '-', -1, 1]], st:.5, neg:1, x:r => r.ch},
   erCh:{get n() { return 'Цена за ' + wk(); }, get s() { return 'За ' + wk(); }, g:G2, get h() { return 'рост или падение за ' + (wk() === '7 дней' ? 'неделю' : wk()); },
     get d() { return 'Изменение цены за ' + (wk() === '7 дней' ? 'неделю' : wk() + '. На этом таймфрейме неделя не помещается: считается по последним 300 свечам'); },
     f:sg(0), q:[['Упала', '<', -5], ['Выросла', '>', 5]], st:1, neg:1, x:r => r.erCh * 100},
-  z:{n:'Отклонение', g:G2, h:'как далеко от обычной цены', d:'На сколько σ цена ушла от обычной', f:v => n0(v, 1) + 'σ', q:[['Сильно ниже', '<', -2], ['Сильно выше', '>', 2]], st:.1, neg:1, x:r => r.z},
-  volX:{n:'Объём', g:G3, h:'во сколько раз к обычному', d:'Объём последней свечи к обычному для этой монеты', f:v => n0(v, 1) + '×', q:[['Выше обычного', '>', 1.5], ['Всплеск', '>', 3]], lg:1, st:.1, x:r => r.volX},
+  z:{n:'Отклонение', g:G2, h:'как далеко от обычной цены', d:'На сколько σ цена ушла от обычной', f:un(1, 'σ'), q:[['Сильно ниже', '<', -2], ['Сильно выше', '>', 2]], st:.1, neg:1, x:r => r.z},
+  volX:{n:'Объём', g:G3, h:'во сколько раз к обычному', d:'Объём последней свечи к обычному для этой монеты', f:un(1, '×'), q:[['Выше обычного', '>', 1.5], ['Всплеск', '>', 3]], lg:1, st:.1, x:r => r.volX},
   qv:{n:'Оборот за 24ч', s:'Оборот', g:G3, h:'в долларах', d:'Сколько долларов наторговали за сутки', f:big, u:1e6, q:[['От $5 млн', '>', 5e6], ['От $50 млн', '>', 5e7]], lg:1, st:1e5, x:r => r.qv},
   atr:{n:'Размах свечи', s:'Размах', g:G3, h:'в процентах от цены', d:'Обычный размах одной свечи в процентах от цены', f:pc(1), q:[['Спокойные', '<', 2], ['Подвижные', '>', 4]], st:.1, x:r => r.atr / r.price * 100},
   comp:{n:'Волатильность', g:G3, h:'100% — как обычно', d:'100% — как всегда. Ниже 50% — затишье', f:pc(0), q:[['Затишье', '<', 50], ['Разгон', '>', 120]], r:[0, 200], st:5, x:r => r.comp * 100},
-  rsi:{n:'RSI', g:G4, h:'перепродана или перегрета', d:'Перекупленность от 0 до 100: ниже 30 — перепродана, выше 70 — перекуплена', f:v => n0(v), q:[['Перепродана', '<', 30], ['Перекуплена', '>', 70]], r:[0, 100], st:1, x:r => r.rsi},
-  er:{n:'Сила тренда', s:'Тренд', g:G4, h:'топчется или идёт ровно', d:'0 — цена ходит туда-сюда, 100 — идёт ровно в одну сторону', f:v => n0(v), q:[['Боковик', '<', 10], ['Тренд', '>', 30]], r:[0, 100], st:1, x:r => r.er * 100},
+  rsi:{n:'RSI', g:G4, h:'перепродана или перегрета', d:'Перекупленность от 0 до 100: ниже 30 — перепродана, выше 70 — перекуплена', f:un(0), q:[['Перепродана', '<', 30], ['Перекуплена', '>', 70]], r:[0, 100], st:1, x:r => r.rsi},
+  er:{n:'Сила тренда', s:'Тренд', g:G4, h:'топчется или идёт ровно', d:'0 — цена ходит туда-сюда, 100 — идёт ровно в одну сторону', f:un(0), q:[['Боковик', '<', 10], ['Тренд', '>', 30]], r:[0, 100], st:1, x:r => r.er * 100},
   slope:{n:'Наклон диапазона', s:'Наклон', g:G4, h:'куда идёт обычная цена', d:'Куда сдвинулась обычная цена за 20 свечей', f:sg(1), q:[['Вниз', '<', -1], ['Вверх', '>', 1]], st:.5, neg:1, x:r => r.slope},
-  hl:{n:'T½', g:G4, h:'как быстро возвращается', d:'За сколько свечей монета проходит половину пути к обычной цене', f:v => n0(v), q:[['Быстро', '<', 20], ['Средне', '<', 40]], lg:1, st:1, x:r => r.hl},
+  hl:{n:'T½', g:G4, h:'как быстро возвращается', d:'За сколько свечей монета проходит половину пути к обычной цене', f:un(0), q:[['Быстро', '<', 20], ['Средне', '<', 40]], lg:1, st:1, x:r => r.hl},
   who:{n:'Список', g:G5, h:'избранное, монеты бота', d:'Ваши избранные или монеты вашего бота', o:{fav:'Избранное', bot:'Монеты бота'}, x:r => [...(H.favs().has(r.sym) ? ['fav'] : []), ...(H.bot().has(r.sym) ? ['bot'] : [])]},
 };
 // the table's column → the measure its heading opens
@@ -59,6 +59,18 @@ const SETS = {
   up:{n:'Ровный рост', get d() { return `Выросли за ${wk() === '7 дней' ? 'неделю' : wk()} и идут ровно`; }, c:[N('erCh', '>', 5), N('er', '>', 20)]},
   fast:{n:'Быстрый возврат', d:'T½ до 20 свечей', c:[N('hl', '<', 20)]},
 };
+// the person's own sets: sr_fsets (profile), {s:[{id, n, c, t}], d:{id: when deleted}} — the two devices' lists are put together by set
+// (MERGE in app/account.js). Every change is made to the stored list, read just before: another tab may have changed it. A set with a
+// condition this version doesn't know stays in the storage and isn't shown: without that condition it would be another set
+const OWN_MAX = 20, NAME_MAX = 20;
+/** @type {{id:string, n:string, c:Cond[], d:string}[]} */
+let OWN = [];
+const ownRaw = () => { const v = load('sr_fsets', null); return {s:Array.isArray(v?.s) ? v.s.filter(o => o?.id) : [], d:{...v?.d}}; };
+function ownLoad() {
+  OWN = ownRaw().s.flatMap(o => { const c = Array.isArray(o.c) ? o.c.map(clean) : []; return typeof o.n === 'string' && o.n && c.length && c.every(Boolean) ? [{id:String(o.id), n:o.n.slice(0, NAME_MAX), c, get d() { return c.map(say).join(' и '); }}] : []; });
+}
+const setOf = id => SETS[id] || OWN.find(o => o.id === id);
+const everySet = () => [...Object.entries(SETS), ...OWN.map(o => [o.id, o])];
 const ROW = {wide:['all', 'fav', 'vol', 'dip'], phone:['all', 'sig', 'lo', 'hi', 'sq', 'fav']};
 
 // ---------- the conditions ----------
@@ -89,7 +101,7 @@ export function fromOld(f) {
 export function restore() {
   const f = load('sr_tfilt', null) || {}, k0 = C[ed]?.k;
   C = f.v === 2 && Array.isArray(f.c) ? f.c.map(clean).filter(Boolean).slice(0, 12) : fromOld(f);
-  if (view === 'ed' && C[ed]?.k !== k0) H.close();   // another tab changed the conditions under the open window
+  if (view === 'ed' && C[ed]?.k !== k0 || view === 'save' && !C.length) H.close();   // another tab changed the conditions under the open window
 }
 const keep = () => save('sr_tfilt', {v:2, c:C});
 // the person's change: kept (not on every step of a dragged limit), the table redrawn — and with it this row and the open window
@@ -113,9 +125,9 @@ const all = (r, c) => c.every(x => one(r, x)), cnt = c => H.rows().filter(r => a
 export const pass = r => all(r, C);
 export const active = () => C.length;
 export const has = (k, v) => C.some(c => c.k === k && c.v?.includes(v));
-export const isSet = id => !!SETS[id] && same(SETS[id].c, C);
-const known = () => Object.keys(SETS).find(isSet);
-export function use(id) { put(cp(SETS[id].c)); }
+export const isSet = id => { const s = setOf(id); return !!s && same(s.c, C); };
+const known = () => everySet().find(([, s]) => same(s.c, C))?.[0];
+export function use(id) { const s = setOf(id); if (s) put(cp(s.c)); }
 export function setConds(c) { put(c.map(clean).filter(Boolean)); }
 
 const cut0 = s => s.replace(/\.0(?=\D|$)/, ''), nm = k => X[k].s || X[k].n;
@@ -132,10 +144,35 @@ function note(c) {
 }
 const words = c => [X[c.k].d, note(c)].filter(Boolean).map(s => s.replace(/\.$/, '')).join('. ');
 const mon = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'монету' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'монеты' : 'монет');
+const mons = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'монета' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'монеты' : 'монет');
+
+// ---------- no coin fits: the ones one condition short ----------
+// what the coin has instead: «RSI 77», «За 24ч −5.1%». A number that rounds to the limit itself gets more digits
+function whyOf(r, c) {
+  const x = X[c.k], v = val(r, c.k);
+  if (c.k === 'who') return c.v.length > 1 ? 'нет в списках' : c.v[0] === 'fav' ? 'не в избранном' : 'не у бота';
+  if (c.v) return v.length ? x.o[v.at(-1)] : c.k === 'side' ? 'нет стороны' : 'нет события';
+  if (v == null) return c.k === 'hl' ? 'T½: тренд' : 'нет: ' + x.n.toLowerCase();
+  let e = 0; if (!RANK(c.op) && !x.u) while (e < 2 && [c.a, c.b].some(l => l != null && x.f(v, e) === x.f(l, e))) e++;
+  return ({comp:'Волат.', z:'Откл.'}[c.k] || nm(c.k)) + ' ' + x.f(v, e);
+}
+/** coin → what it has instead of the one condition it doesn't fit */
+export function nearly() {
+  const m = new Map();
+  for (const r of H.rows()) { const no = C.filter(c => !one(r, c)); if (no.length === 1) m.set(r.sym, whyOf(r, no[0])); }
+  return m;
+}
+/** the line over them, and the condition without which the fewest coins come (but some) */
+export function noneRow(n) {
+  const o = C.map((_, i) => [i, cnt(C.filter((_, j) => j !== i))]).filter(x => x[1]).sort((a, b) => a[1] - b[1])[0];
+  return `<tr class="fl-msg" data-sym="!"><td colspan="7"><span>${n ? 'Точных совпадений нет. Ниже — монеты, которым не хватило одного условия' : 'Таких монет сейчас нет'}</span>`
+    + (o ? `<button data-fdrop="${o[0]}">Без «${esc(say(C[o[0]]))}» — ${mons(o[1])}</button>` : '<button data-fclear>Показать все</button>') + '</td></tr>';
+}
+export const drop = i => put(C.filter((_, j) => j !== i));
 const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
 // ---------- the row over the table ----------
-let view = '', ed = -1, q = '';   // the open window: '' | 'sets' | 'pick' | 'ed' (the condition number ed) | 'flt'
+let view = '', ed = -1, q = '';   // the open window: '' | 'sets' | 'pick' | 'ed' (the condition number ed) | 'flt' | 'save'
 let was = '', wasN = 0;
 const row = () => $('#mkQs');
 export const edge = () => { const e = row(), more = e.scrollWidth - e.clientWidth;   // the side that has more behind it fades
@@ -147,15 +184,15 @@ function reveal(b) {   // the pressed button whole in the row, clear of the fade
 /** the row, the counts and the open window after the table was drawn. shown — how many coins it has */
 export function draw(shown = cnt(C)) {
   const R = H.rows(), ph = isPhone(), k = known(), cubes = C.length > 0 && (!k || view === 'ed'), e = row(), ctx = H.ctx();
-  const ids = [...(ph ? ROW.phone : ROW.wide)]; if (k && !ids.includes(k)) ids.push(k);
-  const sig = JSON.stringify([ph, cubes ? [C.map(say)] : ids]);
+  const ids = [...(ph ? ROW.phone : ROW.wide), ...OWN.map(o => o.id)]; if (k && !ids.includes(k)) ids.push(k);
+  const sig = JSON.stringify([ph, cubes ? [C.map(say)] : ids.map(id => id + setOf(id).n)]);
   if (sig !== was) {
     const add = was && C.length > wasN, x = cubes && was.includes('[[') ? e.scrollLeft : 0, a = document.activeElement, f = e.contains(a) && /** @type {HTMLElement} */ (a).dataset;
     e.innerHTML = cubes
       ? (ph ? `<button class="fl-q fl-all" data-use="all" aria-label="Сбросить условия"><span></span>${icon('x')}</button>` : '')
         + C.map((c, i) => `<span class="fl-c"><button data-ed="${i}" aria-haspopup="dialog" aria-expanded="false">${esc(say(c))}</button><button class="fl-x" data-rm="${i}" aria-label="Убрать: ${esc(say(c))}">${icon('x')}</button></span>`).join('')
         + `<button class="fl-plus" data-win="pick" aria-label="Добавить условие" title="Добавить условие" aria-haspopup="dialog" aria-expanded="false">${icon('plus')}</button>`
-      : ids.map(id => `<button class="fl-q" data-use="${id}" title="${esc(SETS[id].d)}">${SETS[id].i ? `<i class="fl-dot ${SETS[id].i}" aria-hidden="true"></i>` : ''}${SETS[id].n} <span class="fl-n"></span></button>`).join('')
+      : ids.map(id => [id, setOf(id)]).map(([id, s]) => `<button class="fl-q" data-use="${id}" title="${esc(s.d)}">${s.i ? `<i class="fl-dot ${s.i}" aria-hidden="true"></i>` : ''}${esc(s.n)} <span class="fl-n"></span></button>`).join('')
         + `<button class="fl-q fl-more" data-win="sets" aria-haspopup="dialog" aria-expanded="false">Ещё${icon('chev')}</button>`;
     e.scrollLeft = add && cubes ? 1e5 : x; was = sig;
     if (f) { const s = f.use ? `[data-use="${f.use}"]` : f.ed ? `[data-ed="${f.ed}"]` : f.win ? `[data-win="${f.win}"]` : f.rm ? `[data-rm="${Math.min(+f.rm, C.length - 1)}"]` : ''; (s && e.querySelector(s) || $('#more')).focus({preventScroll:true}); }
@@ -166,11 +203,12 @@ export function draw(shown = cnt(C)) {
   if (cubes) {
     e.querySelectorAll('.fl-c').forEach((c, i) => { const on = view === 'ed' && i === ed; if (on && !c.classList.contains('on')) { c.classList.add('on'); reveal(c); } else c.classList.toggle('on', on); c.firstElementChild.setAttribute('aria-expanded', String(on)); });
     if (ph) e.querySelector('.fl-all span').textContent = R.length ? `${shown} из ${R.length}` : '—';
-  } else e.querySelectorAll('.fl-q[data-use]').forEach(b => { const n = cnt(SETS[b.dataset.use].c), s = b.lastElementChild; b.setAttribute('aria-pressed', String(b.dataset.use === k));
+  } else e.querySelectorAll('.fl-q[data-use]').forEach(b => { const n = cnt(setOf(b.dataset.use).c), s = b.lastElementChild; b.setAttribute('aria-pressed', String(b.dataset.use === k));
     s.textContent = R.length ? String(n) : ''; if (R.length) bump(s, n, ctx); });
   e.querySelectorAll('[data-win]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.win === view)));
   // «5 из 50 · Сбросить» in the second line; its place is kept free there, nothing moves
   $('#flTot').classList.toggle('hidden', !cubes || ph || !R.length); $('#flTot b').textContent = String(shown); $('#flTot i').textContent = ` из ${R.length}`;
+  $('#flSave').classList.toggle('hidden', !!k); $('#flSave').setAttribute('aria-expanded', String(view === 'save'));   // a set already: nothing to save
   const say2 = !R.length ? '' : C.length ? `Показано ${shown} из ${R.length}` : 'Показаны все монеты'; if ($('#flSay').textContent !== say2) $('#flSay').textContent = say2;
   const m = $('#more'), t = C.length ? `Фильтры: условий ${C.length}` : 'Фильтры'; m.classList.toggle('on', C.length > 0); m.setAttribute('aria-label', t); m.title = t; m.setAttribute('aria-expanded', String(!!view && anchor() === m));
   $('#flBd').textContent = C.length && (cubes || ph) ? String(C.length) : '';   // a chosen set says it itself: the number would push the sets aside
@@ -183,15 +221,16 @@ export const heads = () => document.querySelectorAll('#mhead th').forEach(th => 
 // ---------- the window ----------
 const P = () => $('#fPop');
 /** the button the open window stands by */
-export const anchor = () => view === 'ed' ? row().querySelectorAll('.fl-c')[ed] : view === 'sets' ? row().querySelector('.fl-more') : view === 'pick' && row().querySelector('.fl-plus') || $('#more');
+export const anchor = () => view === 'ed' ? row().querySelectorAll('.fl-c')[ed] : view === 'sets' ? row().querySelector('.fl-more') : view === 'save' && !isPhone() ? $('#flSave') : view === 'pick' && row().querySelector('.fl-plus') || $('#more');
 function open(v, i = -1) {
-  view = v; ed = i; q = ''; build(); draw($('#tb').querySelectorAll('tr.row').length);
+  view = v; ed = i; q = ''; build(); draw();
   H.show(anchor());
 }
 /** the window has closed (Esc, a click beside it, «Назад», its own button): the element that takes the focus */
 export function closed() {
   const v = view, i = ed; if (drag) dragEnd();
-  view = ''; ed = -1; draw($('#tb').querySelectorAll('tr.row').length);
+  view = ''; ed = -1; draw();
+  if (v === 'save' && !isPhone()) return $('#flTot').matches('.hidden') ? row().querySelector('[aria-pressed=true]') || $('#more') : $('#flSave');
   return v === 'ed' && row().querySelector(`[data-ed="${i}"]`) || v !== 'flt' && row().querySelector(`[data-win="${v}"]`) || $('#more');
 }
 const chip = (at, on, n, m) => `<button class="fl-ch" ${at} aria-pressed="${on}">${n}<em>${m}</em></button>`;
@@ -204,9 +243,13 @@ function build() {
     list();
   } else if (view === 'sets') {
     T.textContent = 'Готовые наборы'; F.innerHTML = '';
-    B.innerHTML = '<div class="fl-scr">' + Object.entries(SETS).map(([id, s]) => `<button class="fl-it fl-s" data-use="${id}"><b>${s.n}</b><em></em><span>${esc(s.d)}</span></button>`).join('') + '</div><p class="fl-p">Набор — это условия, собранные заранее.</p>';
+    B.innerHTML = '<div class="fl-scr">' + everySet().map(([id, s]) => `<div class="fl-sr"><button class="fl-it fl-s" data-use="${id}"><b>${esc(s.n)}</b><em></em><span>${esc(s.d)}</span></button>${SETS[id] ? '' : `<button class="fl-x fl-del" data-del="${id}" aria-label="Удалить набор: ${esc(s.n)}" title="Удалить набор">${icon('x')}</button>`}</div>`).join('') + '</div><p class="fl-p">Набор — это условия, собранные заранее. Свой набор появится здесь же.</p>';
+    B.classList.toggle('fl-own', OWN.length > 0);
   } else if (view === 'flt') {
-    T.textContent = 'Фильтры'; F.innerHTML = '<button class="primary" data-ok></button>'; B.innerHTML = '';
+    T.textContent = 'Фильтры'; F.innerHTML = '<button class="fl-lk" data-win="save">Сохранить набор</button><button class="primary" data-ok></button>'; B.innerHTML = '';
+  } else if (view === 'save') {
+    T.textContent = 'Новый набор'; F.innerHTML = '<button class="primary" data-save>Сохранить</button>';
+    B.innerHTML = `<input id="fName" class="fl-in" type="text" maxlength="${NAME_MAX}" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Название" aria-label="Название набора" aria-describedby="fNameP"><p class="fl-p" id="fNameP" role="status">${esc(C.map(say).join(' и '))}</p>`;
   } else if (view === 'ed') {
     const c = C[ed], x = X[c.k]; p.dataset.k = c.k; T.textContent = x.n; F.innerHTML = `<button class="fl-lk" data-rm="${ed}">Убрать условие</button><button class="primary" data-ok></button>`;
     B.innerHTML = '<p class="fl-p"></p>' + (x.o ? `<div class="fl-chs">${Object.keys(x.o).map(v => chip(`data-val="${v}"`, false, x.o[v], '')).join('')}</div>`
@@ -243,7 +286,7 @@ const fitV = (c, v) => c[v] == null ? '' : String(fin(c[v] / (RANK(c.op) ? 1 : X
 function paint() {
   const B = $('#fGroups'), any = H.rows().length > 0, num = c => any ? String(cnt(c)) : '', put1 = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
   const ok = $('#fFoot [data-ok]'); if (ok) put1(ok, any ? 'Показать ' + mon(cnt(C)) : 'Показать');
-  if (view === 'sets') B.querySelectorAll('[data-use]').forEach(b => { put1(b.querySelector('em'), num(SETS[b.dataset.use].c)); b.setAttribute('aria-pressed', String(isSet(b.dataset.use))); });
+  if (view === 'sets') B.querySelectorAll('[data-use]').forEach(b => { put1(b.querySelector('em'), num(setOf(b.dataset.use).c)); b.setAttribute('aria-pressed', String(isSet(b.dataset.use))); });
   if (view === 'flt') return paintAll(B, num);
   if (view !== 'ed') return;
   const c = C[ed]; if (!c || P().dataset.k !== c.k) return;   // the condition is being removed: the window closes next
@@ -266,7 +309,7 @@ function paint() {
 // «Фильтры»: the conditions, how many coins each next one leaves, and on a phone the order and what the row shows
 let fltWas = '';
 function paintAll(B, num) {
-  $('#fClear').classList.toggle('hidden', !C.length);
+  $('#fClear').classList.toggle('hidden', !C.length); $('#fFoot [data-win=save]').classList.toggle('hidden', !!known());
   const ph = isPhone(), so = ph ? H.sorts() : [], tb = ph ? H.tabs() : {L:[]};
   const h = (C.length ? '<div class="fl-h fl-2"><span>Условия</span><span>Осталось монет</span></div>'
       + C.map((c, i) => `<div class="fl-line"><span class="fl-c"><button data-ed="${i}">${esc(say(c))}</button><button class="fl-x" data-rm="${i}" aria-label="Убрать: ${esc(say(c))}">${icon('x')}</button></span><span class="fl-left">${num(C.slice(0, i + 1))}</span></div>`).join('')
@@ -294,6 +337,30 @@ export function button() { if (view && anchor() === $('#more')) return H.close(t
 function remove(i, inWin) {
   put(C.filter((_, j) => j !== i));
   if (view && view !== 'flt') H.close(inWin);
+}
+// ---------- the person's own sets ----------
+/** they came from another tab or the profile */
+export function ownRead() { ownLoad(); if (!H.rows) return; if (view === 'sets') { const B = $('#fGroups .fl-scr'), y = B.scrollTop; build(); $('#fGroups .fl-scr').scrollTop = y; } draw(); }
+function ownPut(fn) { const v = ownRaw(); fn(v); v.s.sort((a, b) => a.id < b.id ? -1 : 1); save('sr_fsets', v); ownRead(); }
+const low = s => s.trim().toLowerCase();
+function nameBad(t) { const i = $('#fName'), p = $('#fNameP'); p.textContent = t; p.classList.add('bad'); i.setAttribute('aria-invalid', 'true'); i.focus(); }
+// a name of an own set again — the set is replaced, as in the full chart's sets; without a name the conditions name it
+function saveOwn() {
+  ownLoad(); let n = $('#fName').value.trim().replace(/\s+/g, ' ');
+  if (!n) { const b = C.map(say).join(', '); for (let i = 1; !n || [...Object.values(SETS), ...OWN].some(o => low(o.n) === low(n)); i++) n = i < 2 ? b.slice(0, NAME_MAX).trim() : b.slice(0, NAME_MAX - 3).trim() + ' ' + i; }
+  if (Object.values(SETS).some(s => low(s.n) === low(n))) return nameBad('Так называется готовый набор');
+  const old = OWN.find(o => low(o.n) === low(n)), t = Date.now();
+  if (!old && OWN.length >= OWN_MAX) return nameBad(`Своих наборов — не больше ${OWN_MAX}. Лишние можно удалить в списке «Ещё»`);
+  const id = old?.id || 'u' + t.toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0'), c = cp(C), was = old && {n:old.n, c:cp(old.c)};
+  ownPut(v => { v.s = v.s.filter(o => o.id !== id); v.s.push({id, n, c, t}); delete v.d[id]; });
+  H.close(true);
+  if (was) toast(`Набор «${n}» заменён`, '', 'info', () => ownPut(v => { v.s = v.s.filter(o => o.id !== id); v.s.push({id, ...was, t:Date.now()}); delete v.d[id]; }), 5000, 'Вернуть');
+}
+function delOwn(id) {
+  const o = ownRaw().s.find(s => String(s.id) === id); if (!o) return ownRead();
+  ownPut(v => { v.s = v.s.filter(s => s.id !== o.id); v.d[id] = Date.now(); });
+  P().focus({preventScroll:true});   // its button is gone
+  toast(`Набор «${o.n}» удалён`, '', 'info', () => ownPut(v => { if (!v.s.some(s => s.id === o.id)) v.s.push({...o, t:Date.now()}); delete v.d[id]; }), 5000, 'Вернуть');
 }
 function change(c, part) { put(C.map((x, i) => i === ed ? c : x), part); }
 function setOp(op) {
@@ -328,11 +395,12 @@ export function start(h) {
     else if (d.ed) view === 'ed' && ed === +d.ed ? H.close(true) : open('ed', +d.ed);
     else if (d.win) view === d.win ? H.close(true) : open(d.win);
   };
-  e.addEventListener('scroll', edge, {passive:true}); addEventListener('resize', () => { if (H.rows().length) draw($('#tb').querySelectorAll('tr.row').length); edge(); }, {passive:true});
+  e.addEventListener('scroll', edge, {passive:true}); addEventListener('resize', () => { if (H.rows().length) draw(); edge(); }, {passive:true});
   // a mouse wheel over a row that does not fit moves it sideways while there is somewhere to go
   e.addEventListener('wheel', ev => { const d = ev.deltaY, more = e.scrollWidth - e.clientWidth; if (ev.deltaX || ev.ctrlKey || more < 3 || (d < 0 ? e.scrollLeft <= 0 : e.scrollLeft >= more - 1)) return; e.scrollLeft += ev.deltaMode ? d * 16 : d; ev.preventDefault(); }, {passive:false});
   new ResizeObserver(edge).observe(e);
   $('#flTot button').onclick = () => { if (view) H.close(); use('all'); };
+  $('#flSave').onclick = () => { view === 'save' ? H.close(true) : open('save'); };
   const p = P();
   p.onclick = ev => {
     const b = ev.target.closest('button, a'); if (!b) return; const d = b.dataset;
@@ -340,6 +408,8 @@ export function start(h) {
     else if ('ok' in d) H.close(true);
     else if (d.win) open(d.win);
     else if (d.add) add(d.add);
+    else if ('save' in d) saveOwn();
+    else if (d.del) delOwn(d.del);
     else if (d.use) { use(d.use); H.close(true); }
     else if (d.ed) open('ed', +d.ed);
     else if (d.rm) remove(+d.rm, true);
@@ -350,12 +420,13 @@ export function start(h) {
     else if (d.mt) { H.setTab(d.mt); paint(); }
     else if (b.tagName === 'A') { ev.preventDefault(); H.close(false, () => { location.hash = b.getAttribute('href'); }); }
   };
-  p.oninput = ev => { const t = ev.target; if (t.id === 'fFind') { q = t.value; list(); } else if (t.dataset.v) typed(t); };
+  p.oninput = ev => { const t = ev.target; if (t.id === 'fFind') { q = t.value; list(); } else if (t.id === 'fName') { if (t.getAttribute('aria-invalid')) { t.removeAttribute('aria-invalid'); $('#fNameP').classList.remove('bad'); $('#fNameP').textContent = C.map(say).join(' и '); } } else if (t.dataset.v) typed(t); };
   p.onchange = ev => { if (ev.target.dataset.v) typed(ev.target, true); };
   p.onkeydown = ev => {
     const t = ev.target;
     if (ev.key === 'Enter' && t.matches('input[data-v]')) { ev.preventDefault(); typed(t, true); return H.close(true); }
     if (ev.key === 'Enter' && t.id === 'fFind') { ev.preventDefault(); return $('#fList [data-add]')?.click(); }
+    if (ev.key === 'Enter' && t.id === 'fName') { ev.preventDefault(); return saveOwn(); }
     const dir = t.dataset.hd && {ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1}[ev.key]; if (!dir) return;
     ev.preventDefault(); const c = C[ed], s = scale(c.k), k = t.dataset.hd, x = X[c.k]; let v = s.at(Math.max(0, Math.min(1, s.to(c[k]) + dir * .01)));
     if (dir > 0 ? v <= c[k] : v >= c[k]) v = fin(c[k] + dir * x.st);
@@ -369,5 +440,5 @@ export function start(h) {
   });
   p.addEventListener('pointermove', ev => { if (!drag) return; drag.x = ev.clientX; drag.q ||= requestAnimationFrame(() => { if (drag) { drag.q = 0; dragTo(drag.x); } }); });
   for (const n of ['pointerup', 'pointercancel']) p.addEventListener(n, dragEnd);
-  restore(); draw(0);
+  ownLoad(); restore(); draw(0);
 }

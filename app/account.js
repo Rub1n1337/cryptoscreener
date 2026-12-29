@@ -69,6 +69,8 @@ const KEYS = {
   // v4 Г4: each live chart's indicators with the set they came from ([{ind, set}], sr_bind keeps the first chart's for a rollback),
   // and the person's own sets ([{id, n, tf, mkt, ind, tab}])
   sr_binds:'profile', sr_bsets:'profile',
+  // the person's own sets of the market's filters (app/filters.js): {s:[{id, n, c, t}], d:{id: when it was deleted}}; see MERGE
+  sr_fsets:'profile',
   // the session and the sync's own bookkeeping
   sr_auth:'device', sr_sync:'device',
   sr_jper:'device',   // the balance chart's period (app/journal.js): what this screen looks at
@@ -108,7 +110,7 @@ const wipeLocal = () => { for (const k of [...SYNC, ...LOCAL_KEYS]) try { localS
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const SHAPE = {sr_settings:isObj, sr_bot:v => isObj(v) && Array.isArray(v.profiles) && v.profiles.length > 0 && v.profiles.every(isObj),
   sr_favs:Array.isArray, sr_lv:isObj, sr_tfilt:isObj, sr_msort:Array.isArray, sr_msort2:isObj, sr_jsort:Array.isArray, sr_bcfg:isObj, sr_bdraw:isObj,
-  sr_bind:Array.isArray, sr_bpanes:Array.isArray, sr_binds:v => Array.isArray(v) && v.every(x => isObj(x) && Array.isArray(x.ind)), sr_bsets:v => Array.isArray(v) && v.every(isObj), sr_learn:v => isObj(v) && isObj(v.done), sr_notice:isObj};
+  sr_bind:Array.isArray, sr_bpanes:Array.isArray, sr_binds:v => Array.isArray(v) && v.every(x => isObj(x) && Array.isArray(x.ind)), sr_bsets:v => Array.isArray(v) && v.every(isObj), sr_fsets:v => isObj(v) && Array.isArray(v.s) && v.s.every(isObj), sr_learn:v => isObj(v) && isObj(v.done), sr_notice:isObj};
 const fits = (k, v) => v != null && (SHAPE[k] ? SHAPE[k](v) : true);
 // sr_sync: {uid, v: {key: version this device has}, h: {key: fingerprint of that version's value}, t: {key: when this device
 // last changed it}}. With the fingerprint a change is told by the value, not by the moment it was saved: one made while the
@@ -121,12 +123,29 @@ const valFp = v => { const s = canon(v); let h = 0x811c9dc5; for (let i = 0; i <
 // taken from the profile without a word or a reload: nothing on the page is set up by them (a closed message would otherwise ask
 // «Применить здесь» on every other device)
 const QUIET = new Set(['sr_notice']);
+// a list that two devices may both add to is put together, not replaced by the later write: a set saved on the phone and another one
+// saved on the computer are both kept. Of one set the later change wins (t), a deleted one doesn't come back (d)
+const MERGE = {sr_fsets:(a, b) => {
+  const d = {}, s = {};
+  for (const x of [a, b]) for (const [id, t] of Object.entries(isObj(x.d) ? x.d : {})) d[id] = Math.max(d[id] || 0, +t || 0);
+  for (const x of [a, b]) for (const o of x.s) { const w = s[o.id]; if (!w || (+o.t || 0) > (+w.t || 0) || o.t === w.t && canon(o) > canon(w)) s[o.id] = o; }
+  return {s:Object.values(s).filter(o => !(d[o.id] >= (+o.t || 0))).sort((p, q) => p.id < q.id ? -1 : 1),
+    d:Object.fromEntries(Object.entries(d).filter(([id, t]) => !s[id] || t >= (+s[id].t || 0)).sort((p, q) => q[1] - p[1]).slice(0, 100))};
+}};
+// this device's own value of such a list, when it has changes the profile hasn't got
+function mine(k, m) {
+  if (!MERGE[k]) return null;
+  const v = load(k, null); return fits(k, v) && valFp(v) !== m.h[k] ? v : null;
+}
+// what the page takes as it is, without a reload: hooks.onQuiet
+const LIVE = new Set([...QUIET, ...Object.keys(MERGE)]);
 // values from the profile → this device's storage, with their versions and fingerprints
 function storeRows(rows) {
   syncMeta(m => {
     for (const r of rows) {
       if (!fits(r.key, r.value)) continue;
-      try { localStorage.setItem(r.key, JSON.stringify(r.value)); m.h[r.key] = valFp(r.value); delete m.t[r.key]; }
+      const own = mine(r.key, m);   // the fingerprint stays the profile's: what is more here is sent as this device's change
+      try { localStorage.setItem(r.key, JSON.stringify(own ? MERGE[r.key](own, r.value) : r.value)); m.h[r.key] = valFp(r.value); if (!own) delete m.t[r.key]; }
       catch { /* full storage: the old value stays, and its fingerprint with it, so it isn't sent back as a change */ }
       m.v[r.key] = r.version;
     }
@@ -324,17 +343,17 @@ function syncMeta(fn) {
   m.v ||= {}; m.h ||= {}; m.t ||= {}; fn?.(m); save('sr_sync', m); return SYNCV = m;
 }
 function quietRows(rows) {   // stores the quiet ones, gives back the rest
-  const q = rows.filter(r => QUIET.has(r.key));
+  const q = rows.filter(r => LIVE.has(r.key));
   if (q.length) { storeRows(q); hooks.onQuiet?.(); }
-  return rows.filter(r => !QUIET.has(r.key));
+  return rows.filter(r => !LIVE.has(r.key));
 }
 async function syncPush() {
   let yielded = false;
   for (const k of [...syncDirty]) {
     if (!syncReady || !syncMeta()) return;
     syncDirty.delete(k);
-    const value = load(k, null); if (value == null) continue;
-    const f = valFp(value);
+    let value = load(k, null); if (value == null) continue;
+    let f = valFp(value);
     if (SYNCV.v[k] && SYNCV.h[k] === f) continue;   // the profile has this very value (this or another tab sent it): a save is not a change
     let v = SYNCV.v[k] || 0, done = false;
     for (let i = 0; i < 3 && !done; i++) {
@@ -342,6 +361,10 @@ async function syncPush() {
       try { nv = await authFetch('rpc/state_put', {method:'POST', body:JSON.stringify({p_key:k, p_value:value, p_version:v})}); }
       catch { syncDirty.add(k); syncTimer2 = setTimeout(syncPush, 30e3); return; }   // offline or signed out: later
       if (nv) { syncMeta(m => { m.v[k] = nv; m.h[k] = f; }); done = true; continue; }
+      if (MERGE[k]) {   // another device wrote first: both lists together, and once more
+        const r = (await stateRows(true, [k]).catch(() => []))[0]; if (!r || !fits(k, r.value)) { v = r?.version || 0; continue; }
+        quietRows([r]); value = load(k, null); f = valFp(value); v = r.version; done = f === valFp(r.value); continue;
+      }
       // another device wrote first. The later change wins, as at the start (syncPlan): before 2.125 this change went over the
       // other one even when it was older (made offline, sent on the way back)
       const r = (await stateRows(false, [k]).catch(() => []))[0];
@@ -368,6 +391,7 @@ function syncPlan(rows, m) {
     let local = null; try { local = raw == null ? null : JSON.parse(raw); } catch { /* unreadable: as if absent */ }
     const here = local != null && (m.h[k] ? valFp(local) !== m.h[k] : r ? r.version === known && valFp(local) !== valFp(r.value) : true);
     if (!r) { if (local != null) send.push(k); }   // the profile doesn't have this key yet
+    else if (r.version > known && here && MERGE[k] && fits(k, r.value)) { take.push(r); send.push(k); }   // put together (storeRows), then sent
     else if (r.version > known) { if (here && m.t[k] > Date.parse(r.updated_at)) send.push(k); else if (fits(k, r.value)) take.push(r); }
     else if (here) send.push(k);
     else if (local != null && !m.h[k]) learn[k] = valFp(local);   // the same value as the profile's: its fingerprint, from now on
@@ -429,8 +453,8 @@ async function syncCheck() {   // back to the tab or to the network: another dev
   let rows; try { rows = await stateRows(false); } catch { return; }
   if (!syncMeta()) return;   // versions as this device's tabs keep them: another tab's own push is not «another device»
   rows = rows.filter(r => SYNC.has(r.key) && r.version > (SYNCV.v[r.key] || 0));
-  const quiet = rows.filter(r => QUIET.has(r.key)).map(r => r.key);
-  if (quiet.length) { try { quietRows(await stateRows(true, quiet)); } catch { /* the next return to the tab asks again */ } rows = rows.filter(r => !QUIET.has(r.key)); }
+  const quiet = rows.filter(r => LIVE.has(r.key)).map(r => r.key);
+  if (quiet.length) { try { quietRows(await stateRows(true, quiet)); } catch { /* the next return to the tab asks again */ } rows = rows.filter(r => !LIVE.has(r.key)); }
   if (!rows.length) return;
   toast('Настройки изменены на другом устройстве', '', 'info', async () => {
     try { syncApply(await stateRows(true, rows.map(r => r.key)), true); } catch { toast('Не удалось загрузить настройки', 'Проверьте интернет', 'bad'); }

@@ -4316,3 +4316,22 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #fFoot{flex-direction:column-reverse;align-items:stretch;gap:var(--sp1);flex:none;padding-bottom:calc(var(--sp5) + env(safe-area-inset-bottom))}.fl-pop:is([data-v=pick],[data-v=sets]) .mkp-b{padding-bottom:calc(var(--sp5) + env(safe-area-inset-bottom))}#fFoot .primary{width:100%;height:48px;margin:0;font-size:var(--fs-15)}.fl-pop #fFoot .fl-lk{height:44px;font-size:var(--fs-14)}
 }
 @media(max-width:700px) and (max-height:700px){.fl-hist{height:72px;margin-top:var(--sp4)}}
+/* wave 2: «Сохранить» and its window, the person's own sets in «Ещё», the coins one condition short (boards CubeEdit, PhoneFilters, CubeEmpty, PhoneEmpty) */
+#flTot .fl-save{color:var(--acc-t,var(--acc))}
+.fl-in{display:block;width:100%;height:36px;min-height:0;box-sizing:border-box;padding:0 var(--sp3);border:0;border-radius:var(--r-s);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2);font:400 var(--fs-14)/1 var(--sans);color:var(--text)}.fl-in[aria-invalid]{box-shadow:inset 0 0 0 1px var(--neg)}
+.fl-in+.fl-p{margin:var(--sp2) 0 0!important;overflow-wrap:anywhere}.fl-pop .fl-p.bad{color:var(--neg-t,var(--neg))}
+#fPop[data-v=save] .mkp-h{margin-bottom:var(--sp4)}#fPop[data-v=save] .mkp-b{overflow:visible}#fPop[data-v=save] #fFoot .primary{flex:1}
+.fl-sr{position:relative}.fl-own .fl-s{padding-right:40px}.fl-del{position:absolute;right:0;top:0;bottom:0;display:grid;place-items:center;width:36px;height:auto;min-height:0;padding:0;border:0;border-radius:var(--r-s);background:none;box-shadow:none;color:var(--faint)}@media(hover:hover){.fl-del:hover{color:var(--text)}}
+#tb tr.fl-msg>td{display:flex!important;flex-wrap:wrap;align-items:center;gap:var(--sp2) var(--sp4);padding:var(--sp3) var(--sp4);font-size:var(--fs-13);color:var(--text);text-align:left;white-space:normal}
+#mtable #tb tr.fl-msg{display:block;height:auto;padding:0;border-bottom:1px solid var(--line)}
+#tb tr.fl-msg button{width:auto;height:32px;min-height:0;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--text)}@media(hover:hover){#tb tr.fl-msg button:hover{background:var(--s3)}}
+#tb tr.near>td:not(.mc-coin){opacity:.45}#tb tr.near .coin b{color:var(--mute)}#tb tr.near .spk{visibility:hidden}
+.fl-why{margin-left:10px;font:400 var(--fs-12)/1 var(--sans);color:var(--acc-t,var(--acc));white-space:nowrap}
+@media(min-width:701px){#fPop[data-v=save]{width:280px}#tb tr.near.two>.mc-coin{position:relative}#tb tr.near.two .coin b{padding-bottom:15px;line-height:16px}#tb tr.near.two .fl-why{position:absolute;left:32px;bottom:3px;margin:0;line-height:14px}
+  @container (max-width:639px){#tb tr.near>.mc-coin{position:relative}#tb tr.near .coin b{padding-bottom:15px;line-height:16px}#tb tr.near .fl-why{position:absolute;left:32px;bottom:3px;margin:0;line-height:14px}}}
+@media(min-width:701px) and (max-width:1099px){#fPop .fl-in{height:40px}}
+@media(max-width:700px){#fPop .fl-in{height:44px;font-size:16px}#fPop[data-v=save] #fFoot .primary{flex:none}#tb tr.fl-msg button{height:44px}.fl-own .fl-s{padding-right:44px}.fl-del{width:44px}
+  /* the value that didn't fit goes first: a mark of the signal that has no room beside it is not shown, the price stays in its line */
+  #tb tr.near>.mc-coin{display:flex;align-items:center;flex:0 1 auto}#tb tr.near .fl-why{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:16px}
+  #tb tr.near>td.mc-sig{display:flex;flex-wrap:wrap;flex:1 1 0;height:20px;overflow:hidden}#tb tr.near>td.mc-sig::before{content:"";width:1px;height:20px}}
+@media(max-width:359px){#tb tr.near>.mc-coin{max-width:calc(100% - 105px)}#tb tr.near .fl-why{margin-left:6px}}

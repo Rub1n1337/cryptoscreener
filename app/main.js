@@ -50,7 +50,7 @@ MK.start({page:() => page, sound:() => sound, go:(...a) => go(...a), setHash:(..
 // ---------- account: sign-in and the profile sync are app/account.js; what they ran at load starts here ----------
 // its calls into this page go through wrappers: some of these are declared further down. One after the other: each may ask
 // something; a failed sync must not cost the profile's bot its check
-ACC.start({evClose:() => evClose(), closeGuard:() => closeGuard(), syncProfileNtf:() => syncProfileNtf(), botGone:() => botGone(), onMe:() => NOTICE.owner(), onQuiet:() => NOTICE.refresh()})
+ACC.start({evClose:() => evClose(), closeGuard:() => closeGuard(), syncProfileNtf:() => syncProfileNtf(), botGone:() => botGone(), onMe:() => NOTICE.owner(), onQuiet:() => { NOTICE.refresh(); MK.ownSets(); }})
   .then(() => profileBot());
 // ---------- my bot, the shared bot, Telegram: app/bot.js (wave 6); their listeners start here ----------
 BOT.start({S:() => S, chart:() => chart, go:(...a) => go(...a),
