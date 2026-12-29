@@ -73,7 +73,7 @@ const KEYS = {
   sr_auth:'device', sr_sync:'device',
   sr_jper:'device',   // the balance chart's period (app/journal.js): what this screen looks at
   // sr_ubot — the profile's server bot (the server knows which it is, see profileBot in app/bot.js). sr_journal, sr_jon — left by the
-  // bot that ran in the browser until 4.5: only shown, saved to a file or deleted by the person (oldJ there); sr_jold — its note is read
+  // bot that ran in the browser until 4.6: only shown, saved to a file or deleted by the person (oldJ there); sr_jold — its note is read
   sr_journal:'device', sr_jon:'device', sr_jold:'device', sr_ubot:'device', sr_ubot_old:'device',
   // change on every open: another device would get a notice each time
   sr_recent:'device', sr_chart:'device', sr_seen:'device', sr_seenv:'device', sr_events:'device', sr_evread:'device',

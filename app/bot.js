@@ -1,5 +1,5 @@
 // The bot (docs/PLAN-UNTANGLE-modules.md, wave 6): the journals themselves (SJ, SB_MINE) and which one is shown (jMode), the
-// profiles, the profile's server bot (the only «Мой бот» since 4.5, docs/PLAN-UNTANGLE-browser-bot.md), sharing a profile, the «Мой бот» panel and the profile form, Telegram,
+// profiles, the profile's server bot (the only «Мой бот» since 4.6, docs/PLAN-UNTANGLE-browser-bot.md), sharing a profile, the «Мой бот» panel and the profile form, Telegram,
 // the shared bot, closing by hand and the reset. What ran at load in the page is start(), startForm() and startPanel(), called by the
 // page at the same places as before. The journal (app/journal.js) does not import this module: it gets SJ, mineJ… in its start().
 import * as M from '../supabase/functions/_shared/math.js';
@@ -31,7 +31,7 @@ const NO_BOT = {balance:10000, start:10000, open:[], closed:[], on:false, none:t
 const mineJ = () => UB ? SB_MINE : ubKnown ? NO_BOT : null;
 const myOpen = () => SB_MINE?.open || [];
 const myClosed = () => SB_MINE?.closed || [];
-// the journal left by the bot that ran in the browser until 4.5 (PLAN-UNTANGLE-browser-bot.md, owner 29.12): nothing trades by it
+// the journal left by the bot that ran in the browser until 4.6 (PLAN-UNTANGLE-browser-bot.md, owner 29.12): nothing trades by it
 // or writes to it; the person saves it to a file or deletes it. null — there is none, or nothing in it
 function readOldJ() {
   const j = load('sr_journal', null), closed = Array.isArray(j?.closed) ? j.closed : [], open = Array.isArray(j?.open) ? j.open : [];
@@ -78,7 +78,7 @@ function fixBP(b) {
   }
   // presets that did not hold up on an honest check: drop the "проверен за год" their names were saved with
   b.profiles.forEach(p => { if ((p.id === 'p-flat1h' || p.id === 'p-sw4h') && / \(проверен за год\)$/.test(p.name)) p.name = p.name.replace(/ \(проверен за год\)$/, ''); });
-  // read by nobody here since 4.5: written so that a page of an older version (another tab or device) doesn't start its browser
+  // read by nobody here since 4.6: written so that a page of an older version (another tab or device) doesn't start its browser
   // bot. Can go two releases later. srvPaused: that bot's mark, too
   b.where = 'server'; delete b.srvPaused;
   b.profiles.forEach(p => { p.name = cleanName(p.name); });
