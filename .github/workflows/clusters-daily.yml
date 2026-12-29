@@ -1,4 +1,4 @@
-# The stored trade clusters (fp1/ in the bucket of history.yml) of BTC, ETH and SOL, once a day (owner 29.12.2026). GitHub starts
+# The stored trade clusters (fp1/ in the bucket of history.yml) of 75 coins, once a day (owner 29.12.2026: 75 coins, three years; the list is in the job). GitHub starts
 # schedules only from main, while the job itself is still in the branch claude/chart-polish-45a134 (docs/CHART-POLISH.md there): one fixed
 # commit of it is checked out. When that branch is in main: take the ref out. Not more coins or years without the owner's word.
 # It must cost nothing: the job counts the bucket first and writes nothing past MAX_GB (10 GB are free), no more than RUN_MB a run.
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6ecbd81850e89791ca677b4c412d099ad0ec93fd
+          ref: 2e6b11fa8a2599d6afe69b2a8acb1b5e961587b6
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -28,8 +28,8 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          COINS: BTCUSDT,ETHUSDT,SOLUSDT
-          FROM: '2026-10'
+          FROM: '2024-01'
+          MINUTES: '50'
           MAX_GB: '7'
-          RUN_MB: '60'
+          RUN_MB: '150'
           PAR: '6'
