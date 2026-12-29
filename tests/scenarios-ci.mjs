@@ -2280,6 +2280,14 @@ scenario('market-handy', async () => {
   await P.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await quiet(P); eq(await cls(P, '.mk-bar', 'stk'), false, 'no ground of its own at the top');
 });
 // the market's filters (4.7): what the older versions kept becomes conditions, a reload and a second tab keep them, the window's ways
+// a low screen: the window of the measures is as high as the room below its button — its list gets shorter, the search field does not (19 px of 36, 29.12)
+scenario('filter-low-window', async () => {
+  const P = await tab(await context(fakeServer())); await until(P, () => document.querySelectorAll('#tb tr.row').length > 0, null, 'the table');
+  for (const [w, h, want] of [[1440, 760, 36], [1280, 640, 36], [1024, 600, 40]]) {
+    await P.setViewportSize({ width: w, height: h }); await click(P, '#more'); await until(P, () => !!document.querySelector('#fPop.open .fl-find'), null, 'the window at ' + w);
+    eq(await P.evaluate(() => document.querySelector('#fPop .fl-find').offsetHeight), want, `the search field at ${w}×${h}`); await P.keyboard.press('Escape'); await until(P, () => !document.querySelector('#fPop.open'), null, 'closed');
+  }
+});
 scenario('filter-conditions', async () => {
   const list = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'], srv = fakeServer(), seed = { ...botSeed(false, PROF({}, { coins: { mode: 'list', list } })), sr_tfilt: { '#fl': 'bot' } };
   const P = await tab(await context(srv, seed, UID1, true)), shown = p => p.evaluate(() => [...document.querySelectorAll('#tb tr.row')].map(r => r.dataset.sym).sort()), on = p => p.evaluate(() => [...document.querySelectorAll('#mkQs [aria-pressed=true]')].map(b => b.dataset.use));
