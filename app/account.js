@@ -71,6 +71,9 @@ const KEYS = {
   sr_binds:'profile', sr_bsets:'profile',
   // the person's own sets of the market's filters (app/filters.js): {s:[{id, n, c, t}], d:{id: when it was deleted}}; see MERGE
   sr_fsets:'profile',
+  // the person's own views of the market page (app/view.js): {s:[{id, n, v, t}], d:{id: when it was deleted}}; see MERGE. Which view is
+  // open is this screen's own choice, as the theme is: a laptop and a large screen want different ones
+  sr_views:'profile', sr_view:'device',
   // the session and the sync's own bookkeeping
   sr_auth:'device', sr_sync:'device',
   sr_jper:'device',   // the balance chart's period (app/journal.js): what this screen looks at
@@ -112,7 +115,7 @@ const wipeLocal = () => { for (const k of [...SYNC, ...LOCAL_KEYS]) try { localS
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const SHAPE = {sr_settings:isObj, sr_bot:v => isObj(v) && Array.isArray(v.profiles) && v.profiles.length > 0 && v.profiles.every(isObj),
   sr_favs:Array.isArray, sr_lv:isObj, sr_tfilt:isObj, sr_msort:Array.isArray, sr_msort2:isObj, sr_jsort:Array.isArray, sr_bcfg:isObj, sr_bdraw:isObj,
-  sr_bind:Array.isArray, sr_bpanes:Array.isArray, sr_binds:v => Array.isArray(v) && v.every(x => isObj(x) && Array.isArray(x.ind)), sr_bsets:v => Array.isArray(v) && v.every(isObj), sr_fsets:v => isObj(v) && Array.isArray(v.s) && v.s.every(isObj), sr_learn:v => isObj(v) && isObj(v.done), sr_notice:isObj};
+  sr_bind:Array.isArray, sr_bpanes:Array.isArray, sr_binds:v => Array.isArray(v) && v.every(x => isObj(x) && Array.isArray(x.ind)), sr_bsets:v => Array.isArray(v) && v.every(isObj), sr_fsets:v => isObj(v) && Array.isArray(v.s) && v.s.every(isObj), sr_views:v => isObj(v) && Array.isArray(v.s) && v.s.every(isObj), sr_learn:v => isObj(v) && isObj(v.done), sr_notice:isObj};
 const fits = (k, v) => v != null && (SHAPE[k] ? SHAPE[k](v) : true);
 // sr_sync: {uid, v: {key: version this device has}, h: {key: fingerprint of that version's value}, t: {key: when this device
 // last changed it}}. With the fingerprint a change is told by the value, not by the moment it was saved: one made while the
@@ -126,14 +129,15 @@ const valFp = v => { const s = canon(v); let h = 0x811c9dc5; for (let i = 0; i <
 // «Применить здесь» on every other device)
 const QUIET = new Set(['sr_notice']);
 // a list that two devices may both add to is put together, not replaced by the later write: a set saved on the phone and another one
-// saved on the computer are both kept. Of one set the later change wins (t), a deleted one doesn't come back (d)
-const MERGE = {sr_fsets:(a, b) => {
+// saved on the computer are both kept. Of one set (or view) the later change wins (t), a deleted one doesn't come back (d)
+const byItem = (a, b) => {
   const d = {}, s = {};
   for (const x of [a, b]) for (const [id, t] of Object.entries(isObj(x.d) ? x.d : {})) d[id] = Math.max(d[id] || 0, +t || 0);
   for (const x of [a, b]) for (const o of x.s) { const w = s[o.id]; if (!w || (+o.t || 0) > (+w.t || 0) || o.t === w.t && canon(o) > canon(w)) s[o.id] = o; }
   return {s:Object.values(s).filter(o => !(d[o.id] >= (+o.t || 0))).sort((p, q) => p.id < q.id ? -1 : 1),
     d:Object.fromEntries(Object.entries(d).filter(([id, t]) => !s[id] || t >= (+s[id].t || 0)).sort((p, q) => q[1] - p[1]).slice(0, 100))};
-}};
+};
+const MERGE = {sr_fsets:byItem, sr_views:byItem};
 // this device's own value of such a list, when it has changes the profile hasn't got
 function mine(k, m) {
   if (!MERGE[k]) return null;

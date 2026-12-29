@@ -70,7 +70,7 @@ function hlOpts(sel, tf) { for (const o of $(sel).options) if (+o.value) o.textC
 const placeWas = (() => { try { return /** @type {any} */ (performance.getEntriesByType('navigation')[0])?.type === 'reload' ? JSON.parse(sessionStorage.getItem('sr_place') || 'null') : null; } catch { return null; } })();
 const isPhone = () => matchMedia('(max-width:700px)').matches;
 // the coin card is not beside the list but opens over it: a phone's full-screen sheet, a tablet's drawer from the right (v4)
-const SHEET_MQ = '(max-width:1099px)', isSheet = () => matchMedia(SHEET_MQ).matches;
+const SHEET_MQ = '(max-width:1099px)', isSheet = () => matchMedia(SHEET_MQ).matches || document.documentElement.classList.contains('nocard');   // nocard: a view of the market without the card (app/view.js) opens it as a drawer too
 // a ticker typed in the Russian (Ukrainian) keyboard layout, capitals too: «уер» → «eth», «ИЕС» → «BTC». Every coin search and
 // coin list reads its field through this. coinQ — a ticker as typed, normQ — a search: «ARB», «arb/usdt», «ARB USDT» all find
 // ARB; «USDT» alone is not a coin. Letters of other scripts stay: Binance has coins named in Chinese

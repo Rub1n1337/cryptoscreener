@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- the page may talk only to these hosts: even an injected script could not send the bot's key anywhere else. No inline code runs
      but the two scripts below, known by their hashes: after a change in one, node scripts/csp-hash.mjs writes the new hash (CI checks) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nZ5Gt71NMUt80Q0HzqhSA7D9R+NduzFr+EzyKe12Bdc=' 'sha256-SaCpTqkpAnSSTJKtqz/PTcBVvVdTYaiorRuk491hEUc='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://history.sigmaradar.app https://pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev https://data-api.binance.vision https://api.binance.com https://fapi.binance.com https://aumldylzccbmddavtrqe.supabase.co https://cryptoscreener-production-f6ba.up.railway.app wss://stream.binance.com:9443 wss://fstream.binance.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kHQLXiR5FhVdr3d3+l97j4IKsCXqmLEOt0eCKxSqne8=' 'sha256-SaCpTqkpAnSSTJKtqz/PTcBVvVdTYaiorRuk491hEUc='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://history.sigmaradar.app https://pub-edb3115ccf904c00bd02f3372a9cb8d9.r2.dev https://data-api.binance.vision https://api.binance.com https://fapi.binance.com https://aumldylzccbmddavtrqe.supabase.co https://cryptoscreener-production-f6ba.up.railway.app wss://stream.binance.com:9443 wss://fstream.binance.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Sigma Radar — сканер монет Binance</title>
 <meta name="description" content="Сканер Binance по каналам Боллинджера: сигналы LONG и SHORT, бот на виртуальных деньгах с журналом сделок, проверка правил на истории и уведомления в Telegram.">
 <!-- the phone's browser bar in the page colour: the site is dark unless light is chosen (whatever the system theme), so one
@@ -31,7 +31,7 @@
 <!-- before the first paint: the theme, the glass (three steps; a stored step of the five before v4 is read as the nearest:
      1 → «Мягко» 2, 4 → «Стекло» 3; the key itself is left as it is), the navigation (rail on the left by default, or tabs on
      top) and, signed out, .locked (no rail on the sign-in screen: account.js sets the same class again once it knows) -->
-<script>try { const d = document.documentElement, t = localStorage.getItem("sr_theme"), g = localStorage.getItem("sr_glass"), n = localStorage.getItem("sr_nav"); if (t === "light" || t === "dark") d.dataset.theme = t; if (/^[0-4]$/.test(g)) d.dataset.glass = {1:"2", 4:"3"}[g] || g; d.dataset.nav = n === "top" ? "top" : "rail"; const a = JSON.parse(localStorage.getItem("sr_auth") || "null"); if (!a) d.classList.add("locked"); else { if (a.rt && a.exp - Date.now() > 6e4) window.__us = {at:a.at, r:fetch("https://aumldylzccbmddavtrqe.supabase.co/rest/v1/user_state?select=key,version,updated_at,value", {headers:{apikey:"sb_publishable_dJ7vC-wBDBUNT9W1VgwPEg_M0WpHxXB", Authorization:"Bearer " + a.at}, signal:AbortSignal.timeout(4000)}).catch(() => null)}; window.__tk = {t:Date.now(), d:fetch("https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI", {signal:AbortSignal.timeout(10000)}).then(r => r.ok ? r.json() : null).catch(() => null)}; } } catch {}</script>
+<script>try { const d = document.documentElement, t = localStorage.getItem("sr_theme"), g = localStorage.getItem("sr_glass"), n = localStorage.getItem("sr_nav"), v = localStorage.getItem("sr_view"); if (v && v !== '"std"' && innerWidth > 1099) d.classList.add("vw-wait"); if (t === "light" || t === "dark") d.dataset.theme = t; if (/^[0-4]$/.test(g)) d.dataset.glass = {1:"2", 4:"3"}[g] || g; d.dataset.nav = n === "top" ? "top" : "rail"; const a = JSON.parse(localStorage.getItem("sr_auth") || "null"); if (!a) d.classList.add("locked"); else { if (a.rt && a.exp - Date.now() > 6e4) window.__us = {at:a.at, r:fetch("https://aumldylzccbmddavtrqe.supabase.co/rest/v1/user_state?select=key,version,updated_at,value", {headers:{apikey:"sb_publishable_dJ7vC-wBDBUNT9W1VgwPEg_M0WpHxXB", Authorization:"Bearer " + a.at}, signal:AbortSignal.timeout(4000)}).catch(() => null)}; window.__tk = {t:Date.now(), d:fetch("https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI", {signal:AbortSignal.timeout(10000)}).then(r => r.ok ? r.json() : null).catch(() => null)}; } } catch {}</script>
 <!-- Onest (text) and JetBrains Mono (numbers) are served from this site, not Google Fonts: a visitor's address goes to no one
      else, and the fonts load where Google is slow or blocked. Variable files, only the subsets the text uses; the mono one only
      Latin — digits, $, %, signs; Greek (σ, Σ, Δ) — Manrope's subset, Onest has none (fonts/LICENSE.txt: SIL OFL 1.1) -->
@@ -65,6 +65,7 @@
 <link rel="modulepreload" href="app/events.js">
 <link rel="modulepreload" href="app/market.js">
 <link rel="modulepreload" href="app/filters.js">
+<link rel="modulepreload" href="app/view.js">
 <link rel="modulepreload" href="app/chart-ch.js">
 <link rel="modulepreload" href="app/chart-pane.js">
 <link rel="modulepreload" href="app/main.js">
@@ -362,10 +363,19 @@
 <div class="wrap">
   <div class="banner info away hidden" id="away" role="status"></div>
 
+  <aside class="vw-set hidden" id="vwSet" tabindex="-1" aria-label="Настройка страницы"><b>Настройка страницы</b>
+    <div class="fl-seg" role="group" aria-label="Что настроить"><button data-do="tab" data-x="b" aria-pressed="true">Блоки</button><button data-do="tab" data-x="c" aria-pressed="false">Столбцы</button><button data-do="tab" data-x="s" aria-pressed="false">Наборы</button></div>
+    <div class="vw-scr"></div>
+    <label class="vw-n"><span>Название</span><input id="vwName" type="text" maxlength="18" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Мой вид"></label>
+    <span class="sr" id="vwSay" role="status"></span></aside>
   <!-- MARKET -->
   <section id="market">
     <div class="phead mk-head"><h2>Рынок</h2><div id="mlive"></div>
-      <button class="mk-find" id="mkFind" aria-haspopup="dialog" title="Быстрый переход: монета, урок, термин (Ctrl K или /)"><svg class="i"><use href="#i-search"/></svg><span>Монета, урок, термин</span><kbd class="mono">Ctrl K</kbd></button></div>
+      <button class="mk-find" id="mkFind" aria-haspopup="dialog" title="Быстрый переход: монета, урок, термин (Ctrl K или /)"><svg class="i"><use href="#i-search"/></svg><span>Монета, урок, термин</span><kbd class="mono">Ctrl K</kbd></button>
+      <!-- the page's views and their settings, ≥ 1100 (app/view.js) -->
+      <span class="mk-pw vw-pw"><button class="vw-b" id="vwBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="vwPop" title="Вид страницы"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg><b>Вид</b><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <div class="mkp mkp-r" id="vwPop" role="dialog" aria-label="Вид страницы"><div id="vwList"></div><button class="vw-go"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Настроить страницу</button></div></span>
+      <span class="vw-ed hidden" id="vwEd"><button class="vw-b" id="vwUndo"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>Отменить</button><button class="vw-b" id="vwReset">Вернуть как было</button><button class="primary" id="vwDone">Готово</button></span></div>
     <div class="intro hidden" id="intro" role="dialog" aria-labelledby="introT">
       <div class="h" id="introT">Добро пожаловать</div>
       <ol>
