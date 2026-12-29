@@ -67,6 +67,7 @@ async function month(mkt, sym, m, was) {
       last = to;
     } else warn.push(`${mkt} ${sym}: the collector starts at ${r.bars?.length ? new Date(r.bars[0][0]).toISOString().slice(0, 16) : '—'}, the stored part ends ${new Date(last).toISOString().slice(0, 16)}`);
   } catch (e) { warn.push(`${mkt} ${sym}: collector ${e.message}`); }
+  if (was && last === was[2] && arch === was[3]) return { last, arch };   // nothing new: the files stay as they are
   for (const tf of Object.keys(TF)) {
     const body = await gz(pack({ mkt, sym, tf, m, base, last, ...(hole.length && { hole }) }, [...M[tf]].sort((a, b) => a[0] - b[0])));
     if (used.bytes + bytes + body.length > MAX) throw new Error(`stopped: the bucket would pass ${MAX / 1e9} GB`);

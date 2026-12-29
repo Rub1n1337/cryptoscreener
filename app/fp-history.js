@@ -69,8 +69,15 @@ export function index() {
 export async function has(sym, mkt) { const e = (await index())?.s[sym]?.[mkt]; return Array.isArray(e) && e[2] > 0 ? { m0: e[0], m1: e[1], last: e[2] } : null; }
 // the months of [from, to) that are stored, the newest first
 export const months = (S, from, to) => { const a = monthOf(from), b = monthOf(Math.max(from, Math.min(to, S.last) - 1)); return from >= S.last ? [] : monthsBetween(a > S.m0 ? a : S.m0, b < S.m1 ? b : S.m1).reverse(); };
-// one month: the browser's own copy first; the last month's is good while it reaches the index's end
-export async function month(sym, mkt, tf, m, S) {
+// one month: the browser's own copy first; the last month's is good while it reaches the index's end. Asked again while it loads
+// (another timeframe, a second chart) — the same download
+const onWay = new Map();
+export function month(sym, mkt, tf, m, S) {
+  const k = fileKey(mkt, sym, tf, m) + S.last; let p = onWay.get(k);
+  if (!p) onWay.set(k, p = load(sym, mkt, tf, m, S).finally(() => onWay.delete(k)));
+  return p;
+}
+async function load(sym, mkt, tf, m, S) {
   const key = fileKey(mkt, sym, tf, m), end = Math.min(S.last, monthStart(nextMonth(m))), read = async buf => { const f = unpack(await ungz(buf)); if (f.head.sym !== sym || f.head.mkt !== mkt || f.head.tf !== tf || f.head.m !== m) throw new Error('clusters: another file'); return f; };
   const hit = await cacheGet(key); if (hit && hit.last >= end) try { return await read(hit.buf); } catch {}
   const buf = await fetchFile(key, true), f = await read(buf); cachePut(key, buf, f.head.last); return f;
