@@ -2177,6 +2177,9 @@ scenario('filter-conditions', async () => {
   await click(A, '#fPop [data-op="-"]'); await quiet(A); eq(await kept(), [{ k: 'rsi', op: '-', a: 0, b: 40 }], 'between'); await click(A, '#fPop [data-op="<"]'); await quiet(A); eq(await kept(), [{ k: 'rsi', op: '<', a: 40 }], 'and back');
   await click(A, '#fPop [data-lim="3"]'); await quiet(A); eq([(await shown(A)).length, await inRow(A), await y()], [10, ['RSI: 10 самых низких'], y0], 'ten lowest');
   await click(A, '#fPop .fl-lk'); await quiet(A); eq([await kept(), await cls(A, '#fPop', 'open'), await on(A), await y()], [[], false, ['all'], y0], '«Убрать условие»');
+  // the heading's words stand in its own row, above the first coin (they were pushed down by the bar's height)
+  for (const width of [1440, 1180, 1024]) { await A.setViewportSize({ width, height: 900 }); await quiet(A); eq(await A.evaluate(() => { const h = document.querySelector('#mtable thead').getBoundingClientRect(), r = document.querySelector('#tb tr.row').getBoundingClientRect(); return [...document.querySelectorAll('#mhead th')].filter(t => t.offsetWidth).every(t => { const b = t.getBoundingClientRect(); return b.top >= h.top - 1 && b.bottom <= r.top + 1; }); }), true, 'the heading over the rows at ' + width); }
+  await A.setViewportSize({ width: 1440, height: 900 }); await quiet(A);
   // the arrow of a heading, two of them, «Сбросить»
   await click(A, '#mhead th[data-s=pB] .fl-i'); await quiet(A); await A.keyboard.press('Escape'); await click(A, '#mhead th[data-s=hl] .fl-i'); await quiet(A); await A.keyboard.press('Escape'); await quiet(A);
   eq([(await inRow(A)).length, await A.evaluate(() => document.querySelectorAll('#mhead th.fl-on').length), await A.evaluate(() => document.querySelector('#flBd').textContent), await y()], [2, 2, '2', y0], 'two conditions from the headings');

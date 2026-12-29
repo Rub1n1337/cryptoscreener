@@ -1926,7 +1926,6 @@ html.win-open{overflow:hidden}
     background:none;border:0;border-radius:0;box-shadow:none}
   body:not(.wide) #market:not(.bx) .tpanel>.mk-bar{position:sticky;top:var(--top-h);z-index:6;margin:0;padding:var(--sp3) 0;background:var(--bg)}
   body:not(.wide) #market:not(.bx) .tpanel .tablewrap{max-height:none;overflow:visible;overflow-x:clip;border:0;border-radius:0;background:none}
-  body:not(.wide) #market:not(.bx) #mtable th{top:calc(var(--top-h) + var(--mbar-h,56px))}
   body:not(.wide) #market:not(.bx) #tb tr{scroll-margin-top:calc(var(--top-h) + 100px)}   /* the arrows' row is not hidden under the stuck head */
   body:not(.wide) #market:not(.bx) #cpanel{position:sticky;top:var(--top-h);align-self:start;height:calc(100dvh - var(--top-h));max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;   /* no bar, as on the canvas: the text fading over the buttons says there is more */
     background:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:var(--sp3) var(--sp4) var(--sp4) var(--sp6);margin-right:calc(-1 * var(--sp4))}   /* to the window's right edge, as on the canvas */
@@ -4261,7 +4260,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 .fl-pop{outline:none}.fl-pop .mkp-b{margin:0 calc(-1 * var(--sp2));padding:0 var(--sp2)}
 .fl-pop[data-v=pick] #fFoot,.fl-pop[data-v=sets] #fFoot,.fl-pop:not([data-v=flt]) #fClear{display:none}
 .fl-pop :is(.fl-p,.fl-h){font-size:var(--fs-12);line-height:1.45}.fl-pop .fl-p{margin:0 0 var(--sp3);color:var(--mute)}.fl-scr+.fl-p{margin:var(--sp3) 0 0!important}.fl-p a{white-space:nowrap}
-.fl-h{margin:var(--sp4) 0 var(--sp1);color:var(--faint)}.fl-h:first-child{margin-top:0}.fl-scr>.fl-h{padding:0 var(--sp2)}.fl-2{display:flex;justify-content:space-between}
+.fl-pop .fl-h{margin:var(--sp4) 0 var(--sp1);line-height:16px;color:var(--faint)}.fl-pop .fl-h:first-child{margin-top:0}.fl-scr>.fl-h{padding:0 var(--sp2)}.fl-2{display:flex;justify-content:space-between}
 .fl-find{display:flex;align-items:center;gap:var(--sp2);height:36px;margin-bottom:var(--sp2);padding:0 var(--sp3);border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line2)}.fl-find:focus-within{box-shadow:inset 0 0 0 2px var(--focus)}
 .fl-find .i{width:15px;height:15px;flex:none;color:var(--faint)}.fl-find input[type=search]{flex:1;min-width:0;height:100%;min-height:0;padding:0;border:0;background:none;box-shadow:none;outline:none!important;font-size:var(--fs-13)}
 .fl-it{display:grid;align-items:center;width:100%;height:auto;min-height:36px;padding:0 var(--sp2);border:0;border-radius:var(--r-s);background:none;box-shadow:none;text-align:left;font-size:var(--fs-13);font-weight:400;line-height:1.3;white-space:normal;color:var(--mute)}
@@ -4270,7 +4269,7 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
 .fl-s{grid-template-columns:1fr auto;gap:1px var(--sp3);padding:var(--sp2)}.fl-s span{grid-column:1/-1}
 .fl-it[aria-pressed=true]{background:var(--hov)}@media(hover:hover){.fl-it:hover{background:var(--hov)}}
 .fl-chs{display:flex;flex-wrap:wrap;gap:var(--sp2)}
-.fl-ch{display:inline-flex;align-items:center;gap:var(--sp2);height:32px;min-height:0;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:none;font-size:var(--fs-12);font-weight:400;color:var(--mute);white-space:nowrap}
+.fl-ch{display:inline-flex;align-items:center;gap:var(--sp2);height:32px;min-height:0;padding:0 var(--sp3);border:0;border-radius:var(--r-pill);background:var(--s1);box-shadow:none;font-size:var(--fs-13);font-weight:400;color:var(--mute);white-space:nowrap}
 .fl-ch em{font:400 var(--fs-12)/1 var(--mono);color:var(--faint)}.fl-ch em:empty{display:none}.fl-ch i{font-style:normal}.fl-ch i.no{visibility:hidden}.fl-ch.z{opacity:.5}
 .fl-ch[aria-pressed=true]{background:var(--accbg);box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--text);opacity:1}@media(hover:hover){.fl-ch:hover{color:var(--text)}}
 .fl-hist{position:relative;height:72px;margin:var(--sp5) var(--sp2) 0;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}.fl-bars{display:flex;align-items:flex-end;gap:var(--sp1);height:100%}.fl-bars i{flex:1;background:var(--line2);border-radius:2px 2px 0 0}.fl-bars i.on{background:var(--acc)}
@@ -4289,17 +4288,17 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   #market .mk-bar{flex-wrap:wrap;padding-top:var(--sp4);row-gap:14px}#market .mk-bar>.fl-top{flex:0 0 100%}body:not(.wide) #market:not(.bx) .tpanel>.mk-bar{padding-top:var(--sp4)}
   #market .mk-bar :is(.mk-tabs,.mk-ttf,.fl-tot){height:28px}#market .mk-bar .fl-tot~.mk-pw{margin-left:auto}#market .mk-bar .fl-tot:not(.hidden)~.mk-pw{margin-left:var(--sp2)}
   #fPop{width:360px;padding:var(--sp4);right:auto}#fPop:is(.open,[data-closing]){display:flex;flex-direction:column;max-height:max(280px,var(--room,100dvh))}
-  #fPop .mkp-h{height:auto;min-height:21px;margin-bottom:var(--sp2);flex:none}#fPop .mkp-h .mk-quiet{height:21px;min-height:0;padding:0;font-size:var(--fs-13);font-weight:400}#fPop .mkp-b{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+  #fPop .mkp-h{height:18px;min-height:0;margin-bottom:var(--sp2);flex:none}#fPop .mkp-h b{line-height:18px}.fl-pop #fFoot .fl-lk{height:36px}#fPop .mkp-h .mk-quiet{height:18px;min-height:0;padding:0;font-size:var(--fs-13);font-weight:400}#fPop .mkp-b{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
   #fPop:is([data-v=pick],[data-v=sets]) .mkp-b{display:flex;flex-direction:column;overflow:hidden}#fPop .fl-scr{flex:0 1 auto;min-height:0;max-height:430px;margin:0 calc(-1 * var(--sp2));padding:0 var(--sp2);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-  #mtable #mhead th{position:relative;line-height:18px}
+  #mtable #mhead th{position:relative;top:auto;line-height:18px}#market .mk-bar .mk-ttf{height:26px}
   #market .tpanel .tablewrap{min-height:510px}   /* a list cut to a few coins keeps the page's height */
   body #market:not(.bx) #tb tr{scroll-margin-top:calc(var(--top-h) + var(--mbar-h,104px) + 43px)}
 }
 @media(min-width:701px) and (max-width:1279px){.fl-tot{gap:var(--sp3)}}
 @media(min-width:701px) and (max-width:1099px){
   .fl-top,.fl-top :is(.fl-fb,.fl-q,.fl-c,.fl-plus){height:40px}.fl-plus{width:40px}.fl-top .fl-c .fl-x{padding:0 var(--sp3) 0 var(--sp2)}
-  #market .mk-bar :is(.mk-tabs,.mk-ttf,.fl-tot,.fl-tot button){height:36px}#mhead .fl-i{display:none}#mtable #mhead th{line-height:32px}
-  .fl-pop :is(.fl-ch,.fl-find,.fl-add),.fl-pop #fFoot .primary,.fl-line .fl-c{height:40px}.fl-pop .fl-ch{font-size:var(--fs-13)}.fl-pop .fl-lk{height:40px}.fl-pop :is(.fl-seg,.fl-ins input){height:44px}.fl-pop .fl-1{min-height:44px}.fl-pop .fl-s{padding:var(--sp3) var(--sp2)}
+  #market .mk-bar :is(.mk-tabs,.mk-ttf,.fl-tot,.fl-tot button){height:36px}#market .mk-bar .mk-tabs{align-items:center}#market .mk-bar .mk-tab{height:29px}#mhead .fl-i{display:none}#mtable #mhead th{line-height:32px}
+  .fl-pop :is(.fl-ch,.fl-find,.fl-add),.fl-pop #fFoot .primary,.fl-line .fl-c{height:40px}.fl-pop #fFoot .fl-lk{height:40px}.fl-seg button{font-size:var(--fs-13)}.fl-pop :is(.fl-seg,.fl-ins input){height:44px}.fl-pop .fl-1{min-height:44px}.fl-pop .fl-s{padding:var(--sp3) var(--sp2)}
 }
 @media(max-width:700px){
   .fl-top{display:contents}.fl-tot,.fl-fl{display:none}#market .mk-bar{height:36px;padding-top:0;box-sizing:content-box}
@@ -4308,12 +4307,12 @@ html:is([data-sec=changes],[data-sec=help],[data-sec=legal]):not(#_){scrollbar-w
   .fl-c .fl-x{padding:0 var(--sp3)}.fl-plus{width:36px}.fl-q .fl-n{margin:0}
   .fl-fb{width:36px;margin-left:3px;padding:0;justify-content:center;background:var(--s1);box-shadow:none;color:var(--mute)}.fl-fb .i{width:16px;height:16px}.fl-fb.on{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}#flBd{position:absolute;right:-3px;top:-3px}
   #fPop{border-radius:20px 20px 0 0;padding:0 var(--sp4);overflow:hidden}#fPop:is(.open,[data-closing]){display:flex;flex-direction:column;max-height:calc(100dvh - 70px)}
-  #fPop .mkp-h{position:static;flex:none;padding:0;margin-bottom:var(--sp2);background:none}#fPop .mkp-h b{font-size:var(--fs-18);line-height:var(--lh-18)}#fPop .mkp-h .mk-quiet{height:44px;margin:-10px 0;padding:0;font-size:var(--fs-14);font-weight:400}
+  #fPop .mkp-h{position:static;flex:none;padding:0;margin-bottom:var(--sp3);background:none}#fPop[data-v=flt] .mkp-h{margin-bottom:var(--sp2)}#fPop .mkp-h .grab{margin-bottom:0}#fPop .mkp-h b{font-size:var(--fs-18);line-height:22px}#fPop .mkp-h .mk-quiet{height:44px;margin:0;padding:0;font-size:var(--fs-14);font-weight:400}
   #fPop .mkp-b{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}#fPop .fl-scr{margin:0 calc(-1 * var(--sp2))}
   #fPop .fl-p{font-size:var(--fs-13)}#fPop .fl-ch{height:44px;font-size:var(--fs-14)}.fl-find{height:44px}.fl-find input[type=search],#fPop .fl-ins input{font-size:16px}#fPop .fl-1{min-height:44px}.fl-it b{font-size:var(--fs-15)}.fl-s span{font-size:var(--fs-13)}
   .mk-tfg button{height:44px}
   .fl-hist{height:96px}.fl-pop .fl-hd{width:44px;margin-left:-22px}#fPop :is(.fl-seg,.fl-ins input){height:44px}.fl-seg button{position:relative;font-size:var(--fs-14)}.fl-seg button::after{content:"";position:absolute;inset:-4px 0}
   .fl-line .fl-c{height:44px;background:none}.fl-line .fl-c button{height:44px;font-size:var(--fs-14)}.fl-line .fl-x{width:44px;padding:0;display:grid;place-items:center}.fl-line .fl-x::after,.fl-line .fl-c button::after{content:none}.fl-add{height:44px}
-  #fFoot{flex-direction:column-reverse;align-items:stretch;gap:var(--sp1);flex:none;padding-bottom:calc(var(--sp5) + env(safe-area-inset-bottom))}.fl-pop:is([data-v=pick],[data-v=sets]) .mkp-b{padding-bottom:calc(var(--sp5) + env(safe-area-inset-bottom))}#fFoot .primary{width:100%;height:48px;margin:0;font-size:var(--fs-15)}.fl-lk{height:44px;font-size:var(--fs-14)}
+  #fFoot{flex-direction:column-reverse;align-items:stretch;gap:var(--sp1);flex:none;padding-bottom:calc(var(--sp5) + env(safe-area-inset-bottom))}.fl-pop:is([data-v=pick],[data-v=sets]) .mkp-b{padding-bottom:calc(var(--sp5) + env(safe-area-inset-bottom))}#fFoot .primary{width:100%;height:48px;margin:0;font-size:var(--fs-15)}.fl-pop #fFoot .fl-lk{height:44px;font-size:var(--fs-14)}
 }
-@media(max-width:700px) and (max-height:700px){.fl-hist{height:72px;margin-top:var(--sp3)}.fl-ax{margin:var(--sp2) 0 var(--sp3)}#fFoot{margin-top:var(--sp3)}}
+@media(max-width:700px) and (max-height:700px){.fl-hist{height:72px;margin-top:var(--sp4)}}
