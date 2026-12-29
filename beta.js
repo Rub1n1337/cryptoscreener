@@ -32,6 +32,7 @@ const CATS = [
   ]},
   {name:'Поток сделок', items:[
     {id:'vol', name:'Объём', hint:'панель объёма под графиком; выключите — цене достанется больше места'},
+    {id:'bu', name:'Всплески объёма', hint:'нижняя панель: во сколько раз объём самых сильных 5 минут свечи больше обычного для этого времени суток; куда пойдёт цена, он не знает'},
     {id:'delta', name:'Дельта объёма', hint:'нижняя панель: покупки − продажи по рынку, по свечам'},
     {id:'cvd', name:'CVD', hint:'нижняя панель: накопленная дельта объёма'},
     {id:'trades', name:'Сделки', hint:'нижняя панель: сколько сделок прошло в каждой свече — всплеск активности виден раньше объёма'},
@@ -64,7 +65,7 @@ const CATS = [
     {id:'rsi', name:'RSI', hint:'нижняя панель: перекупленность и перепроданность'},
   ]},
 ];
-const LOWER = ['delta', 'cvd', 'trades', 'oi', 'funding', 'longs', 'rsi'];   // the panes under the price: as many as chosen, some folded to a line (Pane.stack; owner 28.12)
+const LOWER = ['bu', 'delta', 'cvd', 'trades', 'oi', 'funding', 'longs', 'rsi'];   // the panes under the price: as many as chosen, some folded to a line (Pane.stack; owner 28.12)
 // v4 Г3 (IndicatorRules): one background — two can't be read; choosing one of these replaces the other
 const FUT = ['liq', 'liqheat', 'oi', 'funding', 'longs'];   // nothing to draw on spot
 const BACK = ['heat', 'liqheat', 'dtint'];
@@ -378,8 +379,8 @@ function tfPop() {
 }
 // «Наборы» (board ChartFullSet)
 const LNAME = {dom:'стакан', imb:'дисбаланс', act:'динамика', tape:'лента', obsum:'Σ стакана', heat:'карта', walls:'стены', bubbles:'пузыри', vol:'объём', delta:'дельта', cvd:'CVD', trades:'сделки', dtint:'подсветка дельты',
-  liq:'ликвидации', liqheat:'карта ликвидаций', oi:'открытый интерес', funding:'фандинг', longs:'лонги и шорты', fp:'футпринт', mk:'маркеры', sl:'Sigma Line', rg:'обычный размах', vp:'профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экрана', bb:'канал', rsi:'RSI'};
-const FEM = ['act', 'tape', 'obsum', 'heat', 'liqheat', 'delta', 'dtint'], PLUR = ['walls', 'bubbles', 'trades', 'liq', 'longs', 'mk'];
+  liq:'ликвидации', liqheat:'карта ликвидаций', oi:'открытый интерес', funding:'фандинг', longs:'лонги и шорты', fp:'футпринт', mk:'маркеры', sl:'Sigma Line', rg:'обычный размах', bu:'всплески объёма', vp:'профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экрана', bb:'канал', rsi:'RSI'};
+const FEM = ['act', 'tape', 'obsum', 'heat', 'liqheat', 'delta', 'dtint'], PLUR = ['walls', 'bubbles', 'trades', 'liq', 'longs', 'mk', 'bu'];
 const setTxt = (word, ids) => ids.length ? `${word}${ids.length > 1 || PLUR.includes(ids[0]) ? 'ы' : FEM.includes(ids[0]) ? 'а' : ''} ${ids.slice(0, 3).map(id => `«${SHORT[id]}»`).join(', ')}${ids.length > 3 ? ` и ещё ${ids.length - 3}` : ''}` : '';
 function setPop() {
   const p = act(); if (!p) return; const cur = setOf(p.set), own = ownSets(), ch = cur && setChanged(p), ph = PHONE.matches, d = ch && setDiff(p, cur), mk = m => m === 'fut' ? 'фьючерсы' : 'спот';
@@ -506,7 +507,7 @@ const cfgK = p => ((C(p.k) - p.min) / (p.max - p.min)).toFixed(3);
 const PARTN = {imb:'Дисбаланс', tape:'Лента сделок', act:'Динамика заявок', obsum:'Сумма заявок', poc:'POC — цена с наибольшим объёмом', dpoc:'Динамический POC'};
 const partsHtml = id => { const L = partsOf(id); return !L.length ? '' : `<div class="cf"><span class="cf-h">${id === 'dom' ? 'Показывать вместе со стаканом' : 'Показывать вместе с профилем'}</span><div class="pmarks">${L.map(x => `<label class="ind-lbl" title="${ITEMS.find(i => i.id === x).hint}"><input type="checkbox" data-part="${x}"${sel.has(x) && !hidden.has(x) ? ' checked' : ''}> ${PARTN[x]}</label>`).join('')}</div></div>`
   + L.filter(x => PARAMS[x]).map(x => `<div class="cf-of" data-of="${x}"${sel.has(x) && !hidden.has(x) ? '' : ' inert'}>${PARAMS[x].map(ctl).join('')}</div>`).join(''); };   // a part's own settings are there all the time, out while it is off: nothing jumps under the pointer
-const CHINT = {rg:'как далеко обычно уходит цена', sl:'где больше всего рыночных сделок', act:'где за последние секунды заявки ставили и снимали', imb:'доля покупателей и продавцов у цены', walls:'заявок намного больше обычного', fp:'покупки × продажи по ценам внутри свечи', mk:'уровни внутри свечей, где прошло особенно много',
+const CHINT = {bu:'когда торгуют необычно много', rg:'как далеко обычно уходит цена', sl:'где больше всего рыночных сделок', act:'где за последние секунды заявки ставили и снимали', imb:'доля покупателей и продавцов у цены', walls:'заявок намного больше обычного', fp:'покупки × продажи по ценам внутри свечи', mk:'уровни внутри свечей, где прошло особенно много',
   vp:'объём по ценам в видимой части', vwap:'средняя цена с учётом объёма'};
 const chintOf = id => id === 'bb' ? `${METHOD_NAME[K.chan().method]}, общий с «Рынком»` : CHINT[id];
 const CNOTE = {sl:'Пунктир — спорный уровень: есть второй, почти такой же. Линия — не сигнал, на бота не влияет. Она пересчитывается раз в минуту, прошлые точки не меняются; с новым разворотом линия начинается заново.', walls:'По умолчанию — те же пороги, что у стен в карточке монеты на «Рынке». Дальше ±1–2% от цены стены видны только с данными нашего сервера.'};
@@ -736,12 +737,12 @@ function renderList() {
 }
 
 // ---------- indicator chips on every chart (like order-flow terminals): short name + key settings, hide / settings / remove ----------
-const SHORT = {mk:'Маркеры', sl:'Sigma Line', rg:'Обычный размах', act:'Динамика', tape:'Лента', fp:'Футпринт', liqheat:'Карта ликв.', obsum:'Σ стакана', liq:'Ликвидации', oi:'ОИ', funding:'Фандинг', longs:'Лонги/шорты', dom:'Стакан', imb:'Дисбаланс', heat:'Тепл. карта', walls:'Стены', bubbles:'Пузыри', vol:'Объём', delta:'Дельта', cvd:'CVD', trades:'Сделки',
+const SHORT = {mk:'Маркеры', sl:'Sigma Line', rg:'Обычный размах', bu:'Всплески объёма', act:'Динамика', tape:'Лента', fp:'Футпринт', liqheat:'Карта ликв.', obsum:'Σ стакана', liq:'Ликвидации', oi:'ОИ', funding:'Фандинг', longs:'Лонги/шорты', dom:'Стакан', imb:'Дисбаланс', heat:'Тепл. карта', walls:'Стены', bubbles:'Пузыри', vol:'Объём', delta:'Дельта', cvd:'CVD', trades:'Сделки',
   dtint:'Подсв. дельты', vp:'Профиль', poc:'POC', dpoc:'dPOC', vwap:'VWAP', vwapv:'VWAP экр.', bb:'Канал', rsi:'RSI'};
 let chipsOpen = true;   // kept: sr_bchips
 // the full screen's labels (ChartFull, ChartBook): an icon and the name; with 2 or 4 charts — short names in the chart's header (ChartGrid4).
 // The book's parts (dynamics, the tape, the imbalance, Σ) are one label with the book, as on the board
-const LCOL = {rg:'c-rsi', sl:'c-rsi', vol:'lo', heat:'lo', walls:'lo', bubbles:'lo', rsi:'c-rsi'}, GNAME = {heat:'Карта', oi:'Откр. интерес', rsi:'RSI 14'};
+const LCOL = {bu:'c-rsi', rg:'c-rsi', sl:'c-rsi', vol:'lo', heat:'lo', walls:'lo', bubbles:'lo', rsi:'c-rsi'}, GNAME = {heat:'Карта', oi:'Откр. интерес', rsi:'RSI 14'};
 const chipIds = p => [...p.sel].filter(id => SHORT[id] && !merged(p.sel, id));
 const chipName = id => id === 'bb' ? `Канал ${C('bbN')} / ${C('bbK')}` : layout > 1 || innerWidth <= 900 ? GNAME[id] || SHORT[id] : id === 'rsi' ? 'RSI 14' : ITEMS.find(x => x.id === id).name;
 const PNAME = {liqheat:'Карта ликвидаций'};
@@ -785,7 +786,7 @@ function wireChips() {
 // ---------- indicator picker ----------
 const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 // an icon per indicator in the picker (instead of one generic icon for all)
-const ICONS = {rg:'fan', sl:'sigmaline', dom:'dom', imb:'imb', act:'act', tape:'tape', obsum:'sigma', heat:'heat', walls:'wall', bubbles:'bubble', vol:'volbars', delta:'delta', cvd:'cvd', trades:'trades', dtint:'tint',
+const ICONS = {bu:'burst', rg:'fan', sl:'sigmaline', dom:'dom', imb:'imb', act:'act', tape:'tape', obsum:'sigma', heat:'heat', walls:'wall', bubbles:'bubble', vol:'volbars', delta:'delta', cvd:'cvd', trades:'trades', dtint:'tint',
   liq:'liq', liqheat:'liqheat', oi:'oi', funding:'funding', longs:'longs', fp:'fp', mk:'mk', vp:'vp', poc:'poc', dpoc:'dpoc', vwap:'vwap', vwapv:'vwapv', bb:'channel', rsi:'rsi'};
 function renderInd() {
   // drawn anew with every press: the keyboard stays on what it pressed
@@ -1034,7 +1035,7 @@ export function open(kit, sym, tf = null, at = null) {
   if (loopOn) { bookOn(); return; }
   put({loopOn:true}); bookOn(); renderList();
   let tick = 0, tickAt = Date.now();
-  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadHist(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); sigmaSide(); rangeSide(); syncFoot(); coinPx(); pool.forEach(fitChips); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
+  sampler = setInterval(() => { tick++; const slept = Date.now() - tickAt > 3000; tickAt = Date.now(); panes.forEach(p => { p.watch(slept); if (!slept) p.sampleHeat?.(); p.scanWalls?.(); p.dirty = true; if (tick % 3 === 0) p.farBook?.(); if (tick % 60 === 0) { p.loadOI(); p.loadHist(); p.loadLiqHeat?.(); p.loadFp?.(); p.loadPre(); } }); setLive(); renderList(); renderBook(); sigmaSide(); rangeSide(); burstSide(); syncFoot(); coinPx(); pool.forEach(fitChips); }, 1000);   // the far book from the server every 3 s; ?.: the live part may not be loaded
   for (const p of panes) p.d ? p.connect() : p.restart();
   ui.frame();
 }
@@ -1042,6 +1043,11 @@ export function open(kit, sym, tf = null, at = null) {
 const sigmaAt = (p, t) => loadSigma().then(m => m.setOwn({at:{...m.own().at, [p.sym]:t}}));
 function sigmaSide() {
   const box = $('#bSideSl'), p = act(), h = p?.on('sl') && $('.bside').dataset.tab === 'why' ? p.sigmaHtml?.() || '' : '';
+  if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+}
+// «Всплески объёма»: its part of the same panel (app/burst.js)
+function burstSide() {
+  const box = $('#bSideBu'), p = act(), h = p?.on('bu') && $('.bside').dataset.tab === 'why' ? p.burstHtml?.() || '' : '';
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
 }
 // «Обычный размах»: its part of the same panel (app/range-fan.js)

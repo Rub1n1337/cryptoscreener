@@ -3144,7 +3144,7 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .bs-live i{width:6px;height:6px;border-radius:50%;background:var(--faint)}.bs-live[data-st=live] i{background:var(--lo)}.bs-live[data-st=off] i,.bs-live[data-st=offline] i{background:var(--up)}
 #bWork .bside[data-tab=why] .bsw{display:flex;flex-direction:column;gap:14px;max-height:none;overflow:visible}
 /* Sigma Line: «почему здесь» above «Разбор», and by a press on the line (boards SigmaLine, SigmaLinePhoneWhy) */
-#bWork .bside .bsw:empty{display:none}#bWork .bside :is(#bSideSl,#bSideRg){padding-bottom:14px;border-bottom:1px solid var(--line)}
+#bWork .bside .bsw:empty{display:none}#bWork .bside :is(#bSideSl,#bSideRg,#bSideBu){padding-bottom:14px;border-bottom:1px solid var(--line)}
 .sl-pop{display:flex;flex-direction:column;gap:13px;margin-top:10px}.sl-pop>.sl-h{display:none}
 .sl-h{display:flex;align-items:center;gap:8px}.sl-h .i{width:18px;height:18px;color:var(--c-rsi)}.sl-h b{flex:1;font-size:var(--fs-15);font-weight:500}.sl-h span{font-size:var(--fs-12);color:var(--faint)}
 .sl-w{display:flex;flex-direction:column;gap:7px}.sl-w p{margin:0;font-size:var(--fs-12);line-height:1.45;color:var(--mute)}
@@ -3162,6 +3162,9 @@ body:not(.wide) #cpanel>.legend{display:none}@media(max-width:700px){#cpanel>.le
 .rg-r{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:var(--fs-12)}.rg-r span{color:var(--mute)}.rg-r b{font-weight:400;text-align:right}
 .rg-b{display:grid;grid-template-columns:92px 1fr 76px;gap:9px 10px;align-items:center;font-size:var(--fs-12);white-space:nowrap}.rg-b span{color:var(--mute)}.rg-b b{font-weight:400;text-align:right}
 .rg-b i{height:6px;border-radius:var(--r-pill);background:var(--s2);overflow:hidden}.rg-b u{display:block;height:100%;border-radius:var(--r-pill);background:var(--c-rsi)}
+.bsw#bSideBu .sl-t{gap:6px}#bSideBu .sl-t span{letter-spacing:-.02em}
+.bu-b{grid-template-columns:76px 1fr 48px}.rg-b u.z{background:var(--mute)}
+.bu-l{display:grid;grid-template-columns:1fr 48px 60px;gap:9px 10px;align-items:baseline;font-size:var(--fs-12);white-space:nowrap}.bu-l span{color:var(--mute)}.bu-l span.on{color:var(--text)}.bu-l b{font-weight:400;text-align:right}.bu-l b.z{color:var(--mute)}
 .rg-b span.neg{color:var(--up)}.rg-b span.pos{color:var(--lo)}.rg-b u.neg{background:var(--up)}.rg-b u.pos{background:var(--lo)}
 .sl-no{position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;gap:10px;width:min(260px,70%);padding:12px 14px;border-radius:var(--r-m,10px);background:var(--s3);box-shadow:0 0 0 1px var(--line2);font-size:var(--fs-12);line-height:1.45;color:var(--mute)}
 .sl-no button{height:36px;border-radius:var(--r-pill);font-size:var(--fs-12)}

@@ -293,13 +293,14 @@ function renderChart(cv, d, o = {}) {
       // fold: a pane folded to a line — its name and value, the drawing small and pale after them; pad: room for the caption's arrow
       const yT = y0 + (p.fold ? 5 : 16), yB = y0 + p.h - (p.fold ? 5 : 2), ph2 = yB - yT, tY = p.fold ? y0 + p.h / 2 : yT - 7, tX = padL + (BD ? 8 : 2) + (p.pad || 0); y0 += p.h;
       g.setLineDash([]); g.fillStyle = BD ? BD.line : PC.grid; g.fillRect(0, y0 - p.h, W, 1);
-      const inT = BD?.rsiIn && p.kind === 'rsi' && isFinite(R[e]), sv = p.kind === 'vol' ? v : p.kind === 'rsi' ? R : p.values, bars = p.kind === 'vol' || p.kind === 'bars';
-      const say = p.fmt || (x => x.toFixed(0)), vi = hv == null && p.fold ? e : hv; let at = vi == null ? inT ? say(R[e]) : '' : !isFinite(sv[vi]) ? 'нет данных' : p.at ? p.at(vi) : say(sv[vi]);
-      const lab = (vi != null && p.name || p.label) + (at ? ' · ' : '');
+      const inT = BD?.rsiIn && p.kind === 'rsi' && isFinite(R[e]), sv = p.kind === 'vol' ? v : p.kind === 'rsi' ? R : p.values, own = p.kind === 'own', bars = p.kind === 'vol' || p.kind === 'bars' || own;   // own: drawn by its indicator (p.draw), folded — as bars of its colour
+      const say = p.fmt || (x => x.toFixed(0)), vi = hv == null && p.fold ? e : hv; let at = own && !p.fold ? '' : vi == null ? inT ? say(R[e]) : '' : !isFinite(sv[vi]) ? 'нет данных' : p.at ? p.at(vi) : say(sv[vi]);
+      const lab = (vi != null && !(own && !p.fold) && p.name || p.label) + (at ? ' · ' : '');
       g.font = BD ? '11px ' + BD.sans : AF; g.fillStyle = PC.label; g.fillText(lab, tX, tY);
       let tE = tX + g.measureText(lab).width; p.capW = tE; g.font = AF;
       if (at) { if (p.fold && isFinite(sv[vi]) && tE + g.measureText(at).width > padL + pw * 0.75) at = (p.brief || say)(sv[vi]); g.fillStyle = vi == null ? PC.mute : PC.price; g.fillText(at, tE, tY); tE += g.measureText(at).width; }
       g.font = AF;
+      if (own && !p.fold) { p.draw(g, {X, s, e, bw, y0:y0 - p.h, yB, padL, tE, tY, xr:W - padR, gx:W - padR + RC + 6, hi:hv}); g.font = AF; g.textBaseline = 'middle'; g.textAlign = 'left'; continue; }
       let a = Infinity, b = -Infinity;
       for (let i = s; i <= e; i++) if (isFinite(sv[i])) { a = Math.min(a, sv[i]); b = Math.max(b, sv[i]); }
       if (bars) { a = Math.min(a, 0); b = Math.max(b, 0); }
@@ -318,8 +319,8 @@ function renderChart(cv, d, o = {}) {
       if (bars) for (let i = s, top = -1; i <= e; i++) {
         if (!isFinite(sv[i])) continue;
         // several candles on one pixel: the largest of them stands for all
-        if (bw < 0.5) { if (top < 0 || Math.abs(sv[i]) > Math.abs(sv[top])) top = i; if (i < e && Math.floor(X(i + 1)) === Math.floor(X(i))) continue; const y0 = SY(0), y1 = SY(sv[top]); g.fillStyle = (p.kind === 'vol' ? c[top] >= op[top] : sv[top] >= 0) ? PC.volup : PC.voldn; g.fillRect(Math.floor(X(i)), Math.min(y0, y1), 1, Math.abs(y1 - y0) || 1); top = -1; continue; }
-        const z = SY(0), y1 = SY(sv[i]); g.fillStyle = (p.kind === 'vol' ? c[i] >= op[i] : sv[i] >= 0) ? PC.volup : PC.voldn;
+        if (bw < 0.5) { if (top < 0 || Math.abs(sv[i]) > Math.abs(sv[top])) top = i; if (i < e && Math.floor(X(i + 1)) === Math.floor(X(i))) continue; const y0 = SY(0), y1 = SY(sv[top]); g.fillStyle = own ? PC.rsi : (p.kind === 'vol' ? c[top] >= op[top] : sv[top] >= 0) ? PC.volup : PC.voldn; g.fillRect(Math.floor(X(i)), Math.min(y0, y1), 1, Math.abs(y1 - y0) || 1); top = -1; continue; }
+        const z = SY(0), y1 = SY(sv[i]); g.fillStyle = own ? PC.rsi : (p.kind === 'vol' ? c[i] >= op[i] : sv[i] >= 0) ? PC.volup : PC.voldn;
         g.fillRect(X(i) - Math.max(0.5, bw * 0.35), Math.min(z, y1), Math.max(1, bw * 0.7), Math.abs(y1 - z) || 1);
       } else {
         g.beginPath(); let st = false;

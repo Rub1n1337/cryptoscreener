@@ -94,6 +94,10 @@ const PARAMS = {
     {k:'rgBand', name:'Полосы', note:'В узкой цена остаётся 50 раз из 100, в широкой — 90.', def:0, opts:[[0, 'Обе'], [1, 'Широкая'], [2, 'Узкая']]},
     {k:'rgPrev', name:'Прошлый веер', note:'Каким он был и осталась ли цена внутри', def:PHONE.matches ? 0 : 1, sw:true},
     {k:'rgTrade', name:'Стоп и цель сделки', note:'Как часто цена доходила так далеко', def:1, sw:true}],
+  bu:[{k:'buBase', name:'Сравнивать', note:'С тем же временем — с обычным объёмом в эти же часы за 30 дней. С последним часом — чувствительнее в тихий день, но чаще отмечает рядовой объём.', def:0, opts:[[0, 'С тем же временем'], [1, 'С последним часом']]},
+    {k:'buLim', name:'Отмечать всплески от', def:1, opts:[[0, '×3'], [1, '×5'], [2, '×10']]},
+    {k:'buTwo', name:'Второй рынок', note:'На графике спота — всплески фьючерсов, и наоборот', def:1, sw:true},
+    {k:'buMark', name:'Отметки на свечах', note:'Точка над свечой со всплеском; если их много — над пятью самыми сильными', def:1, sw:true}],
   oi:[{k:'oiUnit', name:'Считать', tip:'В монетах линия не зависит от цены: видно, открывают позиции или закрывают', def:1, opts:[[0, 'в $'], [1, 'в монетах']]}],
   vp:[{k:'vpPx', num:1, name:'Толщина строки профиля', min:2, max:10, step:1, def:4, u:v => v + ' px'},
     {k:'vpW', num:1, name:'Ширина профиля', min:10, max:50, step:5, def:22, u:v => v + '% графика'}],
@@ -256,6 +260,12 @@ class Pane {
       const h = !tool && !this.hitAt(e) && this.downAt && Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) <= 4 && this.hitAt(e, true); if (!h) return;
       if (e.detail > 1) { closePop(); return; }   // a double click brings the usual view back
       const x = e.clientX, y = e.clientY; setTimeout(() => objPop(this, h.obj, x, y));
+    });
+    cv.addEventListener('click', e => {   // «Всплески объёма»: a click in its pane chooses the candle, on a phone it opens the numbers
+      const g = this.geo; if (!this.bu || !this.burstPick || tool || !g || !this.downAt || Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4 || this.inScale(e)) return;
+      const y = e.clientY - cv.getBoundingClientRect().top; let y0 = g.pH; const p = (this.panesNow || []).find(p => { if (y >= y0 && y < y0 + p.h) return true; y0 += p.h; return false; });
+      if (p?.id !== 'bu' || p.fold || !this.burstPick(clamp(K.hoverIndex(g, cv, e), 0, this.d.c.length - 1))) return;
+      if (PHONE.matches) { const x = e.clientX, yy = e.clientY; this.draw(); setTimeout(() => this.burstPop(x, yy)); }
     });
     cv.addEventListener('click', e => {
       if (!this.on('fp') || tool || !this.downAt || Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) > 4 || this.inScale(e) || this.inBook(e) || this.hitAt(e) || this.hitAt(e, true) || !this.geo) return;
@@ -791,6 +801,7 @@ class Pane {
     const ah = rgOn && this.rangeAhead?.() || 0; if (ah !== (this.ahead || 0)) { if (this.view?.endOff != null && Math.abs(this.view.endOff + (this.ahead || 0)) < 3) this.view = {...this.view, endOff:-ah}; }
     this.ahead = ah;   // a chart that stands at its last candle makes room, or takes it back
     const n = d.c.length, r = K.viewRange(n, d.N - 1, this.view, this.defSpan(), this.flush(), ah), PC = K.PC;
+    const buOn = this.on('bu'); if (buOn && !this.bursts) loadBurst().catch(() => {}); if (buOn) this.bursts?.(r); else this.bu = null;   // app/burst.js
     if (this.view && r.from - (d.N - 1) < r.span * 0.25) this.loadOlder();   // moved close to the first candle shown: page back
     let lo = Infinity, hi = -Infinity;
     for (let i = r.s; i <= r.e; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }   // r.from / r.to may be fractional: r.s…r.e are whole bars
@@ -842,7 +853,7 @@ class Pane {
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
       under:(g, G) => { const bg = [...this.sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && this.on(x));
-        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp')) this.drawProfile(g, G); if (rgOn) this.rangeUnder?.(g, G); if (slOn) this.sigmaUnder?.(g, G); for (const x of pos) this.drawPosZone(g, G, x); },
+        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp')) this.drawProfile(g, G); if (buOn) this.burstUnder?.(g, G); if (rgOn) this.rangeUnder?.(g, G); if (slOn) this.sigmaUnder?.(g, G); for (const x of pos) this.drawPosZone(g, G, x); },
       over:(g, G) => {
         if (this.on('vwap')) {
           // v4 (IndicatorRules): the average price in its own colour, told apart by the pattern — the session's solid and thicker,
@@ -870,6 +881,7 @@ class Pane {
         if (this.on('mk') && !nums) this.drawMarkers(g, G);
         if (this.on('bubbles') && !nums) this.drawBubbles(g, G);
         if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
+        if (buOn) this.burstOver?.(g, G);
         if (rgOn) this.rangeOver?.(g, G);
         if (slOn) this.sigmaOver?.(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
@@ -944,16 +956,17 @@ class Pane {
   stack(full) {
     const d = this.d, sg = a => i => sUsd(a[i]), coin = K.base(this.sym), vb = C('oiUnit') && d.oiN, low = [
       this.on('delta') && {id:'delta', kind:'bars', name:'Дельта объёма', at:i => sUsd(d.delta[i]) + (d.qv[i] ? ` · ${pctOf(d.delta[i], d.qv[i])} объёма` : ''), label:!full ? 'Дельта объёма, $' : layout > 1 || PHONE.matches || LOW.matches ? 'Дельта объёма' : 'Дельта объёма · покупки − продажи по рынку', values:d.delta, fmt:fmtUsd}, this.on('cvd') && {id:'cvd', kind:'line', at:sg(d.cvd), label:full ? 'CVD' : 'CVD, $', values:d.cvd, fmt:fmtUsd},
+      this.on('bu') && this.burstPane?.(full),
       this.on('trades') && {id:'trades', kind:'bars', label:'Сделок в свече', values:d.nt, fmt:v => fmtUsd(v).replace('$', '')},
       this.on('oi') && this.mkt === 'fut' && d.oi && {id:'oi', kind:'line', name:'Открытый интерес', label:vb ? 'Открытый интерес, ' + coin : full ? 'Открытый интерес' : 'Открытый интерес, $', values:vb || d.oi, fmt:vb ? fmtQty : fmtUsd,
         at:i => vb ? `${fmtQty(d.oiN[i])} ${coin} · $${fmtUsd(d.oi[i])}` : `$${fmtUsd(d.oi[i])} · ${fmtQty(d.oiN[i])} ${coin}`}, 
       this.on('funding') && this.mkt === 'fut' && d.funding && {id:'funding', kind:'bars', name:'Фандинг', label:full && layout < 2 && !PHONE.matches && !LOW.matches ? 'Фандинг, % · выше нуля платят лонги, ниже — шорты' : 'Фандинг, %', values:d.funding, fmt:v => fPct(v), brief:v => fPct(v) + '%', at:i => `${fPct(d.funding[i])}% · ${d.funding.say[i]}`},
       this.on('longs') && this.mkt === 'fut' && d.longs && {id:'longs', kind:'line', name:'Лонги и шорты', label:'Лонги, % аккаунтов', values:d.longs, fmt:v => v.toFixed(1) + '%', at:i => `лонги ${d.longs[i].toFixed(1)}% · шорты ${(100 - d.longs[i]).toFixed(1)}%`},
       this.on('rsi') && {id:'rsi', kind:'rsi', label:'RSI 14', at:i => d.R[i].toFixed(1)}].filter(Boolean);
-    if (!full && low.length < 2) return null;
+    if (!full && low.length < 2 && low[0]?.kind !== 'own') return null;
     const ord = [...this.sel]; low.sort((a, b) => ord.indexOf(a.id) - ord.indexOf(b.id));   // one under another as they were chosen or moved
     const n = d.v.length, vs = d.v.slice(Math.max(0, n - 21), n - 1), avg = vs.reduce((a, b) => a + b, 0) / (vs.length || 1), vol = this.on('vol');
-    const P = [...(vol ? [{id:'vol', kind:'vol', h:64, name:'Объём', fmt:fmtQty, at:i => `$${fmtUsd(d.qv[i])} · ${fmtQty(d.v[i])} ${coin}`, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, pad:full ? 16 : 0, h:!vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
+    const P = [...(vol ? [{id:'vol', kind:'vol', h:64, name:'Объём', fmt:fmtQty, at:i => `$${fmtUsd(d.qv[i])} · ${fmtQty(d.v[i])} ${coin}`, label:'Объём' + (avg > 0 && !(full && (PHONE.matches || LOW.matches)) ? ` · ×${(d.v[n - 1] / avg).toFixed(1)} к обычному` : '')}] : []), ...low.map(x => ({...x, pad:full ? 16 : 0, h:x.tall ? low.length === 1 ? x.tall : 110 : !vol && low.length === 1 && x.kind !== 'rsi' ? 110 : 84}))];
     const H = this.cv.clientHeight, many = low.length > 2, row = COARSE.matches ? H > 420 ? 40 : 28 : H > 420 ? 28 : 22, part = many ? 0.5 : 0.45;
     let open = (this.low || low.map(x => x.id)).filter(x => low.some(y => y.id === x)).slice(PHONE.matches || LOW.matches ? -2 : -3);
     if (many) while (open.length > 1 && (vol ? 44 : 0) + open.length * 44 + (low.length - open.length) * row > H * part) open.shift();
@@ -1335,6 +1348,8 @@ export const loadLive = lazy(q => import('./chart-live.js' + q).then(m => { m.in
 export const loadSigma = lazy(q => import('./sigma-line.js' + q).then(m => { m.install(Pane); redrawAll(); return m; }));
 // «Обычный размах»: the same
 export const loadRange = lazy(q => import('./range-fan.js' + q).then(m => { m.install(Pane); redrawAll(); return m; }));
+// «Всплески объёма»: the same
+export const loadBurst = lazy(q => import('./burst.js' + q).then(m => { m.install(Pane); redrawAll(); return m; }));
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, PART, WS, WSF_PUB, WSF_MKT,
   sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, CHK, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,
