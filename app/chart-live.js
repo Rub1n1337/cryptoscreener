@@ -18,14 +18,14 @@ function srvUrl() {
   const q = new URLSearchParams(location.search).get('srv'); if (q) K.save('sr_bsrv', q);
   return srvBase = (q || K.load('sr_bsrv', '') || SERVER).replace(/\/$/, '');
 }
-async function srv(path) {
+export async function srv(path) {
   const base = srvUrl(); if (!base) return null;
   try { const r = await fetch(base + path, {signal:AbortSignal.timeout(8000)}); return r.ok ? await r.json() : null; } catch { return null; }
 }
 // the chart's candle a moment belongs to: weeks begin on Monday, the epoch's on Thursday
 const barOf = (t, tf) => { const o = tf === 6048e5 ? 3456e5 : 0; return fl((t - o) / tf) * tf + o; };
 // the server follows the top spot coins and the top futures separately: ask per market
-async function srvHas(sym, mkt = 'spot') {
+export async function srvHas(sym, mkt = 'spot') {
   if (!srvUrl()) return false;
   // one request shared by everyone asking at the same time; a failed one is retried in a minute
   srvSyms ||= srv('/symbols').then(r => { if (!r) setTimeout(() => { srvSyms = null; }, 60e3); return {spot:new Set(r?.symbols || []), fut:new Set(r?.futures || [])}; });

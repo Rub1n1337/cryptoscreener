@@ -85,6 +85,11 @@ const PARAMS = {
     {k:'mkLines', name:'Линии вправо, пока цена не вернётся', def:1, opts:[[0, 'выкл'], [1, 'вкл']]}],
   fp:[{k:'fpImb', name:'Подсвечивать перевес', tip:'Покупки к продажам уровнем ниже и наоборот', def:3, opts:[[0, 'выкл'], [2, '2×'], [3, '3×'], [4, '4×']]},
     {k:'fpStep', name:'Шаг строк', tip:'Авто — средний размах свечи, делённый на 10', min:0, max:12, step:1, def:0, u:v => { const p = act(); return v ? (p?.base ? '$' + niceNum(p.base * BOOK_STEPS[v - 1]) : BOOK_STEPS[v - 1] + '×') : 'авто'; }}],   // the steps fpStepFor uses
+  sl:[{k:'slFrom', name:'Откуда считать', tip:'Разворот найдётся сам. «Своя свеча» — нажатием на график', def:0, opts:[[0, 'разворот'], [1, 'день'], [2, 'неделя'], [3, 'своя свеча']]},
+    {k:'slTurn', name:'Какой разворот', def:2, opts:[[0, 'свежий'], [1, 'крупный'], [2, 'оба']]},
+    {k:'slSide', name:'Линии', def:0, opts:[[0, 'обе'], [1, 'покупки'], [2, 'продажи']]},
+    {k:'slW', name:'Ширина зоны', tip:'Шире — линия спокойнее. Тоньше — точнее', min:0.05, max:0.5, step:0.05, def:0.15, u:v => '±' + (+v).toFixed(2) + '%'},
+    {k:'slFut', name:'Линия второго рынка', tip:'На графике спота — фьючерсы, на графике фьючерсов — спот', def:0, opts:[[0, 'выкл'], [1, 'вкл']]}],
   oi:[{k:'oiUnit', name:'Считать', tip:'В монетах линия не зависит от цены: видно, открывают позиции или закрывают', def:1, opts:[[0, 'в $'], [1, 'в монетах']]}],
   vp:[{k:'vpPx', num:1, name:'Толщина строки профиля', min:2, max:10, step:1, def:4, u:v => v + ' px'},
     {k:'vpW', num:1, name:'Ширина профиля', min:10, max:50, step:5, def:22, u:v => v + '% графика'}],
@@ -433,7 +438,7 @@ class Pane {
   // a press on the chart: tools take it first; otherwise a finished ruler is cleared and the press pans the chart
   pick(e) {
     if (!tool) {
-      const h = this.hitAt(e); if (h) { const x = e.clientX, y = e.clientY; setTimeout(() => h.obj.type === 'pos' ? K.openPos(h.obj.x) : h.obj.type === '_domstep' ? cfgPop('dom', {left:x, bottom:y, top:y}) : objPop(this, h.obj, x, y)); return true; }
+      const h = this.hitAt(e); if (h) { const x = e.clientX, y = e.clientY; setTimeout(() => h.obj.type === 'pos' ? K.openPos(h.obj.x) : h.obj.type === '_domstep' ? cfgPop('dom', {left:x, bottom:y, top:y}) : h.obj.type === '_sl' ? this.sigmaPop(x, y) : objPop(this, h.obj, x, y)); return true; }
       if (ruler && !ruler.live) { ruler = null; redrawAll(); }
       return false;
     }
@@ -441,6 +446,7 @@ class Pane {
     if (TWO.includes(tool)) { ruler = {pane:this, a:pt, b:pt, live:true, kind:tool}; this.dirty = true; return true; }
     if (tool === 'level') { this.pickLevel(pt.p); setTool(null); return true; }
     if (tool === 'avwap') { mutate(this.sym, a => a.push({type:'avwap', t:pt.t})); setTool(null); return true; }
+    if (tool === 'sl') { ui.sigmaAt(this, pt.t); setTool(null); return true; }
     if (tool === 'note') { const x = e.clientX, y = e.clientY; setTool(null); setTimeout(() => notePop(this, pt, x, y)); return true; }
     return true;
   }
@@ -775,6 +781,7 @@ class Pane {
   draw() {
     if (this.ch) return this.ch.draw(this);   // the «Канал»: its layers, as the old chart draws them
     const d = this.d; if (!d || (!live && this.liveOn())) return;   // the live part is still loading: draw once, with it
+    const slOn = this.on('sl'); if (slOn && !this.sigma) loadSigma().catch(() => {}); if (slOn) this.sigma?.(); else if (this.sl) this.slOff();   // app/sigma-line.js
     const n = d.c.length, r = K.viewRange(n, d.N - 1, this.view, this.defSpan(), this.flush()), PC = K.PC;
     if (this.view && r.from - (d.N - 1) < r.span * 0.25) this.loadOlder();   // moved close to the first candle shown: page back
     let lo = Infinity, hi = -Infinity;
@@ -811,7 +818,7 @@ class Pane {
     const tags = [...(isFinite(mk) ? [{v:mk, text:(narrow ? 'м ' : 'марк. ') + axPx(mk), col:PC.mute, pin:true}] : []), ...pos.flatMap(({p}) => [[p.tp, 'тейк ', PC.lo], [p.entry, 'вход ', boardColors().text], [p.sl, 'стоп ', PC.up]].map(([v, w, col]) => ({v, text:(labels && !narrow ? w : '') + axPx(v), col, pin:v !== p.entry}))), ...(this.on('bb') && K.chPrices?.() ? chTags(d.B, n - 1) : []), ...(this.on('vwap') && isFinite(d.vwap[e]) ? [{v:d.vwap[e], text:(labels ? 'VWAP ' : '') + axPx(d.vwap[e]), col:PC.vwap, pin:true}] : []),
       ...av.filter(a => isFinite(a.arr[e])).map(a => ({v:a.arr[e], text:(labels ? 'VWAP⚓ ' : '') + axPx(a.arr[e]), col:PC.vwap, pin:true})),
       ...(vv && isFinite(vv[e]) ? [{v:vv[e], text:(labels ? 'VWAP экр. ' : '') + axPx(vv[e]), col:PC.vwap, pin:true}] : []),
-      ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + axPx(d.dpoc[e]), col:PC.vp, pin:true}] : [])];
+      ...(this.on('dpoc') && isFinite(d.dpoc[e]) ? [{v:d.dpoc[e], text:(labels ? 'dPOC ' : '') + axPx(d.dpoc[e]), col:PC.vp, pin:true}] : []), ...(slOn && this.sigmaTags?.() || [])];
     // the column at the price scale, left to right: the tape's lane, the book dynamics strip, the book (or just the imbalance strip)
     const cw = this.cv.clientWidth;
     const aside = this.bookAside();
@@ -827,7 +834,7 @@ class Pane {
       rightCol:this.rc, yRange:this.yr, crossPct:true, scale:prefs.scale, ctype:prefs.ctype,
       // one background (v4 Г3): the first chosen of the three — the picker keeps one, but a 3.x tab of the same profile can write two back
       under:(g, G) => { const bg = [...this.sel].find(x => (x === 'dtint' || x === 'heat' || x === 'liqheat') && this.on(x));
-        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp')) this.drawProfile(g, G); for (const x of pos) this.drawPosZone(g, G, x); },
+        if (bg === 'dtint') this.drawTint(g, G); if (bg === 'heat') this.drawHeat(g, G); if (bg === 'liqheat') this.drawLiqHeat(g, G); if (this.on('vp')) this.drawProfile(g, G); if (slOn) this.sigmaUnder?.(g, G); for (const x of pos) this.drawPosZone(g, G, x); },
       over:(g, G) => {
         if (this.on('vwap')) {
           // v4 (IndicatorRules): the average price in its own colour, told apart by the pattern — the session's solid and thicker,
@@ -855,6 +862,7 @@ class Pane {
         if (this.on('mk') && !nums) this.drawMarkers(g, G);
         if (this.on('bubbles') && !nums) this.drawBubbles(g, G);
         if (this.on('liq') && this.mkt === 'fut') this.drawLiqs(g, G);
+        if (slOn) this.sigmaOver?.(g, G);
         if (!prefs.hide) this.drawNotes(g, G);
         if (ruler?.pane === this) this.drawRuler(g, G);
         else if (!mirror && !tool && hI != null && hY != null) this.hoverTip(g, G, hI, hY, {vv, av, dr, walls:W, wi0, mk});
@@ -1314,6 +1322,8 @@ export function put(o) {
 // the live part: loaded once, on the first chart that needs it; every chart then has its methods
 let live = false;
 export const loadLive = lazy(q => import('./chart-live.js' + q).then(m => { m.install(Pane); live = true; redrawAll(); }));
+// Sigma Line: its data, drawing and panel — with the indicator
+export const loadSigma = lazy(q => import('./sigma-line.js' + q).then(m => { m.install(Pane); redrawAll(); return m; }));
 
 export {K, $, clamp, fl, TFMS, TFL, RANGES, MAXBARS, rest, PHONE, QUIET_SHOW, STATE_NOTE, STATE_SHORT, PART, WS, WSF_PUB, WSF_MKT,
   sel, hidden, labels, PARAMS, ALLP, BOOK_STEPS, DOM_STEPS, cfg, CHK, C, fmtUsd, fmtQty, niceNum, durTxt, niceStep, sessStart,

@@ -642,6 +642,35 @@ scenario('fp-history', async () => {
   on = false; await A.evaluate(async () => { const d = await new Promise(r => { const q = indexedDB.open('sigma-history'); q.onsuccess = () => r(q.result); }); const x = d.transaction(['data', 'meta'], 'readwrite'); x.objectStore('data').clear(); x.objectStore('meta').clear(); d.close(); });
   await A.reload(); await open(); await show('1h', 0, 40); await until(A, async () => !!(await import('/app/chart-pane.js')).act().fpHist, null, 'the server\'s day'); await A.waitForTimeout(500); eq([await sum(now - 30 * H), await sum(now - 3 * H)], [[0, 0], [600, 60]], 'no stored part: the day alone');
 });
+// Sigma Line: the two windows from the turns, the levels of the stored trades, nothing of the forming hour in the candles before it; its settings,
+// the candle chosen by hand and the line «по свечам» are kept over a reload; taken off, nothing of it stays
+scenario('sigma-line', async () => {
+  const H = 36e5, now = Math.floor(Date.now() / H) * H, FP = await import('../app/fp-history.js'), ctx = await context(fakeServer(), { sr_bind: ['sl', 'vol'], sr_bvol: true, sr_v4mv: true }), mon = t => new Date(t).toISOString().slice(0, 7);
+  // the price by hours ago: quiet at 100, a rise to 120 (60 hours ago), a fall to 113 (30 hours ago), quiet
+  const px = t => { const h = (now - t) / H; return h > 90 ? 100 : h > 60 ? 100 + (90 - h) * 20 / 30 : h > 30 ? 120 - (60 - h) * 7 / 30 : 113 + (30 - h) * 0.02; }, vol = t => { const h = (now - t) / H; return h === 40 || h === 20 ? 40 : 10; }; let stored = true;
+  await ctx.route(/history\.sigmaradar\.app\/fp1\//, async r => {
+    const p = new URL(r.request().url()).pathname; if (!stored) return r.fulfill({ status: 404, body: '' }); if (/index\.json$/.test(p)) return json(r, { v: 1, s: { BTCUSDT: { spot: [mon(now - 45 * 24 * H), mon(now), now, now] } } });
+    const [, , mkt, sym, tf, file] = p.split('/'), m = file.slice(0, 7), bars = []; for (let t = Date.parse(m); t < now && mon(t) === m; t += FP.TF[tf]) { const k = Math.round(px(t) / 0.05); bars.push([t, new Map([[k, [vol(t) * 0.6 * k * 0.05, vol(t) * 0.4 * k * 0.05]]])]); }
+    return r.fulfill({ body: Buffer.from(await FP.gz(FP.pack({ mkt, sym, tf, m, base: 0.05, last: now }, bars))) });
+  });
+  await ctx.route(/railway\.app\//, r => json(r, /symbols/.test(r.request().url()) ? { symbols: [], futures: [] } : {}));
+  await ctx.route(/binance\.(vision|com)\/api\/v3\/klines/, r => { const q = new URL(r.request().url()).searchParams, ms = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1h': H, '4h': 4 * H, '1d': 24 * H }[q.get('interval')], to = Math.floor((+q.get('endTime') || now) / ms) * ms, from = +q.get('startTime') || 0, L = [];
+    for (let i = (+q.get('limit') || 500) - 1; i >= 0; i--) { const t = to - i * ms, h = Math.floor(t / H) * H, c = px(h), v = vol(h) * ms / H; if (t >= from) L.push([t, String(c), String(c + 0.2), String(c - 0.2), String(c), String(v), t + ms - 1, String(v * c), 5, String(v * 0.6), String(v * 0.6 * c), '0']); } return json(r, L); });
+  const A = await tab(ctx), open = async () => { await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); if (!await A.evaluate(() => document.querySelector('#market').classList.contains('bx'))) await click(A, '#cExp'); await until(A, async () => { const p = (await import('/app/chart-pane.js')).act?.(); return p?.geo && p.d?.c.length > 200; }, null, 'the full chart'); await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(); if (p.tf !== '1h') { p.tf = '1h'; await p.restart(); } }); };
+  const st = s => until(A, async s => { const p = (await import('/app/chart-pane.js')).act(); return p.sl?.st === s && p.d; }, s, 'Sigma Line: ' + s), got = () => A.evaluate(async now => { const o = (await import('/app/chart-pane.js')).act().sl; return o.wins.map(w => [w.id, (now - w.a) / 36e5, w.now.map(q => q.k + q.p.toFixed(1)).join(), w.L.ap]); }, now);
+  await open(); await st('ok'); const W = await got(); ok(W.length >= 1 && W[0][1] === 60 && W[0][3] === 0, 'from the top, 60 hours ago, by trades: ' + JSON.stringify(W)); ok(/^n113\.\d$/.test(W[0][2]), 'where most was traded: ' + W[0][2]);
+  // a candle of the past takes the hours closed by its end
+  eq(await A.evaluate(async () => { const p = (await import('/app/chart-pane.js')).act(), w = p.sl.wins[0], n = p.d.t.length - 1; return [p.slAt(w, n) - p.slAt(w, n - 1), p.slAt(w, n) === w.L.e]; }), [1, true], 'the forming hour only at the last candle');
+  await click(A, '#bSideTabs [data-bs=why]'); await until(A, () => /Последний разворот|Свежий разворот/.test(document.querySelector('#bSideSl').textContent) && /все сделки Binance/.test(document.querySelector('#bSideSl').textContent), null, 'the panel');
+  // the start by hand: the settings close, the next press on the chart chooses the candle
+  await click(A, '.bchips [data-lchip=sl]'); await click(A, '#bPop [data-k=slFrom][data-val="3"]'); eq(await A.evaluate(async () => [(await import('/app/chart-pane.js')).tool, document.querySelector('#bPop').classList.contains('hidden')]), ['sl', true], 'waits for a press');
+  await A.evaluate(async t => { const { ui, act } = await import('/app/chart-pane.js'); await ui.sigmaAt(act(), t); ui.setTool(null); }, now - 25 * H); await until(A, async () => (await import('/app/chart-pane.js')).act().sl?.wins[0]?.id === 'one', null, 'from the chosen candle'); eq((await got())[0].slice(0, 2), ['one', 25], 'the chosen candle');
+  await A.reload(); await open(); await st('ok'); eq((await got())[0].slice(0, 2), ['one', 25], 'kept over a reload');
+  // no trades of the coin: said so; by candles when asked, and marked
+  stored = false; await A.evaluate(async () => { const d = await new Promise(r => { const q = indexedDB.open('sigma-history'); q.onsuccess = () => r(q.result); }); const x = d.transaction(['data', 'meta'], 'readwrite'); x.objectStore('data').clear(); x.objectStore('meta').clear(); d.close(); });
+  await A.reload(); await open(); await st('none'); await click(A, '.sl-no button'); await st('ok'); const by = (await got())[0]; eq([by[1], by[3]], [25, 25], 'every hour by candles'); eq(await A.evaluate(() => !!document.querySelector('.sl-no')), false, 'the question is gone');
+  await A.evaluate(async () => { const m = await import('/app/chart-pane.js'); m.sel.delete('sl'); m.redrawAll(); }); await until(A, async () => !(await import('/app/chart-pane.js')).act().sl && !document.querySelector('#bSideSl').textContent, null, 'taken off: nothing stays');
+});
 // more than two lower panes (owner 28.12, the mock-up's variant A): the last three opened are open, two on a phone, the rest are lines;
 // a caption folds and opens, the buttons move and take off, a held caption is dragged; all of it is kept over a reload
 for (const phone of [false, true]) scenario('low-panes' + (phone ? '-phone' : ''), async () => {
