@@ -46,9 +46,8 @@
   --intro:linear-gradient(135deg,#1c1912,#131517);--intro-line:#403723;
   --glow:rgba(242,179,61,calc(.07*var(--g)));   /* gold light behind the logo */
   /* the mark itself, the same in both themes (an app icon keeps its colours): ruby band, gold price with a bright turn,
-     emerald band. In the header it stands without the tile (owner 29.12); the tile is for the sign-in card and the tab's icon */
-  --logo-tile:#1a1b1e;--logo-hi:#dc5465;--logo-gold:#f3a44a;--logo-shine:#f8d376;--logo-lo:#49b67f;
-  --logo-sheen:rgba(255,255,255,.1);--logo-rim:rgba(255,255,255,.07);
+     emerald band. On the page it stands without a tile (owner 29.12); the tile is only the tab's icon */
+  --logo-hi:#dc5465;--logo-gold:#f3a44a;--logo-shine:#f8d376;--logo-lo:#49b67f;
   /* glass (Lovable's smoky graphite with a cool edge; their oklch / color-mix values baked to rgba, so a browser without them
      still gets a header): fill of blurred menus, top edge, bottom shade, pearl and cool reflections, warm light, press */
   --glass-fill:rgba(19,24,26,calc(1 - .14*var(--g)));--glass-edge:rgba(207,229,229,calc(.23*var(--g)));--glass-shine:rgba(226,245,245,calc(.1*var(--g)));--glass-shade:rgba(0,3,3,calc(.32*var(--g)));
@@ -182,8 +181,6 @@
     linear-gradient(160deg,rgba(255,255,255,1),rgba(255,255,255,.5) 30%,rgba(10,11,13,.06)) border-box;
   --gl-in-s1:rgba(10,11,13,.03);--gl-in-s2:rgba(10,11,13,.05);--gl-in-s3:rgba(10,11,13,.08);--gl-in-ln:rgba(10,11,13,.07);--gl-in-ln2:rgba(10,11,13,.13)}
 :root[data-glass="0"]{--gl-blur-win:0px;--gl-blur-head:0px;--gl-blur-phone:0px;--gl-sat-win:100%;--gl-sat-head:100%;--gl-sat-phone:100%;--gl-win:var(--s3);--gl-rim:none}
-/* the logo is flat with the glass off: sheen and rim only in «Мягко» and «Стекло» */
-:root[data-glass="0"]{--logo-sheen:transparent;--logo-rim:transparent}
 /* text in windows (dark): --faint one step lighter, the windows sit on --s3-like fills; the same on a selected or hovered table
    row (gold --sel / --s2 under #7D828A is 4.0–4.2 : 1) */
 :root:not([data-theme=light]) :is(.dlgbox,.mbox,.cmdbox,.evp,.toast,tr.sel,.tab.on){--faint:var(--ft,#8B9098)}@media(hover:hover){:root:not([data-theme=light]) tr.row:hover{--faint:var(--ft,#8B9098)}}
@@ -3475,7 +3472,7 @@ input[type=checkbox].tog{-webkit-appearance:none;appearance:none;position:relati
 /* ---------- wave 11: the sign-in, the first visit, the person's profile (canvas «Вход через Telegram», «Первый визит», «Профиль», «Вид», «Состояния») ---------- */
 /* signed out: the only thing on the page is the card of the canvas «Состояния» */
 .gate{width:min(352px,calc(100% - 32px));margin:8vh auto 0;padding:36px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;border-radius:var(--r);background:var(--s1)}
-.gate-l{width:40px;height:40px;border-radius:var(--r-s)}
+.gate-l{width:40px;height:40px}   /* the viewBox starts at the sign's left edge: it stands on the heading's line */
 .gate h1{margin:0;font-size:var(--fs-28);line-height:1.15;font-weight:500;letter-spacing:-.01em;text-wrap:balance}
 .gate p{margin:0;font-size:var(--fs-15);line-height:1.55;color:var(--mute)}.gate p.faint{font-size:var(--fs-12);line-height:1.5;color:var(--faint)}
 .gate button.gate-in{height:var(--hc-xl);margin-top:var(--sp4);border:0;background-image:none;box-shadow:none;font-size:var(--fs-15);font-weight:500}
