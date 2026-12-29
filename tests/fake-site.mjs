@@ -72,7 +72,8 @@ function sharedBot() {
       risk: Math.abs(entry - sl) * qty, snap: snap(sg, entry, score, bal, qty), ts: SETTINGS.timeStop, bh: Math.max(entry, last), bl: Math.min(entry, last) });
   }
   positions.sort((a, b) => b.time - a.time);
-  const runs = Array.from({ length: 240 }, (_, i) => ({ ts: new Date(Math.floor(t / 6e4) * 6e4 - i * 6e4 + 3e3).toISOString(), ok: true, ms: 2000 + Math.floor(rnd() * 2500), scanned: 47, signals: i % 37 ? 0 : 1, opened: 0, closed: 0, error: null }));
+  // the checks go on while the run lasts: made up to its start only, «100% проверок» became 99% in a few minutes and moved the line
+  const runs = Array.from({ length: 240 }, (_, i) => ({ ts: new Date(Math.floor(Math.max(t, now() - 6e4) / 6e4) * 6e4 - i * 6e4 + 3e3).toISOString(), ok: true, ms: 2000 + Math.floor(rnd() * 2500), scanned: 47, signals: i % 37 ? 0 : 1, opened: 0, closed: 0, error: null }));
   const regime = { tf: '4h', erMax: 0.25, state: 'flat', by: { BTCUSDT: { ch: -0.015, er: 0.035 }, ETHUSDT: { ch: -0.018, er: 0.042 }, SOLUSDT: { ch: -0.081, er: 0.183 } } };
   return { balance: bal, trades, positions, runs, regime };
 }
