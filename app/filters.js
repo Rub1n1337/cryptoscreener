@@ -208,7 +208,7 @@ function build() {
   } else if (view === 'flt') {
     T.textContent = 'Фильтры'; F.innerHTML = '<button class="primary" data-ok></button>'; B.innerHTML = '';
   } else if (view === 'ed') {
-    const c = C[ed], x = X[c.k]; T.textContent = x.n; F.innerHTML = `<button class="fl-lk" data-rm="${ed}">Убрать условие</button><button class="primary" data-ok></button>`;
+    const c = C[ed], x = X[c.k]; p.dataset.k = c.k; T.textContent = x.n; F.innerHTML = `<button class="fl-lk" data-rm="${ed}">Убрать условие</button><button class="primary" data-ok></button>`;
     B.innerHTML = '<p class="fl-p"></p>' + (x.o ? `<div class="fl-chs">${Object.keys(x.o).map(v => chip(`data-val="${v}"`, false, x.o[v], '')).join('')}</div>`
       : `<div class="fl-chs">${LIMS(c.k).map((l, i) => chip(`data-lim="${i}"`, false, l[0], '')).join('')}</div>`
         + `<div class="fl-hist"><div class="fl-bars" aria-hidden="true">${'<i></i>'.repeat(26)}</div><button class="fl-hd" data-hd="a" role="slider"></button><button class="fl-hd" data-hd="b" role="slider"></button></div>`
@@ -246,7 +246,7 @@ function paint() {
   if (view === 'sets') B.querySelectorAll('[data-use]').forEach(b => { put1(b.querySelector('em'), num(SETS[b.dataset.use].c)); b.setAttribute('aria-pressed', String(isSet(b.dataset.use))); });
   if (view === 'flt') return paintAll(B, num);
   if (view !== 'ed') return;
-  const c = C[ed]; if (!c) return H.close();
+  const c = C[ed]; if (!c || P().dataset.k !== c.k) return;   // the condition is being removed: the window closes next
   const x = X[c.k], oth = C.filter((_, i) => i !== ed);
   put1(B.querySelector('.fl-p'), words(c));
   const mark = (b, on, n) => { b.setAttribute('aria-pressed', String(on)); put1(b.lastElementChild, n); b.classList.toggle('z', n === '0'); };
@@ -289,10 +289,11 @@ function add(k) {
 /** the arrow of a table's heading */
 export const col = s => { const k = COL_OF[s], i = C.findIndex(c => c.k === k); if (view === 'ed' && i === ed) H.close(); else add(k); };
 /** «Фильтры»: a computer without conditions goes straight to the choice of one, as «+» does */
-export function button() { if (view === 'flt' || view === 'pick') return H.close(true); open(C.length || isPhone() ? 'flt' : 'pick'); }
-function remove(i) {
-  const inList = view === 'flt'; if (view && !inList) H.close();
+export function button() { if (view && anchor() === $('#more')) return H.close(true); open(C.length || isPhone() ? 'flt' : 'pick'); }
+// the list changes while a phone's sheet is still open, then it closes: the step back would put the old scroll back (listTop, app/market.js)
+function remove(i, inWin) {
   put(C.filter((_, j) => j !== i));
+  if (view && view !== 'flt') H.close(inWin);
 }
 function change(c, part) { put(C.map((x, i) => i === ed ? c : x), part); }
 function setOp(op) {
@@ -339,9 +340,9 @@ export function start(h) {
     else if ('ok' in d) H.close(true);
     else if (d.win) open(d.win);
     else if (d.add) add(d.add);
-    else if (d.use) { H.close(true); use(d.use); }
+    else if (d.use) { use(d.use); H.close(true); }
     else if (d.ed) open('ed', +d.ed);
-    else if (d.rm) remove(+d.rm);
+    else if (d.rm) remove(+d.rm, true);
     else if (d.val) { const c = C[ed], v = c.v.includes(d.val) ? c.v.filter(y => y !== d.val) : [...c.v, d.val]; change(clean({k:c.k, v:v.length ? v : [d.val]})); }
     else if (d.lim) { const [, op, a, z] = LIMS(C[ed].k)[+d.lim]; change(N(C[ed].k, op, a, z)); }
     else if (d.op) setOp(d.op);

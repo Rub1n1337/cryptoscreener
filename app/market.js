@@ -1325,6 +1325,7 @@ function flPlace(btn) {
   const y = pop.dataset.v === 'ed' ? (pop.style.setProperty('--room', innerHeight - 24 + 'px'), Math.max(12, Math.min(b.bottom + 8, innerHeight - 12 - pop.offsetHeight))) : b.bottom + 8;
   pop.style.left = Math.round(Math.max(12, Math.min(b.left, W - 12 - pop.offsetWidth)) - r.left) + 'px'; pop.style.top = Math.round(y - r.top) + 'px';
 }
+addEventListener('resize', () => { if (popOpen?.pop.id === 'fPop' && !popOpen.home && !isPhone()) flPlace(F.anchor()); }, {passive:true});
 function flShow(btn) {
   const pop = $('#fPop');
   if (popOpen?.pop === pop) { popOpen.btn = btn; if (!isPhone()) flPlace(btn); } else popShow(btn, pop);

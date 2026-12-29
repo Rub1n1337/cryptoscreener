@@ -101,7 +101,7 @@ function installPJ() {
       const cls = [...cur.classList].filter(c => !STATE_CLS.test(c)).slice(0, 1);
       if (cls.length) seg += '.' + CSS.escape(cls[0]);
       const dAttrs = ['data-fav', 'data-mt', 'data-fs', 'data-v', 'data-t', 'data-m', 'data-w', 'data-pe', 'data-pb', 'data-ps', 'data-pd', 'data-close',
-        'data-al', 'data-th', 'data-gl', 'data-sort', 'data-tf', 'data-cm', 'data-ttf', 'data-q', 'data-sym', 'data-id'];
+        'data-al', 'data-th', 'data-gl', 'data-sort', 'data-tf', 'data-cm', 'data-ttf', 'data-q', 'data-use', 'data-win', 'data-ed', 'data-rm', 'data-add', 'data-lim', 'data-op', 'data-top', 'data-sym', 'data-id'];
       const da = [...cur.attributes].filter(a => dAttrs.includes(a.name)).slice(0, 2);
       if (da.length) seg += da.map(a => `[${a.name}="${String(a.value).replace(/"/g, '\\"')}"]`).join('');
       const par = cur.parentElement;
