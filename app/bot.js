@@ -601,10 +601,10 @@ function renderBotPanelNow() {
   renderTg();
   ownSet('bER', BP.erMax);
   document.querySelectorAll('#bmode .tab').forEach(b => b.classList.toggle('on', b.dataset.m === BP.mode));
-  document.querySelectorAll('#bresetOpt, #bdelOpt').forEach(x => x.classList.toggle('hidden', !UB));   // no bot — nothing to reset or delete
+  document.querySelectorAll('#bresetOpt, #bresetT, #bdelOpt').forEach(x => x.classList.toggle('hidden', !UB));   // no bot — nothing to reset or delete
   const D0 = mineJ(), none = !!D0?.none, loading = !D0, on = !!D0?.on;
   $('#joldOpt').classList.toggle('hidden', !oldJ);
-  if (oldJ) $('#joldT').innerHTML = `${oldJ.n ? `Закрыто: ${nDeals(oldJ.n)}, итог <span class="${cl(oldJ.net)}">${usd(oldJ.net)}</span>.` : 'Закрытых сделок нет.'}${oldJ.open.length ? ` Не закрыто: ${oldJ.open.length} ${plural(oldJ.open.length, ['позиция', 'позиции', 'позиций'])}, их больше никто не ведёт.` : ''} Бот в браузере больше не работает, журнал хранится только на этом устройстве.`;
+  if (oldJ) $('#joldT').innerHTML = `${oldJ.n ? `Закрыто: ${nDeals(oldJ.n)}, итог <span class="${cl(oldJ.net)}">${usd(oldJ.net)}</span>.` : 'Закрытых сделок нет.'}${oldJ.open.length ? ` Не закрыто: ${oldJ.open.length} ${plural(oldJ.open.length, ['позиция', 'позиции', 'позиций'])}, ${plural(oldJ.open.length, ['её', 'их', 'их'])} больше никто не ведёт.` : ''} Бот в браузере больше не работает, журнал хранится только на этом устройстве.`;
   if (SB_MINE?.regime?.by) botRegime = {...M.marketOf(s => SB_MINE.regime.by[s] || null), by:SB_MINE.regime.by};
   else if (none) botRegime = regNow('1h', renderBotPanel) || botRegime;
   const mine = activeProfile(), act = SB_MINE?.profile && mine.name !== SB_MINE.profile ? (BP.profiles.find(p => p.name === SB_MINE.profile) || mine) : mine;

@@ -605,7 +605,7 @@
         <div class="row bpr-f"><button id="bnew">+ Новый профиль</button><button id="bimport" title="Добавить профиль, которым с вами поделились">Добавить по ссылке</button></div>
       </div></details>
       <!-- 3. rarely needed -->
-      <details class="dis bmore"><summary>Дополнительно <span class="mute">· граница боковика, сброс журнала</span></summary><div class="dbody">
+      <details class="dis bmore"><summary>Дополнительно <span class="mute">· граница боковика<span class="hidden" id="bresetT">, сброс журнала</span></span></summary><div class="dbody">
         <div class="bopt"><div><b>Когда рынок считается боковиком</b><p>Бот смотрит на BTC, ETH и SOL за 7 дней: насколько цена прошла по прямой относительно всего пути (ER). Если у всех трёх ER ниже порога — боковик, иначе импульс. Здесь — граница для выбора профиля в авто-режиме (по часовым свечам) и для профилей без своей границы; сделки профиль решает по свечам своего таймфрейма, как в бэктесте.</p></div>
           <select id="bER" aria-label="Граница боковика для выбора профиля и для профилей без своей границы"><option value="0.1">ER &lt; 0.10 · строже</option><option value="0.15">ER &lt; 0.15 · обычно</option><option value="0.25">ER &lt; 0.25 · мягче</option></select></div>
         <div class="bopt hidden" id="bresetOpt"><div><b>Начать заново</b><p>Удалит все сделки вашего бота и начнёт журнал с суммы, которую вы укажете. Профили останутся.</p></div>

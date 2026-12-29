@@ -118,5 +118,9 @@
     {"id":"mp","what":"текст","board":"section[aria-label=\"Ошибка загрузки\"] > div:last-child > div >> nth=1","site":".tbl-err > span","rel":"mt","props":["y","fs","lh","color"],"in":["StatesMk","StatesLightMk"]},
     {"id":"m1","what":"«Повторить сейчас»","board":"section[aria-label=\"Ошибка загрузки\"] > div:last-child button","site":".tbl-err button","props":["w","h","pad","radius","bg","color","fs","fw","text"],"in":["StatesMk","StatesLightMk"]}
   ],
-  "known": []
+  "known": [
+    {"row":"jp","prop":"text","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, поэтому «Бот не запущен…» и кнопка «Запустить бота» (docs/PLAN-UNTANGLE-browser-bot.md)"},
+    {"row":"j1","prop":"text","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, поэтому «Бот не запущен…» и кнопка «Запустить бота» (docs/PLAN-UNTANGLE-browser-bot.md)"},
+    {"row":"j1","prop":"w","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, поэтому «Бот не запущен…» и кнопка «Запустить бота» (docs/PLAN-UNTANGLE-browser-bot.md)"}
+  ]
 }

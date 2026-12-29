@@ -74,5 +74,10 @@
     {"id":"xp","what":"что удалится","board":"aside[role=dialog] >> .sec >> nth=3 >> .p","site":"#profDlg .pr-s:not(#profNotice) >> nth=3 >> .pr-p","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
     {"id":"del","what":"«Удалить профиль…»","board":"aside[role=dialog] >> .sec >> nth=3 >> .btn","site":"#authDel","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw","text"]}
   ],
-  "known": []
+  "known": [
+    {"row":"s2","prop":"h","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, слов о его журнале тоже — раздел на строку ниже (docs/PLAN-UNTANGLE-browser-bot.md)"},
+    {"row":"dp","prop":"h","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, слов о его журнале тоже — раздел на строку ниже (docs/PLAN-UNTANGLE-browser-bot.md)"},
+    {"row":"out","prop":"y","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, слов о его журнале тоже — раздел на строку ниже (docs/PLAN-UNTANGLE-browser-bot.md)"},
+    {"row":"all","prop":"y","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, слов о его журнале тоже — раздел на строку ниже (docs/PLAN-UNTANGLE-browser-bot.md)"}
+  ]
 }
