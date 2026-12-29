@@ -14,7 +14,7 @@ Scope it to one area per run (e.g. «Мой бот», журнал, бэктес
 
 - **Module globals** (`grep -n "^\(export \)\?let " app/*.js`; each `let` is assigned only in its own module — others call a
   setter such as `setJMode`, `setChartSym`, `setLearnPath`): `app/market.js` — `S` settings, `favs`, `rows`/`cache` scan, chart
-  vars (`chartSym`, `chartView`, `chartReq`, `cmode`, `bexp`); `app/bot.js` — `J` journal, `SJ`/`jMode` shared journal, `BP`
+  vars (`chartSym`, `chartView`, `chartReq`, `cmode`, `bexp`); `app/bot.js` — `SJ`/`jMode` shared journal, `BP`
   bot profiles, `UB` (server bot id+secret) and `SB_MINE` (its journal), `formBase`; `app/backtest.js` — `btRes`, `btBusy`,
   `btCtl`; `app/main.js` — `page`, `sound`, `EV`/`evRead` (the bell), away state, Ctrl+K, auto-update. beta.js keeps its own
   (`cfg`, panes, streams). Modules that must not import each other (a cycle through `account.js`'s top-level await) get the
@@ -37,7 +37,7 @@ Scope it to one area per run (e.g. «Мой бот», журнал, бэктес
    - Double click / tap while busy: two requests, two positions, two toasts?
    - Cancel path of `confirm()` and the error path of `rpc` / `fetch` (offline, 429, forbidden): is the UI left half-changed?
    - After F5: is the state the same as right after the click (memory vs `sr_*` vs server)?
-   - Another tab open: does it overwrite `sr_journal` / `sr_ubot` with its older copy?
+   - Another tab open: does it overwrite `sr_bot` / `sr_ubot` with its older copy?
    - Back button / hash: does it reopen something that was just deleted or closed?
 3. **Prove it in the preview** (localhost:8765): click via the tools, then in one `javascript_tool` call assert the
    globals, `localStorage`, the DOM text, and — for server paths — the rpc result; reload and assert again. Simulate

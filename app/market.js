@@ -11,7 +11,7 @@ import {LOCKED, authUid} from './account.js';   // keeps the order: S, favs, sr_
 import {priceAt, perFrame, barAt} from './chart.js';
 import {rollFrom, iconIn, tipAt, tipIn, tipOut} from './motion.js';
 import {renderJournal, drawCardSoon, openTrade, closeModal} from './journal.js';
-import {SJ, BP, activeProfile, myOpen, myClosed, openPnl, runBot, mktReg} from './bot.js';
+import {SJ, BP, activeProfile, myOpen, myClosed, openPnl, fetchServerBot, mktReg} from './bot.js';
 import {pxNow} from './live-px.js';
 import {boardColors} from './chart-pane.js';
 const { TFMS, clamp, median, bands, rsi, parse } = M;
@@ -41,7 +41,7 @@ const barsFor = (set = S) => Math.min(1000, Math.max(M.BARS, set.N + 150));
 const forAnalysis = (K, set = S) => { const n = barsFor(set); return K && K.length > n ? K.slice(-n) : K; };
 
 // ---------- scanner ----------
-let rows = [], cache = {}, cacheTag = null, scanning = false, scanQueued = false, lastScan = 0, footBase = '', prevScanDone = false;   // cacheTag: {tf, N} the cached candles were loaded for
+let rows = [], cache = {}, scanning = false, scanQueued = false, lastScan = 0, footBase = '', prevScanDone = false;
 // ---------- the table's column tabs (v4 wave 4): «Монета» and «Цена» always, four columns of the tab, each tab with its own
 // default sorting. sr_msort2 = {t: the tab, [t]: [key, dir]} (the open tab's order only: setTab drops it); the old sr_msort (3.x, one sorting) is read once as
 // «Сигналы». 'ext' — favourites, then signals by strength, then the furthest from the middle — has no header of its own
@@ -148,7 +148,7 @@ async function scan() {
       const prevRows = rows;
       rows = res; lastScan = Date.now(); slowLine(false);
       // the settings changed while the scan ran: its candles belong to the old tf/N and are not cached
-      if (S.tf === tf && S.N === set.N) { cache = fresh; cacheTag = {tf, N:set.N}; }
+      if (S.tf === tf && S.N === set.N) cache = fresh;
       // for the next visit; not a scan where most coins failed (this minute's times are kept with the numbers, not the writing's)
       if (cache === fresh && fails < list.length / 2) { const t = lastScan; setTimeout(() => pastSave(res, set, t), 300); }
       const newSig = prevScanDone ? rows.filter(r => conf(r)?.score >= S.minScore && !prevSig.has(r.sym)) : [];
@@ -160,10 +160,9 @@ async function scan() {
       }
       tellLevels(rows.filter(r => ULV[r.sym]).flatMap(r => checkLevels(r.sym, prevPx.get(r.sym), r.price)));
       prevScanDone = true; scanErr = null;
-      runBot();
+      fetchServerBot();   // my bot's journal, once a minute with the market
       // a coin that didn't load this minute stays in the list with its previous numbers, dimmed (tr.stale), for up to
-      // 5 minutes — instead of vanishing for a minute. Not after a change of settings: those numbers were for others. The bot
-      // never sees them: it trades from this minute's candles (cache), which hold only the coins that loaded
+      // 5 minutes — instead of vanishing for a minute. Not after a change of settings: those numbers were for others
       const kept = scanCtx === ctx ? prevRows.filter(r => failed.has(r.sym) && now - (r.staleAt || now) < 5 * 6e4).map(r => ({...r, staleAt:r.staleAt || now})) : [];
       if (kept.length) rows = res.concat(kept);
       scanCtx = ctx;
@@ -1821,6 +1820,6 @@ export const setChartSym = s => { chartSym = s; };
 export function marketLeave() { popClose(); if (levelMode) setLevelMode(false); }
 export const loadBeta = async () => betaMod = await betaLoad();   // the lessons' «Проверьте сами»
 
-export {S, favs, barsFor, rows, pastAt, pastShow, cache, cacheTag, scan, wake, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
+export {S, favs, rows, pastAt, pastShow, cache, scan, wake, tickFoot, scanTimer, chartSym, chart, cmode, bexp, drawChartSoon, loadChart,
   drawChart, chartTop, compsHtml, renderDetail, loadWalls, botRefresh, syncInputs, openSheet, closeSheet, openCoin, setLevelMode, lvOf, setLv,
   betaWhere, betaSync, setCmode, showOb, setExp, expandOb, favTgl, renderCards, coinBt, labelOf, pxHtml};

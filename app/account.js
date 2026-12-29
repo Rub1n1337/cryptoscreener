@@ -61,6 +61,8 @@ const KEYS = {
   sr_v4mv:'profile',
   // the lessons marked «пройдено» and the answers of «Вспомнить» (app/learn-ui.js): written only by them, so reading lessons sends nothing
   sr_learn:'profile',
+  // the window at the bottom (app/notice.js): the update and the owner's message this person has closed, {v, id}
+  sr_notice:'profile',
   // v4 wave 4: the market table's column tab (Сигналы / Диапазон / Объём) and each tab's own sorting, {t, sig, rng, vol}. Replaces
   // sr_msort (one sorting for one set of columns), which is read once as «Сигналы» and kept two releases for a rollback
   sr_msort2:'profile',
@@ -69,11 +71,10 @@ const KEYS = {
   sr_binds:'profile', sr_bsets:'profile',
   // the session and the sync's own bookkeeping
   sr_auth:'device', sr_sync:'device',
-  // the browser bot's journal: two open devices would both trade one journal; the bot for several devices is the server one,
-  // and the server knows which is the profile's (see profileBot)
-  // sr_jon — that bot's «Пауза» / «Продолжить», apart from the journal (app/bot.js readOn)
   sr_jper:'device',   // the balance chart's period (app/journal.js): what this screen looks at
-  sr_journal:'device', sr_jon:'device', sr_ubot:'device', sr_ubot_old:'device',
+  // sr_ubot — the profile's server bot (the server knows which it is, see profileBot in app/bot.js). sr_journal, sr_jon — left by the
+  // bot that ran in the browser until 4.6: only shown, saved to a file or deleted by the person (oldJ there); sr_jold — its note is read
+  sr_journal:'device', sr_jon:'device', sr_jold:'device', sr_ubot:'device', sr_ubot_old:'device',
   // change on every open: another device would get a notice each time
   sr_recent:'device', sr_chart:'device', sr_seen:'device', sr_seenv:'device', sr_events:'device', sr_evread:'device',
   // how this screen looks: a phone wants other than a computer (the number of Beta charts, hidden panels, open sections)
@@ -97,7 +98,7 @@ const KEYS = {
 };
 const SYNC = new Set(Object.keys(KEYS).filter(k => KEYS[k] === 'profile'));
 // keys of the previous account in this browser: everything that follows the profile, plus its journals, bot secret and notes
-const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf', 'sr_btform', 'sr_last'];
+const LOCAL_KEYS = ['sr_journal', 'sr_jon', 'sr_jold', 'sr_ubot', 'sr_ubot_old', 'sr_events', 'sr_evread', 'sr_recent', 'sr_jmode', 'sr_tf2', 'sr_tf2tf', 'sr_btform', 'sr_last'];
 // the storage still holds another profile's data: its rows haven't been read yet (no connection), so nothing was cleared
 const foreignData = () => { const u = load('sr_sync', null)?.uid; return !!u && u !== authUid(); };
 const wipeLocal = () => { for (const k of [...SYNC, ...LOCAL_KEYS]) try { localStorage.removeItem(k); } catch { /* storage unavailable: nothing to clear */ } };
@@ -107,7 +108,7 @@ const wipeLocal = () => { for (const k of [...SYNC, ...LOCAL_KEYS]) try { localS
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const SHAPE = {sr_settings:isObj, sr_bot:v => isObj(v) && Array.isArray(v.profiles) && v.profiles.length > 0 && v.profiles.every(isObj),
   sr_favs:Array.isArray, sr_lv:isObj, sr_tfilt:isObj, sr_msort:Array.isArray, sr_msort2:isObj, sr_jsort:Array.isArray, sr_bcfg:isObj, sr_bdraw:isObj,
-  sr_bind:Array.isArray, sr_bpanes:Array.isArray, sr_binds:v => Array.isArray(v) && v.every(x => isObj(x) && Array.isArray(x.ind)), sr_bsets:v => Array.isArray(v) && v.every(isObj), sr_learn:v => isObj(v) && isObj(v.done)};
+  sr_bind:Array.isArray, sr_bpanes:Array.isArray, sr_binds:v => Array.isArray(v) && v.every(x => isObj(x) && Array.isArray(x.ind)), sr_bsets:v => Array.isArray(v) && v.every(isObj), sr_learn:v => isObj(v) && isObj(v.done), sr_notice:isObj};
 const fits = (k, v) => v != null && (SHAPE[k] ? SHAPE[k](v) : true);
 // sr_sync: {uid, v: {key: version this device has}, h: {key: fingerprint of that version's value}, t: {key: when this device
 // last changed it}}. With the fingerprint a change is told by the value, not by the moment it was saved: one made while the
@@ -117,6 +118,9 @@ const syncDirty = new Set();
 // the same fingerprint whichever device wrote the value: the profile's jsonb comes back with its keys in another order
 const canon = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
 const valFp = v => { const s = canon(v); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + '.' + s.length; };
+// taken from the profile without a word or a reload: nothing on the page is set up by them (a closed message would otherwise ask
+// «Применить здесь» on every other device)
+const QUIET = new Set(['sr_notice']);
 // values from the profile → this device's storage, with their versions and fingerprints
 function storeRows(rows) {
   syncMeta(m => {
@@ -192,12 +196,13 @@ function refreshSession(due) {
 async function loadMe() {
   if (!AUTH) return renderAcct();
   try {
-    const r = await authedFetch(SB_URL + 'profiles?select=tg_name,tg_username&limit=1');
+    const r = await authedFetch(SB_URL + 'profiles?select=tg_name,tg_username,is_owner&limit=1');
     if (r.ok) ME = (await r.json())[0] || null;
   } catch { /* offline: the button still says signed in; the name comes with the next try */ }
   renderAcct();
 }
 function renderAcct() {
+  hooks.onMe?.();
   const b = $('#acct'), t = AUTH ? 'Профиль' + (ME?.tg_name ? ': ' + ME.tg_name : '') : 'Войти через Telegram';
   $('#acctTxt').textContent = AUTH ? ME?.tg_name || 'Профиль' : 'Войти';
   b.title = t; b.setAttribute('aria-label', t); b.classList.toggle('on', !!AUTH);
@@ -318,6 +323,11 @@ function syncMeta(fn) {
   const m = load('sr_sync', null); if (!m?.uid || m.uid !== SYNCV?.uid) return SYNCV = m;   // signed out or deleted in another tab
   m.v ||= {}; m.h ||= {}; m.t ||= {}; fn?.(m); save('sr_sync', m); return SYNCV = m;
 }
+function quietRows(rows) {   // stores the quiet ones, gives back the rest
+  const q = rows.filter(r => QUIET.has(r.key));
+  if (q.length) { storeRows(q); hooks.onQuiet?.(); }
+  return rows.filter(r => !QUIET.has(r.key));
+}
 async function syncPush() {
   let yielded = false;
   for (const k of [...syncDirty]) {
@@ -374,7 +384,7 @@ async function syncStartNow(atStart) {
   if (!rows) try { rows = (await stateRows(true)).filter(r => SYNC.has(r.key)); } catch { return; }   // offline: syncCheck tries again
   SYNCV = load('sr_sync', null);   // as this device's tabs keep it now
   if (SYNCV?.uid === uid) {
-    const {take, send, learn} = syncPlan(rows, syncMeta());
+    const {take:all, send, learn} = syncPlan(rows, syncMeta()), take = quietRows(all);
     syncMeta(m => Object.assign(m.h, learn));
     syncReady = true;
     if (send.length) { send.forEach(k => syncDirty.add(k)); clearTimeout(syncTimer2); await syncPush(); }
@@ -399,13 +409,15 @@ async function syncStartNow(atStart) {
   let take = rows.length > 0;
   // closing the question (Esc, a tap beside it) decides nothing: before 2.82 it meant «Оставить эти» and replaced the profile's
   // settings with this device's. Nothing is synced until it is answered; it comes again at the next start
-  if (rows.length && local.length) take = await ask({title:'Настройки в профиле', text:'В профиле уже есть настройки с другого устройства: монеты, профили бота, вид графиков. Взять их или заменить настройками этого устройства? Журнал этого устройства не меняется.', ok:'Взять из профиля', no:'Оставить эти', dismiss:null});
+  // what this device writes by itself (QUIET: a newcomer's mark) is not settings of theirs: no question about it
+  if (rows.length && local.some(k => !QUIET.has(k))) take = await ask({title:'Настройки в профиле', text:'В профиле уже есть настройки с другого устройства: монеты, профили бота, вид графиков. Взять их или заменить настройками этого устройства? Журнал этого устройства не меняется.', ok:'Взять из профиля', no:'Оставить эти', dismiss:null});
   if (take == null) { syncPostponed = true; return; }
   SYNCV = {uid, v:Object.fromEntries(rows.map(r => [r.key, r.version])), h:Object.fromEntries(rows.map(r => [r.key, valFp(r.value)])), t:{}};
   save('sr_sync', SYNCV);
   syncReady = true;
   if (take) return syncApply(rows, true);
-  // «Оставить эти»: this device's values win; what it doesn't have comes from the profile
+  // «Оставить эти»: this device's values win; what it doesn't have comes from the profile, and so do the quiet ones
+  quietRows(rows);
   for (const r of rows) if (localStorage.getItem(r.key) == null && fits(r.key, r.value)) try { localStorage.setItem(r.key, JSON.stringify(r.value)); } catch { /* full storage */ }
   local.forEach(k => syncDirty.add(k));
   await syncPush();   // at once: a locked page reloads right after this
@@ -417,6 +429,8 @@ async function syncCheck() {   // back to the tab or to the network: another dev
   let rows; try { rows = await stateRows(false); } catch { return; }
   if (!syncMeta()) return;   // versions as this device's tabs keep them: another tab's own push is not «another device»
   rows = rows.filter(r => SYNC.has(r.key) && r.version > (SYNCV.v[r.key] || 0));
+  const quiet = rows.filter(r => QUIET.has(r.key)).map(r => r.key);
+  if (quiet.length) { try { quietRows(await stateRows(true, quiet)); } catch { /* the next return to the tab asks again */ } rows = rows.filter(r => !QUIET.has(r.key)); }
   if (!rows.length) return;
   toast('Настройки изменены на другом устройстве', '', 'info', async () => {
     try { syncApply(await stateRows(true, rows.map(r => r.key)), true); } catch { toast('Не удалось загрузить настройки', 'Проверьте интернет', 'bad'); }
@@ -444,7 +458,7 @@ for (const d of [$('#authDlg'), $('#profDlg')]) {
   const key = e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAuth(); }
     if (e.key === 'Tab') {   // keep focus inside the window
-      const f = [...d.querySelectorAll('a,button,input')].filter(x => x.offsetParent && !x.disabled);   // a disabled button takes no focus: Tab would stick before it
+      const f = [...d.querySelectorAll('a,button,input,textarea,summary')].filter(x => x.offsetParent && !x.disabled);   // a disabled button takes no focus: Tab would stick before it
       e.preventDefault(); f[(f.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
     }
   };

@@ -14,15 +14,15 @@ const FIRST = 20, MORE = 50, C_FIRST = 10, C_MORE = 20;   // rows at once: a lis
 const SHOWN = {};   // rows shown by each panel (viewKey), for the place kept over a reload (app/main.js)
 // «Скачать для Excel»: a semicolon, a decimal comma and the BOM are what a Russian Excel opens as a table with Cyrillic
 const num = (v, d = 10) => v != null && isFinite(v) ? Number(v).toLocaleString('ru', {useGrouping:false, maximumFractionDigits:d}).replace('−', '-') : '';
-const when = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const when = t => { if (!t) return ''; const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const CSV = [['Монета', x => base(x.sym)], ['Сторона', x => x.side], ['Открыта', x => when(x.time)], ['Закрыта', x => when(x.tclose)], ['Длительность, ч', x => num(x.hold / 36e5, 2)], ['Вход', x => num(x.entry)], ['Выход', x => num(x.exit)],
   ['Стоп', x => num(x.sl)], ['Тейк', x => num(x.tp)], ['Монет', x => num(x.qty, 8)], ['Размер, $', x => num(x.entry * x.qty, 2)], ['PnL до комиссий, $', x => num(x.gross, 4)], ['Комиссия, $', x => num(x.fee, 4)], ['PnL, $', x => num(x.pnl, 4)],
   ['R', x => num(x.r, 3)], ['Причина выхода', x => x.reason || ''], ['Сила', x => num(x.score ?? x.snap?.score, 0)]];
 const csvCell = v => { const s = /^[=+@\t\r]/.test(v) ? "'" + v : v; return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };   // text that Excel would take for a formula stays text
 const csvOf = list => '\ufeff' + [CSV.map(c => c[0]), ...list.map(x => CSV.map(c => c[1](x)))].map(r => r.map(csvCell).join(';')).join('\r\n');
-function csvSave(list) {
+function csvSave(list, name = 'sigma-radar-trades') {   // open positions too: what they don't have yet stays empty
   const a = document.createElement('a'), u = URL.createObjectURL(new Blob([csvOf(list)], {type:'text/csv;charset=utf-8'}));
-  a.href = u; a.download = `sigma-radar-trades-${when(Date.now()).slice(0, 10)}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  a.href = u; a.download = `${name}-${when(Date.now()).slice(0, 10)}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
 const C_SORTS = {sym:['Монета', 'А → Я', 'Я → А'], n:['Сделок'], win:['Прибыльных'], loss:['Убыточных'], pnl:['PnL'], r:['R']};
 const S_NAME = {tclose:'дата', sym:'монета', side:'сторона', entry:'вход', exit:'цена выхода', size:'размер', reason:'выход', hold:'длительность', gross:'PnL до комиссий', fee:'комиссия', pnl:'PnL', r:'R'};
@@ -332,4 +332,4 @@ function tradesPanel(cfg) {
   return {render, reset, newData:() => { first(); st.coin = null; st.month = null; st.day = null; }};
 }
 
-export {sheetShow, sheetHide, SHOWN, csvOf, tradesPanel, coinSums, sortBy, sortHead};
+export {sheetShow, sheetHide, SHOWN, csvOf, csvSave, tradesPanel, coinSums, sortBy, sortHead};

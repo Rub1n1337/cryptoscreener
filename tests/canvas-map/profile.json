@@ -64,15 +64,20 @@
     {"id":"r2","what":"«Уведомления браузера»","board":"aside[role=dialog] >> .sec >> nth=1 >> .l >> nth=1","site":"#profDlg .drwtg >> nth=1 >> span","rel":"win","props":["x","y","fs","fw","color","text"]},
     {"id":"t2","what":"переключатель","board":"aside[role=dialog] >> .sec >> nth=1 >> .tog >> nth=1","site":"#profileNtf","rel":"win","props":["x","y","w","h","radius","bg"]},
     {"id":"np","what":"примечание","board":"aside[role=dialog] >> .sec >> nth=1 >> .p","site":"#profileNtfNote","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
-    {"id":"s2","what":"раздел «Данные профиля»","board":"aside[role=dialog] >> .sec >> nth=2","site":"#profDlg .pr-s >> nth=2","rel":"win","props":["x","y","w","h","pad","bw"]},
+    {"id":"s2","what":"раздел «Данные профиля»","board":"aside[role=dialog] >> .sec >> nth=2","site":"#profDlg .pr-s:not(#profNotice) >> nth=2","rel":"win","props":["x","y","w","h","pad","bw"]},
     {"id":"dh","what":"«Данные профиля»","board":"aside[role=dialog] >> .sec >> nth=2 >> .h","site":"#profileDataT","rel":"win","props":["x","y","fs","fw","color","text"]},
-    {"id":"dp","what":"что хранится","board":"aside[role=dialog] >> .sec >> nth=2 >> .p","site":"#profDlg .pr-s >> nth=2 >> .pr-p","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"dp","what":"что хранится","board":"aside[role=dialog] >> .sec >> nth=2 >> .p","site":"#profDlg .pr-s:not(#profNotice) >> nth=2 >> .pr-p","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
     {"id":"out","what":"«Выйти»","board":"aside[role=dialog] >> .sec >> nth=2 >> .btn >> nth=0","site":"#authOut","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw","text"]},
     {"id":"all","what":"«Выйти на всех устройствах»","board":"aside[role=dialog] >> .sec >> nth=2 >> .btn >> nth=1","site":"#authOutAll","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw","text","shadows"]},
-    {"id":"s3","what":"раздел «Удаление профиля»","board":"aside[role=dialog] >> .sec >> nth=3","site":"#profDlg .pr-s >> nth=3","rel":"win","props":["x","y","w","h","pad","bg","bw"]},
+    {"id":"s3","what":"раздел «Удаление профиля»","board":"aside[role=dialog] >> .sec >> nth=3","site":"#profDlg .pr-s:not(#profNotice) >> nth=3","rel":"win","props":["x","y","w","h","pad","bg","bw"]},
     {"id":"xh","what":"«Удаление профиля»","board":"aside[role=dialog] >> .sec >> nth=3 >> .h","site":"#profileDelT","rel":"win","props":["x","y","fs","fw","color","text"]},
-    {"id":"xp","what":"что удалится","board":"aside[role=dialog] >> .sec >> nth=3 >> .p","site":"#profDlg .pr-s >> nth=3 >> .pr-p","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
+    {"id":"xp","what":"что удалится","board":"aside[role=dialog] >> .sec >> nth=3 >> .p","site":"#profDlg .pr-s:not(#profNotice) >> nth=3 >> .pr-p","rel":"win","props":["x","y","w","h","fs","lh","color","text"]},
     {"id":"del","what":"«Удалить профиль…»","board":"aside[role=dialog] >> .sec >> nth=3 >> .btn","site":"#authDel","rel":"win","props":["x","y","w","h","radius","bg","color","fs","fw","text"]}
   ],
-  "known": []
+  "known": [
+    {"row":"s2","prop":"h","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, слов о его журнале тоже — раздел на строку ниже (docs/PLAN-UNTANGLE-browser-bot.md)"},
+    {"row":"dp","prop":"h","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, слов о его журнале тоже — раздел на строку ниже (docs/PLAN-UNTANGLE-browser-bot.md)"},
+    {"row":"out","prop":"y","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, слов о его журнале тоже — раздел на строку ниже (docs/PLAN-UNTANGLE-browser-bot.md)"},
+    {"row":"all","prop":"y","owner":"2026-12-29","why":"владелец 29.12 («да по совету»): бота в браузере нет, слов о его журнале тоже — раздел на строку ниже (docs/PLAN-UNTANGLE-browser-bot.md)"}
+  ]
 }

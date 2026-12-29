@@ -1,11 +1,11 @@
 // node tests/scenarios-ci.mjs [--only=name,name] [--part=1/2] <url>: scenario tests of the bug kinds that kept coming back and that smoke and the
 // screenshots don't see (docs/LESSONS.md «Состояние, вкладки, асинхронность»; docs/PLAN-DEV-QUALITY.md item 7):
 //   - two tabs of one browser (one context: shared localStorage, storage events, Web Locks): a change in one shows in the other,
-//     and the other's next save doesn't write its older copy back (favourites, settings, events read, sound, the browser bot's
-//     journal closed by hand from both tabs);
+//     and the other's next save doesn't write its older copy back (favourites, settings, events read, sound, a position
+//     closed by hand from both tabs);
 //   - a reload keeps settings, favourites, theme, the journal, the bot's state; sign-out and sign-in take the profile from the
 //     server, and another person signing in on this device gets their profile, not this device's data;
-//   - the bot's buttons: pause / resume, reset, closing by hand, «На сервере 24/7» / «В браузере» with the server bot's rpc.
+//   - the bot's buttons: start, pause / resume, reset, closing by hand, deletion, with the server bot's rpc; the old browser journal.
 // Asserts on state — localStorage, the requests the fake server received, DOM text — never on pixels. Chromium only.
 // Supabase is a fake with state (user_state + state_put, ub_* of one server bot, the Telegram sign-in), Binance answers from
 // tests/fixtures/binance.json (as in smoke-ci.mjs; copied, since that file is still being changed by another session).
@@ -58,7 +58,7 @@ function fakeServer() {
       if (fn === 'ub_mine') return json(route, b ? { id: b.bot.id, tg: !!b.bot.tg_chat } : null);
       if (fn === 'ub_create') {
         if (b) return json(route, { id: b.bot.id, secret: null, existing: true });
-        srv.bots[uid] = { bot: { id: 'b-' + uid.slice(-4), name: 'Мой бот', config: body.p_config, enabled: true, balance: 10000, start_balance: 10000, active_profile: null,
+        srv.bots[uid] = { bot: { id: 'b-' + uid.slice(-4), name: 'Мой бот', config: body.p_config, enabled: false, balance: 10000, start_balance: 10000, active_profile: null,
           regime: null, checked_at: new Date().toISOString(), last_error: null, alerts: null, tg_chat: null, user_id: uid }, open: [pos('s-1', 'ETHUSDT', 'SHORT')], closed: [] };
         return json(route, { id: srv.bots[uid].bot.id, secret: null });
       }
@@ -76,6 +76,14 @@ function fakeServer() {
       }
       if (fn === 'ub_tg' && srv.failTg) { srv.failTg--; return json(route, { message: 'сбой' }, 500); }
       if (fn === 'ub_tg') { b.bot.tg_chat = body.p_on ? 1 : null; return json(route, null); }
+      // supabase/2026-12-notices.sql: only the owner writes, one message is up, an edit keeps the id
+      if (/^notice_/.test(fn)) {
+        if (uid !== srv.owner) return json(route, { code: 'P0001', message: 'forbidden' }, 400);
+        if (fn === 'notice_end') { if (srv.notice?.id === body.p_id) srv.notice = null; return json(route, null); }
+        if (body.p_id != null && body.p_id !== srv.notice?.id) return json(route, { code: 'P0001', message: 'ended' }, 400);
+        const id = body.p_id ?? (srv.noticeN = (srv.noticeN || 0) + 1); srv.notice = { id, title: body.p_title, body: body.p_body, btn: body.p_btn, link: body.p_link, important: body.p_important, days: body.p_days, ends_at: body.p_days ? new Date(Date.now() + body.p_days * 864e5).toISOString() : null };
+        return json(route, id);
+      }
       return json(route, null);   // tg_bot_name, log_client_error …
     }
     const t = p.slice('/rest/v1/'.length);
@@ -84,12 +92,25 @@ function fakeServer() {
       const rows = Object.values(srv.state[uid] || {}).filter(r => !keys || keys.includes(r.key));
       return json(route, rows.map(r => (u.searchParams.get('select') || '').includes('value') ? r : { key: r.key, version: r.version, updated_at: r.updated_at }));
     }
-    if (t === 'profiles') return json(route, [{ tg_name: uid === UID2 ? 'Второй' : 'CI', tg_username: 'ci' }]);
+    if (t === 'profiles') return json(route, [{ tg_name: uid === UID2 ? 'Второй' : 'CI', tg_username: 'ci', is_owner: uid === srv.owner }]);
+    if (t === 'notices') return srv.failNotices ? json(route, { message: 'сбой' }, 500) : json(route, srv.notice ? [srv.notice] : []);
     if (t === 'bot_state') return json(route, [{ balance: 10000, start_balance: 10000, settings: SETTINGS, checked_at: new Date(Date.now() - 20e3).toISOString(), last_error: null, scanned: 47, regime: null }]);
     return json(route, []);   // positions, trades, bot_runs, user_positions …
   };
   return srv;
 }
+
+// a server where the first person's bot already trades: J = {balance, start, open, closed, on}. step(): the bot's own minute — it closes
+// what «Закрыть» marked, as supabase/functions/bot does
+function botServer(J) {
+  const srv = fakeServer();
+  const b = srv.bots[UID1] = { bot: { id: 'b-c1c1', name: 'Мой бот', config: {}, enabled: !!J.on, balance: J.balance, start_balance: J.start, active_profile: null, regime: null,
+    checked_at: new Date().toISOString(), last_error: null, alerts: null, tg_chat: null, user_id: UID1 }, open: J.open, closed: J.closed };
+  srv.step = () => { for (const p of b.open.filter(x => x.closeReq)) { const pnl = -0.2, { closeReq: _, ...t } = p; b.closed.unshift({ ...t, exit: p.last, tclose: Date.now(), reason: 'вручную', gross: 0, fee: 0.2, pnl, r: pnl / p.risk }); b.bot.balance += pnl; }
+    b.open = b.open.filter(x => !x.closeReq); };
+  return srv;
+}
+const poll = page => page.evaluate(async () => { await (await import('/app/bot.js')).fetchServerBot(); });   // the site's own once-a-minute question
 
 // ---------- the fake Binance (the shapes of smoke-ci.mjs; candles: a gentle walk, enough for the scan) ----------
 const TF = { '1m': 6e4, '3m': 18e4, '5m': 3e5, '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '8h': 288e5, '12h': 432e5, '1d': 864e5, '3d': 2592e5, '1w': 6048e5 };
@@ -228,120 +249,85 @@ scenario('tabs-events-sound', async () => {
   ok(await A.evaluate(() => /^События$/.test(document.querySelector('#ntf').getAttribute('aria-label'))), 'after a reload: nothing unread');
 });
 
-// LESSONS 2.39 / 2.117: «closeMine записывал сделку дважды», «Бот в браузере в двух вкладках: сделки и их P&L пропадали»
+// LESSONS 2.39: «closeMine записывал сделку дважды». Both tabs ask to close the same position; the bot closes it once
 scenario('tabs-journal-close', async () => {
-  const J = { balance: 10000, start: 10000, open: [pos('p-1', 'BTCUSDT'), pos('p-2', 'ETHUSDT', 'SHORT')], closed: [], on: false };
-  const srv = fakeServer(), ctx = await context(srv, { sr_journal: J, sr_jmode: 'mine' });
-  const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal');
-  await until(A, () => !!document.querySelector('#jopen [data-close="p-1"]'), null, 'the open positions in the journal');
-  await until(B, () => !!document.querySelector('#jopen [data-close="p-1"]'), null, 'the open positions in tab B');
-  // both tabs ask to close p-1; A confirms first, then B
+  const srv = botServer({ balance: 10000, start: 10000, open: [pos('p-1', 'BTCUSDT'), pos('p-2', 'ETHUSDT', 'SHORT')], closed: [], on: true }), ctx = await context(srv, { sr_jmode: 'mine' });
+  const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal'), row = (p, id) => p.evaluate(id => document.querySelector(`#jopen [data-close="${id}"]`)?.textContent ?? null, id);
+  for (const p of [A, B]) await until(p, () => !!document.querySelector('#jopen [data-close="p-1"]'), null, 'the open positions in both tabs');
   await click(A, '#jopen [data-close="p-1"]'); await dlgOpen(A);
   await click(B, '#jopen [data-close="p-1"]'); await dlgOpen(B);
-  await click(A, '#dlgOk');
-  await until(A, () => !JSON.parse(localStorage.getItem('sr_journal')).open.some(p => p.id === 'p-1'), null, 'p-1 closed');
-  await click(B, '#dlgOk'); await quiet(B);
-  let j = await ls(A, 'sr_journal');
-  eq(j.closed.map(t => t.id), ['p-1'], 'closed trades after both tabs confirmed closing p-1');
-  eq(j.open.map(p => p.id), ['p-2'], 'still open');
-  // B closes p-2; A's table follows
-  await click(B, '#jopen [data-close="p-2"]'); await confirm(B);
-  await until(A, () => !document.querySelector('#jopen [data-close]'), null, 'tab A drops the closed rows');
-  j = await ls(A, 'sr_journal');
-  eq(sorted(j.closed.map(t => t.id)), ['p-1', 'p-2'], 'closed trades');
-  ok(Math.abs(j.balance - (10000 + j.closed.reduce((a, t) => a + t.pnl, 0))) < 1e-6, `balance = start + P&L (${j.balance})`);
-  ok(j.closed.every(t => t.reason === 'вручную'), 'closed by hand');
-  await A.reload(); await ready(A);
-  eq(await A.evaluate(() => [window.__sr.J.open.length, window.__sr.J.closed.map(t => t.id).sort()]), [0, ['p-1', 'p-2']], 'after a reload');
+  await click(A, '#dlgOk'); await until(A, () => /закрывается/.test(document.querySelector('#jopen [data-close="p-1"]').textContent), null, '«закрывается…» in tab A');
+  await click(B, '#dlgOk'); await until(B, () => /закрывается/.test(document.querySelector('#jopen [data-close="p-1"]').textContent), null, 'and in tab B');
+  srv.step(); await poll(A); await poll(B); await quiet(B);
+  eq([srv.bots[UID1].closed.map(t => t.id), await row(A, 'p-1'), await row(B, 'p-1')], [['p-1'], null, null], 'closed once, gone from both tabs');
+  await click(B, '#jopen [data-close="p-2"]'); await confirm(B); await until(B, () => /закрывается/.test(document.querySelector('#jopen [data-close="p-2"]').textContent), null, 'tab B closes p-2');
+  srv.step(); await poll(A); await quiet(A);
+  eq(await A.evaluate(() => [document.querySelectorAll('#jopen [data-close]').length, document.querySelectorAll('#jclosed tr.row').length]), [0, 2], 'tab A: nothing open, two closed');
+  await A.reload(); await ready(A); await until(A, () => document.querySelectorAll('#jclosed tr.row').length === 2, null, 'the same after a reload');
+  eq(await ls(A, 'sr_journal'), null, 'nothing is written to the old browser journal');
 });
 
-// the browser bot's own buttons: «Пауза» / «Продолжить», «Сбросить журнал»; both survive a reload, and the other tab follows
-scenario('bot-browser-buttons', async () => {
-  const J = { balance: 10120, start: 10000, open: [pos('p-1', 'BTCUSDT')], closed: [{ ...pos('t-1', 'SOLUSDT'), exit: 1, tclose: Date.now() - 864e5, reason: 'тейк', pnl: 120, r: 2.4, fee: 0.2 }], on: true };
-  const srv = fakeServer(), ctx = await context(srv, { sr_journal: J, sr_jmode: 'mine' });
-  const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal');
-  await until(A, () => !!document.querySelector('#bhero [data-act=off]'), null, '«Пауза»');
-  await click(A, '#bhero [data-act=off]');
-  await until(A, () => localStorage.getItem('sr_jon') === 'false' && !!document.querySelector('#bhero [data-act=on]'), null, 'paused');
-  await until(B, () => !!document.querySelector('#bhero [data-act=on]'), null, 'tab B shows the pause');
-  // a wrong sum: the window stays with the words under the field, nothing is reset and nothing moves; typing takes the words off
-  await click(A, '#jreset'); await dlgOpen(A);
-  const q = () => A.evaluate(() => { const i = document.querySelector('#dlgIn'), e = document.querySelector('#dlgE'); return [!document.querySelector('#dlg').classList.contains('hidden'), e.classList.contains('bad'), i.getAttribute('aria-invalid'), document.activeElement === i, document.querySelector('#dlgOk').getBoundingClientRect().top]; });
-  await A.evaluate(() => Promise.all(document.querySelector('#dlg').getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})))); await quiet(A); const top = (await q())[4];   // the window has come up
-  for (const bad of ['50', '', 'abc', '10000001']) { await A.fill('#dlgIn', bad); await click(A, '#dlgOk'); eq(await q(), [true, true, 'true', true, top], `«${bad}»`); }
-  await A.keyboard.type('7'); eq((await q()).slice(1, 3), [false, null], 'typing takes the words off'); await A.keyboard.press('Enter'); eq((await q())[1], true, 'Enter is checked too');
-  eq((await ls(A, 'sr_journal')).start, 10000, 'nothing is reset');
-  await confirm(A, '5 000');
-  await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).start === 5000, null, 'reset');
-  const j = await ls(A, 'sr_journal');
-  eq([j.balance, j.start, j.open.length, j.closed.length, j.on], [5000, 5000, 0, 0, false], 'the journal after «Сбросить журнал» 5 000');
-  await quiet(B);
-  eq(await B.evaluate(() => [window.__sr.J.start, window.__sr.J.closed.length, window.__sr.J.on]), [5000, 0, false], 'tab B after the reset');
-  await B.reload(); await ready(B);
-  await until(B, () => !!document.querySelector('#bhero [data-act=on]'), null, 'after a reload still paused');
-  eq(await B.evaluate(() => [window.__sr.J.start, window.__sr.J.balance, window.__sr.J.closed.length]), [5000, 5000, 0], 'after a reload');
-  await click(B, '#bhero [data-act=on]');
-  await until(A, () => localStorage.getItem('sr_jon') === 'true' && !!document.querySelector('#bhero [data-act=off]'), null, 'resumed, seen in tab A');
+// «Мой бот» is started by the person only: nothing before «Запустить бота», one bot for a double press, then its trades in every tab; deleting
+// it brings «Бот не запущен» back, and a new one can be started
+scenario('bot-start', async () => {
+  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'mine' }), other = await context(srv, { sr_jmode: 'mine' });
+  const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal'), C = await tab(other, '#journal');
+  const none = p => until(p, () => /Бот не запущен/.test(document.querySelector('#bhero').textContent) && !!document.querySelector('#bhero [data-act=start]'), null, '«Бот не запущен»');
+  for (const p of [A, B, C]) await none(p);
+  eq(await A.evaluate(() => ['#bresetOpt', '#bdelOpt', '#joldOpt'].map(s => document.querySelector(s).classList.contains('hidden')).concat(!!document.querySelector('#bhero [data-act=off]'), !!document.querySelector('#jclosed [data-nil=start]'))), [true, true, true, false, true], 'nothing to reset, delete or pause; the empty journal starts it too');
+  // profiles and the mode are the person's before the bot is there: chosen, sent to nobody
+  await A.evaluate(() => { document.querySelector('#bprof').open = true; document.querySelector('#blist .prof.pick:not(.on)').click(); }); await quiet(A);
+  const pick = (await ls(A, 'sr_bot')).active;
+  await A.waitForTimeout(1500); eq(srv.calls.filter(c => /ub_(create|set)$/.test(c.path)).length, 0, 'nothing starts by itself');
+  await ctx.route(/rpc\/ub_create$/, async (r, q) => { await new Promise(f => setTimeout(f, 1200)); return srv.route(r, q); });
+  await click(A, '#bhero [data-act=start]'); await A.waitForTimeout(200);
+  eq(await A.evaluate(() => [...document.querySelectorAll('[data-act=start], [data-nil=start]')].map(b => b.disabled)), [true, true], 'the buttons are off while the server answers');
+  await A.evaluate(async () => { (await import('/app/bot.js')).startBot?.(); document.querySelector('#bhero [data-act=start]').click(); });
+  for (const p of [A, B]) await until(p, () => /Торгует на сервере 24\/7/.test(document.querySelector('#bhero').textContent) && !!document.querySelector('#jopen [data-close="s-1"]'), null, 'it trades, in both tabs');
+  eq([srv.rpcs('ub_create').length, srv.rpcs('ub_create')[0].body.p_config.active, srv.bots[UID1].bot.enabled, (await ls(A, 'sr_ubot')).id], [1, pick, true, 'b-c1c1'], 'one bot, by the chosen profile, turned on');
+  // another device whose page still says «не запущен»: its press finds the bot instead of making a second one, and doesn't touch it
+  const sets = srv.rpcs('ub_set').length; await click(C, '#bhero [data-act=start]'); await until(C, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'the same bot there');
+  await C.waitForTimeout(900); eq([srv.bots[UID1].bot.enabled, srv.rpcs('ub_set').slice(sets).filter(c => c.body.p_enabled != null).length], [true, 0], 'left as it was');
+  await click(A, '#ubdel'); await confirm(A); for (const p of [A, B]) await none(p); eq(srv.bots[UID1], undefined, 'deleted');
+  await poll(C); await none(C);
+  await click(A, '[data-nil=start]'); await until(A, () => !!document.querySelector('#bhero [data-act=off]'), null, 'a new one, from the empty journal');
+  // created, but not turned on: said, and «Продолжить» in the message turns it on
+  await click(A, '#ubdel'); await confirm(A); await none(A); let fail = true;
+  await ctx.route(/rpc\/ub_set$/, (r, q) => { if (!fail) return srv.route(r, q); fail = false; return json(r, { message: 'сбой' }, 500); });
+  await click(A, '#bhero [data-act=start]'); await until(A, () => /стоит на паузе/.test(document.querySelector('#toasts').textContent) && !!document.querySelector('#bhero [data-act=on]'), null, 'created and paused: said');
+  await A.locator('.toast button', { hasText: 'Продолжить' }).last().click(); for (let i = 0; i < 30 && !srv.bots[UID1].bot.enabled; i++) await A.waitForTimeout(150); eq(srv.bots[UID1].bot.enabled, true, 'turned on'); ctx.errors.length = 0;
 });
 
-// 15.12: «Пауза» undone by a step of another tab: the step read the journal, the button wrote the flag into it, the step saved its
-// copy back. The same gap for a reset; and «Закрыть все» kept only the last close. Tab B is stopped for 2.5 s between reading and
-// saving the journal, tab A presses the button in that gap
-scenario('tabs-step-race', async () => {
-  const J = { balance: 10000, start: 10000, open: ['BTC', 'ETH', 'SOL'].map((s, i) => pos('p-' + (i + 1), s + 'USDT')), closed: [], on: true };
-  const srv = fakeServer(), ctx = await context(srv, { sr_journal: J, sr_jmode: 'mine' });
-  const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal');
-  await until(A, () => !!document.querySelector('#bhero [data-act=off]') && !!window.__sr.J.checked, null, 'the bot runs');
-  await B.waitForTimeout(2000);   // the first steps of both tabs are over
-  const inGap = async (what, press) => {
-    await A.evaluate(() => localStorage.removeItem('ci-gap'));
-    const step = B.evaluate(async () => {
-      const get = Storage.prototype.getItem; let hit = false;
-      Storage.prototype.getItem = function (k) {
-        const v = get.call(this, k);
-        if (k === 'sr_journal' && !hit) { hit = true; Storage.prototype.getItem = get; localStorage.setItem('ci-gap', '1'); for (const t = Date.now(); Date.now() - t < 2500;); }
-        return v;
-      };
-      const bot = await import('/app/bot.js');
-      for (let i = 0; i < 40; i++) { await bot.runBot(); if (hit) break; await new Promise(r => setTimeout(r, 100)); }
-      await new Promise(r => setTimeout(r, 300)); return [hit, Date.now()];
-    });
-    await until(A, () => localStorage.getItem('ci-gap') === '1', null, what + ': tab B is between reading and saving');
-    const at = await A.evaluate(press), [hit, end] = await step;
-    ok(hit && at < end - 500, what + ': pressed inside the gap');
-    await quiet(A);
-  };
-  const on = p => p.evaluate(() => [window.__sr.J.on, !!document.querySelector('#bhero [data-act=off]')]);
-  await inGap('pause', () => { document.querySelector('#bhero [data-act=off]').click(); return Date.now(); });
-  eq([await on(A), await on(B)], [[false, false], [false, false]], '«Пауза» pressed during a step of tab B: both tabs paused');
-  await A.reload(); await ready(A);
-  await until(A, () => !!document.querySelector('#bhero [data-act=on]'), null, 'paused after a reload');
-  await inGap('resume', () => { document.querySelector('#bhero [data-act=on]').click(); return Date.now(); });
-  eq([await on(A), await on(B)], [[true, true], [true, true]], '«Продолжить» pressed during a step of tab B');
-  await click(A, '#bhero [data-act=off]'); await quiet(B);   // no new entries from here: the journal's numbers are known
-  const open = (await ls(A, 'sr_journal')).open.map(p => p.id);
-  ok(open.length > 1, 'several open positions: ' + open.length);
-  await click(A, '#jcloseAll'); await confirm(A);
-  await until(A, () => !document.querySelector('#jopen [data-close]'), null, 'no open rows after «Закрыть все»');
-  const j = await ls(A, 'sr_journal');
-  eq([j.open.length, sorted(j.closed.map(t => t.id))], [0, sorted([...open, ...j.closed.map(t => t.id).filter(x => !open.includes(x))])], '«Закрыть все» closed every position');
-  ok(Math.abs(j.balance - (10000 + j.closed.reduce((a, t) => a + t.pnl, 0))) < 1e-6, `balance = start + P&L (${j.balance})`);
-  await click(A, '#jreset'); await dlgOpen(A); await A.evaluate(() => { document.querySelector('#dlgIn').value = '5000'; });
-  await inGap('reset', () => { document.querySelector('#dlgOk').click(); return Date.now(); });
-  await until(A, () => window.__sr.J.start === 5000, null, 'the reset went through');
-  eq([(await ls(A, 'sr_journal')).start, (await ls(A, 'sr_journal')).closed.length, await B.evaluate(() => window.__sr.J.start)], [5000, 0, 5000], 'a reset during a step of tab B');
+// the journal of the bot that worked in the browser before 4.5: kept, said about once, saved to a file, deleted only after a question.
+// sr_bot of an older version («where: browser») starts nothing
+scenario('old-journal', async () => {
+  const t0 = Date.now() - 5 * 864e5, done = (id, pnl) => ({ id, sym: 'SOLUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fee: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t0, tclose: t0 + 36e5 });
+  const J = { balance: 10070, start: 10000, open: [pos('p-1', 'BTCUSDT')], closed: [done('t-1', 120), done('t-2', -50)], on: true };
+  const srv = fakeServer(), ctx = await context(srv, { ...botSeed(), sr_journal: J, sr_jon: true }); await ctx.addInitScript(() => { const b = JSON.parse(localStorage.getItem('sr_bot')); if (b && !localStorage.getItem('ci-old')) { b.where = 'browser'; localStorage.setItem('sr_bot', JSON.stringify(b)); localStorage.setItem('ci-old', '1'); } });
+  const A = await tab(ctx, '#journal'), B = await tab(ctx, '#journal'), note = p => p.evaluate(() => !!document.querySelector('#bwhy [data-act=old]')), hid = p => p.evaluate(() => document.querySelector('#joldOpt').classList.contains('hidden'));
+  await until(A, () => /Бот не запущен/.test(document.querySelector('#bhero').textContent), null, '«Бот не запущен»');
+  await until(A, () => document.querySelectorAll('#tb tr.row').length > 0, null, 'a scan is over'); await A.waitForTimeout(1500);
+  eq([await ls(A, 'sr_journal'), srv.rpcs('ub_create').length, await A.evaluate(() => document.querySelectorAll('#jopen tr.row, #jclosed tr.row').length)], [J, 0, 0], 'the old journal is as it was; nothing trades');
+  eq([await note(A), await note(B), await hid(A)], [true, true, false], 'the note and the block');
+  const text = (await A.evaluate(() => document.querySelector('#joldT').textContent)).replace(/\s/g, ' '); ok(/2 сделки/.test(text) && /\+\$70\.00/.test(text) && /1 позиция/.test(text), 'what is in it: ' + text);
+  await click(A, '#bwhy [data-act=old]'); await quiet(B);
+  eq([await note(A), await note(B), await A.evaluate(() => [document.querySelector('.bmore').open, document.activeElement.id])], [false, false, [true, 'joldGet']], '«Показать» opens the block; the note is gone in both tabs');
+  await A.evaluate(() => { const c = HTMLAnchorElement.prototype.click, u = URL.createObjectURL; let b; URL.createObjectURL = x => u.call(URL, b = x); HTMLAnchorElement.prototype.click = function () { if (this.download) b.text().then(t => { window.__f = [this.download, t]; }); else c.call(this); }; });
+  await click(A, '#joldGet'); await until(A, () => !!window.__f, null, 'the file'); const [name, csv] = await A.evaluate(() => window.__f), rows = csv.trim().split('\r\n');
+  ok(/browser-journal.*\.csv$/.test(name) && rows.length === 4 && /не закрыта/.test(rows[1]) && !/Invalid|NaN|undefined|1970/.test(csv), 'the open position and two trades: ' + rows.join(' | '));
+  await click(A, '#joldDel'); await dlgOpen(A); ok(/2 сделки и 1 незакрытая/.test((await A.textContent('#dlg')).replace(/\s/g, ' ')), 'the question names what goes'); await click(A, '#dlgNo'); await quiet(A); eq((await ls(A, 'sr_journal')).closed.length, 2, '«Отмена» keeps it');
+  await A.reload(); await ready(A); eq([await note(A), await hid(A)], [false, false], 'after a reload: the block without the note');
+  await A.evaluate(() => { document.querySelector('.bmore').open = true; }); await click(A, '#joldDel'); await confirm(A); await quiet(B);
+  eq([await ls(A, 'sr_journal'), await ls(A, 'sr_jon'), await hid(A), await hid(B)], [null, null, true, true], 'deleted; both tabs know');
 });
 
-// the server bot: create, close by hand, pause, reload, reset, back to the browser and to the server (a paused bot stays paused)
+// my bot's buttons: close by hand, pause, a reload, the reset with its checks; paused by the person stays paused
 scenario('bot-server-buttons', async () => {
-  const srv = fakeServer(), ctx = await context(srv, { sr_journal: { balance: 10000, start: 10000, open: [], closed: [], on: true }, sr_jmode: 'mine' });
+  const srv = botServer({ balance: 10120, start: 10000, open: [pos('s-1', 'ETHUSDT', 'SHORT')], closed: [], on: true }), ctx = await context(srv, { sr_jmode: 'mine' });
   const A = await tab(ctx, '#journal');
-  await click(A, '#bwhere [data-w=server]');
-  await until(A, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'the server bot\'s position in the journal');
-  eq(srv.rpcs('ub_create').length, 1, 'ub_create calls');
-  eq([(await ls(A, 'sr_ubot'))?.id, (await ls(A, 'sr_bot')).where], ['b-c1c1', 'server'], 'sr_ubot, sr_bot.where');
+  await until(A, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'the bot\'s position in the journal');
   // a poll answered before the press reaches the page after it (its answer is held for 2.5 s): it must not bring «Закрыть» back
-  await A.waitForTimeout(2000);   // the poll after the bot's creation has come
+  await A.waitForTimeout(2000);
   await A.evaluate(async () => { const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (/ub_get/.test(String(u?.url || u))) { window.fetch = f; window.__held = 1; await new Promise(k => setTimeout(k, 2500)); window.__held = 2; } return r; };
     (await import('/app/bot.js')).fetchServerBot(); });
   await until(A, () => window.__held === 1, null, 'a poll on its way');
@@ -352,19 +338,21 @@ scenario('bot-server-buttons', async () => {
   eq(srv.rpcs('ub_close').map(c => c.body.p_pos), ['s-1'], 'ub_close');
   await click(A, '#bhero [data-act=off]');
   for (let i = 0; i < 30 && srv.bots[UID1].bot.enabled; i++) await A.waitForTimeout(150);
-  eq(srv.bots[UID1].bot.enabled, false, 'the server bot paused');
+  eq(srv.bots[UID1].bot.enabled, false, 'paused on the server');
   await A.reload(); await ready(A);
   await until(A, () => !!document.querySelector('#bhero [data-act=on]'), null, 'after a reload: paused');
-  await click(A, '#jreset'); await confirm(A, '20000');
-  for (let i = 0; i < 30 && srv.bots[UID1].bot.start_balance !== 20000; i++) await A.waitForTimeout(150);
-  eq([srv.rpcs('ub_reset').map(c => c.body.p_start), srv.bots[UID1].open.length], [[20000], 0], 'ub_reset');
-  await click(A, '#bwhere [data-w=browser]');
-  await until(A, () => JSON.parse(localStorage.getItem('sr_bot')).where === 'browser', null, '«В браузере»');
-  eq([(await ls(A, 'sr_bot')).srvPaused, srv.bots[UID1].bot.enabled], [false, false], 'srvPaused (paused by the person), the bot');
-  await click(A, '#bwhere [data-w=server]');
-  await until(A, () => JSON.parse(localStorage.getItem('sr_bot')).where === 'server', null, 'back on the server');
-  await A.waitForTimeout(900);   // syncServerBot's 400 ms
-  eq([srv.rpcs('ub_create').length, srv.bots[UID1].bot.enabled], [1, false], 'no second bot; paused by the person stays paused');
+  // a wrong sum: the window stays with the words under the field, nothing is reset and nothing moves; typing takes the words off
+  await click(A, '#jreset'); await dlgOpen(A);
+  const q = () => A.evaluate(() => { const i = document.querySelector('#dlgIn'), e = document.querySelector('#dlgE'); return [!document.querySelector('#dlg').classList.contains('hidden'), e.classList.contains('bad'), i.getAttribute('aria-invalid'), document.activeElement === i, document.querySelector('#dlgOk').getBoundingClientRect().top]; });
+  await A.evaluate(() => Promise.all(document.querySelector('#dlg').getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})))); await quiet(A); const top = (await q())[4];   // the window has come up
+  for (const bad of ['50', '', 'abc', '10000001']) { await A.fill('#dlgIn', bad); await click(A, '#dlgOk'); eq(await q(), [true, true, 'true', true, top], `«${bad}»`); }
+  await A.keyboard.type('7'); eq((await q()).slice(1, 3), [false, null], 'typing takes the words off'); await A.keyboard.press('Enter'); eq((await q())[1], true, 'Enter is checked too');
+  eq(srv.rpcs('ub_reset').length, 0, 'nothing is reset');
+  await confirm(A, '20 000');
+  await until(A, () => /20\s000/.test(document.querySelector('.hbal .hv')?.textContent || '') && !document.querySelector('#jopen [data-close]'), null, 'the journal from $20 000');
+  eq([srv.rpcs('ub_reset').map(c => c.body.p_start), srv.bots[UID1].open.length, srv.bots[UID1].bot.enabled], [[20000], 0, false], 'ub_reset; still paused');
+  await A.waitForTimeout(900); await A.reload(); await ready(A); await until(A, () => !!document.querySelector('#bhero [data-act=on]'), null, 'paused after everything');
+  await click(A, '#bhero [data-act=on]'); for (let i = 0; i < 30 && !srv.bots[UID1].bot.enabled; i++) await A.waitForTimeout(150); eq(srv.bots[UID1].bot.enabled, true, 'resumed');
 });
 
 // sign-in / sign-out (app/account.js syncEarly / syncStart / syncPlan): an empty device takes the profile; signed out the device
@@ -1116,42 +1104,23 @@ scenario('sign-in-other', async () => {
   eq(sent.filter(c => c.body?.p_key === 'sr_favs').length, 0, 'favourites sent to the second profile');
 });
 
-// «В браузере» and at once «На сервере 24/7» (audit 19.12, R-3): the second press waits its turn, the state is one of the two whole
-scenario('bot-where-fast', async () => {
-  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'mine' });
-  const A = await tab(ctx, '#journal');
-  await click(A, '#bwhere [data-w=server]');
-  await until(A, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'on the server');
-  await A.waitForTimeout(900);
-  let slow = true;
-  await ctx.route(/rpc\/ub_set$/, async (r, q) => { if (slow) await new Promise(f => setTimeout(f, 1500)); return srv.route(r, q); });
-  await click(A, '#bwhere [data-w=browser]');
-  await A.waitForTimeout(300);
-  eq(await A.evaluate(() => [...document.querySelectorAll('#bwhere .tab')].map(b => b.disabled)), [true, true], 'the switch is off while the server answers');
-  await click(A, '#bwhere [data-w=server]');
-  await A.waitForTimeout(3500);
-  eq([(await ls(A, 'sr_bot')).where, (await ls(A, 'sr_bot')).srvPaused, srv.bots[UID1].bot.enabled], ['browser', true, false], 'in the browser, the server bot paused');
-  slow = false;
-  await click(A, '#bwhere [data-w=server]');
-  await A.waitForTimeout(1500);
-  eq([(await ls(A, 'sr_bot')).where, srv.bots[UID1].bot.enabled], ['server', true], 'back: the server bot runs again');
-});
-
-// what failed to load is said, not replaced by other data (audit 19.12, U-10): the server bot's state, the shared bot's runs
+// what failed to load is said, not replaced by other data (audit 19.12, U-10): the bot's state, whether there is a bot at all, the shared bot's runs
 scenario('bot-load-errors', async () => {
-  const srv = fakeServer(), ctx = await context(srv, { sr_jmode: 'mine' });
-  const A = await tab(ctx, '#journal');
-  await click(A, '#bwhere [data-w=server]');
-  await until(A, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'on the server');
+  const srv = botServer({ balance: 10000, start: 10000, open: [pos('s-1', 'ETHUSDT', 'SHORT')], closed: [], on: true }), ctx = await context(srv, { sr_jmode: 'mine' });
+  const A = await tab(ctx, '#journal'), said = p => until(p, () => /Сервер не ответил/.test(document.querySelector('#bhero').textContent), null, '«Сервер не ответил»'), btn = p => p.evaluate(() => !!document.querySelector('#bhero [data-act=on], #bhero [data-act=start], [data-nil=start]'));
+  await until(A, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'the bot\'s position');
   let down = true;
   await ctx.route(/rpc\/ub_get$/, (r, q) => down ? json(r, { message: 'сбой' }, 500) : srv.route(r, q));
   await ctx.route(/rest\/v1\/bot_runs/, r => json(r, { message: 'сбой' }, 500));
   await A.reload(); await ready(A);
-  await until(A, () => /Сервер не ответил/.test(document.querySelector('#bhero').textContent), null, '«Сервер не ответил»');
-  ok(!await A.evaluate(() => !!document.querySelector('#bhero [data-act=on], #bhero [data-act=server]')), 'no buttons of the browser bot');
+  await said(A); eq(await btn(A), false, 'nothing to press');
   await click(A, '.jm[data-m=shared]');
   await until(A, () => /нет данных/.test(document.querySelector('#srv summary')?.textContent || ''), null, '«нет данных о проверках»');
   down = false; ctx.errors.length = 0;
+  // a new device, and the server doesn't say whether there is a bot: «Запустить» isn't offered until it does
+  const ctx2 = await context(srv, { sr_jmode: 'mine' }); let deaf = true; await ctx2.route(/rpc\/ub_mine$/, (r, q) => deaf ? json(r, { message: 'сбой' }, 500) : srv.route(r, q));
+  const B = await tab(ctx2, '#journal'); await said(B); eq(await btn(B), false, 'a new device: nothing to press'); deaf = false; await poll(B);
+  await until(B, () => !!document.querySelector('#jopen [data-close="s-1"]'), null, 'the next poll finds the bot'); ctx2.errors.length = 0;
 });
 
 // signed out: no request to Binance
@@ -1511,8 +1480,8 @@ scenario('backtest-check', async () => {
 // show (its own flat / impulse border) and a value it has no option for stay as they were
 const PROF = (set = {}, x = {}) => ({ id: 'p1', name: 'Первый', coins: { mode: 'top', top: 50 }, ...x, set: { method: 'log', N: 210, k: 3, tf: '1h', minScore: 60, strategy: 'revert', rr: 2, risk: 0.01, lev: 3, minWidth: 0, maxHL: 0, longOnly: false, coinErMax: 0,
   regimeOnly: 'any', timeStop: 48, maxOpen: 3, erMax: 0.2, regimeSrc: 'btc', ...set } });
-const botSeed = (where = 'browser', ...p) => ({ sr_jmode: 'mine', sr_bprof: true, sr_journal: { balance: 10000, start: 10000, open: [], closed: [], on: false }, sr_jon: false,
-  sr_bot: { v: 1, where, mode: 'single', active: 'p1', flat: 'p1', impulse: 'p1', erMax: 0.15, profiles: p.length ? p : [PROF()] }, ...(where === 'server' ? { sr_ubot: { id: 'b-c1c1' } } : {}) });
+const botSeed = (bot = false, ...p) => ({ sr_jmode: 'mine', sr_bprof: true,
+  sr_bot: { v: 1, where: 'server', mode: 'single', active: 'p1', flat: 'p1', impulse: 'p1', erMax: 0.15, profiles: p.length ? p : [PROF()] }, ...(bot ? { sr_ubot: { id: 'b-c1c1' } } : {}) });
 const serverBot = (srv, x = {}) => { srv.bots[UID1] = { bot: { id: 'b-c1c1', name: 'Мой бот', config: {}, enabled: true, balance: 10000, start_balance: 10000, active_profile: null, regime: null, checked_at: new Date().toISOString(), last_error: null, alerts: null, tg_chat: 1, user_id: UID1, ...x }, open: [], closed: [] }; };
 const drawer = (p, id, open = true) => until(p, ([id, open]) => document.querySelector(id).classList.contains('hidden') !== open, [id, open], id + (open ? ' opened' : ' closed'));
 const setF = (p, id, v) => p.evaluate(([id, v]) => {
@@ -1524,7 +1493,7 @@ const setF = (p, id, v) => p.evaluate(([id, v]) => {
 const formNow = p => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#bform :is(input, select)')].map(x => [x.id, x.type === 'checkbox' ? x.checked : x.value])));
 scenario('bot-form-fields', async () => {
   const srv = fakeServer(); serverBot(srv);
-  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal');
+  const ctx = await context(srv, botSeed(true)), A = await tab(ctx, '#journal');
   const EDIT = [['pfName', 'Новое имя', p => p.name, 'Новое имя'], ['pfCoins', '100', p => p.coins.top, 100], ['pfTf', '4h', p => p.set.tf, '4h'], ['pfMethod', 'ewma', p => p.set.method, 'ewma'], ['pfN', '120', p => p.set.N, 120], ['pfK', '2.5', p => p.set.k, 2.5],
     ['pfStrat', 'breakout', p => p.set.strategy, 'breakout'], ['pfMin', '70', p => p.set.minScore, 70], ['pfReg', 'flat', p => p.set.regimeOnly, 'flat'], ['pfCoinER', '0.3', p => p.set.coinErMax, 0.3], ['pfW', '5', p => p.set.minWidth, 5], ['pfHL', '40', p => p.set.maxHL, 40],
     ['pfSide', 'short', p => p.set.shortOnly, true], ['pfRR', '0', p => p.set.rr, 0], ['pfRisk', '0.5', p => p.set.risk, 0.005], ['pfLev', '5', p => p.set.lev, 5], ['pfSlots', '7', p => p.set.maxOpen, 7], ['pfTS', '96', p => p.set.timeStop, 96], ['pfComp', false, p => !p.set.fixedRisk, false]];
@@ -1554,7 +1523,7 @@ scenario('bot-form-fields', async () => {
 });
 scenario('bot-form-leave', async () => {
   const own = PROF({ minWidth: 12, risk: 0.015, rr: 2.5, timeStop: 30 }, { id: 'p2', name: 'Из бэктеста', coins: { mode: 'top', top: 75 } });
-  const ctx = await context(fakeServer(), botSeed('browser', PROF(), own)), A = await tab(ctx, '#journal'), prof = i => ls(A, 'sr_bot').then(b => b.profiles[i]), dlg = () => A.evaluate(() => !document.querySelector('#dlg').classList.contains('hidden'));
+  const ctx = await context(fakeServer(), botSeed(false, PROF(), own)), A = await tab(ctx, '#journal'), prof = i => ls(A, 'sr_bot').then(b => b.profiles[i]), dlg = () => A.evaluate(() => !document.querySelector('#dlg').classList.contains('hidden'));
   // values the form has no option for are shown and kept
   await click(A, '#blist [data-pe=p2]'); await drawer(A, '#bform');
   eq(await A.evaluate(() => ['pfCoins', 'pfW', 'pfRisk', 'pfRR', 'pfTS'].map(i => document.querySelector('#' + i).selectedOptions[0].textContent)), ['Топ-75', '≥ 12%', '1.5%', '1 : 2.5', '30 свечей'], 'values without an option');
@@ -1594,7 +1563,7 @@ scenario('bot-form-leave', async () => {
 // backtest doesn't have is named in the message
 scenario('backtest-from-profile', async () => {
   const odd = PROF({ minWidth: 4, risk: 0.0125, rr: 2.5, timeStop: 30, maxHL: 30, coinErMax: 0.25, lev: 4, regimeOnly: 'flat' }, { id: 'p2', name: 'Свои числа', coins: { mode: 'top', top: 150 } });
-  const ctx = await context(fakeServer(), botSeed('browser', PROF({}, { coins: { mode: 'top', top: 150 } }), odd, PROF({ tf: '1d' }, { id: 'p3', name: 'Дневной' }))), A = await tab(ctx, '#journal');
+  const ctx = await context(fakeServer(), botSeed(false, PROF({}, { coins: { mode: 'top', top: 150 } }), odd, PROF({ tf: '1d' }, { id: 'p3', name: 'Дневной' }))), A = await tab(ctx, '#journal');
   const F = ['btTop', 'btW', 'btRisk', 'btRR', 'btTS', 'btHL', 'btCoinER', 'btLev', 'btER'];
   const form = () => A.evaluate(F => F.map(i => document.querySelector('#' + i).selectedOptions[0]?.textContent.replace(/ \(.*/, '') ?? null), F), tops = () => A.evaluate(() => [...document.querySelector('#btTop').options].map(o => o.value).join());
   const there = () => until(A, () => !document.querySelector('#backtest').classList.contains('hidden'), null, 'the backtest'), back = async () => { await A.evaluate(() => { location.hash = '#journal'; }); await until(A, () => !document.querySelector('#journal').classList.contains('hidden'), null, 'the journal'); await quiet(A); };
@@ -1620,7 +1589,7 @@ scenario('backtest-from-profile', async () => {
 // cancelled, kept over F5, sent to the server, in a link; an old profile stays as it was
 scenario('own-values', async () => {
   const srv = fakeServer(); serverBot(srv);
-  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal'), prof = () => ls(A, 'sr_bot').then(b => b.profiles[0]);
+  const ctx = await context(srv, botSeed(true)), A = await tab(ctx, '#journal'), prof = () => ls(A, 'sr_bot').then(b => b.profiles[0]);
   const val = id => A.evaluate(id => document.querySelector('#' + id).value, id), text = id => A.evaluate(id => document.querySelector('#' + id).selectedOptions[0].textContent, id);
   const btns = () => A.evaluate(() => [...document.querySelectorAll('[data-for=pfRR] button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')));
   const own = async (id, typed) => { if (id === 'pfRR') await click(A, '[data-for=pfRR] [data-ask]'); else await setF(A, id, 'own'); await dlgOpen(A); await A.fill('#dlgIn', typed); await click(A, '#dlgOk'); await quiet(A); };
@@ -1667,7 +1636,7 @@ scenario('own-values', async () => {
 // 4.2: a stop of one's own in both forms, the two limits never cross, the link of v 4, the usual stop leaves no trace; 5m and 1d in the backtest
 scenario('own-stop', async () => {
   const srv = fakeServer(); serverBot(srv);
-  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal'), prof = () => ls(A, 'sr_bot').then(b => b.profiles[0]);
+  const ctx = await context(srv, botSeed(true)), A = await tab(ctx, '#journal'), prof = () => ls(A, 'sr_bot').then(b => b.profiles[0]);
   const st = p => A.evaluate(p => ['SL', 'SLmin', 'SLmax'].map(i => document.querySelector('#' + p + i).value), p), sl = s => [s.slAtr, s.slMin, s.slMax].map(x => x ?? null);
   const own = async (id, typed) => { await setF(A, id, 'own'); await dlgOpen(A); await A.fill('#dlgIn', typed); await click(A, '#dlgOk'); await quiet(A); };
   const edit = async () => { await click(A, '#blist [data-pe=p1]'); await drawer(A, '#bform'); }, keep = async () => { await click(A, '#pfSave'); await drawer(A, '#bform', false); };
@@ -1701,7 +1670,7 @@ scenario('bot-form-phone', async () => {
 // Telegram: each control sends only its part, a failed save goes back and offers to repeat, off and on again, a poll leaves the window alone
 scenario('bot-telegram', async () => {
   const srv = fakeServer(); serverBot(srv);
-  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal'), bot = () => srv.bots[UID1].bot;
+  const ctx = await context(srv, botSeed(true)), A = await tab(ctx, '#journal'), bot = () => srv.bots[UID1].bot;
   const T = q => '#tgBody ' + q, sent = async (n, what) => { for (let i = 0; i < 40 && srv.rpcs('ub_alerts').length < n; i++) await A.waitForTimeout(100); eq(srv.rpcs('ub_alerts').length, n, what + ': requests'); await quiet(A); return srv.rpcs('ub_alerts').at(-1).body.p_alerts; };
   const part = a => { const x = JSON.parse(JSON.stringify(a)); delete x.quiet?.tz; delete x.quiet?.zone; if (x.quiet && !Object.keys(x.quiet).length) delete x.quiet; return x; };
   await click(A, '#btg [data-tg=set]'); await drawer(A, '#tgDlg'); let n = 0;
@@ -1726,14 +1695,14 @@ scenario('bot-telegram', async () => {
   await click(A, T('[data-tg=off]')); await until(A, () => !!document.querySelector('#tgBody [data-tg=on]'), null, 'off'); eq([bot().tg_chat, await A.evaluate(() => [document.querySelectorAll('#tgBody .drws').length, document.activeElement.dataset.tg])], [null, [0, 'on']], 'off: nothing to set, the focus on «Включить»');
   await click(A, T('[data-tg=on]')); await until(A, () => !!document.querySelector('#tgBody [data-al=on]'), null, 'on again'); eq((await shown())[0], ['50', 'touch', 'long'], 'the settings are the same');
   await A.keyboard.press('Escape'); await drawer(A, '#tgDlg', false); eq(await A.evaluate(() => document.activeElement.dataset.tg), 'set', 'the focus back on «Настроить»');
-  // the bot moved to the browser in another tab: the window closes
-  await click(A, '#btg [data-tg=set]'); await drawer(A, '#tgDlg'); const B = await tab(ctx, '#journal'); await click(B, '#bwhere [data-w=browser]'); await drawer(A, '#tgDlg', false);
+  // the bot deleted in another tab: the window closes
+  await click(A, '#btg [data-tg=set]'); await drawer(A, '#tgDlg'); const B = await tab(ctx, '#journal'); await click(B, '#ubdel'); await confirm(B); await drawer(A, '#tgDlg', false);
 });
 
 // the drawers and what lies around them: Ctrl+K, messages, the keys after a press on an empty place; two failed saves in a row (check of wave 8, 21.12)
 scenario('bot-drawers', async () => {
   const srv = fakeServer(); serverBot(srv);
-  const ctx = await context(srv, botSeed('server')), A = await tab(ctx, '#journal'), bot = () => srv.bots[UID1].bot;
+  const ctx = await context(srv, botSeed(true)), A = await tab(ctx, '#journal'), bot = () => srv.bots[UID1].bot;
   const cmd = async q => { await A.keyboard.press('Control+KeyK'); await A.keyboard.type(q); await A.waitForTimeout(150); await A.keyboard.press('Enter'); };
   const shut = q => A.evaluate(q => document.querySelector(q).classList.contains('hidden'), q), val = q => A.evaluate(q => document.querySelector(q).value, q);
   // a setting from Ctrl+K over unsaved edits asks first (they were dropped without a word)
@@ -1874,7 +1843,7 @@ scenario('trade-card-load', async () => {
   mode = ''; await A.click('#tcvRetry'); await until(A, () => !document.querySelector('#tcvW').matches('.err,.first'), null, 'came'); eq(await st(), [false, '', false], 'the chart');
   await A.keyboard.press('Escape'); await A.click('.jm[data-m=mine]'); await A.waitForSelector('#jclosed .nil');
   await A.click('[data-nil=prof]'); await A.waitForTimeout(300); ok(await A.evaluate(() => document.querySelector('#bprof').open), '«Выбрать профиль» opens the profiles');
-  await A.click('#bhero [data-act=off]'); await until(A, () => /паузе/.test(document.querySelector('#jclosed .nil').textContent) && !document.querySelector('[data-nil=server]'), null, 'paused: said, no server button');
+  await A.click('[data-nil=start]'); await A.click('#bhero [data-act=off]'); await until(A, () => /паузе/.test(document.querySelector('#jclosed .nil').textContent) && !document.querySelector('[data-nil=start]'), null, 'paused: said, no start button');
 });
 
 // an open position lives in its card (owner 24.12): the price stream moves the result, the bar and the time, without a stream the bot's own
@@ -1882,7 +1851,7 @@ scenario('trade-card-load', async () => {
 // the open result; the full screen draws the position and keeps its own timeframe (1m — the card has none) until the card's is changed
 scenario('live-trade', async () => {
   const p = pos('p-1', 'BTCUSDT'), e = p.entry; Object.assign(p, { tp: e * 1.02, sl: e * 0.99, risk: 1, tfms: 144e5, snap: null });
-  const ctx = await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [p], closed: [], on: false } });
+  const srv = botServer({ balance: 10000, start: 10000, open: [p], closed: [], on: false }), ctx = await context(srv, { sr_jmode: 'mine' });
   await ctx.addInitScript(() => {
     window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 1; (window.__ws ||= []).push(this); } send() {} close() { this.readyState = 3; this.onclose?.(); } };
     window.__px = c => { for (const w of window.__ws) if (w.readyState === 1 && /@kline_4h$/.test(w.url)) w.onmessage?.({ data: JSON.stringify({ stream: 'btcusdt@kline_4h', data: { k: { t: Math.floor(Date.now() / 144e5) * 144e5, o: c, h: c, l: c, c, v: 1, x: false } } }) }); };
@@ -1900,16 +1869,16 @@ scenario('live-trade', async () => {
   }
   await until(A, () => /вживую/.test(document.querySelector('#modal [data-v=st]').textContent), null, 'live: said');
   await A.evaluate(c => window.__px(c), e * 1.021); await until(A, () => /тейк задет/.test(document.querySelector('#modal [data-v=st]').textContent), null, 'at the take: the bot is awaited');
-  await A.evaluate(() => { const { J, M } = window.__sr, x = J.open.pop(); J.closed.unshift(M.closeTrade(x, x.tp, 'тейк', Date.now())); });
+  const done = await A.evaluate(x => window.__sr.M.closeTrade(x, x.tp, 'тейк', Date.now()), p); Object.assign(srv.bots[UID1], { open: [], closed: [done] }); await poll(A);
   await until(A, () => /— сделка/.test(document.querySelector('#mtitle').textContent) && /тейк/.test(document.querySelector('#maside').textContent), null, 'closed under the open card'); await A.waitForTimeout(900);
-  eq(await v('net'), await A.evaluate(() => { const x = window.__sr.J.closed[0].pnl; return '+$' + x.toFixed(2); }), 'the recorded result');
+  eq(await v('net'), '+$' + done.pnl.toFixed(2), 'the recorded result');
   ok(await A.evaluate(() => !document.querySelector('#tcvW').matches('.err,.first')), 'the chart stays'); eq(await socks(), 0, 'its stream ended');
   await A.keyboard.press('Escape');
 });
 // one position in every place it is shown: the same price, and a way from each to the others
 scenario('trade-links', async () => {
   const p = pos('p-1', 'BTCUSDT'), e = p.entry; Object.assign(p, { tp: e * 1.02, sl: e * 0.99, risk: 1, tfms: 144e5, snap: null });
-  const ctx = await context(fakeServer(), { sr_chart: 'BTCUSDT', sr_jmode: 'shared', sr_journal: { balance: 10000, start: 10000, open: [p], closed: [], on: false } });
+  const ctx = await context(botServer({ balance: 10000, start: 10000, open: [p], closed: [], on: false }), { sr_chart: 'BTCUSDT', sr_jmode: 'shared' });
   await ctx.addInitScript(() => {
     window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 1; (window.__ws ||= []).push(this); } send() {} close() { this.readyState = 3; this.onclose?.(); } };
     window.__px = c => { for (const w of window.__ws) if (w.readyState === 1 && /btcusdt@miniTicker/.test(w.url)) w.onmessage?.({ data: JSON.stringify({ data: { s: 'BTCUSDT', c: String(c) } }) }); };
@@ -1921,7 +1890,8 @@ scenario('trade-links', async () => {
   await A.click('#csig [data-postrade]'); await until(A, () => /открытая/.test(document.querySelector('#mtitle').textContent), null, 'the position opens its card, not the shared journal\'s');
   eq(await A.textContent('#modal [data-v=net]'), at(e * 1.01), 'the same result'); ok(/до тейка/.test(await A.textContent('.tpath-l')), 'the way left');
   await A.click('#tcBig'); await until(A, () => document.querySelector('#market').classList.contains('bx') && document.querySelector('#modal').classList.contains('hidden'), null, 'the big chart');
-  eq((await ls(A, 'sr_bpanes'))[0].sym, 'BTCUSDT', 'its coin'); await A.waitForTimeout(500);
+  // the class comes at once, the panes are saved when the live charts' module has loaded
+  await until(A, () => !!JSON.parse(localStorage.getItem('sr_bpanes'))?.[0], null, 'the panes are saved'); eq((await ls(A, 'sr_bpanes'))[0].sym, 'BTCUSDT', 'its coin'); await A.waitForTimeout(500);
   await A.evaluate(id => window.__sr.kit.openPos({ p: { id }, who: 'мой' }), p.id); await until(A, () => !document.querySelector('#modal').classList.contains('hidden'), null, 'the card over the chart');
   await A.keyboard.press('Escape'); eq(await A.evaluate(() => [document.querySelector('#modal').classList.contains('hidden'), document.querySelector('#market').classList.contains('bx')]), [true, true], 'Escape closes the card alone');
   await A.evaluate(() => { document.querySelector('#bCollapse').click(); }); await A.waitForTimeout(300); await A.evaluate(() => { location.hash = '#journal'; document.querySelector('.jm[data-m=mine]').click(); });
@@ -1930,7 +1900,7 @@ scenario('trade-links', async () => {
 });
 // an empty journal names the coins nearest to a signal, and each opens its card
 scenario('journal-nearest', async () => {
-  const A = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [], closed: [], on: false } }));
+  const A = await tab(await context(botServer({ balance: 10000, start: 10000, open: [], closed: [], on: false }), { sr_jmode: 'mine' }));
   await A.waitForSelector('#tb tr.row[data-sym]'); await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jclosedP [data-near]');
   const L = await A.evaluate(() => [...document.querySelectorAll('#jclosedP [data-near]')].map(b => b.dataset.near)); ok(L.length > 0 && L.length <= 3, 'up to three: ' + L);
   await A.click('#jclosedP [data-near]'); await until(A, s => location.hash.includes(s.replace('USDT', '')) && !document.querySelector('#market').classList.contains('hidden'), L[0], 'its card');
@@ -1946,7 +1916,7 @@ scenario('radar-signal', async () => {
 });
 scenario('trade-replay', async () => {
   const p0 = PRICE('BTCUSDT'), t0 = Date.now() - 5 * 864e5, x = { id: 't1', sym: 'BTCUSDT', side: 'SHORT', entry: p0, exit: p0 * 0.98, sl: p0 * 1.02, tp: p0 * 0.98, qty: 1, risk: 10, fee: 0.1, fin: 0, gross: 12.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, tclose: t0 + 864e5, snap: null };
-  const A = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10012, start: 10000, open: [], closed: [x], on: false } }));
+  const A = await tab(await context(botServer({ balance: 10012, start: 10000, open: [], closed: [x], on: false }), { sr_jmode: 'mine' }));
   await A.evaluate(() => { location.hash = '#journal'; }); await A.waitForSelector('#jclosed tr.row'); ok(/1 из 1/.test(await A.textContent('.statrow')), 'one trade: no percentage');
   await A.click('#jclosed tr.row'); await until(A, () => !document.querySelector('#tcvW').matches('.err,.first'), null, 'the chart');
   const net = () => A.textContent('#modal [data-v=net]'), on = () => A.getAttribute('#tcPlay', 'aria-pressed'); eq(await net(), '+$12.00', 'the recorded result');
@@ -2052,7 +2022,7 @@ scenario('hint-glide', async () => {
 // the point holds at a close (owner 25.12): near it the point lies closer than the pointer, it never goes back while the pointer goes on,
 // and between far closes it is under the pointer
 scenario('eq-magnet', async () => {
-  const day = 864e5, t = Date.now(), ctx = await context(fakeServer(), { sr_jmode: 'mine', sr_jon: false, sr_journal: { balance: 10070, start: 10000, on: false, open: [], closed: [[30, 100], [18, -50], [6, 20]].map(([d, pnl], i) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t - d * day - day, tclose: t - d * day })) } }), A = await tab(ctx, '#journal');
+  const day = 864e5, t = Date.now(), ctx = await context(botServer({ balance: 10070, start: 10000, on: false, open: [], closed: [[30, 100], [18, -50], [6, 20]].map(([d, pnl], i) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t - d * day - day, tclose: t - d * day })) }), { sr_jmode: 'mine' }), A = await tab(ctx, '#journal');
   await A.waitForSelector('#jcards .hchart'); await quiet(A);
   const r = await A.evaluate(async () => {
     const e = document.querySelector('#jcards .hchart'), R = e.getBoundingClientRect(), W = R.width, c = W * 13 / 31, out = [];   // the second close: 13 days of 31
@@ -2063,7 +2033,7 @@ scenario('eq-magnet', async () => {
 
 // «Пока вас не было»: after a long absence one line with both bots; the cross closes it, and a reload doesn't bring it back
 scenario('away-line', async () => {
-  const ctx = await context(fakeServer(), { sr_seen: Date.now() - 14 * 36e5 }), A = await tab(ctx), seen = () => A.evaluate(() => document.querySelector('#away').getClientRects().length > 0);
+  const ctx = await context(botServer({ balance: 10000, start: 10000, open: [], closed: [], on: true }), { sr_seen: Date.now() - 14 * 36e5 }), A = await tab(ctx), seen = () => A.evaluate(() => document.querySelector('#away').getClientRects().length > 0);
   await until(A, () => /Пока вас не было.*Общий бот.*Мой бот/.test(document.querySelector('#away').textContent), null, 'both bots are named'); ok(await seen(), 'the line is shown');
   await A.click('#away .away-x'); eq(await seen(), false, 'the cross closes it');
   await A.reload(); await quiet(A); await A.waitForTimeout(800); eq(await seen(), false, 'a reload does not bring it back');
@@ -2099,7 +2069,7 @@ scenario('help-search-offline', async () => {
 
 // one Esc closes one window — also when the keyboard is on the page (after a press on an empty place)
 scenario('one-esc-one-window', async () => {
-  const ctx = await context(fakeServer(), { ...botSeed('browser'), sr_jmode: 'shared' }), t0 = Date.now() - 864e5;
+  const ctx = await context(fakeServer(), { ...botSeed(false), sr_jmode: 'shared' }), t0 = Date.now() - 864e5;
   await ctx.route(/rest\/v1\/trades/, r => json(r, [{ id: 't1', sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl: 12, r: 1.2, reason: 'тейк', time: t0, topen: t0, tclose: t0 + 36e5 }]));
   const A = await tab(ctx, '#journal'), hid = s => A.evaluate(s => document.querySelector(s).classList.contains('hidden'), s);
   const profile = async () => { await A.evaluate(() => document.querySelector('#acct').click()); await drawer(A, '#profDlg'); await A.click('#profileDataT'); eq(await A.evaluate(() => document.activeElement.tagName), 'BODY', 'the keyboard is on the page'); await A.keyboard.press('Escape'); await drawer(A, '#profDlg', false); await quiet(A); };
@@ -2179,7 +2149,7 @@ scenario('market-handy', async () => {
 });
 // 4.3.1: whose coins (the bot's, the favourites) and what is with them (a signal, a squeeze) are two choices and work together
 scenario('filter-pair', async () => {
-  const list = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'], srv = fakeServer(), seed = { ...botSeed('browser', PROF({}, { coins: { mode: 'list', list } })), sr_tfilt: { '#fl': 'bot' } };
+  const list = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'], srv = fakeServer(), seed = { ...botSeed(false, PROF({}, { coins: { mode: 'list', list } })), sr_tfilt: { '#fl': 'bot' } };
   const P = await tab(await context(srv, seed, UID1, true)), R = () => P.evaluate(async () => (await import('/app/market.js')).rows.map(r => [r.sym, !!(r.rev || r.wasRev)])), shown = p => p.evaluate(() => [...document.querySelectorAll('#tb tr.row')].map(r => r.dataset.sym).sort());
   const sel = p => p.evaluate(() => ['#fset', '#fl'].map(x => document.querySelector(x).value)), on = p => p.evaluate(() => [...document.querySelectorAll('#mkQs [data-q][aria-pressed=true]')].map(b => b.dataset.q));
   await until(P, () => document.querySelectorAll('#tb tr.row').length > 0, null, 'the table'); eq(await sel(P), ['bot', ''], 'the choice kept by 4.3 is carried over'); const bot = await shown(P); ok(bot.length > 1 && bot.every(x => list.includes(x)), 'the bot\'s coins: ' + bot);
@@ -2202,7 +2172,7 @@ scenario('filter-pair', async () => {
 // a failure stays; with the list open nothing covers it
 scenario('notify', async () => {
   const srv = fakeServer(), px = PRICE('BTCUSDT'); serverBot(srv); let hot = false;
-  const ctx = await context(srv, { ...botSeed('server'), sr_settings: { method: 'log', N: 210, k: 3, tf: '4h', candles: 540, top: 150, minScore: 10, v: 4 }, sr_lv: { BTCUSDT: [px * 1.05] } });
+  const ctx = await context(srv, { ...botSeed(true), sr_settings: { method: 'log', N: 210, k: 3, tf: '4h', candles: 540, top: 150, minScore: 10, v: 4 }, sr_lv: { BTCUSDT: [px * 1.05] } });
   // a new signal on two coins (a candle below the channel, the next closed back inside: confirmed once its volume is high) and BTC over the own level
   await ctx.route(/\/api\/v3\/klines/, r => {
     const q = new URL(r.request().url()).searchParams, sym = q.get('symbol'), K = klines(q), n = K.length, set = (i, o, h, l, c, v) => { K[i] = [K[i][0], o, h, l, c, v, K[i][6], c * v, 100, v / 2, c * v / 2, 0].map((x, j) => [0, 6, 8].includes(j) ? x : String(x)); };
@@ -2280,13 +2250,13 @@ scenario('phone-sheets', async () => {
   await A.tap('#radCoin [data-rtab]'); await drawer(A, '#radWin', false); await quiet(A); ok(await rows() < all, 'the table of the chosen side');
 });
 scenario('phone-journal-backtest', async () => {
-  const ctx = await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [pos('o1', 'BTCUSDT'), pos('o2', 'ETHUSDT')], closed: [], on: false }, sr_jon: false }, UID1, true), A = await tab(ctx, '#journal');
+  const srv = botServer({ balance: 10000, start: 10000, open: [pos('o1', 'BTCUSDT'), pos('o2', 'ETHUSDT')], closed: [], on: false }), ctx = await context(srv, { sr_jmode: 'mine' }, UID1, true), A = await tab(ctx, '#journal');
   // closing all: the question's sheet; «Назад» and «Отмена» close nothing
   const words = p => p.evaluate(() => [document.querySelector('#dlgT').textContent, document.querySelector('#dlgOk').textContent]);
-  await click(A, '#jcloseAll'); await dlgOpen(A); await quiet(A); eq(await words(A), ['Закрыть все 2 позиции?', 'Закрыть все'], 'the question about two'); await A.goBack(); await drawer(A, '#dlg', false); eq((await ls(A, 'sr_journal')).open.length, 2, '«Назад» closes no position');
-  const one = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: { balance: 10000, start: 10000, open: [pos('o1', 'BTCUSDT')], closed: [], on: false }, sr_jon: false }, UID1, true), '#journal');
+  await click(A, '#jcloseAll'); await dlgOpen(A); await quiet(A); eq(await words(A), ['Закрыть все 2 позиции?', 'Закрыть все'], 'the question about two'); await A.goBack(); await drawer(A, '#dlg', false); eq(srv.rpcs('ub_close').length, 0, '«Назад» closes no position');
+  const one = await tab(await context(botServer({ balance: 10000, start: 10000, open: [pos('o1', 'BTCUSDT')], closed: [], on: false }), { sr_jmode: 'mine' }, UID1, true), '#journal');
   await click(one, '#jcloseAll'); await dlgOpen(one); eq(await words(one), ['Закрыть позицию?', 'Закрыть'], 'the question about one'); await one.context().close();
-  await click(A, '#jcloseAll'); await dlgOpen(A); await quiet(A); await A.tap('#dlgOk'); await until(A, () => JSON.parse(localStorage.getItem('sr_journal')).open.length === 0, null, 'both are closed');
+  await click(A, '#jcloseAll'); await dlgOpen(A); await quiet(A); await A.tap('#dlgOk'); await until(A, () => /закрываются/.test(document.querySelector('#toasts').textContent), null, 'said'); srv.step(); await poll(A); await until(A, () => !document.querySelector('#jopen [data-close]'), null, 'both are closed'); eq(srv.rpcs('ub_close').map(c => c.body.p_pos), [null], 'one request for both');
   await A.evaluate(() => { location.hash = '#backtest'; }); await A.evaluate(() => { const top = document.querySelector('#btTop'); top.value = 'custom'; top.dispatchEvent(new Event('change', { bubbles: true })); const c = document.querySelector('#btCustom'); c.value = 'BTC, ETH, SOL'; c.dispatchEvent(new Event('input')); });
   eq(await A.evaluate(() => !!document.querySelector('#btSum').offsetWidth), false, 'no bar before a result');
   await click(A, '#btRun'); await until(A, () => /^Готово/.test(document.querySelector('#btNote').textContent), null, 'the run', 30_000); await quiet(A);
@@ -2300,7 +2270,7 @@ scenario('phone-journal-backtest', async () => {
 scenario('phone-day', async () => {
   // the calendar's day: a sheet over it, the day outlined; the dim and «Назад» close the sheet alone, a trade opens its card
   const t = Date.now() - 6e4, J = { balance: 10120, start: 10000, open: [], closed: [{ ...pos('t-1', 'SOLUSDT'), snap: null, exit: 1, tclose: t, reason: 'тейк', pnl: 120, r: 2.4, fee: 0.2 }], on: false };
-  const A = await tab(await context(fakeServer(), { sr_jmode: 'mine', sr_journal: J, sr_jon: false }, UID1, true), '#journal');
+  const A = await tab(await context(botServer(J), { sr_jmode: 'mine' }, UID1, true), '#journal');
   const day = '#jcalW button.tcal-d', lit = () => A.locator('#jcalW .tcal-d.on').count(), here = () => A.evaluate(() => location.hash.slice(0, 8));
   await click(A, '#jview [data-v=cal]'); await quiet(A); await A.locator(day).first().scrollIntoViewIfNeeded(); await quiet(A);
   await A.locator(day).first().tap(); await drawer(A, '#tcalSheet'); eq(await lit(), 1, 'the chosen day is outlined'); await A.waitForTimeout(500);
@@ -2775,7 +2745,7 @@ scenario('small-motions', async () => {
 scenario('row-lines', async () => {
   const day = 864e5, t = Date.now(), tr = (i, d, pnl) => ({ id: 't' + i, sym: 'BTCUSDT', side: 'LONG', tf: '4h', entry: 100, exit: 101, sl: 95, tp: 110, qty: 1, risk: 10, fees: 0.1, pnl, r: pnl / 10, reason: 'тейк', time: t - d * day - 36e5, tclose: t - d * day });
   const P = (id, sym, side, ...k) => { const p = PRICE(sym), [entry, sl, tp] = k.map(x => p * x); return { ...pos(id, sym), side, entry, sl, tp, last: p }; };
-  const ctx = await context(fakeServer(), { sr_jmode: 'mine', sr_jon: false, sr_journal: { balance: 10070, start: 10000, on: false, open: [P('a', 'BTCUSDT', 'LONG', .9, .8, 1.1), P('b', 'ETHUSDT', 'SHORT', .95, 1.05, .75)], closed: [tr(1, 50, 100), tr(2, 20, -50), tr(3, 2, 20)] } }), A = await tab(ctx); await until(A, () => !!document.querySelector('#tb tr.row'), null, 'the table'); await quiet(A);
+  const ctx = await context(botServer({ balance: 10070, start: 10000, on: false, open: [P('a', 'BTCUSDT', 'LONG', .9, .8, 1.1), P('b', 'ETHUSDT', 'SHORT', .95, 1.05, .75)], closed: [tr(1, 50, 100), tr(2, 20, -50), tr(3, 2, 20)] }), { sr_jmode: 'mine' }), A = await tab(ctx); await until(A, () => !!document.querySelector('#tb tr.row'), null, 'the table'); await quiet(A);
   /* three test coins have no numbers of the day */ const row = () => A.evaluate(() => { const n = document.querySelectorAll('#tb tr.row').length, k = s => document.querySelectorAll('#tb tr.row ' + s).length; return [n > 0, k('.spk path') === n, k('.px-d') >= n - 3, k('.px-d') === 0]; });
   eq(await row(), [true, true, true, false], 'every coin has its line and its day'); await click(A, '#mtabs [data-mt=rng]'); eq(await row(), [true, true, false, true], 'the day has its own column there');
   await click(A, '.tab[data-t=journal]'); await quiet(A);
@@ -2790,6 +2760,60 @@ scenario('row-lines', async () => {
   const id = await A.evaluate(async () => { const { BP } = await import('/app/bot.js'); return BP.profiles.map(p => p.id).find(x => !['active', 'flat', 'impulse'].some(k => BP[k] === x)); }), was = (await A.evaluate(() => [...document.querySelectorAll('#blist [data-pd]')].map(b => b.dataset.pd)));
   await click(A, `#blist [data-pd="${id}"]`); await quiet(A); eq([await A.evaluate(() => document.querySelector('#dlg').classList.contains('hidden')), (await ids()).includes(id), await A.evaluate(() => !!document.activeElement.dataset.pe)], [true, false, true], 'deleted at once, the keyboard on the neighbour');
   await A.locator('.toast button', { hasText: 'Вернуть' }).last().click(); await quiet(A); eq(await ids(), was, 'and back in its place');
+});
+
+// the window at the bottom (app/notice.js): the owner's message and «Вышло обновление», each until it is closed once — after F5, in
+// the other tab, on another device; a newcomer isn't told of an update; no server — no message and nothing broken
+const noticeAt = p => p.evaluate(() => document.querySelector('#notice .nw-h b')?.textContent ?? null);
+const noticeIs = (p, t, what) => until(p, t => (document.querySelector('#notice .nw-h b')?.textContent ?? null) === t, t, what);
+const looked = async (srv, p, n = 1) => { for (let i = 0; i < 60 && srv.calls.filter(c => c.path === '/rest/v1/notices').length < n; i++) await p.waitForTimeout(100); await p.waitForTimeout(500); };
+scenario('notice', async () => {
+  const srv = fakeServer(), was = { sr_seen: Date.now() - 6e4, sr_seenv: '1.0' }, evil = '<img src=x onerror="window.hit=1"> & <b>жирно</b>';
+  srv.notice = { id: 7, title: 'Послание CI', body: evil, btn: 'Открыть бота', link: 'https://t.me/ci', important: false, days: 3, ends_at: null };
+  const ctx = await context(srv, was), A = await tab(ctx), B = await tab(ctx);
+  const cur = await A.evaluate(async () => (await import('/app/changes.js')).CHANGELOG[0].v.split('.').slice(0, 2).join('.')), upd = 'Вышло обновление ' + cur;
+  await noticeIs(A, 'Послание CI', 'the message first'); await noticeIs(B, 'Послание CI', 'in the other tab too');
+  eq(await A.evaluate(() => { const n = document.querySelector('#notice'), a = n.querySelector('a'); return [n.querySelector('p').textContent, n.querySelectorAll('img, p *').length, window.hit ?? null, a.href, a.rel]; }), [evil, 0, null, 'https://t.me/ci', 'noopener'], 'the text is text');
+  // by the keyboard: the cross, then the update takes its place with the focus kept
+  await A.evaluate(() => document.querySelector('#notice .nw-x').focus()); await A.keyboard.press('Enter');
+  await noticeIs(A, upd, 'then the update'); await noticeIs(B, upd, 'the other tab follows'); ok(await A.evaluate(() => document.activeElement.matches('#notice .nw-x')), 'the focus stays in the window');
+  await A.keyboard.press('Escape'); await noticeIs(A, null, 'Esc closes'); await noticeIs(B, null, 'in the other tab too');
+  eq(await ls(A, 'sr_notice'), { v: cur, id: 7 }, 'what was closed'); await A.reload(); await ready(A); await looked(srv, A, 3); eq(await noticeAt(A), null, 'not after F5');
+  for (let i = 0; i < 40 && !srv.state[UID1].sr_notice; i++) await A.waitForTimeout(150); eq(srv.state[UID1].sr_notice?.value, { v: cur, id: 7 }, 'in the profile');
+  // another device of the same person: nothing; the next message comes there, closed there it leaves here without a question
+  const C = await tab(await context(srv, was)); await looked(srv, C, 4); eq(await noticeAt(C), null, 'closed on another device');
+  srv.notice = { ...srv.notice, id: 8, title: 'Второе', link: 'javascript:alert(1)' }; await C.reload(); await ready(C); await noticeIs(C, 'Второе', 'a new message'); eq(await C.evaluate(() => document.querySelectorAll('#notice .nw-go').length), 0, 'only an https link');
+  await A.reload(); await ready(A); await noticeIs(A, 'Второе', 'on the first device'); await click(C, '#notice .nw-x'); for (let i = 0; i < 40 && srv.state[UID1].sr_notice.value.id !== 8; i++) await C.waitForTimeout(150);
+  await A.evaluate(() => window.dispatchEvent(new Event('online'))); await noticeIs(A, null, 'closed there, gone here'); eq(await A.evaluate(() => [...document.querySelectorAll('#toasts .toast')].filter(t => /другом устройстве/.test(t.textContent)).length), 0, 'no question about it');
+});
+scenario('notice-update', async () => {
+  // a newcomer: no word of an update, the message does come
+  let srv = fakeServer(), p = await tab(await context(srv)); await looked(srv, p); eq(await noticeAt(p), null, 'a newcomer'); await p.reload(); await ready(p); await looked(srv, p, 2); eq(await noticeAt(p), null, 'a newcomer after F5');
+  // a new device of a person with settings in the profile: the newcomer's mark is not settings of this device, nothing is asked
+  srv = fakeServer(); srv.put(UID1, 'sr_favs', ['SOLUSDT']); p = await tab(await context(srv)); await until(p, uid => JSON.parse(localStorage.getItem('sr_sync'))?.uid === uid, UID1, 'taken without a question'); eq(await ls(p, 'sr_favs'), ['SOLUSDT'], 'the profile\'s settings');
+  // «Что нового» from the window and from the menu; a small release isn't told
+  srv = fakeServer(); p = await tab(await context(srv, { sr_seen: Date.now() - 6e4 })); await until(p, () => /^Вышло обновление/.test(document.querySelector('#notice .nw-h b')?.textContent || ''), null, 'the update'); const cur = (await noticeAt(p)).split(' ').pop();
+  await click(p, '#notice .nw-go'); await until(p, () => document.body.dataset.pg === 'changes', null, '«Что нового»'); await noticeIs(p, null, 'seen');
+  srv = fakeServer(); p = await tab(await context(srv, { sr_notice: { v: '1.0', id: 0 } })); await until(p, () => !!document.querySelector('#notice .nw-go'), null, 'the update again'); await p.evaluate(() => { location.hash = '#changes'; }); await noticeIs(p, null, 'opened another way');
+  // the server refuses: the site works, no message; the update needs no server
+  srv = fakeServer(); srv.failNotices = true; srv.notice = { id: 1, title: 'x' }; p = await tab(await context(srv, { sr_notice: { v: cur, id: 0 } }, UID1, true)); await looked(srv, p); eq(await noticeAt(p), null, 'no server, no message');
+  // a phone of 320: the longest words fit, over the bottom bar
+  srv.failNotices = false; srv.notice = { id: 2, title: 'Ш'.repeat(60), body: 'ш'.repeat(300), btn: 'Ш'.repeat(24), link: 'https://t.me/ci', important: true, days: 0, ends_at: null }; await p.setViewportSize({ width: 320, height: 640 }); await p.reload(); await ready(p); await noticeIs(p, 'Ш'.repeat(60), 'the long one'); await until(p, () => !document.querySelector('#notice .nw-c').getAnimations().length, null, 'it has come in');
+  eq(await p.evaluate(() => { const n = document.querySelector('#notice'), r = n.getBoundingClientRect(), t = document.querySelector('.top .tabs').getBoundingClientRect(), x = n.querySelector('.nw-x').getBoundingClientRect(); return [document.documentElement.scrollWidth <= innerWidth, r.left >= 0 && r.right <= innerWidth, r.bottom <= t.top, r.top >= 0, x.width > 43.9 && x.height > 43.9, [...n.querySelectorAll('b,p,a')].every(e => e.scrollWidth <= e.clientWidth + 1)]; }), [true, true, true, true, true, true], 'fits 320');
+});
+scenario('notice-form', async () => {
+  const srv = fakeServer(), other = await tab(await context(srv, {}, UID2)); await other.click('#acct'); await drawer(other, '#profDlg'); await quiet(other); ok(!(await other.isVisible('#profNotice')), 'nobody but the owner sees the form');
+  srv.owner = UID1; const A = await tab(await context(srv)); await A.click('#acct'); await drawer(A, '#profDlg'); await until(A, () => !document.querySelector('#profNotice').classList.contains('hidden'), null, 'the owner does');
+  await A.click('#profNotice summary'); await A.click('#ntPut'); eq(await A.evaluate(() => [document.querySelector('#ntErr').textContent, document.activeElement.id]), ['Напишите заголовок.', 'ntTitle'], 'no title');
+  await A.fill('#ntTitle', 'Привет <i>'); await A.fill('#ntBody', 'Текст'); await A.fill('#ntBtn', 'Открыть'); await A.fill('#ntLink', 'http://x'); await A.click('#ntPut'); ok(/https/.test(await A.textContent('#ntErr')), 'a wrong link'); eq(srv.rpcs('notice_put').length, 0, 'nothing sent');
+  await A.fill('#ntLink', 't.me/ci'); await A.click('#ntDays [data-d="7"]'); eq(await A.textContent('#ntPre b'), 'Привет <i>', 'the preview'); await A.click('#ntPut'); await noticeIs(A, 'Привет <i>', 'the owner sees it too');
+  eq(srv.rpcs('notice_put')[0].body, { p_title: 'Привет <i>', p_body: 'Текст', p_btn: 'Открыть', p_link: 'https://t.me/ci', p_important: false, p_days: 7, p_id: null }, 'what was sent');
+  await other.reload(); await ready(other); await noticeIs(other, 'Привет <i>', 'and everyone'); await click(other, '#notice .nw-x');
+  await until(A, () => !document.querySelector('#ntSave').disabled && !document.querySelector('#ntSave').classList.contains('hidden'), null, 'the edit'); await A.fill('#ntTitle', 'Привет'); await A.click('#ntSave'); await noticeIs(A, 'Привет', 'edited'); await other.reload(); await ready(other); await quiet(other); eq(await noticeAt(other), null, 'an edit does not come back');
+  // replaced from elsewhere while a draft is open: «Исправить это» doesn't write over the new one
+  await until(A, () => !document.querySelector('#ntEnd').disabled, null, 'ready'); await A.fill('#ntTitle', 'Черновик'); srv.notice = { ...srv.notice, id: srv.notice.id + 1, title: 'Другое' }; srv.noticeN++; await A.waitForTimeout(5200);
+  await A.evaluate(() => { const t = Date.now; Date.now = () => t() + 6 * 60e3; document.dispatchEvent(new Event('visibilitychange')); Date.now = t; }); await noticeIs(A, 'Другое', 'the new one'); eq(await A.inputValue('#ntTitle'), 'Черновик', 'the draft stays');
+  await A.click('#ntSave'); await until(A, () => [...document.querySelectorAll('#toasts .toast')].some(t => /снято или закончилось/.test(t.textContent)), null, 'refused'); eq(srv.notice.title, 'Другое', 'not written over'); await until(A, () => !document.querySelector('#ntEnd').disabled, null, 'ready'); await A.click('#ntEnd'); await noticeIs(A, null, 'taken down'); await until(A, () => /нет/.test(document.querySelector('#ntNow').textContent), null, 'said so'); eq(srv.notice, null, 'on the server');
 });
 
 // ---------- run ----------
