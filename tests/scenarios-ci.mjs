@@ -521,12 +521,20 @@ scenario('volume-exact', async () => {
   const A = await tab(ctx); await until(A, () => !!document.querySelector('#cpx .cpx-ch'), null, 'the card'); await click(A, '#cExp'); await until(A, () => !!document.querySelector('#bPanes .bcv') && !!document.querySelector('#bCoinPx b'), null, 'the full screen');
   await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(); m.sel.clear(); for (const x of ['vp', 'poc', 'dpoc', 'vwap']) m.sel.add(x); p.tf = '1h'; await p.restart(); p.setView({ span: 40, endOff: 0 }); });
   await until(A, async () => { const p = (await import('/app/chart-pane.js')).act(), g = p.geo; return p.tf === '1h' && g && p.d.fine && p.d.t.slice(g.s, g.e + 1).every(t => p.d.fine.get(t)?.iv === '1m'); }, null, 'the minutes of the visible part');
-  const got = await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), d = p.d, g = p.geo, i = g.e - 1, V = m.volProfile(d, g.s, i); return { t: d.t[i], vwap: d.vwap[i], dpoc: d.dpoc[i], a: d.t[g.s], lo: V.lo, sz: V.sz, tot: V.tot, poc: V.poc }; });
+  const got = await A.evaluate(async () => { const m = await import('/app/chart-pane.js'), p = m.act(), d = p.d, g = p.geo, i = g.e - 1, V = m.volProfile(d, g.s, i); return { t: d.t[i], vwap: d.vwap[i], days: d.t.slice(g.s, g.e).map((t, k) => [t, d.dpoc[g.s + k]]), bin: m.niceStep(d.c.at(-1), 0.001), a: d.t[g.s], lo: V.lo, sz: V.sz, tot: V.tot, poc: V.poc }; });
   let v = 0, q = 0; const day = Math.floor(got.t / 864e5) * 864e5; for (let t = day; t < got.t + H; t += M1) { const x = minute(t); v += x[5]; q += x[7]; }
   ok(Math.abs(got.vwap - q / v) < 0.01, `VWAP ${got.vwap}, by the minutes ${q / v}`);
   const vp = Array(200).fill(0), row = p => Math.max(0, Math.min(199, Math.floor((p - got.lo) / got.sz))); let tot = 0; for (let t = got.a; t < got.t + H; t += M1) { const x = minute(t), a = row(x[3]), b = row(x[2]); tot += x[7]; for (let k = a; k <= b; k++) vp[k] += x[7] / (b - a + 1); }
   const poc = got.lo + (vp.indexOf(Math.max(...vp)) + 0.5) * got.sz; ok(Math.abs(got.tot / tot - 1) < 1e-6, 'all of the volume'); ok(Math.abs(got.poc - poc) < 0.01, `POC ${got.poc}, by the minutes ${poc}`);
-  const low = 50000 + 400 * Math.sin(Math.floor(got.t / H) / 5); ok(isFinite(got.dpoc) && got.dpoc < low + 500, 'the developing POC');
+  // the developing POC of every candle from the first midnight in view: no price row holds more of its day's minutes so far (the rows are
+  // found by the minutes: the day's POC may stand in an hour far from the current one, so the current price says nothing about it)
+  let rows = null, seen = 0; for (const [t, dpoc] of got.days) {
+    if (t % 864e5 === 0) rows = new Map(); if (!rows) continue;
+    for (let x = t; x < t + H; x += M1) { const y = minute(x), a = Math.round(y[3] / got.bin), b = Math.round(y[2] / got.bin); for (let k = a; k <= b; k++) rows.set(k, (rows.get(k) || 0) + y[5] / (b - a + 1)); }
+    const max = Math.max(...rows.values()), best = [...rows].find(r => r[1] === max)[0] * got.bin, k = Math.round(dpoc / got.bin); seen++;
+    ok(Math.abs(dpoc - k * got.bin) < 0.01 && rows.get(k) >= max * (1 - 1e-9), `the developing POC at ${new Date(t).toISOString()}: ${dpoc}, by the minutes ${best}`);
+  }
+  ok(seen >= 16, `the developing POC of ${seen} candles`);
   const n = asked.filter(x => x[0] === '1m').length; ok(n >= 1 && n <= 8, `minutes asked ${n} times`); await A.waitForTimeout(2500); eq(asked.filter(x => x[0] === '1m').length, n, 'not asked again while nothing changed');
 });
 // every way to move and size the full chart: the mouse on the chart, on the price scale and on the dates, the wheel, the keys
